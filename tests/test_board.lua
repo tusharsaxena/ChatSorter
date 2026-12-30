@@ -137,8 +137,15 @@ test("board_side_filter_and_counts", function()
     end
     assertEqual(on(), "both")
     local sides = {}
-    for i = 1, 4 do sides[i] = view.list.rows[i].side:GetText() or "" end
+    for i = 1, 4 do sides[i] = view.list.rows[i].side.chip.text:GetText() or "" end
     assertEqual(table.concat(sides, "|"), "|Wanted|Wanted|Offer", "an ad with no side says none")
+    assertEqual(view.list.rows[1].side.chip:IsShown(), false, "and has no chip")
+    iNS.Board.Select(iNS.Store.Query({ search = "wts" })[1].id)
+    assertEqual(view.detail.side.chip.text:GetText(), "Offer")
+    assertEqual(view.detail.facts.side:GetText(), "", "the chip stands where the word was")
+    iNS.Board.Select(iNS.Store.Query({ search = "whoever" })[1].id)
+    assertEqual(view.detail.side.chip:IsShown(), false)
+    assertEqual(view.detail.facts.side:GetText(), "not clear")
     click(view.side.buttons.want)
     assertEqual(on() .. ": " .. shown(iNS), "want: wtb gem; wtb sword")
     assertEqual(rail(view), "[All 2], Ware 1, Gem 1, Spam 1")

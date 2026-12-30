@@ -518,7 +518,8 @@ Choices the contract left open:
 
 - A class after `lf` alone is wanted, as for a mage with water.
 - What another addon prints has no side.
-- The board shows the side in a column and in the pane at its right.
+- The board shows the side in a column and in the pane at its right, as a filled chip: light words on dark green for an offer, on dark blue for a wanted ad.
+  A tag's chip has an edge and no ground, so the two are never taken for each other.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
 ## Regex conditions

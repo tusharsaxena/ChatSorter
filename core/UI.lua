@@ -11,7 +11,7 @@ NS.UI = NS.UI or {}
 local UI = NS.UI
 
 UI.BUTTON_H, UI.CHIP_H = 22, 18
-local CHIP_PAD, CHIP_GAP = 6, 4
+local CHIP_PAD, CHIP_GAP, SIDE_H = 6, 4, 16
 
 --- A line of text that does not wrap, in one of the skin's text roles or tokens.
 --- @param parent table
@@ -212,6 +212,50 @@ function UI.TagColor(tag)
     if c then return c[1], c[2], c[3] end
     local r, g, b = NS.SkinColor("text.body")
     return r or 1, g or 1, b or 1
+end
+
+local SIDES = {
+    offer = { word = NS.L["Offer"], text = "cs.offer", ground = "cs.offerBg" },
+    want  = { word = NS.L["Wanted"], text = "cs.want", ground = "cs.wantBg" },
+}
+
+--- The side of an ad as a chip: light words on a dark ground, each side in colors of its own. `cell:SetSide(side)` fills
+--- it, and leaves it empty for an ad with none. The chip stands at the left of the cell, which may have any width.
+--- @param parent table
+--- @return table
+function UI.SideChip(parent)
+    local cell = CreateFrame("Frame", nil, parent)
+    cell:SetSize(1, SIDE_H)
+    local chip = CreateFrame("Frame", nil, cell)
+    chip:SetHeight(SIDE_H)
+    chip:SetPoint("LEFT", cell, "LEFT", 0, 0)
+    chip.ground = chip:CreateTexture(nil, "BACKGROUND")
+    chip.ground:SetAllPoints(chip)
+    chip.text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    chip.text:SetPoint("CENTER", chip, "CENTER", 0, 0)
+    chip.text:SetWordWrap(false)
+    NS.Skin.Font(chip.text)
+    chip:Hide()
+    cell.chip = chip
+    local function paint()
+        local look = SIDES[cell.of]
+        if not look then return end
+        local r, g, b = NS.SkinColor(look.ground)
+        if r then chip.ground:SetColorTexture(r, g, b, 1) end
+        r, g, b = NS.SkinColor(look.text)
+        if r then chip.text:SetTextColor(r, g, b) end
+        chip:SetWidth(math.ceil(chip.text:GetStringWidth()) + 2 * CHIP_PAD)
+    end
+    NS.SkinPaint(cell, paint)
+    function cell:SetSide(side)
+        if self.of == side then return end
+        self.of = side
+        local look = SIDES[side]
+        chip:SetShown(look ~= nil)
+        chip.text:SetText(look and look.word or "")
+        paint()
+    end
+    return cell
 end
 
 local function makeChip(strip)

@@ -240,7 +240,7 @@ ads as the number beside it said. Click All → everything is back but blocked a
 - Result (WoW Forever):
 
 **BOARD-10. Offers and Wanted.** Client: both. Press Offers beside the search → only rows that say Offer, and the numbers at the left go down with them. Press Wanted → the
-other side. Type in the search → the numbers follow. The words Offer and Wanted read well in their colors, also under another skin and on the row that is picked. Both → ads
+other side. Type in the search → the numbers follow. Offer and Wanted are filled chips, green and blue, in the list and at the right, and read well, also under another skin and on the row that is picked. Both → ads
 with neither side are back.
 
 - Result (Retail):
