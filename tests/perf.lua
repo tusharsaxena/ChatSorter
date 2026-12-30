@@ -42,7 +42,8 @@ NS.addon:OnEnable()
 -- test mode two rules to show there. The first opening moved with it: on Forever it was over since CS-BOARD2. CS-BOARD2 put a switch of three buttons, a column and the All line on
 -- the board, which the first opening pays for, and has a query count what each tag would list. The rules from the chat log (CS-LOGS-FOREVER) are about
 -- twice as many, with longer lists, which building the index, copying the rules for test mode and opening the Rules tab pay for in
--- memory; the time of each stayed within a third of its frame. A figure that has to grow moves its row in the same commit, and the
+-- memory; the time of each stayed within a third of its frame. Nine rules more, most for services that open with
+-- "wts" (CS-VFY-M6F), moved the first two of these again on Forever. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -52,7 +53,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 703000, api = 35 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 745000, api = 35 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
@@ -67,7 +68,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 2130000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2265000, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })

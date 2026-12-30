@@ -523,9 +523,17 @@ Choices behind them:
 - **An ad missed is better than talk hidden.** Outside `wts`, `wtb` and their kind a rule needs two signs, such as `{summon}` with `{selling}`, `{calls}` (`pst`,
   `inv`, `tips`) or `{place}`, and leaves out `{talk}`: words such as `where`, `he`, `lol`, `trainer` or `i got`, which people use when they talk about a thing. Few of the
   log's lines were talk, so `tests/test_defaults.lua` holds made-up talk as well.
+- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `for sale` and the like) or `lfm` an ad is one, whatever else it says, so those
+  rules do not leave out `{talk}`. Goods leaves out every service, so each service has a rule for its opening words beside the one for plain words. `selling`,
+  `lf` and `lfg` stand in plain talk too and count as plain words.
+- **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
+- **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
+  word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.
+- **`sum` is slang for some**, so without a trade word it needs a place and somebody who asks or answers.
 - **An ad needs no opening word.** `Ratchet summon, 5g, inv me` and `any summons to Kargath` are found by their signs.
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
-  be mostly summons. A pattern or a formula is Goods, though it has a craft's word.
+  be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
+  (`{craft goods}`, `{service goods}`).
 - **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
 - **A guild's ad is Recruiting**, a guild that looks for people for one run is Groups.
 - `lf` with only the name of a thing matches nothing: nothing tells it from talk but the name.

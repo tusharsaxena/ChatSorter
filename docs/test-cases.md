@@ -252,9 +252,10 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_defaults.lua (3)
+### test_defaults.lua (4)
 
 - defaults_forever_table
+- defaults_opening_word_is_never_lost
 - defaults_retail_table
 - defaults_no_cross_client_content
 
@@ -756,7 +757,7 @@ Total.
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
-| test_defaults.lua | 3 |
+| test_defaults.lua | 4 |
 | test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
@@ -787,4 +788,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **569** |
+| **Total** | **570** |

@@ -39,6 +39,8 @@ NS.SHIPPED.shared = {
             "any summons", "any port", "any ports", "any portal", "any portals", "any group", "any groups", "any guild", "any guilds" } },
         { id = "selling", words = { "wts", "selling", "for sale", "want to sell", "looking to sell" } },
         { id = "buying", words = { "wtb", "buying", "want to buy", "looking to buy" } },
+        -- the opening words nobody uses in plain talk: with one of them an ad is one, whatever else it says
+        { id = "trade words", words = { "wts", "wtb", "wtt", "for sale", "want to sell", "want to buy", "looking to sell", "looking to buy" } },
         { id = "looking", words = { "lf", "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "looking for" } },
         { id = "group calls", words = { "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "lf more", "looking for more" } },
         { id = "role", words = { "tank", "tanks", "healer", "healers", "heal", "heals", "dps" } },
@@ -53,14 +55,18 @@ NS.SHIPPED.shared = {
         { id = "enchants", words = { "crusader", "fiery weapon", "minor speed", "boot speed", "boots speed", "lifestealing", "spellblasting",
             "neck enchants", "chest stats", "riding skill", "to boots", "to bracer", "to bracers", "to gloves", "to cloak", "to chest", "to weapon", "to shield", "to helm",
             "to neck", "to 2h" } },
-        -- goods that have a craft's word in their name
+        -- goods that have a craft's or a service's word in their name
         { id = "craft goods", words = { "pattern", "patterns", "plans", "recipe", "recipes", "formula", "formulas", "schematic", "schematics",
-            "enchanting mats", "enchant mats", "enchanting materials", "enchanting rod" } },
+            "enchanting mats", "enchant mats", "enchanting materials", "enchanting rod", "carry bag", "carry bags" } },
         { id = "mats", words = { "my mats", "your mats", "ur mats", "own mats", "my mat", "your mat", "ur mat", "my materials", "your materials",
             "have mats", "have materials", "got mats" } },
         -- how an ad asks to be answered, and what it says of its price
         { id = "calls", words = { "pst", "inv", "invite", "whisper", "w me", "msg me", "pm me", "open trade", "tip", "tips", "tipping", "cheap",
             "fast", "free" } },
+        -- the same for a craft, which people ask questions about: "any tips" and "fast" tell nothing there
+        { id = "craft calls", words = { "pst", "inv", "invite", "whisper", "w me", "msg me", "pm me", "open trade", "tipping", "tips welcome", "tips appreciated",
+            "tip appreciated", "tips are welcome", "tips are appreciated", "for tips", "for a tip", "any tip", "will tip", "can tip", "for free",
+            "free enchants", "free enchanting", "free crafts" } },
         { id = "recruit", words = { "recruiting", "recruits", "recruitment", "raid times", "raiding times", "raid days", "raid nights",
             "raiding days", "raiding nights" } },
         { id = "boost", words = { "boost", "boosts", "boosting", "carry", "carries", "powerleveling", "power leveling" } },
@@ -72,19 +78,27 @@ NS.SHIPPED.shared = {
             "should", "would", "lol", "lmao", "lmfao", "rofl", "wtf", "omg", "because", "maybe", "probably", "think", "thought", "heard",
             "seems", "worth", "trust", "scam", "scammer", "scammed", "ignore", "reported", "stop", "stopped", "never", "literally", "thanks for", "thank you", "thats", "that s",
             "trainer", "vendor", "nobody", "everyone", "quit", "keep", "keeps", "i took", "i got", "i just", "i lost", "i made", "i was", "i saw",
-            "i use", "i used", "i need to", "i want to", "anyone know", "anybody know", "somebody else s", "someone else s" } },
+            "i use", "i used", "i need to", "i want to", "anyone know", "anybody know", "somebody else s", "someone else s",
+            "tips on", "tips about", "tips for leveling", "tips for level", "any tips for", "need tips", "looking for tips", "way to level", "ways to level",
+            "fast way", "fastest way", "quickest way", "best way", "easiest way", "cheap way", "cheapest way" } },
     },
     rules = {
-        { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + {selling} / {buying} / {looking} / lfw / {mats} / {calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk}', tags = { "enchanting" } },
-        { id = "enchants", name = L["An enchant by its name"], when = "{enchants} + {selling} / {buying} / {looking} / {mats} -{craft goods} -{profession} -{talk}", tags = { "enchanting" } },
-        { id = "crafting", name = L["Crafting offered or wanted"], when = "{profession} + {selling} / {buying} / {looking} / lfw / {mats} / {calls} -{craft goods} -{talk}", tags = { "crafting" } },
+        { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + selling / buying / {looking} / lfw / {mats} / {craft calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk}', tags = { "enchanting" } },
+        -- a service with one of the {trade words} has a rule of its own: goods leave services out, so nothing else would have it
+        { id = "enchanting_wts", name = L["Enchanting, with WTS or WTB"], when = '{enchanting} / {enchants} + {trade words} -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod"', tags = { "enchanting" } },
+        { id = "enchants", name = L["An enchant by its name"], when = "{enchants} + selling / buying / {looking} / {mats} -{craft goods} -{profession} -{talk}", tags = { "enchanting" } },
+        { id = "crafting", name = L["Crafting offered or wanted"], when = "{profession} + selling / buying / {looking} / lfw / {mats} / {craft calls} -{craft goods} -{talk}", tags = { "crafting" } },
+        { id = "crafting_wts", name = L["Crafting, with WTS or WTB"], when = "{profession} + {trade words} -{craft goods}", tags = { "crafting" } },
         { id = "crafting_mats", name = L["Something made for you"], when = '{mats} / lfw / "can craft" / "doing crafting" + {selling} / {looking} / lfw / craft / crafting / tip / tips -{enchanting} -{enchants} -{talk}', tags = { "crafting" } },
         { id = "crafting_wanted", name = L["A crafter wanted"], when = 'craft / crafter / crafters / spurs / "shield spike" / "shield spikes" + {looking} -{enchanting} -{talk}', tags = { "crafting" } },
+        { id = "goods_craft", name = L["Patterns, recipes, materials and bags"], when = "{craft goods} + {selling} / {buying}", tags = { "goods" } },
         { id = "recruiting", name = L["Guilds and players looking for one"], when = '{looking} + guild / guilds / raiders / members / "raid team" / "raiding team" -{group calls} -"guild run" -"guild clear" -"guild group" -"guild bank" -"guild vendor" -"what guild" -"my guild" -old -trainer -how -why -where', tags = { "recruiting" } },
         { id = "recruiting_words", name = L["Guilds recruiting"], when = '{recruit} -"my raid" -"for me"', tags = { "recruiting" } },
-        { id = "boosts", name = L["Boosts for sale or wanted"], when = '{boost} + {selling} / {buying} / {looking} -{group calls} -"carry bag" -"carry bags" -{talk}', tags = { "boosts" } },
+        { id = "boosts", name = L["Boosts for sale or wanted"], when = '{boost} + selling / buying / {looking} -{group calls} -"carry bag" -"carry bags" -{talk}', tags = { "boosts" } },
+        { id = "boosts_wts", name = L["Boosts, with WTS or WTB"], when = '{boost} + {trade words} -"carry bag" -"carry bags"', tags = { "boosts" } },
         -- an ad that says neither, "Boost runs 20g"
         { id = "boost_runs", name = L["Boost runs"], when = '{boost} + runs / "per run" / {calls} -{selling} -{buying} -{looking} -"carry bag" -"carry bags" -"can carry" -{talk} -are', tags = { "boosts" } },
-        { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "cheapest gold" / "gold store" / "gold shop" / "buy wow gold" -bar -bars -ore -farm -spot', tags = { "junk" } },
+        -- Its tag blocks, so it asks for two signs, and what is sold or wanted in the usual words is never junk: "linen, cheap, gold only"
+        { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "cheapest gold" / "gold store" / "gold shop" / "wow gold" + "fast delivery" / "instant delivery" / "quick delivery" / "safe delivery" / "stock ready" / "gold here" / www / com / paypal -{trade words} -{talk}', tags = { "junk" } },
     },
 }
