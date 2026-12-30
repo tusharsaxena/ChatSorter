@@ -357,7 +357,10 @@ local function onFold(f, down)
     f._folded = down
     local mark = f.minimizeButton
     if was ~= down and mark and type(mark.SetMinimized) == "function" then mark:SetMinimized(down) end
-    if not down and was then W.Render() end
+    if not down and was then
+        W.Render()
+        NS.Fresh.OnBoard()
+    end
 end
 
 local function buildFold(f)
@@ -453,6 +456,7 @@ function W.Show()
     NS.FadeShow(f)
     if NS.State.debug then NS.Debug("UI", "window shown (folded=%s)", W.IsFolded()) end
     W.Render()
+    NS.Fresh.OnBoard()
     return true
 end
 

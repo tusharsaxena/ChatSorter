@@ -36,6 +36,21 @@ local function runLearn(rest)
         or L["Learning is off, and what it had gathered is gone."])
 end
 
+local function runFloat(rest)
+    local word = (rest or ""):lower():match("^%s*(%S*)")
+    if word == "reset" then
+        NS.Float.ResetPosition()
+        return NS.Print(L["The floating buttons are back where they started."])
+    end
+    if NS.Float.NAMES[word] then return NS.Float.Switch(word) end
+    local said = {}
+    for i, key in ipairs(NS.Float.KEYS) do
+        said[i] = ("%s: %s"):format(NS.Float.NAMES[key], NS.Float.Config(key).on and L["on"] or L["off"])
+    end
+    NS.Print(table.concat(said, ", "))
+    NS.Print(L["`/cs float ring`, `ticker` or `stack` turns one on or off, and `/cs float reset` puts them back where they started."])
+end
+
 local function runMute(name)
     name = (name or ""):match("^%s*(.-)%s*$")
     if name == "" then
@@ -80,6 +95,8 @@ NS.COMMANDS = {
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
     {"toggle",      L["Show or hide the Chat Sorter window"],     function() NS.Window.Toggle() end},
     {"alerts",      L["Open the list of notifications"],          function() NS.NotifyList.Show() end},
+    {"float",       L["Turn a floating button on or off \226\128\148 `/cs float ring`, `ticker` or `stack`"],
+                                                                  function(rest) runFloat(rest) end},
     {"pause",       L["Stop hiding ads, or hide them again; they go on the board either way"],
                                                                   function(rest) runPause(rest) end},
     {"mute",        L["Mute a player for good \226\128\148 `/cs mute <name>`"],

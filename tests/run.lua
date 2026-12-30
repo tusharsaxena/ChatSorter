@@ -125,6 +125,23 @@ Kit.skinSwitch = {
             NS.NotifyList.Show()
             return NS.NotifyList.Frame()
         end, reset = function() NS.NotifyList.Hide() NS.Notify.Clear() end },
+        { name = "the floating ring", build = function()
+            NS.Float.Sync()
+            return NS.Float.Frame("ring")
+        end },
+        { name = "the ring's list", build = function()
+            local ring = NS.Float.Frame("ring")
+            ring:GetScript("OnEnter")(ring)
+            return ring.peek
+        end, reset = function() NS.Float.Frame("ring").peek:Hide() end },
+        { name = "the floating ticker", build = function()
+            NS.Float.Sync()
+            return NS.Float.Frame("ticker")
+        end },
+        { name = "the floating tag stack", build = function()
+            NS.SetByPath("float.stack.on", true)
+            return NS.Float.Frame("stack")
+        end, reset = function() NS.SetByPath("float.stack.on", false) end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -169,6 +186,7 @@ Kit.run{
         "test_tags_tab",
         "test_suggest",
         "test_notify",
+        "test_float",
         "test_settings",
         "test_chat_menu",
         "test_first_run",

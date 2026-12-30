@@ -26,6 +26,7 @@ from slash-commands-§2 by the owner's ruling (`ARCHITECTURE.md`, *Documented de
 | `skin` | `NS.RunSkinVerb` | refused (one line) |
 | `show` / `hide` / `toggle` | `NS.Window.Show`, `Hide`, `Toggle` | refused |
 | `alerts` | `NS.NotifyList.Show` | refused |
+| `float` | `NS.Float.Switch` for `ring`, `ticker` or `stack`; `reset` is `NS.Float.ResetPosition`; without a word, which are on | refused |
 | `pause` | `NS.SetByPath("paused", ...)`; the other way round, or as `on` or `off` says | refused |
 | `mute` | `NS.MutedTab.Mute` with the name typed after it, for good; without one, how to use it | refused |
 | `try` | `NS.RulesTab.TryMessage` with the message typed after it, as typed; without one, how to use it | refused |

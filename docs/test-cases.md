@@ -30,7 +30,7 @@ Total.
 
 ### test_pages.lua (3)
 
-- pages: the panel lists the four pages in the design's order
+- pages: the panel lists its pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
 
@@ -157,7 +157,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (7)
+### test_perf.lua (8)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -166,6 +166,7 @@ Total.
 - perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
 - perf: every offline scenario is on the performance page, and every one there exists
+- perf: floatDraw is noted for a draw while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
 
@@ -528,6 +529,37 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
+### test_float.lua (28)
+
+- float: the ring and the ticker are on as it comes, and each goes by its own switch
+- float: hidden in an instance and, when asked, in combat, and shown there otherwise
+- float: none is protected, and none is made from a template that is
+- float: off, and with the addon off, nothing is on the screen and nothing waits
+- float: each new ad counts once, under each of its tags, and what is no ad does not
+- float: a muted player's ads, a tag that is taken off and a tag that does not count go out of it
+- float: what is new is seen once the board opens, by any way, and not with another tab
+- float: a burst is one draw, and with none of them on the screen there is none
+- float: the ring has a part for each of the latest sixteen ads, a tag's side by side, and a number
+- float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
+- float: the ring lists the latest ads while the mouse is on it, in plain words
+- float: a message the client hides is never read, and breaks nothing
+- float: the ticker shows the latest ad, for as long as is set, and never a whisper
+- float: a click on the ticker opens the board on that ad, and closes the board when it is open
+- float: the stack lists the tags with something new, in the order that is set, as many as are set
+- float: a click on a tag opens the board on it, and only its ads are seen; on the head, all of them
+- float: the alert dots are the notifications', and open the list
+- float: a right click opens the minimap button's menu, from which each can be turned off
+- float: a drag is saved for the profile, from the nearest corner, and a locked one does not move
+- float: they stay on the screen, and another profile has its own
+- float: quiet for a while they fade, and an ad or the mouse brings them back
+- float: the funnel is the library's, in whole pixels and never more than it has
+- float: in every skin the funnel stands out from its ground, and follows a change of skin at once
+- float: an accent too close to the ground gives way to the text color
+- float: test mode fills them with made-up ads that count as new, says so, and leaves no trace
+- float: a demo shows them in an instance too, but not one that is off
+- float: a real ad during test mode counts on the player's own board, and moves nothing
+- float: /cs float turns one on or off, and says how they are
+
 ### test_settings.lua (22)
 
 - settings_every_row_applies
@@ -727,7 +759,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (10)
+### test_skin_switch.lua (18)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -737,6 +769,14 @@ Total.
 - skin switch: the Chat Sorter window in test mode changes with the Scope ignored
 - skin switch: the notification list changes
 - skin switch: the notification list changes with the Scope ignored
+- skin switch: the floating ring changes
+- skin switch: the floating ring changes with the Scope ignored
+- skin switch: the ring's list changes
+- skin switch: the ring's list changes with the Scope ignored
+- skin switch: the floating ticker changes
+- skin switch: the floating ticker changes with the Scope ignored
+- skin switch: the floating tag stack changes
+- skin switch: the floating tag stack changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -776,7 +816,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 7 |
+| test_perf.lua | 8 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
@@ -795,6 +835,7 @@ Total.
 | test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
+| test_float.lua | 28 |
 | test_settings.lua | 22 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
@@ -809,9 +850,9 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 10 |
+| test_skin_switch.lua | 18 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **592** |
+| **Total** | **629** |

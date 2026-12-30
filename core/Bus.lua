@@ -60,7 +60,8 @@ NS.MSG = Bus.Catalog(addonName, {
     -- login. Payload: the rule's id.
     RULE_STOPPED = "Ka0s_ChatSorter_RuleStopped",
     -- modules/Store.lua when what the board shows changed: a line filed, a row's tags changed, rows taken out, a
-    -- player muted or not any more. Payload: the row's id, or nil when it is about more than one. It may come from
+    -- player muted or not any more. Payload: the row's id, or nil when it is about more than one; and, for a message that
+    -- was filed, whether its row is new (nil when no message came). It may come from
     -- inside the client's chat code and many times a second, so a subscriber notes it and draws later.
     ROWS_CHANGED = "Ka0s_ChatSorter_RowsChanged",
     -- modules/Learn.lua when the open suggestions changed. Payload: the id of a new one, or nil for any other change.

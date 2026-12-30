@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw")
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -95,4 +95,17 @@ test("perf: every offline scenario is on the performance page, and every one the
     for name in page:match("## Offline scenarios(.-)\n## "):gmatch("\n| `([%w_]+)`") do
         assertTrue(scenarios[name], name .. " is not in tests/perf.lua")
     end
+end)
+
+test("perf: floatDraw is noted for a draw while a capture is on, and never while it is off", function()
+    -- red under: a draw with no bracket, or a bracket that notes with capture off
+    local iNS = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "floatDraw" then seen = seen + 1 end end
+    iNS.Float.Paint()
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Float.Paint()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
 end)

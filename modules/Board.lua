@@ -401,6 +401,11 @@ function Board.Reveal(id)
     return false
 end
 
+--- Open the board on one tag, as it is there, blocked or not. What is new under other tags stays new.
+function Board.OpenTag(id)
+    NS.Fresh.SeeOnly(id, function(tag) open(tag, "", nil) end)
+end
+
 --- Open the board on what an addon printed, the newest line looked at.
 function Board.ShowAddon(name)
     local tag = NS.Judge.TagChat("addons") == "block" and "addons" or nil

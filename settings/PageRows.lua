@@ -1,5 +1,5 @@
 local _, NS = ...
--- settings/PageRows.lua — NS.PageRows: the settings of the Chat and Notifications pages and of General's Ads tab,
+-- settings/PageRows.lua — NS.PageRows: the settings of the Chat and Notifications pages (the Floating buttons page's are settings/FloatRows.lua's) and of General's Ads tab,
 -- the words that say whose they are, the channels a player names, and the buttons that lead to the window's tabs. The pages
 -- are settings/General.lua's and settings/Pages.lua's, which register the rows.
 --
@@ -34,6 +34,7 @@ local function tip(what, default, needs, account)
     out = out .. " " .. L["Default: %s."]:format(default)
     return needs and (out .. " " .. L["Needs %s."]:format(needs)) or out
 end
+PR.Tip = tip
 
 local LINKS = {
     board = { L["Open board"], L["Open the window on the board."] },
@@ -63,6 +64,7 @@ local function switch(row, what, needs)
     row.desc = tip(what, onOff(row.default), needs, row.path:sub(1, 7) == "global.")
     return row
 end
+PR.Switch = switch
 
 -- ---------------------------------------------------------------------------------------------
 -- TIMES
