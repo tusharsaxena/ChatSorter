@@ -293,6 +293,7 @@ L["Invite"] = true
 L["It is not there any more."] = true
 L["It is saved as it goes. A /reload writes it to disk but ends the watch, so wait for the last message if you can."] = true
 L["It looks at the message in small letters, without punctuation. Works with ( | ) [ ] ? * + \\b \\d and more. A pattern that takes too long is stopped and marked."] = true
+L["It was never saved, so it is gone then."] = true
 L["Its name, color and place as they came with the addon."] = true
 L["Its pattern took too long on this message, so it counts as no match."] = true
 L["Junk"] = true
@@ -665,7 +666,7 @@ L["The Ka0s skin this addon wears. Changes the window, the tool windows and the 
 L["The LibKa0s library is missing from this installation of Ka0s Chat Sorter (expected in libs/LibKa0s)"] = true
 L["The [ at character %d is never closed."] = true
 L["The ads, newest first."] = true
-L["The bell of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] = true
+L["The alert of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] = true
 L["The channels this rule looks at."] = true
 L["The color of its dot and of its lines in the list."] = true
 L["The empty window"] = true

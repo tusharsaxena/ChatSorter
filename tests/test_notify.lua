@@ -321,6 +321,23 @@ test("notify_toast_waits_for_combat", function()
     assertEqual(toast(iNS).waiting, 0)
 end)
 
+test("notify: the toast goes when its player is muted, and the next one comes", function()
+    local iNS, w = fresh()
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("sampleware 2g")
+    w.say("sampleware 9g", "Mockb")
+    w.tick()
+    local function line() return toast(iNS).shown and iNS.NotifyToast.instance:Frame().line:GetText() or "none" end
+    assertTrue(line():find("^Mocka:") ~= nil, line())
+    iNS.Store.Mute("Mockc-Samplerealm")
+    assertTrue(line():find("^Mocka:") ~= nil, "someone else's mute leaves it")
+    -- red under: a mute that is looked at only when a toast is drawn
+    iNS.Store.Mute("Mocka-Samplerealm")
+    assertTrue(line():find("^Mockb:") ~= nil, line())
+    iNS.Store.Mute("Mockb-Samplerealm")
+    assertEqual(line(), "none")
+end)
+
 test("notify: the toast's words, buttons and sound", function()
     local iNS, w = fresh()
     iNS.Judge.SetTagAlert("ware", true)

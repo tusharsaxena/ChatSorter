@@ -183,6 +183,24 @@ test("board_side_filter_and_counts", function()
     assertEqual(on() .. " " .. rail(view), "both [All 4], Ware 3, Gem 1, Spam 1")
 end)
 
+test("board: a tag's chip is never wider than its place", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts sword", 40)
+    local view = open(iNS)
+    local strip = view.list.rows[1].tags
+    local chip, wide, text = strip.shown[1], nil, nil
+    rawset(chip, "SetWidth", function(_, w) wide = w end)
+    rawset(chip, "GetWidth", function() return wide end)
+    rawset(chip.text, "SetWidth", function(_, w) text = w end)
+    rawset(chip.text, "GetUnboundedStringWidth", function() return 60 end)
+    strip:SetTags({ "ware" }, 172)
+    assertEqual(wide .. " " .. tostring(text), "72 0", "as wide as its name")
+    rawset(chip.text, "GetUnboundedStringWidth", function() return 180 end)
+    -- red under: the first tag shown whole however long its name is
+    strip:SetTags({ "ware" }, 172)
+    assertEqual(wide .. " " .. text, "172 160", "and the name ends in dots inside it")
+end)
+
 test("board_count_column_plain", function()
     local iNS, file = fresh()
     for i = 3, 1, -1 do file("Mocka", "wts one", i) end

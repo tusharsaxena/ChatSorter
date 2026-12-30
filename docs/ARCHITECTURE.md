@@ -42,7 +42,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 | Path | Owner | Written by |
 |---|---|---|
-| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
+| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize, also one the window is hidden in the middle of), `W.ResetPosition` |
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `float.ring.point`, `float.ticker.point`, `float.stack.point` | `modules/Float.lua` | `save` (a drag), `Float.ResetPosition` (the Reset position button on each one's tab, `/cs float reset`) |
@@ -69,7 +69,7 @@ Six messages. `NS.MSG` is strict, so a misspelled constant raises.
   off. The Rules tab subscribes and draws later, and the notifications raise a warning.
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
   what the board shows changed. After a message a second value says whether its row is new (`true`) or was there (`false`). It may come many times a second and from inside chat code, so a subscriber draws later. The
-  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player. `modules/Fresh.lua` counts what is new by it
+  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player and to take the message on the screen down. `modules/Fresh.lua` counts what is new by it
   ([data-flow.md](data-flow.md#the-floating-buttons)).
 - `NS.MSG.TAGS_CHANGED` = `Ka0s_ChatSorter_TagsChanged`, sent with a tag's id by `modules/Rules.lua` when the tag was made, saved, removed or put back, and by
   `modules/Judge.lua` when it got another chat setting. An import sends one without an id for all its tags, and one for each chat setting, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.

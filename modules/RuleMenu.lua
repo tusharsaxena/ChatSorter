@@ -17,10 +17,17 @@ local function doing(fn) return function() Tab.Do(fn) end end
 
 -- ── ready-made lists ────────────────────────────────────────────────────────────────────────
 
--- The place of a word in a row of the open draft, or nil.
-local function placeOf(row, term)
+--- Whether a word of a rule names this list, however it is typed: a rule finds a list the same way.
+function Menu.Names(term, id)
+    local name = NS.RuleText.ListName(term)
+    local list = name and NS.Rules.Get("lists", name)
+    return list ~= nil and list.id == id
+end
+
+-- The place of a list in a row of the open draft, or nil.
+local function placeOf(row, id)
     local d = Tab.Current()
-    for i, word in ipairs(d and Draft.Row(d, row) or {}) do if word == term then return i end end
+    for i, word in ipairs(d and Draft.Row(d, row) or {}) do if Menu.Names(word, id) then return i end end
 end
 
 -- The ready-made lists, each a tick that adds it to the row or takes it out.
@@ -29,9 +36,9 @@ local function listRows(row)
     for i, list in ipairs(NS.Rules.All("lists")) do
         local term = "{" .. list.id .. "}"
         out[i] = { value = list.id, label = list.id, keepOpen = true, tooltip = table.concat(list.words, ", "),
-            selected = function() return placeOf(row, term) ~= nil end,
+            selected = function() return placeOf(row, list.id) ~= nil end,
             onClick = doing(function(d)
-                local at = placeOf(row, term)
+                local at = placeOf(row, list.id)
                 if at then Draft.RemoveWord(d, row, at) else Draft.AddWord(d, row, term) end
                 return true
             end) }

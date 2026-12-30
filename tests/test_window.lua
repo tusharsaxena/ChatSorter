@@ -104,6 +104,38 @@ test("window: a title-bar drag's end stores the drop point, and Reset position c
     assertEqual(NS.db.profile.window.point, nil, "Reset position puts the window back at the center")
 end)
 
+test("window: hidden in the middle of a drag or a resize, it lets go and keeps its place", function()
+    fresh()
+    NS.Window.Show()
+    local f = NS.Window.Frame()
+    local bar, grip = f.titleBar, f.resizeGrip
+    local real = { StopMovingOrSizing = f.StopMovingOrSizing, GetPoint = f.GetPoint }
+    local stops = 0
+    f.StopMovingOrSizing = function() stops = stops + 1 end
+    f.GetPoint = function() return "TOPLEFT", M.UIParent, "TOPLEFT", 40, -50 end
+    local hidden = f:GetScript("OnHide")
+    hidden(f)
+    local idle = stops
+    bar:GetScript("OnDragStart")(bar)
+    hidden(f)
+    local dragged, p = stops, NS.db.profile.window.point
+    hidden(f)
+    local after = stops
+    if grip then
+        grip:GetScript("OnMouseDown")(grip, "LeftButton")
+        hidden(f)
+    end
+    for k, v in pairs(real) do f[k] = v end
+    NS.Window.ResetPosition()
+    NS.Window.Hide()
+    assertEqual(idle, 0, "nothing was being moved")
+    -- red under: a hide that leaves the move going
+    assertEqual(dragged, 1)
+    assertEqual(p and p[1] .. " " .. p[3], "TOPLEFT 40")
+    assertEqual(after, 1, "once")
+    assertTrue(grip ~= nil and stops == 2, "the resize too")
+end)
+
 test("window: a locked window does not start a drag", function()
     fresh()
     NS.Window.Show()

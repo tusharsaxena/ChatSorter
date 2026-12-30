@@ -134,8 +134,10 @@ default*, *Remove rule*; and under a line *Put back* with what came with the add
 is left out or gray.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
-kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset.
+stays for the session, is marked in the list, and goes with *Undo*, which for a new one says *Throw away*. A word in *+ word* that was not added
+is no change: it goes when another rule or list is opened. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
+kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset, and *Yes* is about
+what was open when the question came, wherever the player went since.
 
 **Text and regex.** The sentence and the text have the same words, and every rule of words opens as a sentence. A text or a pattern that cannot be read says why, the draft
 keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to it, unless something else
@@ -149,7 +151,7 @@ tanaris* share *summon*), or past 500 characters. The *but not* row and the side
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
-with a name that is taken is refused.
+with a name that is taken is refused. A rule names a list as `{name}`, in capitals or not (`NS.RuleMenu.Names`).
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
@@ -162,7 +164,8 @@ prints has its tag from no rule, so there is no *Test* on it.
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
 so the tab draws half a second later, and only while it is on the screen.
 
-**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. A rule that is open stays; after
+the page of a removed rule, which has no tester, it is the first rule that matches, else the first of all. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
 rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it. `OpenPage(name)` and `OpenRule(id)` open a page or a rule.
 
 Choices the second round left open:
@@ -235,7 +238,8 @@ moment: that they are on the board only, that the Addons tag shows them all, or 
 in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
 and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
 only left out. A name that is typed is muted for as long as the switch beside the box says, for good at first. *Mute* in [the chat menu](#the-chat-menu) fills the box and
-no more (`NS.MutedTab.Prefill`).
+no more (`NS.MutedTab.Prefill`). `/cs mute` mutes for good, whatever the switch says. What the tab says beside the box goes when somebody is muted or unmuted
+afterwards, there or elsewhere, and when the tab is left.
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
 `NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
@@ -399,7 +403,8 @@ filters taken off; an addon to its lines there; a rule to the Rules tab; a sugge
 clears the green dot too.
 
 **The toast** (`modules/NotifyToast.lua`) shows for an ad the player asked for, and never for the other kinds. In combat and in an instance it waits, the latest
-five at most, and one whose ad is gone by then is passed over. The dot does not wait.
+five at most, and one whose ad is gone by then is passed over.
+The one on the screen goes at once when its player is muted or its ad is taken out. The dot does not wait.
 
 Choices the spec left open:
 
@@ -535,7 +540,7 @@ Choices the contract left open:
 - A class after `lf` alone is wanted, as for a mage with water.
 - What another addon prints has no side.
 - The board shows the side in a column and in the pane at its right, as a filled chip: light words on dark green for an offer, on dark blue for a wanted ad.
-  A tag's chip has an edge and no ground, so the two are never taken for each other.
+  A tag's chip has an edge and no ground, so the two are never taken for each other. A tag name with no room ends in dots inside its chip.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
 ## Regex conditions

@@ -151,9 +151,9 @@ local function usedBy(id)
     for _, rule in ipairs(NS.Rules.All("rules")) do
         local cond, uses = rule.cond, false
         for _, row in ipairs(cond.any or {}) do
-            for _, term in ipairs(row) do uses = uses or NS.RuleText.ListName(term) == id end
+            for _, term in ipairs(row) do uses = uses or Menu.Names(term, id) end
         end
-        for _, term in ipairs(cond.none or {}) do uses = uses or NS.RuleText.ListName(term) == id end
+        for _, term in ipairs(cond.none or {}) do uses = uses or Menu.Names(term, id) end
         if uses then out[#out + 1] = rule.name end
     end
     return out
@@ -375,7 +375,10 @@ end
 local function buildFoot(p, f)
     p.save = UI.Button(f, 80, L["Save"], Tab.Save, { primary = true, tip = L["From then on chat is sorted by it."] })
     p.save:SetPoint("TOPLEFT", p.scroll, "BOTTOMLEFT", 0, -6)
-    p.undo = UI.Button(f, 90, "", Tab.Undo, { tip = L["Back to how it was last saved."] })
+    p.undo = UI.Button(f, 90, "", Tab.Undo, { tip = function()
+        local d = Tab.Current()
+        return d and d.new and L["It was never saved, so it is gone then."] or L["Back to how it was last saved."]
+    end })
     p.undo:SetPoint("LEFT", p.save, "RIGHT", 6, 0)
 end
 
@@ -415,6 +418,8 @@ local function paint(p)
         if p.shown ~= d.key then
             p.shown = d.key
             p.scroll:SetVerticalScroll(0)
+            -- the boxes serve every rule, and a word that was typed and not added belongs to the one that was open
+            for _, r in pairs(p.rows) do r.words.add:Fill("") end
         end
         paintBody(p, d)
     else

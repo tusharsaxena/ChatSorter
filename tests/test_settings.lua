@@ -690,6 +690,22 @@ test("settings: /cs mute mutes a player for good, and without a name says how", 
     assertTrue(said(m):find("/cs mute", 1, true) ~= nil, said(m))
 end)
 
+test("settings: /cs mute mutes for good whatever is picked on the Muted tab, which mutes as it is picked", function()
+    local iNS = fresh()
+    iNS.Window.Show()
+    iNS.Tabs.Select("muted")
+    local p = iNS.Window.Frame().panes.muted
+    local pick = p.long.buttons.session
+    pick:GetScript("OnClick")(pick, "LeftButton")
+    -- red under: the verb goes by the choice last made on the tab
+    iNS.Slash:OnSlash("mute Mocka")
+    p.name.value = "Mockb"
+    p.mute:GetScript("OnClick")(p.mute, "LeftButton")
+    local mutes = iNS.Store.Mutes()
+    assertEqual(mutes[1].name .. " " .. tostring(mutes[1].session), "Mocka false")
+    assertEqual(mutes[2].name .. " " .. tostring(mutes[2].session), "Mockb true")
+end)
+
 test("settings: /cs try opens the tester on a message, and without one says how", function()
     local iNS, _, m = fresh()
     m.__resetPrinted()

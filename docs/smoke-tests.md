@@ -177,6 +177,7 @@ toggle`, and opens in combat too.
 
 **WIN-2. Move, size and fold.** Client: both. Drag it by the title bar, size it by the corner, minimize it to its
 title bar and expand it, then `/reload` and open it → place, size and fold are as they were.
+Hold the title bar, move the window and press its key binding, let go, and open it again → it stands where it was let go and does not follow the mouse.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -194,6 +195,7 @@ Stand in a city with trade chat on and wait for a dozen ads.
 **BOARD-1. The board.** Client: both. All and the tags are at the left with how many ads each has, the ads in the middle with player,
 side, message, tags, price, how often it was said under #, and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
 Make the window narrow → the tags leave the table, then the side, and nothing overlaps.
+Give an ad a tag with a name of 28 letters → the name ends in dots inside its place, in the table and at the right.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -264,7 +266,7 @@ bar and at a button → every tooltip is beside or above what you point at, whol
 
 **RULES-1. Changing a rule.** Client: both. Open the Rules tab → a line for each rule with a colored square and a name, and the open rule as a sentence that reads well from top to
 bottom. Add a word with Enter and take one out with its cross → Save and Undo appear under the sentence, the line says not saved, and chat goes on as before. Save → an ad with the new word
-leaves chat, and both buttons are gone.
+leaves chat, and both buttons are gone. Type a word in + word without Enter and click another rule → the box is empty.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -300,6 +302,7 @@ buttons and the message box stay at the bottom. With a short rule they stand rig
 
 **RULES-7. Trying a message.** Client: both. Type a message in the box under a rule → one line says whether this rule catches it. What all rules say → what chat does and every rule that matches, with
 their words. On the board press Test beside an ad with an item link → the Rules tab opens with the message, the link drawn as in chat, and those lines open.
+Remove a rule that came with the addon and leave its page open, then type `/cs try WTS boost` → a rule with the answer under it.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -312,6 +315,7 @@ words in a tooltip.
 
 **RULES-9. Removing and putting back.** Client: both. More, Remove rule on one that came with the addon → its line goes, and Put it back returns it. Remove it again, open another rule, then More, Put back → it is
 back and open. Change one and pick Reset to default → a question, then the rule as it came. Remove one of your own → a question first.
+Change the rule Enchanting and save, remove it, and with the question open pick More, Word lists, then Yes → the rule is gone and the list enchanting is as it was.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -423,7 +427,7 @@ still on Show.
 
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
-player is listed with the realm, and Unmute there works too.
+player is listed with the realm, and Unmute there works too. Pick This session beside the box, type `/cs mute Samplename`, then `/reload` → Samplename is still there, with Always.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -643,6 +647,7 @@ filter on before. Wait for a suggestion, then click its green dot and its line �
 
 **NOTIFY-5. The toast.** Client: both. When an ad with an alert comes in → a message shows at the top of the screen with the tag's name in
 its color, the player and the ad, **Whisper** and **Open board**, nothing cut off. Each button does what it says. The same ad again within half an hour shows nothing.
+Mute the player on the board while the message is up → it goes at once.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -692,6 +697,7 @@ whisper never shows. Click the ticker → the board opens on that ad.
 Click a tag → the board opens on that tag, its line goes and the others keep their numbers. Click the head → the board opens and the list is empty.
 Click a tag again and then All on the open board → every number goes. With new ads of two tags, set one to Block on the Tags tab → it leaves the stack, the ring
 and the ticker within a second. Give the other another color → all three take it.
+Type `/cs float stack on` twice, then `/cs float stack off` → it is on, still on, then off.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -753,7 +759,7 @@ button in the settings → it goes.
 ## Skin
 
 **SKIN-1. The skin.** Client: both. `/cs skin`, pick another skin with the window and the debug console open →
-both change at once. Untick Ignore settings panel → the settings pages wear it too.
+both change at once, and with a wide font no word in a rule on the Rules tab is cut off. Untick Ignore settings panel → the settings pages wear it too.
 
 - Result (Retail):
 - Result (WoW Forever):

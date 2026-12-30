@@ -399,6 +399,30 @@ test("mute_session_and_always", function()
     assertFalse(S.Mutes()[1].session)
 end)
 
+test("mute_note_goes_when_it_no_longer_fits", function()
+    local iNS = fresh("muted")
+    local p, S = pane(iNS, "muted"), iNS.Store
+    S.Mute("Mocka")
+    iNS.MutedTab.Repaint()
+    click(rows(p.list)[1].undo)
+    assertEqual(p.note:GetText(), "Mocka is not muted any more.")
+    iNS.MutedTab.Repaint()
+    assertEqual(p.note:GetText(), "Mocka is not muted any more.", "it stays for now")
+    -- red under: a note that only a next press here takes back
+    S.Mute("Mocka")
+    iNS.MutedTab.Repaint()
+    assertEqual(p.note:GetText(), "")
+    -- and with the tab
+    iNS.MutedTab.Prefill("Mockb")
+    assertEqual(p.note:GetText(), "Pick how long, then press Mute.")
+    p:GetScript("OnHide")(p)
+    iNS.MutedTab.Repaint()
+    assertEqual(p.note:GetText(), "")
+    -- a command that is refused says so in chat, not here
+    iNS.Slash:OnSlash("mute -Mockrealm")
+    assertEqual(p.note:GetText(), "")
+end)
+
 test("mute_undo", function()
     local iNS = fresh("muted")
     local p, S = pane(iNS, "muted"), iNS.Store

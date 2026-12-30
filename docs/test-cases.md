@@ -108,7 +108,7 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode and Show window (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_window.lua (19)
+### test_window.lua (20)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
@@ -117,6 +117,7 @@ Total.
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: hidden in the middle of a drag or a resize, it lets go and keeps its place
 - window: a locked window does not start a drag
 - window: test mode opens the window with the strip, and off takes both down
 - window: combat ends test mode (preview-mode)
@@ -439,11 +440,12 @@ Total.
 - addons: looking for errors is part of a frame's time as well
 - addons: a row looks like an error when what it shows does
 
-### test_board.lua (19)
+### test_board.lua (20)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
 - board_side_filter_and_counts
+- board: a tag's chip is never wider than its place
 - board_count_column_plain
 - board_search
 - board_sort
@@ -461,7 +463,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (22)
+### test_rules_tab.lua (28)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -473,6 +475,12 @@ Total.
 - edit_new_rule
 - edit_keeps_a_lost_tag
 - edit_shipped_rule_and_back
+- rules_question_keeps_what_it_was_asked_about
+- rules_a_word_that_was_not_added_stays_behind
+- rules_try_leaves_the_page_of_a_removed_rule
+- rules_a_list_is_known_however_it_is_typed
+- rules_throw_away_says_what_it_does
+- rules_words_are_measured_again_after_a_change_of_looks
 - edit_word_lists
 - edit_suggestion_is_saved_by_its_owner
 - tester_from_board_row
@@ -518,7 +526,7 @@ Total.
 - share_checks_everything
 - share_chat_settings_optional
 
-### test_tags_tab.lua (14)
+### test_tags_tab.lua (15)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
@@ -531,6 +539,7 @@ Total.
 - addons_list_toggle
 - tags_tab_draws_by_itself
 - mute_session_and_always
+- mute_note_goes_when_it_no_longer_fits
 - mute_undo
 - mute_from_another_realm
 - tags_and_muted_without_the_library
@@ -551,7 +560,7 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_notify.lua (25)
+### test_notify.lua (26)
 
 - notify_counts_by_kind
 - notify: while hiding is off, an addon's error is a warning and its other lines are nothing
@@ -565,6 +574,7 @@ Total.
 - notify: a kind switched off while something else is on is empty when the player's own is back
 - notify_wanted_once_per_30_min
 - notify_toast_waits_for_combat
+- notify: the toast goes when its player is muted, and the next one comes
 - notify: the toast's words, buttons and sound
 - notify_dots_follow_hidden_button
 - notify: the button itself is not touched
@@ -616,7 +626,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (25)
+### test_settings.lua (26)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -640,6 +650,7 @@ Total.
 - settings: the board's footer says so while hiding is paused
 - settings: /cs learn turns learning off and clears it, and on again
 - settings: /cs mute mutes a player for good, and without a name says how
+- settings: /cs mute mutes for good whatever is picked on the Muted tab, which mutes as it is picked
 - settings: /cs try opens the tester on a message, and without one says how
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
@@ -871,7 +882,7 @@ Total.
 | test_compat.lua | 4 |
 | test_compat_chat.lua | 16 |
 | test_launcher.lua | 5 |
-| test_window.lua | 19 |
+| test_window.lua | 20 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
@@ -888,15 +899,15 @@ Total.
 | test_listen.lua | 24 |
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 33 |
-| test_board.lua | 19 |
-| test_rules_tab.lua | 22 |
+| test_board.lua | 20 |
+| test_rules_tab.lua | 28 |
 | test_tester.lua | 5 |
 | test_share.lua | 21 |
-| test_tags_tab.lua | 14 |
+| test_tags_tab.lua | 15 |
 | test_suggest.lua | 13 |
-| test_notify.lua | 25 |
+| test_notify.lua | 26 |
 | test_float.lua | 34 |
-| test_settings.lua | 25 |
+| test_settings.lua | 26 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
@@ -915,4 +926,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **685** |
+| **Total** | **696** |

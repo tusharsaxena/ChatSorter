@@ -9,7 +9,8 @@ local _, NS = ...
 -- TWO KINDS OF LINE. UI.Edit is for what acts as it is typed, belongs to a draft or has a button of its own. A name that is
 -- stored by itself takes UI.SaveBox: Enter or its Save button stores it, and nothing else does.
 --
--- LOAD ORDER. After core/UI.lua, which it adds to at FILE SCOPE.
+-- LOAD ORDER. After core/UI.lua, which it adds to at FILE SCOPE, and before modules/Window.lua: both listen for a change of
+-- skin, and the words have to know of it when the window paints them.
 
 local UI = NS.UI
 local L = NS.L
@@ -201,10 +202,13 @@ local function makeWord(strip)
     return chip
 end
 
+local looks = 0      -- how often the skin or its font changed: a word is measured again after that
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() looks = looks + 1 end) end
+
 local function paintWord(chip, term, i, width)
     chip.index = i
-    if chip.term ~= term then
-        chip.term = term
+    if chip.term ~= term or chip.looks ~= looks then
+        chip.term, chip.looks = term, looks
         NS.Skin.Text(chip.text, NS.RuleText.ListName(term) and "sem.info" or "body")
         chip.text:SetText(term)
         chip.wide = math.ceil(chip.text:GetUnboundedStringWidth()) + WORD_PAD + CLOSE_W + 4
