@@ -1,0 +1,10 @@
+Review of milestone R3 (CS-CONTEXT 7ce2173, CS-PERF bcd2110): 3 findings, all confirmed, none refuted.
+
+1 (medium) RuleFrom.lua: only one word marked after whisper, pst, /w, so a surname (Forever) or realm (Retail) became a condition. Fixed test-first in b19cef3: a hyphened realm goes with the name; on Forever so does the next word, unless punctuation is between, only the first has a capital, or it is in a word list.
+2 (medium) RuleFrom.lua: a two-word name was found only when whole. Fixed test-first in b19cef3: each word counts alone too, for speakers, the player and player links, unless it is in a word list or stands in an item's name in a link.
+3 (low) tests/perf.lua: one GUID for every sender. Fixed in 5bf890b: a GUID per sender; no_match_message is about 0.2 ms in docs/performance.md. Bytes per line now 3124 and 6096, as the reviewer measured; both rows under their limit.
+
+Found on the way and fixed in b19cef3: the word of an item's link right after pst was taken for a name.
+
+Gate: Retail 592 passed, 0 failed, 1 skipped; Forever 592 passed, 0 failed, 1 skipped; luacheck 0/0; perf 26 budget checks, 0 over on both clients; max CCN 15.
+Follow-up: the complexity suite reports lizard blind in 1 of 63 functions of tests/test_settings.lua, a file this change does not touch.
