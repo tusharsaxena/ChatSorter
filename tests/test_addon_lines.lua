@@ -220,6 +220,23 @@ test("addons: a burst that takes too long is filed over several frames and still
     assertEqual(ns.Store.Count(), 41)
 end)
 
+test("addons: of a burst longer than an addon's room on the board, what has no row any more stays in chat", function()
+    -- red under: every line of the burst taken out, though the first rows are gone when it is filed
+    local ns, h = fresh()
+    local told
+    ns.NewBusTarget():RegisterMessage(ns.MSG.ADDON_LINES, function(_, what) told = what end)
+    ns.Store.MAX_ADDON_ROWS = 5
+    for i = 1, 8 do h.say("MockTalker", "sample" .. i) end
+    h.say("MockTalker", "sample2")          -- said again: this one has a row
+    h.say("MockOther", "sample other")
+    for _ = 1, 5 do h.frame() end
+    assertEqual(h.texts(), "sample1,sample2,sample3,sample4")
+    assertEqual(h.rows(), "MockOther:sample otherx1,MockTalker:sample2x1,MockTalker:sample5x1,MockTalker:sample6x1,MockTalker:sample7x1,MockTalker:sample8x1")
+    assertEqual(told.taken, 6)
+    assertEqual(#told.rows, 6, "nobody is told of a row that is gone")
+    assertEqual(ns.AddonLines.Status().taken, 6)
+end)
+
 test("addons: past the most that may wait, a line stays in chat and is counted", function()
     local ns, h = fresh()
     ns.AddonLines.MAX_WAITING = 2

@@ -403,7 +403,7 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
-### test_addon_lines.lua (32)
+### test_addon_lines.lua (33)
 
 - addons_hidden_as_shipped
 - addons: with hiding switched off a line is traced and filed, and stays in chat
@@ -419,6 +419,7 @@ Total.
 - addons_secret_kept
 - addons_burst_one_pass
 - addons: a burst that takes too long is filed over several frames and still goes in one pass
+- addons: of a burst longer than an addon's room on the board, what has no row any more stays in chat
 - addons: past the most that may wait, a line stays in chat and is counted
 - addons_per_addon_show
 - addons: the Addons tag's own setting counts too, and without the tag nothing is filed
@@ -876,7 +877,7 @@ Total.
 | test_judge.lua | 12 |
 | test_listen.lua | 24 |
 | test_learn.lua | 43 |
-| test_addon_lines.lua | 32 |
+| test_addon_lines.lua | 33 |
 | test_board.lua | 19 |
 | test_rules_tab.lua | 21 |
 | test_tester.lua | 4 |
@@ -904,4 +905,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **674** |
+| **Total** | **675** |

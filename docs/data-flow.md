@@ -340,7 +340,8 @@ rules are not asked. Then each window is gone over once, however many lines go. 
 profile), when it is longer than what is filed (below), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
 
 **Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
-differs in one name or number has a row of its own.
+differs in one name or number has a row of its own. When more lines come at once than an addon has room for on the board (`MAX_ADDON_ROWS`), those
+whose rows are gone again by the end of the batch stay in chat.
 
 **Finding it again.** A line is looked for as the window stored it, also behind a time that was put in front later, as EllesmereUI's
 chat does. Only the newest with that text goes, and none that carries a chat event. A line that is not in the window as it was
