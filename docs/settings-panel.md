@@ -23,7 +23,7 @@
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
 - **Chat** (`settings/Pages.lua`, its rows in `settings/PageRows.lua`)
   - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one, and
-    for each a switch and Remove. Between them, Right-click menu: Show Filter and Mute in the chat menu.
+    a switch for each player channel you are in and each you added, with Remove where it was changed. Between them, Right-click menu: Show Filter and Mute in the chat menu.
   - *Never hidden*: Friends, Guild members, Group members.
   - *Learning* (account-wide): Enable learning; The same ad: Repeats, Repeats within; The same phrase: Messages, Different players, Messages
     within.
@@ -60,6 +60,7 @@ settings, and says so.
 - There is no page for the window. Its only setting was which of two sizes it had, and there is one now. The buttons that page had are on the Ads tab.
 - Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
   Notifications page's does not.
+- A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a
   line whose sender the client does not name, have no switch.

@@ -43,6 +43,15 @@ local function zoneKey(id, name)
     end
 end
 
+-- A busy realm has numbered copies of the game's channels, such as "LookingForGroup 6". One counts as the channel it is a
+-- copy of, also when the client gives it no id. No player can name a channel so: a name has no space.
+local function copyKey(name)
+    local base = name:lower():match("^(.-) %d+$")
+    for _, row in ipairs(NAMES) do
+        if base == row[1] then return row[2] end
+    end
+end
+
 local customKeys = {}      -- name -> key, so a busy channel builds none twice
 
 local function channelKey(zoneID, name)
@@ -50,7 +59,7 @@ local function channelKey(zoneID, name)
     if type(zoneID) == "number" and zoneID > 0 then return zoneKey(zoneID, name) end
     local key = customKeys[name]
     if not key then
-        key = "#" .. name:lower()
+        key = copyKey(name) or "#" .. name:lower()
         customKeys[name] = key
     end
     return key
@@ -272,6 +281,22 @@ function Listen.Channels()
     for key, read in pairs(NS.db.profile.watch) do
         if key:sub(1, 1) == "#" then out[key:sub(2)] = read == true end
     end
+    return out
+end
+
+--- The players' channels this character is in, by name in lower case and in order. The game's own are not among them, nor
+--- communities, which are not read.
+--- @return table
+function Listen.Joined()
+    local out = {}
+    for _, channel in ipairs(Compat.JoinedChannels() or {}) do
+        local name, zoneID = channel.name, channel.info and channel.info.zoneChannelID
+        if not anySecret(name, zoneID) and type(name) == "string" and not name:find("^Community:") then
+            local key = channelKey(zoneID, name)
+            if key and key:sub(1, 1) == "#" then out[#out + 1] = key:sub(2) end
+        end
+    end
+    table.sort(out)
     return out
 end
 

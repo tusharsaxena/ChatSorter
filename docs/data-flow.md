@@ -72,6 +72,7 @@ so a subscriber notes it and draws on a later frame, as [the board](#the-board) 
 Choices the spec left open:
 
 - A mute holds during a pause. It is about one person, not about ads.
+- A numbered copy of a game's channel, such as LookingForGroup 6, goes by the switch of its channel.
 - Officer, instance and community chat are not read, and no switch says so. Nor are the game's other channels, such as LocalDefense.
 - A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
   client hides the answer from addons.

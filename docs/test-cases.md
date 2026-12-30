@@ -261,11 +261,12 @@ Total.
 - defaults_retail_table
 - defaults_no_cross_client_content
 
-### test_chatlog_tools.lua (24)
+### test_chatlog_tools.lua (25)
 
 - chatlog: no line but a public channel's comes out
 - chatlog: every player is a number, where they speak and where they are named
 - chatlog: a custom channel is read only when it is named
+- chatlog: a numbered copy of a game's channel is that channel, and a name that only looks like one is not
 - chatlog: a channel that is dropped is told by its players too, in every form of line
 - chatlog: a name is found beside any mark, and when it opens like an ad
 - chatlog: an invite to somebody's server is taken out, however it is written
@@ -593,7 +594,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (22)
+### test_settings.lua (23)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -604,6 +605,7 @@ Total.
 - settings: with learning off its limits are gray
 - settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
 - settings: a channel added by name does the opposite of the others, until it is switched or removed
+- settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
 - settings: someone known in two ways stays in chat while either is ticked, and you always do
@@ -856,7 +858,7 @@ Total.
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
-| test_chatlog_tools.lua | 24 |
+| test_chatlog_tools.lua | 25 |
 | test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
@@ -870,7 +872,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 34 |
-| test_settings.lua | 22 |
+| test_settings.lua | 23 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
@@ -889,4 +891,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **659** |
+| **Total** | **661** |
