@@ -3,6 +3,7 @@ local _, NS = ...
 -- modules/Rules.lua). Where the words come from, the shape and the rule about ids: defaults/Rules_Shared.lua.
 local L = NS.L
 local ICON = "Interface\\Icons\\"
+local priced = NS.SHIPPED.priced
 
 NS.SHIPPED = NS.SHIPPED or {}
 NS.SHIPPED.forever = {
@@ -47,12 +48,16 @@ NS.SHIPPED.forever = {
     rules = {
         { id = "summons", name = L["Summons for sale or wanted"], when = '{summon} + selling / buying / {trade phrases} / {looking} / {calls} / {place} / {city} / "any summon" / "any summons" / "doing summons" -{group calls} -"can summon" -"can you summon" -"else s" -elses -{talk}', tags = { "summons" } },
         { id = "summons_wts", name = L["Summons, with WTS or WTB"], when = "{summon} / sum / sums + {trade words}", tags = { "summons" } },
+        { id = "summons_priced", name = L["Summons, in plain words with a price"], regex = priced("summons?|sums?"), when = "-{price talk}", tags = { "summons" } },
         -- "sum" is slang for some as well, so it needs a place and somebody who asks or answers
         { id = "summons_sum", name = L["Summons, written sum"], when = 'sum / sums + {place} / {city} + selling / buying / {trade phrases} / {looking} / inv / invite / pst -{group calls} -{role} -people -"sum of" -"sum up" -{talk}', tags = { "summons" } },
         { id = "portals", name = L["Mage portals"], when = '{portal} + selling / buying / {trade phrases} / {looking} / {calls} / {place} / {city} / "any port" / "any ports" / "any portal" / "any portals" / "every city" / "all cities" / "all major cities" / "any city" -{group calls} -{service goods} -{talk}', tags = { "portals" } },
         { id = "portals_wts", name = L["Portals, with WTS or WTB"], when = "{portal} + {trade words} -{service goods}", tags = { "portals" } },
+        { id = "portals_priced", name = L["Portals, in plain words with a price"], regex = priced("portals?|ports?"), when = "-{service goods} -{price talk}", tags = { "portals" } },
         { id = "food", name = L["Food and water"], when = "{food} + selling / buying / {trade phrases} / {looking} / {calls} / mage / sharing -breathing -walking -{talk}", tags = { "food" } },
         { id = "food_wts", name = L["Food and water, with WTS or WTB"], when = "{food} + {trade words} -{service goods}", tags = { "food" } },
+        { id = "food_priced", name = L["Food and water, in plain words with a price"], regex = priced("mage (water|food)|magewater|water and food|food and water|\\d+ water"),
+            when = "-{service goods} -{price talk}", tags = { "food" } },
         { id = "food_mage", name = L["Water from a mage with more to give"], when = "water / waters + mage / {portal} + {selling} / {buying} / {looking} / {calls} -breathing -walking -{talk}", tags = { "food" } },
         { id = "lockboxes", name = L["Lockboxes opened"], when = '{lockbox} + open / opens / opening / unlock / unlocks / unlocking / pick / picks / picking / service / "any lockpick" / "any lockpicker" / "any lockpickers" / "can someone" / "can anyone" / {selling} / {buying} / {looking} / {calls} -found -rogues -{talk}', tags = { "lockboxes" } },
         { id = "goods", name = L["Things for sale or wanted"], when = "{trade words} -{summon} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost}", tags = { "goods" } },

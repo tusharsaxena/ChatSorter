@@ -599,7 +599,7 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
-happened to. Word rules are never affected. The shipped rules hold two patterns, `goods_phrases` and `goods_priced`.
+happened to. Word rules are never affected. A few shipped rules are patterns: `goods_phrases` and those for an ad in plain words with a price.
 
 ## The shipped rules
 
@@ -627,8 +627,8 @@ Choices behind them:
   Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
   `anyone` at most, and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
 - **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
-  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`). This is for goods alone. A service offered in these
-  phrases with a word of `{talk}` in it stays in chat, as it does with `selling`.
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`). Each service has a rule of the same kind, whose
+  pattern `NS.SHIPPED.priced` writes: the phrase, a word of the service and a price, in this order, or the service, `for sale` and a price.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.

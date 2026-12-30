@@ -159,6 +159,18 @@ local SHARED = {
         { "selling a boost, any level", "buying boost to 40", "selling quest carry", "LF boost" },
         { "LF a carry bag or two", "selling carry bags", "I got a boost once", "the xp boost is over" },
     },
+    enchanting_priced = {
+        { "I want to buy an enchant, 20g", "looking to buy enchant for my cloak 20g, who can do it", "Enchanting for sale, dont be shy, 5g" },
+        { "I want to buy an enchant", "told him i want to sell the enchant for 20g", "want to buy enchanting mats 20g", "WTS enchanting 5g" },
+    },
+    crafting_priced = {
+        { "I want to sell alchemy transmute, 5g", "want to buy tailoring 5g, who has time" },
+        { "I want to buy tailoring", "want to buy Tailoring Pattern 5g", "why would he want to buy an xmute for 5g" },
+    },
+    boosts_priced = {
+        { "I want to buy a boost to 40, 50g", "want to sell boost 50g, who needs it", "boost for sale, dont be shy, 20g an hour" },
+        { "I want to buy a boost", "do you want to buy a boost for 50g or run it ourselves", "want to buy carry bags 5g", "a boost is for sale for 50g" },
+    },
     boosts_wts = {
         { "WTS boost, any level", "wtb boost to 40", "WTS boost, any level, dont be shy", "WTB a carry, who has time" },
         { "WTB carry bags", "WTS [Carry Bag] 5g", "LF boost" },
@@ -214,6 +226,18 @@ test("defaults_forever_table", function()
         summons_sum = {
             { "LF sum tanaris", "sum ratchet 5g, inv me" },
             { "sum lvl 60 in stv ganking me", "sum people in org are crazy", "sum of us are in org, pst", "LF sum tank" },
+        },
+        summons_priced = {
+            { "I want to buy a summon to tanaris, 2g", "want to sell sums 2g, who needs one" },
+            { "i want to buy a summon next time", "is he looking to sell a summon for 2g", "WTS summon 2g" },
+        },
+        portals_priced = {
+            { "I want to buy a portal to org, 1g", "portals for sale, who needs one, 1g" },
+            { "I want to buy a portal", "want to buy rune of portals 1g", "that portal for sale for 1g was a joke" },
+        },
+        food_priced = {
+            { "I want to buy mage water, 2g", "want to sell 55 water 1g, dont be shy" },
+            { "i want to buy food before the raid", "want to buy water walking potion 2g", "wtb mage water 2g" },
         },
         portals_wts = {
             { "wtb portal", "WTS portals to every city, who needs one?", "WTB port to darnassus, where are the mages" },
@@ -336,6 +360,8 @@ test("defaults_retail_table", function()
         runs = { { "Selling KSM, any week", "buying a timed run" }, { "why is he selling KSM", "I got KSM today", "selling a sample robe" } },
         runs_wts = { { "WTS Mythic+ Runs, ask Samplename", "WTS AFK Leveling in Sample Keep", "wtb ksh, who can", "WTS sample timed runs", "WTS keystones, any week", "WTS armor stack" },
             { "WTS Sample Robe, timed auction ends soon", "WTS flasks for mythic plus", "KSL done at last", "LFM +10 key", "WTS Sample Robe, afk 5 min" } },
+        runs_priced = { { "I want to buy a mythic plus run, 50k", "KSM for sale, dont be shy, 100k gold", "want to sell saved heroic 100k, who wants it" },
+            { "I want to buy a heroic raid run", "why would anyone want to buy KSM for 100k", "want to buy flasks for mythic plus 5k" } },
         raid_sales = { { "Join: the Mock team offers normal and heroic raids, loot trade", "selling full spots, saved heroic",
             "saved heroic, Sample Hall, gold only" }, { "my lockout is a saved heroic", "LFM heroic raid", "do they offer a loot trade", "Mock Guild offers heroic raids, full prio for raiders", "LFM heroic raid, loot trade ok, not selling anything" } },
         raid_sales_wts = { { "WTS saved heroic, Sample Keep, pay in raid", "wts heroic raid", "wtb saved heroic, who has one" }, { "LFM heroic raid", "WTS Sample Robe", "my lockout is a saved heroic" } },

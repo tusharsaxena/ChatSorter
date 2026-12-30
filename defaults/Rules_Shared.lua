@@ -12,6 +12,12 @@ local ICON = "Interface\\Icons\\"
 NS.SHIPPED = NS.SHIPPED or {}
 -- What a tag the player makes starts with.
 NS.SHIPPED.newTag = { color = "a9b4c2", chat = "hide" }
+-- The pattern for a service offered or wanted in plain words with a price: "I want to buy a boost, 50g". `words` is the service.
+function NS.SHIPPED.priced(words)
+    local price = [[.*\b\d+\.?\d* ?(g|k|gold)\b]]
+    return ([[\b(want|looking) to (buy|sell)\b.*\b(%s)\b]]):format(words) .. price .. ([[|\b(%s)\b.*\bfor sale\b]]):format(words) .. price
+end
+local priced = NS.SHIPPED.priced
 NS.SHIPPED.shared = {
     tags = {
         { id = "enchanting", name = L["Enchanting"], color = "e08cff", icon = ICON .. "Trade_Engraving", order = 50, chat = "hide" },
@@ -115,9 +121,13 @@ NS.SHIPPED.shared = {
         { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk}', tags = { "enchanting" } },
         -- a service with one of the {trade words} has a rule of its own: goods leave services out, so nothing else would have it
         { id = "enchanting_wts", name = L["Enchanting, with WTS or WTB"], when = '{enchanting} / {enchants} + {trade words} -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod"', tags = { "enchanting" } },
+        { id = "enchanting_priced", name = L["Enchanting, in plain words with a price"], regex = priced("enchant|enchants|enchanting|ench|crusader|fiery weapon|lifestealing"),
+            when = '-{craft goods} -{price talk}', tags = { "enchanting" } },
         { id = "enchants", name = L["An enchant by its name"], when = "{enchants} + selling / buying / {trade phrases} / {looking} / {mats} -{craft goods} -{profession} -{talk}", tags = { "enchanting" } },
         { id = "crafting", name = L["Crafting offered or wanted"], when = "{profession} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} -{craft goods} -{talk}", tags = { "crafting" } },
         { id = "crafting_wts", name = L["Crafting, with WTS or WTB"], when = "{profession} + {trade words} -{craft goods}", tags = { "crafting" } },
+        { id = "crafting_priced", name = L["Crafting, in plain words with a price"], regex = priced("alchemy|transmutes?|xmutes?|blacksmithing|leatherworking|tailoring|engineering"),
+            when = "-{craft goods} -{price talk}", tags = { "crafting" } },
         { id = "crafting_mats", name = L["Something made for you"], when = '{mats} / lfw / "can craft" / "doing crafting" + {selling} / {looking} / lfw / craft / crafting / tip / tips -{enchanting} -{enchants} -{talk}', tags = { "crafting" } },
         { id = "crafting_wanted", name = L["A crafter wanted"], when = 'craft / crafter / crafters / spurs / "shield spike" / "shield spikes" + {looking} -{enchanting} -{talk}', tags = { "crafting" } },
         { id = "goods_craft", name = L["Patterns, recipes, materials and bags"], when = "{craft goods} + {trade words}", tags = { "goods" } },
@@ -126,6 +136,8 @@ NS.SHIPPED.shared = {
         { id = "recruiting_words", name = L["Guilds recruiting"], when = '{recruit} -"my raid" -"for me"', tags = { "recruiting" } },
         { id = "boosts", name = L["Boosts for sale or wanted"], when = '{boost} + selling / buying / {trade phrases} / {looking} -{group calls} -"carry bag" -"carry bags" -{talk}', tags = { "boosts" } },
         { id = "boosts_wts", name = L["Boosts, with WTS or WTB"], when = '{boost} + {trade words} -"carry bag" -"carry bags"', tags = { "boosts" } },
+        { id = "boosts_priced", name = L["Boosts, in plain words with a price"], regex = priced("boosts?|boosting|carry|carries|powerleveling|power leveling"),
+            when = '-"carry bag" -"carry bags" -{price talk}', tags = { "boosts" } },
         -- an ad that says neither, "Boost runs 20g"
         { id = "boost_runs", name = L["Boost runs"], when = '{boost} + runs / "per run" / {calls} -{selling} -{buying} -{looking} -"carry bag" -"carry bags" -"can carry" -{talk} -are', tags = { "boosts" } },
         -- Its tag blocks, so it asks for two signs, and what is sold or wanted in the usual words is never junk: "linen, cheap, gold only"

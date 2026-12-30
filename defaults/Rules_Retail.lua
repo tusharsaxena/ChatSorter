@@ -4,6 +4,7 @@ local _, NS = ...
 -- so the words for those are common ones, not counted ones. The shape and the rule about ids: defaults/Rules_Shared.lua.
 local L = NS.L
 local ICON = "Interface\\Icons\\"
+local priced = NS.SHIPPED.priced
 
 NS.SHIPPED = NS.SHIPPED or {}
 NS.SHIPPED.retail = {
@@ -52,6 +53,9 @@ NS.SHIPPED.retail = {
         -- goods leave these out, so both the plain words and the opening words have a rule
         { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying / {trade phrases} -{talk}", tags = { "boosts" } },
         { id = "runs_wts", name = L["Mythic+ and leveling runs, with WTS or WTB"], when = "{runs} + {trade words}", tags = { "boosts" } },
+        { id = "runs_priced", name = L["Runs for sale, in plain words with a price"],
+            regex = priced("ksm|ksh|ksl|mythic( plus)? runs?|timed (runs?|keys?)|key runs?|(normal|heroic) raid|raid runs?|delve runs?|saved heroic|armor stack|afk leveling"),
+            when = "-{group calls} -{price talk}", tags = { "boosts" } },
         { id = "crafting_lfc", name = L["LFC, a crafter wanted"], when = 'lfc / lfrc -won -win -wins -lost -match -game -watching -fan -fans -{talk}', tags = { "crafting" } },
         { id = "crafting_recraft", name = L["Something made anew"], when = 'recraft / "re craft" + {looking} / "can help" / "someone recraft" / "anyone recraft" / "someone re craft" / "anyone re craft" -{talk}', tags = { "crafting" } },
     },
