@@ -157,7 +157,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (6)
+### test_perf.lua (7)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -165,6 +165,7 @@ Total.
 - perf: addonLine and addonBatch are noted while a capture is on, and never while it is off
 - perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
+- perf: every offline scenario is on the performance page, and every one there exists
 
 ### test_probe.lua (17)
 
@@ -552,7 +553,7 @@ Total.
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
 
-### test_chat_menu.lua (16)
+### test_chat_menu.lua (17)
 
 - context_menu_order
 - context: a client without the menu call goes without the entries
@@ -561,6 +562,7 @@ Total.
 - context_rule_matches_its_message
 - context: the words are the telling ones
 - context_no_names
+- context: a name that is not in the message is read once and no more
 - context_whisper_never_read
 - context_mute_prefills
 - context_unmute
@@ -770,7 +772,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 6 |
+| test_perf.lua | 7 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
@@ -790,7 +792,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_settings.lua | 22 |
-| test_chat_menu.lua | 16 |
+| test_chat_menu.lua | 17 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
@@ -808,4 +810,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **586** |
+| **Total** | **588** |

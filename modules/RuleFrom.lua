@@ -42,6 +42,11 @@ local function standsAt(list, at, words)
     return #words > 0
 end
 
+local function standsIn(list, words)
+    for at = 1, #list do if standsAt(list, at, words) then return true end end
+    return false
+end
+
 local function markName(list, words)
     for at = 1, #list do
         if standsAt(list, at, words) then
@@ -74,9 +79,10 @@ end
 local function markNames(list, raw)
     markPerson(list, NS.db.keys.char)
     markLinked(list, raw)
+    -- up to 512 of them, so one who is not in the message costs no more than reading the name
     for speaker in pairs(NS.Listen.Speakers()) do
         local words = nameWords(speaker)
-        if #words > 1 or words[1] and not isListed(words[1]) then markPerson(list, speaker) end
+        if standsIn(list, words) and (#words > 1 or not isListed(words[1])) then markPerson(list, speaker) end
     end
     for i = 2, #list do
         if TELL[list[i - 1].word] and list[i].class == "core" and not isListed(list[i].word) then list[i].class = "name" end

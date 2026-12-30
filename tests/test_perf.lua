@@ -76,3 +76,23 @@ test("perf: learnStep is noted for each step while a capture is on, and never wh
     iNS.Perf.on = false
     assertEqual(seen, 1)
 end)
+
+test("perf: every offline scenario is on the performance page, and every one there exists", function()
+    -- red under: a row added to tests/perf.lua and not written down, or one renamed or removed and still described
+    local function read(path)
+        local f = assert(io.open(path, "rb"))
+        local text = f:read("*a")
+        f:close()
+        return text
+    end
+    local source, page, scenarios = read("tests/perf.lua"), read("docs/performance.md"), {}
+    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
+        for name in source:gmatch(form) do
+            scenarios[name] = true
+            assertTrue(page:find("`" .. name .. "`", 1, true) ~= nil, name .. " is not in docs/performance.md")
+        end
+    end
+    for name in page:match("## Offline scenarios(.-)\n## "):gmatch("\n| `([%w_]+)`") do
+        assertTrue(scenarios[name], name .. " is not in tests/perf.lua")
+    end
+end)

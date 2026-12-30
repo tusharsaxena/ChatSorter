@@ -219,6 +219,22 @@ test("context_no_names", function()
     assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message("LF enchanter", named("Mocka")).cond), "enchanter =wanted")
 end)
 
+test("context: a name that is not in the message is read once and no more", function()
+    -- red under: each of the up to 512 latest speakers cleaned three times and looked up in every list
+    local iNS, w = fresh()
+    w.say("WTS moongem")
+    iNS.RuleFrom.Message("WTS moongem", named("Mocka"))      -- what is read only once is behind us
+    local real, reads = iNS.Clean.Text, 0
+    iNS.Clean.Text = function(...) reads = reads + 1 return real(...) end
+    iNS.RuleFrom.Message("WTS moongem", named("Mocka"))
+    local before = reads
+    for i = 1, 26 do w.say("good evening", { by = named("Mocknew" .. string.char(96 + i)) }) end
+    reads = 0
+    iNS.RuleFrom.Message("WTS moongem", named("Mocka"))
+    iNS.Clean.Text = real
+    assertEqual(reads - before, 26)
+end)
+
 test("context_whisper_never_read", function()
     local iNS, w = fresh()
     for _, kind in ipairs({ "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "AFK", "OFFICER", "INSTANCE_CHAT", "COMMUNITIES_CHANNEL", "SOMETHING" }) do
