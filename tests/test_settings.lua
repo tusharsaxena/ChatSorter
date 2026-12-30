@@ -443,6 +443,7 @@ test("settings: the channels you are in are listed, read from the start, and one
     assertEqual(box:GetValue(), true)
     assertEqual(channels(iNS), "", "listed, and nothing saved")
     assertTrue(w.reads("custom"))
+    assertFalse(iNS.PageRows.AddChannel("SampleRoom"), "it is listed already")
     box:__fire("OnValueChanged", false)
     assertEqual(channels(iNS), "sampleroom=false")
     assertFalse(w.reads("custom"))

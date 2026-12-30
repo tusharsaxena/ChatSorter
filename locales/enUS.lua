@@ -481,6 +481,7 @@ L["Reset position"] = true
 L["Reset this profile to defaults"] = true
 L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."] = true
 L["Reset to default"] = true
+L["Mythic+ runs for sale, in plain words"] = true
 L["Raid runs for sale"] = true
 L["Raid runs, with WTS or WTB"] = true
 L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, and the learning settings, which every profile shares."] = true

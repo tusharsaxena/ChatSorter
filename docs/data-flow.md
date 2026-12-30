@@ -667,8 +667,8 @@ Choices the spec left open:
 
 `NS.Store.File(msg, cleaned, tags, now)` adds a message to the board. It is a repeat when the same sender has a row with at least
 80% of the same words: the different words both hold, over the different words of the longer one. So a changed price in a line
-of five words is a repeat, and another city in a line of four is a new offer. For a long ad, both with at least 15 different words, 70% is enough: its
-seller keeps most of it when they word it anew. The closest row wins. Only the sender's 50 latest rows
+of five words is a repeat, and another city in a line of four is a new offer. For a long ad, both with at least 15 different words, of the same side and with the same tags, 70% is enough: its
+seller keeps most of it when they word it anew. Two long ads of one seller that differ in the raid alone are then one row, which shows the newer. The closest row wins. Only the sender's 50 latest rows
 are compared.
 
 **What an addon prints** is a repeat only when it is written the same, colors included, however far back. Once hidden, a word that is not on

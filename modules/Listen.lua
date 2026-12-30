@@ -36,7 +36,7 @@ local NAMES = { { "general", "general" }, { "trade (services)", "services" }, { 
                 { "services", "services" }, { "lookingforgroup", "lfg" } }
 
 local function zoneKey(id, name)
-    if ZONES[id] then return ZONES[id] end
+    if id and ZONES[id] then return ZONES[id] end
     name = name:lower()
     for _, row in ipairs(NAMES) do
         if name:sub(1, #row[1]) == row[1] then return row[2] end
@@ -292,7 +292,8 @@ function Listen.Joined()
     for _, channel in ipairs(Compat.JoinedChannels() or {}) do
         local name, zoneID = channel.name, channel.info and channel.info.zoneChannelID
         if not anySecret(name, zoneID) and type(name) == "string" and not name:find("^Community:") then
-            local key = channelKey(zoneID, name)
+            -- without the client's record only the name tells the game's own
+            local key = (channel.info or not zoneKey(nil, name)) and channelKey(zoneID, name)
             if key and key:sub(1, 1) == "#" then out[#out + 1] = key:sub(2) end
         end
     end

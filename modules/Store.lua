@@ -9,7 +9,7 @@ NS.Store = Store
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
---- The same for a long ad: when both have as many different words as LONG. A seller who words a long ad anew keeps most
+--- The same for a long ad of the same side and tags: when both have as many different words as LONG. A seller who words a long ad anew keeps most
 --- of it, while two short ones may differ in the one word that counts.
 Store.SAME_LONG, Store.LONG = 0.7, 15
 --- How many of a player's latest rows a message is compared with.
@@ -105,19 +105,21 @@ end
 
 -- How alike a row and a message are, or nil when it is not enough for a repeat. Two lines without a word are the same
 -- when they are written the same.
-local function likeness(row, raw, c, n)
+local function likeness(row, raw, c, n, akin)
     local theirs = differentWords(row)
     local like = NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
-    local enough = math.min(theirs.n, n) >= Store.LONG and Store.SAME_LONG or Store.SAME
+    local enough = math.min(theirs.n, n) >= Store.LONG and akin(row) and Store.SAME_LONG or Store.SAME
     return like >= enough and like or nil
 end
 
 -- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
-local function closest(list, raw, c)
+local function closest(list, raw, c, tags)
     local n, best, most = 0, nil, 0
+    local side, wanted = NS.Side.Of(c), table.concat(tags, " ")
+    local function akin(row) return row.side == side and (row.tagged or table.concat(row.tags, " ") == wanted) end
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
-        local like = likeness(list[i], raw, c, n)
+        local like = likeness(list[i], raw, c, n, akin)
         if like and like > most then best, most = i, like end
     end
     return best
@@ -129,11 +131,11 @@ local function identical(list, raw)
 end
 
 -- The sender's row this message repeats. It moves to the end.
-local function findRepeat(key, msg, c)
+local function findRepeat(key, msg, c, tags)
     local list = bySender[key]
     if not list then return nil end
     local best
-    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c) end
+    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c, tags) end
     if not best then return nil end
     local row = table.remove(list, best)
     list[#list + 1] = row
@@ -172,7 +174,7 @@ function Store.File(msg, cleaned, tags, now)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
-    local row = findRepeat(key, msg, cleaned)
+    local row = findRepeat(key, msg, cleaned, tags)
     local isNew, quiet = row == nil, row and now - row.last
     if isNew then row = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end

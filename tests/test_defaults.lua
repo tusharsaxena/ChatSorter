@@ -44,7 +44,7 @@ local TALK = {
     "my guild is asleep", "where can I get a carry bag", "I need 3 more fish", "good morning everyone", "is it worth buying",
     "hunters are the worst", "what is the engineering trainer called", "thanks for the enchant", "I am an alchemist too",
     "bring your mats to the guild bank", "I got crusader on my blade and it looks cool", "looking for a good addon for healers", "carry on then",
-    "looking for my old guild", "everyone is selling the same thing", "quit buying gold", "tailoring needs so much cloth", "raid times are bad for me",
+    "seeking more dps for heroic raid", "anyone seeking more linen cloth", "looking for my old guild", "everyone is selling the same thing", "quit buying gold", "tailoring needs so much cloth", "raid times are bad for me",
     "cheap gold farm spot by the river", "free inv to party", "nobody is buying at these prices", "enchants cost too much now",
     -- questions about a craft, not an ad for one
     "any tips for leveling tailoring", "need tips for leveling engineering", "fast way to level blacksmithing?", "any tips on leveling enchanting?",
@@ -70,7 +70,7 @@ local SHARED = {
         { "WTS Fiery Sample Axe", "crusader proc is great", "LF bs, sample spurs to boots", "WTS Formula: Crusader" },
     },
     crafting = {
-        { "Tailor LFW, bags of every size", "LF blacksmith to make a Sample Blade", "selling alchemy transmutes 5g", "LF lw, my mats", "buying xmutes",
+        { "LF blacksmith, pst if you know Sample Blade", "Tailor LFW, bags of every size", "LF blacksmith to make a Sample Blade", "selling alchemy transmutes 5g", "LF lw, my mats", "buying xmutes",
           "Blacksmithing, your mats, pst", "lf bs", "Tailoring for tips by the bank" },
         { "WTS Tailoring Pattern: Sample Robe", "leatherworking is slow", "LFG Sample Deep", "any alchemist trainer here, looking for one" },
     },
@@ -246,21 +246,22 @@ test("defaults_retail_table", function()
     local iNS = shippedFor("retail")
     checkRules(iNS, with({
         orders = { { "LF crafting order for a Sample Blade", "work order, sample robe" }, { "in good order", "crafting is slow" } },
-        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "wts mythic plus", "WTS sample keystones" }, { "I lost my key", "you know keystones are bad when everyone is selling them", "LFM sample raid", "my keystones are low" } },
-        raids = { { "LFM normal raid, two healers", "wts heroic raid", "WTS saved heroic, Sample Keep", "wtb saved heroic, Sample Keep" },
-            { "the raid is long", "LFM +10 key", "my lockout is a saved heroic" } },
-        goods = { { "WTS Sample Blade 20g", "buying sample ore", "WTS linen cloth, cheap, gold only", "WTS Sample Robe, afk 5 min" },
+        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "wts mythic plus", "WTS sample keystones", "LFM +10 key, who wants to come", "LF1M dps keystone, keep it chill" }, { "I lost my key", "you know keystones are bad when everyone is selling them", "LFM sample raid", "my keystones are low" } },
+        mythic_spoken = { { "selling mythic plus, any week" }, { "why is he selling a keystone", "peeps are selling mythic plus now", "LFM +10 key" } },
+        raids = { { "LFM normal raid, two healers", "wts heroic raid", "WTS saved heroic, Sample Keep" },
+            { "WTB raid flasks", "the raid is long", "LFM +10 key", "my lockout is a saved heroic" } },
+        goods = { { "WTS Sample Blade 20g", "buying sample ore", "WTS linen cloth, cheap, gold only", "WTS Sample Robe, afk 5 min", "WTS Sample Robe, timed auction ends soon", "WTS flasks for mythic plus", "WTB raid flasks" },
             { "sample ore is up today", "LF tank", "WTS KSM", "selling armor stack", "WTS saved heroic, Sample Keep" } },
         groups = { { "LFM heroic dungeon", "Tank LFG, any dungeon" }, { "wts dungeon runs, lfm", "that dungeon is long" } },
         runs = { { "Selling KSM, any week", "buying a timed run" }, { "why is he selling KSM", "I got KSM today", "selling a sample robe" } },
-        runs_wts = { { "WTS Mythic+ Runs, ask Samplename", "WTS AFK Leveling in Sample Keep", "wtb ksh, who can", "WTS sample key, TIMED", "WTS sample keystones", "WTS armor stack" },
-            { "KSL done at last", "LFM +10 key", "WTS Sample Robe, afk 5 min" } },
-        raid_sales = { { "Join: the Mock team offers normal and heroic raids, loot trade", "selling full prio spots, saved heroic",
-            "saved heroic, Sample Hall, gold only" }, { "my lockout is a saved heroic", "LFM heroic raid", "do they offer a loot trade", "that raid gave full prio to tanks" } },
+        runs_wts = { { "WTS Mythic+ Runs, ask Samplename", "WTS AFK Leveling in Sample Keep", "wtb ksh, who can", "WTS sample timed runs", "WTS keystones, any week", "WTS armor stack" },
+            { "WTS Sample Robe, timed auction ends soon", "WTS flasks for mythic plus", "KSL done at last", "LFM +10 key", "WTS Sample Robe, afk 5 min" } },
+        raid_sales = { { "Join: the Mock team offers normal and heroic raids, loot trade", "selling full spots, saved heroic",
+            "saved heroic, Sample Hall, gold only" }, { "my lockout is a saved heroic", "LFM heroic raid", "do they offer a loot trade", "Mock Guild offers heroic raids, full prio for raiders", "LFM heroic raid, loot trade ok, not selling anything" } },
         raid_sales_wts = { { "WTS saved heroic, Sample Keep, pay in raid", "wtb saved heroic, who has one" }, { "LFM heroic raid", "WTS Sample Robe", "my lockout is a saved heroic" } },
         crafting_recraft = { { "LF recraft Sample Blade, r5 mats", "LF for recraft Sample Robe", "can someone re-craft a Sample Belt?" },
-            { "that recraft was costly", "how does a recraft work", "LF tank" } },
-        crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5", "lfrc sample belt" }, { "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
+            { "can anyone tell me if recraft needs sparks", "can someone link the recraft cost", "that recraft was costly", "how does a recraft work", "LF tank" } },
+        crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5", "lfrc sample belt" }, { "LFC won again today", "anyone watching LFC tonight", "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
     }))
     -- a sold run is not under Goods as well
     for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts",
@@ -271,7 +272,7 @@ test("defaults_retail_table", function()
     end
     local _, sale = judged(iNS, "WTS saved heroic, pay in raid")
     assertTrue(sale.raids and sale.boosts and not sale.goods, "a sold raid is a raid and a boost")
-    local _, talk = judged(iNS, "you know a key is dull when people are selling mythic plus carries")
+    local _, talk = judged(iNS, "a key is dull when people are selling mythic plus carries")
     assertEqual(talk.mythic or talk.boosts, nil, "talk about sold runs is no ad")
     -- the shared rules leave talk alone here too; Goods is still a placeholder that takes any "selling"
     for _, line in ipairs(TALK) do

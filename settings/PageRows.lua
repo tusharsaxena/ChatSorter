@@ -220,6 +220,9 @@ function PR.AddChannel(text)
     if not name then return false, L["That is no channel's name."] end
     local channels = NS.Listen.Channels()
     if channels[name] ~= nil then return false, L["That channel is in the list already."] end
+    for _, joined in ipairs(NS.Listen.Joined()) do      -- listed with a box to untick
+        if joined == name then return false, L["That channel is in the list already."] end
+    end
     channels[name] = not NS.GetSetting("watch.custom")
     return NS.SetByPath("watch.channels", channels) == true
 end
