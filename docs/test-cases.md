@@ -260,6 +260,23 @@ Total.
 - defaults_retail_table
 - defaults_no_cross_client_content
 
+### test_chatlog_tools.lua (14)
+
+- chatlog: no line but a public channel's comes out
+- chatlog: every player is a number, where they speak and where they are named
+- chatlog: a custom channel is read only when it is named
+- chatlog: no extract goes in a repo or beside the log, and nothing is left behind there
+- chatlog: an error says where, never what was read
+- chatlog: clearing takes a run's files and leaves a stranger's
+- chatlog: neither a player nor a wording is in both parts, and the parts stay the same
+- chatlog: the shares are those of the shipped rules
+- chatlog: the judges' word counts when both say a tag is wrong
+- chatlog: the judges get every wording that changed, and not what the rules said
+- chatlog: before, the judges' sample and the score, one after the other
+- chatlog: the leak check passes made-up lines and what the repo had already
+- chatlog: the leak check finds a sentence, a broken one, a name, a message, a note, and what a later commit took out
+- chatlog: the leak check reads what is staged, and is never clean when it cannot look
+
 ### test_store.lua (16)
 
 - store_merges_80_percent
@@ -783,6 +800,7 @@ Total.
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
+| test_chatlog_tools.lua | 14 |
 | test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
@@ -814,4 +832,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **592** |
+| **Total** | **606** |

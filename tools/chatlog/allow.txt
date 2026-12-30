@@ -1,0 +1,3 @@
+# Runs of words, and words, that tools/chatlog/leakcheck.lua lets through though a chat log has them too. One a line.
+# Only what a person has read and found to be nobody's own words: the names of dungeons, the usual phrases of an ad.
+# Never a sentence somebody said, and never the name of a player or a guild.

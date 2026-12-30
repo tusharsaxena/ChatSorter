@@ -32,6 +32,7 @@
 - Goods on WoW Forever leaves out the words of every service, so a service needs a rule with `{trade words}` of its own, or its `wts` ads get no tag
   (`defaults_opening_word_is_never_lost`).
 - `test_rules` checks that every rule works on its client and names a tag that client has.
+- From a chat log, let the workflow do it: [chatlog-rules.md](chatlog-rules.md).
 
 ## Change how the side of an ad is read
 

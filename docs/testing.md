@@ -46,6 +46,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
 | `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
 | `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content |
+| `test_chatlog_tools` | the scripts in `tools/chatlog/`, over a made-up log: only public lines come out and no name, the two parts, the judges' score, the leak check over a repo of its own |
 | `test_store` | `modules/Store.lua`: repeats and new offers, pruning, the cap, realm and faction, the player's tags, queries, mutes |
 | `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage |
 | `test_listen` | `modules/Listen.lua` over `tests/chat_client.lua`: one line in many windows or none, which chat is watched, custom channels, hidden values, no whisper, the pause, the stand-down, errors, pruning |

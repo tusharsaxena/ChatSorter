@@ -208,6 +208,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | Doc | Covers |
 |---|---|
 | `retail-probes.md` | `forever-probes.md`'s twin: the same in-game check and its steps on Retail |
+| `chatlog-rules.md` | How the shipped rules are improved from a chat log: the workflow, the scripts, what they never read, and the runs |
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,

@@ -555,7 +555,8 @@ still placeholders.
 **How well they do.** The log had 581 different messages in 3,260 lines. Its people were split in two halves: the rules were written on one half and
 measured on the other, judged by hand. The placeholders had 58% of that half's messages tagged, 8% of these wrongly; the first real rules 80%, 1.3% of
 these wrongly. What that half still showed then went into the rules as well, which gives 84% of its messages and 97% of its lines, so those two figures are
-no longer from messages the rules had not seen. The rest is talk and a few ads.
+no longer from messages the rules had not seen. The rest is talk and a few ads. How it is done again with more log, and what came of each run:
+[chatlog-rules.md](chatlog-rules.md).
 
 Choices behind them:
 

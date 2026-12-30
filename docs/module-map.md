@@ -80,6 +80,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 `Bindings.xml`, at the root, is the key binding's declaration; the client reads it on its own, so the TOC does
 not name it.
 
+Beside the addon and never in the package: `tools/chatlog/` holds the scripts that read a chat log, `extract.lua`, `measure.lua` and `leakcheck.lua` with what they
+share in `lib.lua` and the leak check's `allow.txt`, and `.claude/workflows/chatlog-rules.js` is the workflow that runs them ([chatlog-rules.md](chatlog-rules.md)).
+
 ## Per-client features
 
 | Feature | Retail | WoW Forever | Declared in |

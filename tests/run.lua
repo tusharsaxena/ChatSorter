@@ -132,6 +132,9 @@ Kit.skinSwitch = {
     },
 }
 
+-- The missing-globals gate reads what the client loads; the chat log scripts run on a plain Lua and never ship.
+Kit.clientGlobals = { skip = { "tools/" } }
+
 Kit.run{
     dir = "tests/",
     suites = {
@@ -157,6 +160,7 @@ Kit.run{
         "test_rules",
         "test_side",
         "test_defaults",
+        "test_chatlog_tools",
         "test_store",
         "test_judge",
         "test_listen",
