@@ -511,7 +511,7 @@ Total.
 - share_checks_everything
 - share_chat_settings_optional
 
-### test_tags_tab.lua (14)
+### test_tags_tab.lua (15)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
@@ -524,6 +524,7 @@ Total.
 - addons_list_toggle
 - tags_tab_draws_by_itself
 - mute_session_and_always
+- mute_note_goes_when_it_no_longer_fits
 - mute_undo
 - mute_from_another_realm
 - tags_and_muted_without_the_library
@@ -544,7 +545,7 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_notify.lua (25)
+### test_notify.lua (26)
 
 - notify_counts_by_kind
 - notify: while hiding is off, an addon's error is a warning and its other lines are nothing
@@ -558,6 +559,7 @@ Total.
 - notify: a kind switched off while something else is on is empty when the player's own is back
 - notify_wanted_once_per_30_min
 - notify_toast_waits_for_combat
+- notify: the toast goes when its player is muted, and the next one comes
 - notify: the toast's words, buttons and sound
 - notify_dots_follow_hidden_button
 - notify: the button itself is not touched
@@ -609,7 +611,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (25)
+### test_settings.lua (26)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -633,6 +635,7 @@ Total.
 - settings: the board's footer says so while hiding is paused
 - settings: /cs learn turns learning off and clears it, and on again
 - settings: /cs mute mutes a player for good, and without a name says how
+- settings: /cs mute mutes for good whatever is picked on the Muted tab, which mutes as it is picked
 - settings: /cs try opens the tester on a message, and without one says how
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
@@ -885,11 +888,11 @@ Total.
 | test_rules_tab.lua | 27 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
-| test_tags_tab.lua | 14 |
+| test_tags_tab.lua | 15 |
 | test_suggest.lua | 13 |
-| test_notify.lua | 25 |
+| test_notify.lua | 26 |
 | test_float.lua | 34 |
-| test_settings.lua | 25 |
+| test_settings.lua | 26 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
@@ -908,4 +911,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **678** |
+| **Total** | **681** |

@@ -237,7 +237,8 @@ moment: that they are on the board only, that the Addons tag shows them all, or 
 in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
 and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
 only left out. A name that is typed is muted for as long as the switch beside the box says, for good at first. *Mute* in [the chat menu](#the-chat-menu) fills the box and
-no more (`NS.MutedTab.Prefill`).
+no more (`NS.MutedTab.Prefill`). `/cs mute` mutes for good, whatever the switch says. What the tab says beside the box goes when somebody is muted or unmuted
+afterwards, there or elsewhere, and when the tab is left.
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
 `NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
@@ -393,7 +394,8 @@ filters taken off; an addon to its lines there; a rule to the Rules tab; a sugge
 clears the green dot too.
 
 **The toast** (`modules/NotifyToast.lua`) shows for an ad the player asked for, and never for the other kinds. In combat and in an instance it waits, the latest
-five at most, and one whose ad is gone by then is passed over. The dot does not wait.
+five at most, and one whose ad is gone by then is passed over.
+The one on the screen goes at once when its player is muted or its ad is taken out. The dot does not wait.
 
 Choices the spec left open:
 

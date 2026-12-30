@@ -410,7 +410,7 @@ still on Show.
 
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
-player is listed with the realm, and Unmute there works too.
+player is listed with the realm, and Unmute there works too. Pick This session beside the box, type `/cs mute Samplename`, then `/reload` → Samplename is still there, with Always.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -630,6 +630,7 @@ filter on before. Wait for a suggestion, then click its green dot and its line �
 
 **NOTIFY-5. The toast.** Client: both. When an ad with an alert comes in → a message shows at the top of the screen with the tag's name in
 its color, the player and the ad, **Whisper** and **Open board**, nothing cut off. Each button does what it says. The same ad again within half an hour shows nothing.
+Mute the player on the board while the message is up → it goes at once.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -679,6 +680,7 @@ whisper never shows. Click the ticker → the board opens on that ad.
 Click a tag → the board opens on that tag, its line goes and the others keep their numbers. Click the head → the board opens and the list is empty.
 Click a tag again and then All on the open board → every number goes. With new ads of two tags, set one to Block on the Tags tab → it leaves the stack, the ring
 and the ticker within a second. Give the other another color → all three take it.
+Type `/cs float stack on` twice, then `/cs float stack off` → it is on, still on, then off.
 
 - Result (Retail):
 - Result (WoW Forever):
