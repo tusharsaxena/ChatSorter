@@ -188,13 +188,14 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
-### test_clean.lua (9)
+### test_clean.lua (10)
 
 - clean_strips_icons_colors
 - clean_link_name_kept
 - clean_punctuation_to_spaces
 - clean_glued_opening
 - clean_prices
+- clean: a price with spaces, dots or a comma in it
 - clean_utf8_kept
 - clean: a message is shown without the signs that would be empty boxes
 - clean_empty
@@ -290,7 +291,7 @@ Total.
 - chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
-### test_store.lua (20)
+### test_store.lua (21)
 
 - store_merges_80_percent
 - store: a long ad worded anew is a repeat, a short one with another word is not
@@ -305,6 +306,7 @@ Total.
 - store_per_realm_and_faction
 - store_change_tags_stays_with_the_row
 - store_query_filters
+- store: an addon is found by its name, whatever signs are in it
 - store: a query counts what each tag would show beside what it answers
 - store_mutes
 - store_drops_a_tag_on_every_realm
@@ -401,7 +403,7 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
-### test_addon_lines.lua (32)
+### test_addon_lines.lua (33)
 
 - addons_hidden_as_shipped
 - addons: with hiding switched off a line is traced and filed, and stays in chat
@@ -417,6 +419,7 @@ Total.
 - addons_secret_kept
 - addons_burst_one_pass
 - addons: a burst that takes too long is filed over several frames and still goes in one pass
+- addons: of a burst longer than an addon's room on the board, what has no row any more stays in chat
 - addons: past the most that may wait, a line stays in chat and is counted
 - addons_per_addon_show
 - addons: the Addons tag's own setting counts too, and without the tag nothing is filed
@@ -864,17 +867,17 @@ Total.
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 8 |
 | test_probe.lua | 17 |
-| test_clean.lua | 9 |
+| test_clean.lua | 10 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
 | test_chatlog_tools.lua | 25 |
-| test_store.lua | 20 |
+| test_store.lua | 21 |
 | test_judge.lua | 12 |
 | test_listen.lua | 24 |
 | test_learn.lua | 43 |
-| test_addon_lines.lua | 32 |
+| test_addon_lines.lua | 33 |
 | test_board.lua | 19 |
 | test_rules_tab.lua | 21 |
 | test_tester.lua | 4 |
@@ -902,4 +905,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **672** |
+| **Total** | **675** |

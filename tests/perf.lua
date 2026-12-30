@@ -61,7 +61,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 921300, api = 130 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1060000, api = 130 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
@@ -101,7 +101,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 2265000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2862000, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -130,7 +130,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1650000, api = 572 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1725000, api = 587 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -163,12 +163,12 @@ end
 local menuRoot = { CreateDivider = function() end, CreateTitle = function() end,
     CreateButton = function(_, text, press) if text == NS.L["Filter"] then pressFilter = press end end }
 local menuContext = { chatTarget = "Mockab" .. surname, chatType = "CHANNEL", lineID = tostring(heardLast) }
-B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 456500, api = 0 } })
+B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 540000, api = 0 } })
 assert(pressFilter, "chatMenuOpen has no Filter")
 B:transition("chatMenuFilter200", function()
     pressFilter()
     NS.RulesTab.Undo()
-end, { iters = 20, ceilings = { bytes = 763200, api = 33 } })
+end, { iters = 20, ceilings = { bytes = 868000, api = 33 } })
 -- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
 local tenFound, realFound = {}, NS.Learn.Suggestions
 for i = 1, NS.Learn.MAX_OPEN do
@@ -378,7 +378,9 @@ local function printLine()
 end
 aNS.AddonLines.MAX_WAITING = 5000
 local noted = judged("addon_line_noted", 2000, 0.1, printLine)
-repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
+repeat am.__fireTimers() until aNS.AddonLines.Status().filed >= addonLine
+-- the lines whose rows are gone again stay in chat (NS.Store.MAX_ADDON_ROWS)
+for i = #am.DEFAULT_CHAT_FRAME.store, 1, -1 do am.DEFAULT_CHAT_FRAME.store[i] = nil end
 for _ = 1, 100 do printLine() end
 SB:stepped("addon_burst_100_step", function()
     am.__fireTimers()

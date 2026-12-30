@@ -99,19 +99,65 @@ local function stripCodes(s)
     return s
 end
 
--- One way of writing a number: no commas between thousands, a dot for the decimals.
-local function plainNumbers(s)
-    if not s:find("%d,%d") then return s end
-    local n
-    repeat s, n = s:gsub("(%d),(%d%d%d)%f[%D]", "%1%2") until n == 0
-    return (s:gsub("(%d),(%d%d?k)", "%1.%2"))
+local UNITS = { g = "g", gold = "g", k = "k", kg = "k", silver = "s" }
+-- A number after one of these is not the start of the price behind it: "lvl 60 100g".
+local COUNTS = { lvl = true, level = true, lv = true, ilvl = true, to = true, x = true }
+
+-- "20 000" and "2.500.000" without what stands between the thousands, or nil when that is not what they are. One dot
+-- before a k is for decimals.
+local function joined(run, sep, kind)
+    local head, tail, groups = run, "", 0
+    while true do
+        local rest, group = head:match("^(.*%d)" .. sep .. "(%d%d%d)$")
+        if not rest then break end
+        head, tail, groups = rest, group .. tail, groups + 1
+    end
+    if groups == 0 or not head:find("^[1-9]%d?%d?$") then return nil end
+    if sep == "%." and kind == "k" and groups == 1 then return nil end
+    return head .. tail
 end
 
-local UNITS = { g = "g", gold = "g", k = "k", kg = "k", silver = "s" }
+-- The spaces or dots between the thousands of an amount of gold.
+local function joinThousands(s)
+    if not s:find("%d[ .]%d%d%d ?[gk]") then return s end
+    return (s:gsub("()(%d[%d .]*%d)( ?)([a-z]+)", function(at, run, gap, unit)
+        local kind = UNITS[unit]
+        if not kind or kind == "s" or at > 1 and s:find("^[a-z0-9.+/\128-\255-]", at - 1) then return nil end
+        if COUNTS[s:sub(1, at - 1):match("([a-z]+)[ .:]*$") or ""] then return nil end
+        local number = joined(run, " ", kind) or joined(run, "%.", kind)
+        return number and number .. gap .. unit
+    end))
+end
+
+-- "1,5g": a comma before one or two digits and a unit of money is for decimals, unless more amounts stand in a row.
+local function decimalComma(s)
+    return (s:gsub("()(%d+),(%d%d?)( ?)([a-z]+)", function(at, whole, part, gap, unit)
+        if not UNITS[unit] or at > 1 and s:find("^[%d,./-]", at - 1) then return nil end
+        return whole .. "." .. part .. gap .. unit
+    end))
+end
+
+-- One way of writing a number: nothing between thousands, a dot for the decimals.
+local function plainNumbers(s)
+    if s:find("%d,%d") then
+        local n
+        repeat s, n = s:gsub("(%d),(%d%d%d)%f[%D]", "%1%2") until n == 0
+        s = decimalComma(s)
+    end
+    return joinThousands(s)
+end
+
 -- After "2.5k": a rating or a damage figure, not money.
 local NOT_MONEY = {
     io = true, rio = true, score = true, rating = true, cr = true, dps = true, hps = true, xp = true, hp = true,
+    gs = true, gearscore = true,
 }
+
+-- The silver that follows gold, "2g50s" or "2g 50 silver", or nil.
+local function silverAt(s, after)
+    local silver, unit = s:match("^ ?(%d%d?) ?([a-z]+)", after)
+    return silver and (unit == "s" or unit == "silver") and silver or nil
+end
 
 -- The first amount of money in a lower-case line, as "2g", "1.5k", "50s" or "2g50s"; nil for none. At most one
 -- space may stand between the number and its unit, so "8% gold" and "5 - gold run" are none.
@@ -122,7 +168,7 @@ local function findPrice(s)
         local before = at > 1 and s:sub(at - 1, at - 1) or " "
         if kind and not before:find("[a-z0-9\128-\255]")
             and not (kind == "k" and NOT_MONEY[s:match("^[+ ]*([a-z]+)", after)]) then
-            local silver = kind == "g" and s:match("^(%d+)s%f[^a-z0-9]", after)
+            local silver = kind == "g" and silverAt(s, after)
             return number .. kind .. (silver and silver .. "s" or "")
         end
     end

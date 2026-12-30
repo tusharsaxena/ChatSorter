@@ -340,7 +340,8 @@ rules are not asked. Then each window is gone over once, however many lines go. 
 profile), when it is longer than what is filed (below), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
 
 **Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
-differs in one name or number has a row of its own.
+differs in one name or number has a row of its own. When more lines come at once than an addon has room for on the board (`MAX_ADDON_ROWS`), those
+whose rows are gone again by the end of the batch stay in chat.
 
 **Finding it again.** A line is looked for as the window stored it, also behind a time that was put in front later, as EllesmereUI's
 chat does. Only the newest with that text goes, and none that carries a chat event. A line that is not in the window as it was
@@ -473,9 +474,11 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
 2. `LFTank` becomes `lf tank`. This one reads the capitals: `LFGuild` is `lf guild`, and `lfguild` stays whole.
 3. Lower case, for accented Latin and Cyrillic letters too. Typographic marks, symbols and emoji become
    spaces, and characters of no width vanish. Any other letter is kept as written.
-4. Numbers lose their thousands commas, and `1,5k` becomes `1.5k`.
-5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`. A `k` before a rating word such
-   as `rio` or `score` is not money.
+4. Numbers lose their thousands commas. In an amount of gold the spaces and dots between thousands go too, and `1,5g` becomes `1.5g`: `20 000g` and
+   `2.500.000g` are one number. Not after `lvl`, `level`, `to` or `x`, nor when another number, a `-` or a `/` stands before it, and `1.500k` keeps its dot.
+   `20 200g` for twenty things cannot be told from a price of 20,200.
+5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`, also as `2g 50s`. A `k` before a rating word such
+   as `rio`, `score` or `gs` is not money.
 6. All other punctuation becomes a space, except a dot between two digits. So `m+` is `m` and `don't` is `don t`,
    for a rule as much as for a message.
 7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy`, `wttrade` and their
@@ -557,6 +560,9 @@ that starts with `.*` is tried once a line, so ordinary patterns stay well below
 **What a match needs.** Compiling also notes the plain text a pattern cannot match without: `\b(wts|selling)\b.*\bport` needs
 `port`, and `wts` or `selling`. `NS.Regex.MayMatch(prog, text)` answers false when some of it is missing, at a small part of the
 cost of `Find`. It never turns away a text that has a match. The text has to be in lower case, as the cleaner leaves it.
+Of a choice only one need of each way is kept, the longest, so `(want to buy|want to sell)` turns away more than `want to (buy|sell)`.
+
+**Compiled once.** `Compile` keeps what it made until memory is wanted, so a change to one rule does not compile every pattern again.
 
 The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
 
@@ -599,7 +605,7 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
-happened to. Word rules are never affected.
+happened to. Word rules are never affected. A few shipped rules are patterns: `goods_phrases` and those for an ad in plain words with a price.
 
 ## The shipped rules
 
@@ -620,9 +626,15 @@ Choices behind them:
 - **An ad missed is better than talk hidden.** Outside `wts`, `wtb` and their kind a rule needs two signs, such as `{summon}` with `{selling}`, `{calls}` (`pst`,
   `inv`, `tips`) or `{place}`, and leaves out `{talk}`: words such as `where`, `he`, `lol`, `trainer` or `i got`, which people use when they talk about a thing. Few of the
   log's lines were talk, so `tests/test_defaults.lua` holds made-up talk as well.
-- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `for sale` and the like) or `lfm` an ad is one, whatever else it says, so those
+- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `wtt`, `whisper me if you want to buy` and the like) or `lfm` an ad is one, whatever else it says, so those
   rules do not leave out `{talk}`. Goods leaves out every service, so each service has a rule for its opening words beside the one for plain words. `selling`,
   `lf` and `lfg` stand in plain talk too and count as plain words.
+- **So do `for sale`, `want to buy`, `want to sell`, `looking to buy` and `looking to sell`** (`{trade phrases}`): "do you want to buy a boost or run it ourselves".
+  Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
+  `anyone` at most, and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
+- **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`). Each service has a rule of the same kind, whose
+  pattern `NS.SHIPPED.priced` writes: the phrase, a word of the service and a price, in this order, or the service, `for sale` and a price.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.
@@ -630,7 +642,7 @@ Choices behind them:
 - **An ad needs no opening word.** `Ratchet summon, 5g, inv me` and `any summons to Kargath` are found by their signs.
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
-  (`{craft goods}`, `{service goods}`).
+  (`{craft goods}`, `{service goods}`). They too have a rule for the opening words and one for plain words.
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
   only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and

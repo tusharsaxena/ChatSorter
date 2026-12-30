@@ -111,13 +111,14 @@ local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags
 
 -- ---------------------------------------------------------------------------------------------
 -- WHAT IS SHIPPED for this client, read once: each kind as a list in the files' order and by id. A rule is
--- written there as text (`when`) or as a pattern (`regex`).
+-- written there as text (`when`) or as a pattern (`regex`), whose `when` then holds only words to leave out.
 -- ---------------------------------------------------------------------------------------------
 
 local shipped
 
 local function shippedRule(item)
-    local cond = item.regex and { regex = item.regex } or NS.RuleText.Parse(item.when or "")
+    local cond = NS.RuleText.Parse(item.when or "")
+    if item.regex then cond = { regex = item.regex, none = cond.none } end
     local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = cond, tags = item.tags, channels = item.channels })
     out.id = item.id
     return out
@@ -523,7 +524,8 @@ local function findIn(group, c)
         end
     end
     for _, phrase in ipairs(group.phrases) do
-        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) then return phrase.text end
+        local words = phrase.words
+        if c.set[words[1]] and c.set[words[#words]] and hasPhrase(c.text, phrase.text) then return phrase.text end
     end
 end
 

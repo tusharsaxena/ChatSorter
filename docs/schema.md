@@ -84,7 +84,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `{ own = true, ... }` | the player's own item, whole. Rules and tags are numbered `p1`, `p2`; a list goes by its name |
 
 - A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
-  or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`) or as `regex`.
+  or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`) or as `regex`; beside a `regex`, `when` holds only words to leave out.
 - A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
   or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
   profile (`tags`, above) and `NS.Judge.TagChat` answers it.
