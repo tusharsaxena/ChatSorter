@@ -67,6 +67,15 @@ local function listening(out)
     out:add(TAG, "listening: hiding paused=%s chat filters=%s lines left in chat by an error=%s", NS.Listen.IsPaused(), s.filters, s.errors)
 end
 
+-- Counts and limits, never a phrase or an example.
+local function learning(out)
+    local s, l = NS.Learn.Status(), NS.Learn.Limits()
+    out:add(TAG, "learning: on=%s messages held=%s phrases=%s suggestions=%s not now=%s never=%s", s.on, s.held, s.phrases, s.open,
+        s.later, s.never)
+    out:add(TAG, "learning limits: same ad=%s in %ss same phrase=%s by %s in %ss", l.adRepeats, l.adWithin, l.phraseMessages,
+        l.phrasePlayers, l.phraseWithin)
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -89,6 +98,7 @@ function NS.Diagnostics.Sections()
         { "rules", rules },
         { "board", board },
         { "listening", listening },
+        { "learning", learning },
         { "rejected", rejected },
     }
 end

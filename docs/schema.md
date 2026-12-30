@@ -31,8 +31,8 @@ AceDB's `factionrealm` part: the people a character can reach. No profile switch
 
 ## Session-only state
 
-`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, and the rows
-when `keep` is `0`. Never saved.
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the messages learning
+holds and who said them, and the rows and open suggestions when `keep` is `0`. Never saved.
 
 ## Global
 
@@ -43,6 +43,13 @@ when `keep` is `0`. Never saved.
 | `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
 | `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
 | `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. No control sets it yet (CS-SET) |
+| `learn.on` | `true` | learning mode; `NS.Learn.SetOn` also clears what it holds. No control sets it or its limits yet (CS-SET) |
+| `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |
+| `learn.phraseMessages`, `learn.phrasePlayers`, `learn.phraseWithin` | `5`, `3`, `86400` | the same phrase: messages, different players, seconds. Every limit's range is `NS.Learn.LIMITS` |
+| `learned.phrases` | empty | `[phrase] = { time, ... }`, at most 2,000 phrases with 50 times each, none older than 7 days; `modules/Learn.lua` alone writes `learned` |
+| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, tag, caught, alsoCatches, examples, last }`. No sender's name is in them |
+| `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
+| `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
 | `mutes` | empty | players muted for good, `[key] = { name, stopped }`; `modules/Store.lua` alone writes it |
 | `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
 

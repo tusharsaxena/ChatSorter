@@ -148,6 +148,15 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 - Result (Retail):
 - Result (WoW Forever):
 
+## Learning
+
+**LEARN-1. It counts and stays quiet.** Client: both. Stand in a busy city for ten minutes → chat runs as smoothly as before and there is no
+Lua error. `/cs diagnostics` → under learning, messages held and phrases are above zero. `/reload` → the phrases are still
+there and messages held starts again from zero.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## State
 
 **STATE-1. Off and on again.** Client: both. `/cs disable` with the window open → it closes; `/cs test` → one line

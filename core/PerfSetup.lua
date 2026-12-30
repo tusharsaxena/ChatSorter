@@ -31,6 +31,7 @@ NS.Perf = lib:New({
     -- Each is reached by a real bracket (tests/test_perf.lua):
     buckets   = {
         { key = "chatLine" },   -- modules/Listen.lua, one chat line read, once for the event and once a window
+        { key = "learnStep" },  -- modules/Learn.lua, one step of looking for suggestions
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

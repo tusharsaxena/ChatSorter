@@ -23,7 +23,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, the listener, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -32,7 +32,7 @@ cleaner, the regex engine, the rules, the board's rows, the judge, the listener,
 
 `ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched and each tag's chat setting), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
-list and how long ads are kept). Every write goes through
+list, how long ads are kept, and learning mode's limits, counts and suggestions). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
 migration: [schema.md](schema.md).
 
@@ -48,12 +48,13 @@ State no control sets, with its one owner (architecture-§5):
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` |
 | `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat` |
 | `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
+| `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
 
 ## Message Bus
 
-Three messages. `NS.MSG` is strict, so a misspelled constant raises.
+Four messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
@@ -62,6 +63,8 @@ Three messages. `NS.MSG` is strict, so a misspelled constant raises.
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
   what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. Nothing
   subscribes yet; the board will (CS-BOARD).
+- `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
+  change to the open ones. Nothing subscribes yet; the Rules tab and the notifications will (CS-SUGGEST, CS-NOTIFY).
 
 ## Slash Commands
 
@@ -107,7 +110,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 ## Known Limitations
 
 - What is taken out of chat is kept but not listed yet. The window says so, and `/cs disable` puts chat back as it was.
-- Which chat is watched and the pause have no control yet (CS-SET).
+- Which chat is watched, the pause and learning mode's switch and limits have no control yet (CS-SET).
+- Learning mode finds suggestions, but nothing shows them yet (CS-SUGGEST). Its list of common words is English.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
@@ -144,7 +148,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `compat-layer.md` | Present | The compat family holds more than three function members (24 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | Three messages, not more than ten |
+| `message-bus.md` | Not applicable | Four messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

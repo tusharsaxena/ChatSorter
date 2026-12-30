@@ -21,6 +21,7 @@ L["%s: %d lines written to the debug console. Use Copy to share it."] = true
 L["%s: %s"] = true
 L["%s; running on reduced built-in fallbacks."] = true
 L[">>> test line %d %s"] = true
+L["Ad: %s"] = true
 L["Addons"] = true
 L["Ads taken out of your chat are kept here, but this version cannot list them yet."] = true
 L["All settings reset to defaults."] = true

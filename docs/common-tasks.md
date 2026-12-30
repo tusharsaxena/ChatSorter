@@ -28,6 +28,13 @@
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - `test_rules` checks that every rule works on its client and names a tag that client has.
 
+## Change what learning counts
+
+- The limits' defaults are in `defaults/Profile.lua`, their ranges in `NS.Learn.LIMITS`. Common words and opening words are the `STOP` and
+  `OPENING` tables in `modules/Learn.lua`.
+- Anything done for each message goes in `NS.Learn.See` and has 0.1 ms. The rest goes in the search, which has to call `pause` often.
+- Run `lua tests/perf.lua` after either.
+
 ## Add a locale string
 
 - Route it through `L["..."]`, the key being the English text, and add `L["..."] = true` to

@@ -152,11 +152,12 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (3)
+### test_perf.lua (4)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
 - perf: chatLine is noted for each line while a capture is on, and never while it is off
+- perf: learnStep is noted for each step while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
 
@@ -280,6 +281,42 @@ Total.
 - listen: old rows go at login and on a slow timer, and the rules' index is ready before the first line
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
+
+### test_learn.lua (33)
+
+- learn_same_ad_four_times
+- learn: the same ad counts only within its hour, and only from one sender
+- learn_phrase_needs_three_senders
+- learn: four messages of a kind are not enough, the fifth is, and a day later they are forgotten
+- learn: a phrase of several words is found, and the longest of equals is offered once
+- learn_ignores_matched
+- learn: what a new rule matches is dropped, with the suggestion about it
+- learn_ignores_private_chat
+- learn: a hidden line is not counted
+- learn: a line shown in several windows counts once, with or without an id
+- learn_ignores_friends_guild_group_self
+- learn_plain_talk_not_suggested
+- learn_single_word_needs_opening
+- learn_joins_spellings
+- learn: a letter changed in one word of a phrase is another spelling of the phrase
+- learn_warns_ordinary_chat
+- learn_tag_guess
+- learn_not_now_returns_when_grown
+- learn_never_stays_away
+- learn_accept_makes_player_rule
+- learn: accepting an edited rule saves the edit, and a bad one keeps the suggestion
+- learn_caps_hold
+- learn_saves_no_names
+- learn: phrase counts and suggestions outlast the session, the people do not
+- learn: old suggestions go with the ads, at login and once a minute
+- learn: with ads kept for this session only, suggestions are not saved
+- learn_off_clears
+- learn_limits_from_settings
+- learn_limit_change_applies_to_counts
+- learn_players_never_above_messages
+- learn: the search stops when its time is up and finds the same in small steps
+- learn: the search runs from a timer once a minute, never in combat, and stops with the addon
+- learn: a slow pattern is not blamed again when held messages are looked at again
 
 ### test_surface_parity.lua (10)
 
@@ -438,7 +475,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 3 |
+| test_perf.lua | 4 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
@@ -446,6 +483,7 @@ Total.
 | test_store.lua | 12 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
+| test_learn.lua | 33 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -461,4 +499,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **299** |
+| **Total** | **333** |

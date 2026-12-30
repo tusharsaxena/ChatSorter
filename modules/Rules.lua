@@ -15,6 +15,7 @@ Rules.MAX_STOPS = 3
 Rules.PATTERN_STEPS = 8000
 
 local dirty = true    -- something changed, so the index has to be built again
+local revision = 0    -- one more for each change
 
 -- ---------------------------------------------------------------------------------------------
 -- COMPARING AND COPYING
@@ -269,7 +270,7 @@ local function use(kind)
 end
 
 local function changed(kind, id, what)
-    inUse, dirty = {}, true
+    inUse, dirty, revision = {}, true, revision + 1
     NS.Debug("Rules", "%s %s: %s", kind, id, what)
 end
 
@@ -280,6 +281,9 @@ end
 --- Every item in use: tags in the board's order, the rest as shipped and then the player's. READ ONLY, as is what
 --- Get and Match answer; Copy gives one to edit.
 function Rules.All(kind) return use(kind).all end
+
+--- A number that is another one after every change to a rule, a tag or a list.
+function Rules.Revision() return revision end
 
 --- One item, or nil. A list goes by its name.
 function Rules.Get(kind, id)
@@ -569,21 +573,21 @@ local function noteCrowded()
 end
 
 -- Tries the rules with a pattern, in the rules' order, until the message has cost its steps. Only a pattern that had
--- all of its own steps to use is to blame for running out of them.
-local function tryPatterns(c, channel, hits)
+-- all of its own steps to use is to blame for running out of them, and only the first time a message is looked at.
+local function tryPatterns(c, channel, hits, again)
     local left, own = Rules.PATTERN_STEPS, NS.Regex.MAX_STEPS
     for _, entry in ipairs(unindexed) do
         if counts(entry, channel) and NS.Regex.MayMatch(entry.test.regex, c.text) then
             if left <= 0 then
-                noteCrowded()
+                if not again then noteCrowded() end
                 return hits
             end
             local why, stopped = Rules.Test(entry.test, c, math.min(left, own))
             if stopped and left < own then
-                noteCrowded()
+                if not again then noteCrowded() end
                 return hits
             end
-            if stopped then noteStop(entry.rule) end
+            if stopped and not again then noteStop(entry.rule) end
             left = left - NS.Regex.Spent()
             hits = hit(hits, entry, why)
         end
@@ -593,8 +597,9 @@ end
 
 --- Every rule that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
 --- did it. `channel` is where it was said; without one the rules' own channels are not looked at. READ ONLY: a
---- message no rule matches is always answered with the same empty table.
-function Rules.Match(c, channel)
+--- message no rule matches is always answered with the same empty table. `again` is for a message that was matched
+--- before: a pattern that is too slow for it is not counted against its rule once more.
+function Rules.Match(c, channel, again)
     if dirty then build() end
     tick = tick + 1
     local hits
@@ -606,7 +611,7 @@ function Rules.Match(c, channel)
             end
         end
     end
-    hits = tryPatterns(c, channel, hits)
+    hits = tryPatterns(c, channel, hits, again)
     if hits and #hits > 1 then table.sort(hits, byPlace) end
     return hits or NONE
 end

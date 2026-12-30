@@ -22,7 +22,7 @@ read_globals = {
   "GetTime",                    -- modules/Probe.lua, modules/Listen.lua
   -- core/CompatChat.lua: who said a line, the time, the client's error display
   "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
-  "debugprofilestop",           -- modules/Listen.lua's perf bracket (performance-§2)
+  "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT",

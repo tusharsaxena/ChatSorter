@@ -98,17 +98,10 @@ local function differentWords(row)
     return known
 end
 
--- The share of the longer one's different words that both hold. Two lines without a word are the same when they are
--- written the same.
+-- Two lines without a word are the same when they are written the same.
 local function likeness(row, raw, c, n)
     local theirs = differentWords(row)
-    local most = math.max(n, theirs.n)
-    if most == 0 then return row.raw == raw and 1 or 0 end
-    local shared = 0
-    for word in pairs(theirs.set) do
-        if c.set[word] then shared = shared + 1 end
-    end
-    return shared / most
+    return NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
 end
 
 -- The sender's row this message repeats: the closest one, and the latest of two as close. It moves to the end.

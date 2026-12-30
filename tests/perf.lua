@@ -148,6 +148,50 @@ patterns("\\b(wts|selling)\\b.*\\b\\d+[a-z]{%d}\\b.*\\d{9}")
 rows[#rows + 1] = judged("judge_200_regex_worst", 500, 1, function() say("Mocknew" .. nextLine, FULL) end)
 assert(NS.Rules.Crowded() > 0, "judge_200_regex_worst does not reach the limit it is there for")
 
+-- LEARNING, held to its own budget: 0.1 ms to count a message, with as many messages and phrases held as there may be. The
+-- traffic is a busy channel's: 60 different ads of 37 players, a third of the lines ordinary talk, all with new words.
+local words = {}
+for i = 1, 3000 do words[i] = ("%s%s%s"):format(string.char(97 + i % 26, 97 + math.floor(i / 26) % 26), string.char(97 + math.floor(i / 676)), i % 3 == 0 and "er" or "o") end
+local dice = 1
+local function pick(n) dice = dice * 16807 % 2147483647 return words[dice % n + 1] end
+local learnMsg = { kind = "chat", channel = "trade" }
+local function learnOne(i)
+    local who = i % 37
+    learnMsg.sender, learnMsg.guid = "Mock" .. who, "Player-1-" .. who
+    if i % 3 == 0 then
+        learnMsg.raw = ("anyone seen %s %s near the %s it was %s yesterday"):format(pick(3000), pick(3000), pick(3000), pick(3000))
+    else
+        local ad = i % 60
+        learnMsg.raw = ("LF [%s %s] %s, %s %s %dg each, whisper me"):format(words[ad + 1], words[ad + 90], words[ad + 200],
+            pick(100), pick(100), i % 50 + 1)
+    end
+    NS.Learn.See(learnMsg, NS.Clean.Text(learnMsg.raw, cleaned))
+end
+NS.Learn.Clear()
+for i = 1, 20000 do learnOne(i) end
+local status = NS.Learn.Status()
+assert(#NS.Rules.Match(NS.Clean.Text(learnMsg.raw)) == 0, "learn_busy_channel has ads a rule matches")
+assert(status.held == NS.Learn.MAX_HELD and status.phrases == NS.Learn.MAX_PHRASES, ("learn_busy_channel is not full: %d %d"):format(status.held, status.phrases))
+local seen = 20000
+rows[#rows + 1] = judged("learn_busy_longest", 500, 0.1, function()
+    seen = seen + 1
+    learnMsg.sender, learnMsg.guid, learnMsg.raw = "Mocknew" .. seen, "Player-1-" .. seen, MANY .. seen
+    NS.Learn.See(learnMsg, NS.Clean.Text(learnMsg.raw, cleaned))
+end)
+rows[#rows + 1] = judged("learn_busy_channel", 5000, 0.1, function() seen = seen + 1 learnOne(seen) end)
+-- A whole search over that, in the steps it takes in the game. One step may run a little past its time, to the next
+-- place it can stop, so the longest is held to four times it.
+mocks.debugprofilestop = function() return os.clock() * 1000 end
+local steps, longest, total = 0, 0, 0
+local finished
+repeat
+    local t0 = os.clock()
+    finished = NS.Learn.Step(NS.Learn.STEP_MS)
+    local ms = (os.clock() - t0) * 1000
+    steps, longest, total = steps + 1, math.max(longest, ms), total + ms
+until finished
+rows[#rows + 1] = { name = "learn_search_step", iters = steps, ms = longest, api = 0, bytes = 0, limit = 4 * NS.Learn.STEP_MS * PB.FACTOR }
+
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
@@ -158,6 +202,7 @@ for _, r in ipairs(rows) do
         r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
 end
 print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
+print(("one search for suggestions: %.0f ms in %d steps, the longest %.1f ms, %d found"):format(total, steps, longest, #NS.Learn.Suggestions()))
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
 

@@ -44,6 +44,12 @@ NS.defaults = {
         -- writer). `lastId` numbers the player's own rules and tags.
         content = { rules = {}, tags = {}, lists = {}, lastId = 0 },
         keep = 86400,                  -- how long an ad stays after it was last seen, in seconds; 0 = this session only
+        -- Learning mode (modules/Learn.lua): the switch and its limits, times in seconds. What each may be is
+        -- Learn.LIMITS.
+        learn = { on = true, adRepeats = 4, adWithin = 3600, phraseMessages = 5, phrasePlayers = 3, phraseWithin = 86400 },
+        -- What it holds between sessions (modules/Learn.lua, the one writer): when each phrase was said, the open
+        -- suggestions, and those answered with "not now" and "never". `lastId` numbers them.
+        learned = { phrases = {}, open = {}, later = {}, never = {}, lastId = 0 },
         mutes = {},                    -- players muted for good (modules/Store.lua, the one writer)
     },
 }

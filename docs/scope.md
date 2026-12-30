@@ -8,7 +8,7 @@ player who is not never sees the ad. Which messages match, what their tags are a
 are rules the player can change.
 
 This version reads the public channels, say and yell, hides what its placeholder rules match and keeps it. The window cannot list
-the ads yet.
+the ads yet. It also looks for messages that keep coming and that no rule matches, to suggest a rule later. It never makes one by itself.
 
 `/cs probe` is a check the owner runs once on each client. It writes and removes five lines of its own, and for ten minutes
 counts what kind of lines arrive, never what they say or who wrote them.

@@ -63,4 +63,6 @@ NS.MSG = Bus.Catalog(addonName, {
     -- player muted or not any more. Payload: the row's id, or nil when it is about more than one. It may come from
     -- inside the client's chat code and many times a second, so a subscriber notes it and draws later.
     ROWS_CHANGED = "Ka0s_ChatSorter_RowsChanged",
+    -- modules/Learn.lua when the open suggestions changed. Payload: the id of a new one, or nil for any other change.
+    SUGGESTIONS_CHANGED = "Ka0s_ChatSorter_SuggestionsChanged",
 })

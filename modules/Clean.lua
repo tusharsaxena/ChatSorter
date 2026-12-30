@@ -117,6 +117,17 @@ local function add(c, n, word)
     return n
 end
 
+--- How alike two texts are: the share of the longer one's different words that both hold. `a` and `b` are the sets of
+--- their words, `na` and `nb` how many each holds. nil when neither has a word.
+function Clean.Likeness(a, na, b, nb)
+    local most, shared = math.max(na, nb), 0
+    if most == 0 then return nil end
+    for word in pairs(a) do
+        if b[word] then shared = shared + 1 end
+    end
+    return shared / most
+end
+
 --- The clean form of a chat line: { text, words, set, price }. `into` is an earlier answer to fill again, so
 --- judging a busy channel builds no new tables; without it the answer is a new one.
 function Clean.Text(raw, into)

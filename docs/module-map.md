@@ -20,7 +20,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: the fade, the footer, the menu's close |
 | `core/Tip.lua` | `NS.Tip.Attach`: a tooltip on a control of the window |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
-| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the bucket `chatLine` |
+| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine` and `learnStep` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
@@ -33,6 +33,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting |
+| `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
 | `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the pause, and pruning on a timer |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |

@@ -107,16 +107,17 @@ local function anySecret(...)
 end
 
 -- A line without an id cannot be recognized by the judge when it comes again for the next window. The client hands one
--- line to all of them in one go, so the same text by the same sender at the same moment is the same line.
+-- line to all of them in one go, so the same text by the same sender at the same moment is the same line. Answers what
+-- the judge does: the clean text comes with the first of them only.
 local last = {}
 
 local function judgeWithoutId(msg)
     local at = GetTime()
     if last.verdict and last.at == at and last.raw == msg.raw and last.sender == msg.sender
         and last.channel == msg.channel then return last.verdict end
-    local verdict = NS.Judge.Message(msg)
+    local verdict, text = NS.Judge.Message(msg)
     last.at, last.raw, last.sender, last.channel, last.verdict = at, msg.raw, msg.sender, msg.channel, verdict
-    return verdict
+    return verdict, text
 end
 
 -- During a pause what the rules hide is shown, and the row remembers it. A mute is the player's word about one person,
@@ -130,6 +131,11 @@ end
 
 local msg = { kind = "chat" }    -- filled again for every line; nobody keeps it
 
+local function judge()
+    if msg.lineID then return NS.Judge.Message(msg) end
+    return judgeWithoutId(msg)
+end
+
 -- Whether chat hides this line. The arguments are the chat event's.
 local function take(event, ...)
     current = nil
@@ -141,7 +147,9 @@ local function take(event, ...)
     current = lineID
     msg.channel = event == "CHAT_MSG_CHANNEL" and channelKey(zoneID, name) or EVENTS[event]
     msg.raw, msg.sender, msg.guid, msg.lineID = text, sender, guid, lineID
-    return hides(lineID and NS.Judge.Message(msg) or not lineID and judgeWithoutId(msg))
+    local verdict, cleaned = judge()
+    if cleaned and not verdict.filed then NS.Learn.See(msg, cleaned) end      -- no rule matched it
+    return hides(verdict)
 end
 
 -- The one way in for the event and for the filter. After an error the line stays in chat, in every window, and the

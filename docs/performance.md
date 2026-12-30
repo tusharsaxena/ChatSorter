@@ -4,8 +4,8 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ChatSo
 
 ## Buckets
 
-One, `chatLine` (`modules/Listen.lua`): a chat line read, from the event or the filter to the answer. A line shown in three windows
-notes it four times. A bucket is bracketed in the gated shape (performance-§2):
+Two. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
+notes it four times. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions. A bucket is bracketed in the gated shape (performance-§2):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -37,6 +37,11 @@ that opens like all of them), `judge_200_regex_full` (a full line that does) and
 full line lacks, so the message uses up `NS.Rules.PATTERN_STEPS`). They took about 0.06, 0.06, 0.3 and 0.8 ms.
 `chat_line_3_windows` is a line all the way from the client, the event and then the filter of three windows, held to the same 0.2 ms. It took
 about 0.03 ms.
+
+**Learning** has 0.1 ms to count a message, with 500 messages and 2,000 phrases held: `learn_busy_channel` is a busy channel's mix of ads
+and talk, `learn_busy_longest` a line of full length from a new sender. They took about 0.07 and 0.11 ms, about 0.02 and 0.03 ms of
+it for cleaning, which the judge has done by then. `learn_search_step` is the longest step of a whole search over that, held to
+four times the 1 ms it aims for: a step ends at the next place it can stop. The search took about 80 ms in 80 steps.
 
 ## Large data
 

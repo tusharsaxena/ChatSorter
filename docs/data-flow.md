@@ -182,7 +182,7 @@ counting between sessions, because rows are saved with it. Without a seam every 
 message that matched a rule or came from a muted player.
 
 **The clean text** is a second answer, there only when the message was read now and good until the next one. A message no rule
-matched comes with it, which is what the learning mode will need.
+matched comes with it, which is what learning reads.
 
 Choices the spec left open:
 
@@ -203,6 +203,59 @@ give now, unless the player changed them (`NS.Store.SetTags`).
 At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for.
+
+## Learning
+
+`modules/Learn.lua` looks for messages that keep coming and that no rule matches, and suggests a rule. It never adds one, hides a line or
+changes a tag by itself. The listener hands it each message no rule matched (`NS.Learn.See`), once.
+
+**What it reads.** The game's channels, players' own channels, say and yell, while they are watched. Guild, party, raid and system lines
+are left out even when they are watched. So is everyone `NS.Compat.KnownSender` names, and a sender the client does not identify.
+
+**What it holds.** The last 500 different messages, for this session: what a sender says again, with 80% of the same words, is one
+entry with its times. And up to 2,000 phrases with the latest 50 times each was said, which are saved. Who said them is known for
+this session only, so after a login a phrase needs its different players anew.
+
+**Which phrases count.** One to three words in a row that start and end with a word worth looking for. The first may be an opening word
+(`wts`, `wtb`, `wtt`, `lf`, `lfm`, `lfg`, `lfw`, `lf2m`). Common English words such as `where` or `cheap` do not count as one, and a phrase
+holds no number, price or name of its sender. A single word counts after an opening word or beside a price, past a number:
+`wts 5 moongem`. A phrase is counted from the second time it turns up within 250 to 500 messages, so that the many said once
+do not push out the rest.
+
+**Looking for suggestions** (`NS.Learn.Step`) starts once a minute when something came, out of combat, and does about 1 ms a frame until
+it is done. It drops what a new rule matches, clears old and rare phrases, and then collects:
+
+- **The same ad:** a sender's entry said often enough within the window. The rule asks for up to three words that were there every time,
+  the ones rarest among the messages held.
+- **The same kind of ad:** a phrase said often enough by enough players within the window, together with its other spellings.
+  Two phrases are spellings of one when one word differs by one letter, starts with the same letter and has at least four letters, five
+  when a letter is changed and not added. Each has to be seen twice. At most four are offered.
+
+**What a suggestion would catch** is measured on the messages held. One looks like an ad when it has an opening word or a price, its
+sender said it more than once, or someone else said nearly the same in five words or more. The others are ordinary chat, and their
+number is `alsoCatches`. With more ordinary messages than ads, or no ad at all, nothing is offered, and an open suggestion is taken back.
+So a question that many people ask once each is not suggested.
+
+**Which ones are offered.** The strongest first, by ads less ordinary messages, then the longer phrase. One is left out when at least half
+of its ads are caught by a suggestion that is open or was put away. At most ten are open; a stronger one takes the place of the weakest.
+
+**The tag** is the one whose rules share the most words with the suggestion and with at least half of its ads. An opening word counts
+half. Without a word in common a new tag is proposed, with the suggestion's name.
+
+**The answers.**
+
+- `NS.Learn.Accept(id)` saves the player's own rule, makes the tag if need be, and files the messages still held that it matches, at the
+  times they were said. `Accept(id, item)` does it with the rule as the player edited it.
+- `NS.Learn.Dismiss(id)` is *Not now*: it comes back once it has been said again as often as the limits ask, counted from the answer.
+- `NS.Learn.Dismiss(id, true)` is *Never*. `NS.Learn.Never()` lists them and `NS.Learn.Allow(id)` takes one off.
+- Open suggestions go when their last ad is older than ads are kept. With ads kept for this session only they are not saved.
+
+**The limits** are the five settings in `global.learn`, read at every search, so a change holds for what was already counted.
+`NS.Learn.Limits()` keeps each within `NS.Learn.LIMITS` and never lets the players exceed the messages. `NS.Learn.SetOn(false)` turns learning
+off and clears all but the *Never* list, which is the player's. No control sets any of it yet (CS-SET).
+
+**No sender is saved.** Their name is taken out of the examples and never becomes part of a phrase or a rule. Another player's name in a
+message cannot be told from any other word.
 
 ## Test mode
 
