@@ -28,6 +28,7 @@ if not lib then
     NS.ApplySkin       = function() end
     NS.MakeCloseButton = function() return nil end
     NS.MakeResizable   = function() end
+    NS.PixelSize       = function(_, n) return n or 1 end
 
     local function reject(rejected, event)
         if type(rejected) ~= "table" then return end
@@ -79,6 +80,8 @@ NS.ApplySkin = lib.ApplySkin
 
 -- The corner grip and its bounds (modules/Window.lua).
 NS.MakeResizable = lib.MakeResizable
+-- `n` screen pixels in a frame's own units (core/UI.lua's hairlines).
+NS.PixelSize = lib.PixelSize
 
 -- WRAPPED, and that is a MUST (standalone-windows, anti-patterns #64/#65): the third argument is the
 -- folder the close mark is drawn from, which a vendored library cannot infer. Every close control

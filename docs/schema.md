@@ -10,8 +10,10 @@
 | `enabled` | `true` | the Enable row, `/cs enable` and `/cs disable`, the launcher's Enabled entry |
 | `scale`, `alpha` | `1`, `1` | the Master scale and Master opacity rows |
 | `locked` | `false` | the Lock frame row, `/cs lock` and `/cs unlock`, the title bar's lock, the launcher's Locked entry |
-| `window.point` | none (centered) | `modules/Window.lua`: a drag or a resize; Reset position clears it |
-| `window.size` | none (1000 by 600) | `modules/Window.lua`: a resize; never under 760 by 420 |
+| `window.layout` | `full` | `modules/Window.lua`: the title bar's size mark; `full` or `compact` |
+| `window.point` | none (centered) | `modules/Window.lua`: a drag or a resize of the full window; Reset position clears it |
+| `window.size` | none (1160 by 600) | `modules/Window.lua`: a resize of the full window; never under 900 by 460 |
+| `window.compact.point`, `window.compact.size` | none (centered, 430 by 560) | the same for the small window; never under 340 by 360 |
 | `window.minimized` | `false` | `modules/Window.lua`: the title bar's minimize mark |
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's tool-window size |

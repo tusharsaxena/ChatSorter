@@ -9,8 +9,8 @@ Ka0s Chat Sorter is built to take the spam out of your chat and put it in a wind
 it is: summons, water, gold selling, guild recruiting. What is hidden and what stays is decided by rules and
 tags the player can change.
 
-Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, and ads are hidden. The window that
-will list them is still empty. An in-game check, `/cs probe`, measures how each client treats
+Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
+them on its Board tab, in a full size and a small one. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -23,7 +23,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs and the board, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -40,8 +40,9 @@ State no control sets, with its one owner (architecture-§5):
 
 | Path | Owner | Written by |
 |---|---|---|
-| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
-| `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
+| `window.point`, `window.compact.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
+| `window.size`, `window.compact.size` | `modules/Window.lua` | `saveSize` (a resize) |
+| `window.layout` | `modules/Window.lua` | `W.SetLayout` (the title bar's size mark) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
@@ -62,8 +63,8 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 - `NS.MSG.RULE_STOPPED` = `Ka0s_ChatSorter_RuleStopped`, sent with a rule's id when the step limit switches the rule
   off. Nothing subscribes yet; the notifications will (CS-NOTIFY).
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
-  what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. Nothing
-  subscribes yet; the board will (CS-BOARD).
+  what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. The
+  board subscribes ([data-flow.md](data-flow.md#the-board)).
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. Nothing subscribes yet; the Rules tab and the notifications will (CS-SUGGEST, CS-NOTIFY).
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
@@ -110,11 +111,17 @@ The listener puts a filter on each chat event it reads, through `ChatFrameUtil.A
 through `securecallfunction` and only with values it may read, so neither an error nor taint reaches its own handler. The filter
 answers hide or not and never changes a line. SMOKE: LISTEN-4.
 
+The board's clicks run the client's own calls from this addon's code, each through `NS.Compat`: `ChatFrameUtil.SendTell` opens the chat box
+with a name in it, `C_PartyInfo.InviteUnit` invites, and `SetItemRef` does what a click on a link in chat does. None of them is
+protected, and none runs without a click. SMOKE: BOARD-5 and BOARD-6.
+
 Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
 
-- What is taken out of chat is kept but not listed yet. The window says so, and `/cs disable` puts chat back as it was.
+- The window has the Board tab alone. Rules, Tags and Muted come with their items (CS-EDIT, CS-TABS), so a mute for good can't be taken off
+  in the game yet, and neither can a tag's chat setting be changed.
+- A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
 - Which chat is watched, the pause and learning mode's switch and limits have no control yet (CS-SET).
 - What other addons print is filed but not taken out of chat until the probe's records are in (`NS.Constants.HIDE_ADDON_LINES`).
 - An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
@@ -125,7 +132,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
   another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
 - Chat, Notifications and Window are settings pages with a sentence and no settings.
-- Test mode opens the empty window under its strip, and the simulator has one scenario, which does the same.
+- Test mode opens the window under its strip, and the simulator has one scenario, which does the same. Neither has sample ads yet, so the
+  board under the strip is the real one, and a mute or a tag changed there is kept (CS-DEMO).
 - What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
   ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 - An addon loaded on demand after the login that registers `/cs` takes it for that session. `/chatsorter`
@@ -154,7 +162,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (28 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (34 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
 | `message-bus.md` | Not applicable | Five messages, not more than ten |

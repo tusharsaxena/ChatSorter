@@ -45,11 +45,11 @@ test("window: every strata and level is read from the layers table (frame-layeri
     assertEqual(table.concat(bad, ", "), "")
 end)
 
-test("window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)", function()
+test("window: the title-bar marks are lock, size, minimize, settings, close, left to right (standalone-windows)", function()
     fresh()
     NS.Window.Show()
     local hb = NS.Window.Frame().headerButtons
-    assertEqual(table.concat(hb.order, ","), "lock,minimize,settings,close")
+    assertEqual(table.concat(hb.order, ","), "lock,size,minimize,settings,close")
     NS.Window.Hide()
 end)
 
@@ -210,7 +210,7 @@ test("window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejec
     NS.Window.Hide()
 end)
 
-test("window: it opens at 1000 x 600, cut to the screen at the window's scale, and the cut is never stored", function()
+test("window: it opens at 1160 x 600, cut to the screen at the window's scale, and the cut is never stored", function()
     fresh()
     local ui, scale = M.UIParent, NS.GetSetting("scale")
     local realW, realH, realSize = rawget(ui, "GetWidth"), rawget(ui, "GetHeight"), NS.db.profile.window.size
@@ -236,8 +236,8 @@ test("window: it opens at 1000 x 600, cut to the screen at the window's scale, a
     rawset(ui, "GetWidth", realW)
     rawset(ui, "GetHeight", realH)
     NS.db.profile.scale, NS.db.profile.window.size = scale, realSize
-    assertEqual(table.concat(got, " "), "1000x600 900x500 960x540 1000x600 1100x600 1500x900"
-        .. " 760x420 760x900 1500x900", "a stored size under the least opens at the least, a larger one is kept")
+    assertEqual(table.concat(got, " "), "1160x600 900x500 960x540 1160x600 1100x600 1500x900"
+        .. " 900x460 900x900 1500x900", "a stored size under the least opens at the least, a larger one is kept")
     assertEqual(stored[1], 1500, "the player's own size stands in the profile")
 end)
 
@@ -289,7 +289,7 @@ test("window: a resize keeps the larger stored size of the axis it did not move"
     end)
 end)
 
-test("window: it never gets smaller than 760 x 420, and a smaller screen lowers the grip's bounds, never the stored size", function()
+test("window: it never gets smaller than 900 x 460, and a smaller screen lowers the grip's bounds, never the stored size", function()
     local function least(f)
         local w, h = f:GetResizeBounds()
         return w .. "x" .. h
@@ -297,21 +297,21 @@ test("window: it never gets smaller than 760 x 420, and a smaller screen lowers 
     onScreen(1920, 1080, { 700, 400 }, function(f, _, _, got)
         NS.Window.Show()
         -- red under: a grip that keeps the library's own bounds
-        assertEqual(least(f), "760x420")
-        assertEqual(resize(f, got, 1300, nil), "1300x420", "a height under the least is stored at the least")
+        assertEqual(least(f), "900x460")
+        assertEqual(resize(f, got, 1300, nil), "1300x460", "a height under the least is stored at the least")
     end)
     onScreen(700, 400, nil, function(f, size, _, got)
         NS.Window.Show()
         assertEqual(size(), "700x400", "the screen wins")
         -- red under: bounds past the screen, which the first pull on the grip would snap the window to
         assertEqual(least(f), "700x400")
-        assertEqual(resize(f, got, 690, 390), "760x420", "what is stored is for a screen with room")
+        assertEqual(resize(f, got, 690, 390), "900x460", "what is stored is for a screen with room")
         NS.db.profile.scale = 0.5
         NS.Window.Hide()
         NS.Window.Show()
         local half = least(f)
         NS.db.profile.scale = 1
-        assertEqual(half, "760x420", "room at half the scale")
+        assertEqual(half, "900x460", "room at half the scale")
     end)
 end)
 
@@ -319,12 +319,12 @@ test("window: Reset position and a profile reset open at the new default size", 
     onScreen(1920, 1080, nil, function(_, size)
         NS.Window.Show()
         NS.Window.ResetPosition()
-        assertEqual(size(), "1000x600")
+        assertEqual(size(), "1160x600")
         NS.db.profile.window.size = { 1500, 900 }
         NS.Window.ResetPosition()
         assertEqual(size(), "1500x900", "Reset position keeps the player's size")
         NS.db.profile.window.size = nil   -- what a profile reset leaves
         NS.Window.ApplySettings()
-        assertEqual(size(), "1000x600")
+        assertEqual(size(), "1160x600")
     end)
 end)

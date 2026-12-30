@@ -4,11 +4,14 @@ local addonName, NS = ...
 -- simulator, the key binding, the Master controls), and the key binding's button and labels.
 --
 -- THE SHELL (standalone-windows). Title bar with the bare name (BRAND_SHORT), the title-bar marks
--- lock · minimize · settings · close (W.HeaderButtons), the test strip and the sim strip docked
+-- lock · size · minimize · settings · close (W.HeaderButtons), the test strip and the sim strip docked
 -- under the title bar (preview-mode), a footer (W.Footer) with the resize grip in its corner
 -- (Core.MakeResizable, hidden while locked), the fold to the title bar (W.Fold, with the mode
 -- marker), the fade (W.Fader) and Escape (UISpecialFrames). `f.body` is the room between them, hung
--- from `f.top`, which follows the strips. It holds one line saying it is empty: nothing is listed yet.
+-- from `f.top`, which follows the strips. What is in it is the tabs' (modules/Tabs.lua).
+--
+-- TWO SIZES (`window.layout`): "full" with every tab, and "compact" with the board alone, which fits beside the game.
+-- The size mark switches; each keeps a place and a size of its own.
 --
 -- THE BINDING (Bindings.xml, in this addon's category; launcher-§6): Show window,
 -- `CLICK ChatSorterToggleWindow:LeftButton`, one toggle per press, W.Toggle, the handler the
@@ -16,10 +19,11 @@ local addonName, NS = ...
 -- template), hidden, and named for good: the client stores the player's key against the name, so a
 -- rename unbinds every player's key. A press while stood down refuses on the one refusal line.
 --
--- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size` and `window.minimized`
--- are written here alone, by a drag, a resize and the minimize mark; no control sets them. The size
+-- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size`, the same two in `window.compact`,
+-- `window.layout` and `window.minimized` are written here alone, by a drag, a resize, the size mark and the minimize
+-- mark; no control sets them. The size
 -- the window opens at is the stored one (else the default), never under the least one
--- (C.WINDOW's MIN_W and MIN_H), cut to the screen at the window's scale; a screen too small for the least
+-- (C.WINDOW's MIN_W and MIN_H for that layout), cut to the screen at the window's scale; a screen too small for the least
 -- size wins, and lowers the resize grip's bounds with it (fitBounds). The cut is never stored, so a
 -- larger screen gets the player's size back: a resize stores the axis it moved, never under the least,
 -- and leaves the other as it was.
@@ -50,6 +54,20 @@ local function geometry()
     return p.window
 end
 
+--- Which of its two sizes the window is in: "full" or "compact".
+function W.Layout() return geometry().layout == "compact" and "compact" or "full" end
+
+-- Where the layout in use keeps its place and size: the window table itself for the full one.
+local function own()
+    local g = geometry()
+    if W.Layout() == "full" then return g end
+    g.compact = g.compact or {}
+    return g.compact
+end
+
+-- The layout's first and least size.
+local function metrics() return W.Layout() == "full" and WIN.FULL or WIN.COMPACT end
+
 local function isFolded() return geometry().minimized == true end
 
 -- `v` as a screen coordinate: a finite number that is not a secret, else nil.
@@ -72,16 +90,16 @@ local function savePoint()
     if frame._folded then
         local l, t = coord(frame:GetLeft()), coord(frame:GetTop())
         if l and t then
-            geometry().point = { "TOPLEFT", "BOTTOMLEFT", l, t }
+            own().point = { "TOPLEFT", "BOTTOMLEFT", l, t }
             return
         end
     end
     local point, _, relativePoint, x, y = frame:GetPoint(1)
-    if point then geometry().point = { point, relativePoint, x, y } end
+    if point then own().point = { point, relativePoint, x, y } end
 end
 
 local function applyPoint()
-    local pt = geometry().point
+    local pt = own().point
     frame:ClearAllPoints()
     if type(pt) == "table" and type(pt[1]) == "string" then
         frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
@@ -106,16 +124,16 @@ end
 
 -- `w` by `h` raised to the least size, then cut to the screen, which wins over it.
 local function fitScreen(w, h)
-    local scale = windowScale()
-    return fit(math.max(WIN.MIN_W, w), UIParent:GetWidth(), scale),
-        fit(math.max(WIN.MIN_H, h), UIParent:GetHeight(), scale)
+    local scale, m = windowScale(), metrics()
+    return fit(math.max(m.MIN_W, w), UIParent:GetWidth(), scale),
+        fit(math.max(m.MIN_H, h), UIParent:GetHeight(), scale)
 end
 
 -- The size to open at: the saved one (else the default), fitted.
 local function openSize()
-    local s = geometry().size
-    return fitScreen(type(s) == "table" and tonumber(s[1]) or WIN.WIDTH,
-        type(s) == "table" and tonumber(s[2]) or WIN.HEIGHT)
+    local s, m = own().size, metrics()
+    return fitScreen(type(s) == "table" and tonumber(s[1]) or m.WIDTH,
+        type(s) == "table" and tonumber(s[2]) or m.HEIGHT)
 end
 
 -- The least size the grip may drag to: the window's own, or the screen's where that is smaller, or the
@@ -148,8 +166,8 @@ end
 -- value (else the default) stands, so a cut to the screen is never kept. Neither axis is stored under the
 -- least size, which a small screen can leave it at.
 local function saveSize(w, h)
-    local old, opened = geometry().size, frame._opened
-    local stock, least, now, out = { WIN.WIDTH, WIN.HEIGHT }, { WIN.MIN_W, WIN.MIN_H }, { w, h }, {}
+    local old, opened, m = own().size, frame._opened, metrics()
+    local stock, least, now, out = { m.WIDTH, m.HEIGHT }, { m.MIN_W, m.MIN_H }, { w, h }, {}
     for i = 1, 2 do
         if math.abs(now[i] - opened[i]) < 1 then
             out[i] = type(old) == "table" and tonumber(old[i]) or stock[i]
@@ -159,7 +177,7 @@ local function saveSize(w, h)
         end
         out[i] = math.max(least[i], out[i])
     end
-    geometry().size = out
+    own().size = out
 end
 
 --- The header's lock mark: the same seam `lock`, `unlock` and the launcher's Locked write.
@@ -167,7 +185,19 @@ local function toggleLock()
     NS.SetByPath("locked", not NS.GetSetting("locked"))
 end
 
--- The title-bar marks (standalone-windows, *Title-bar controls*): lock · minimize · settings · close.
+-- The size mark's words and face: what a click makes of the window.
+local function sizeTip()
+    return W.Layout() == "full" and L["Switch to the small window"] or L["Switch to the full window"]
+end
+
+local function paintSizeMark()
+    local b, full = frame.sizeButton, W.Layout() == "full"
+    if not b then return end
+    local face = full and "fullscreen-exit" or "fullscreen-enter"
+    if type(b.SetArt) == "function" then b:SetArt(face) elseif b.icon then b.icon:SetTexture(NS.Icon(face)) end
+end
+
+-- The title-bar marks (standalone-windows, *Title-bar controls*): lock · size · minimize · settings · close.
 -- With no library, a plain close through the one wrapper and no other mark.
 local function buildMarks(f, bar)
     local hb = NS.Widgets.HeaderButtons(bar, {
@@ -177,6 +207,7 @@ local function buildMarks(f, bar)
         extras = {
             { key = "lock", icon = "lock", glyph = "L", onClick = toggleLock,
               tip = L["Lock or unlock the window"] },
+            { key = "size", icon = "fullscreen-exit", glyph = "<>", onClick = function() W.ToggleLayout() end },
         },
         minimize = { get = isFolded, onClick = function() W.ToggleFold() end },
     })
@@ -186,7 +217,8 @@ local function buildMarks(f, bar)
         hb = { close = close, extras = {}, right = {}, order = { "close" } }
     end
     f.headerButtons, f.lockButton, f.closeButton, f.settingsButton = hb, hb.extras.lock, hb.close, hb.settings
-    f.minimizeButton = hb.minimize
+    f.minimizeButton, f.sizeButton = hb.minimize, hb.extras.size
+    if f.sizeButton then NS.Tip.Attach(f.sizeButton, sizeTip, "chrome") end
     local level = f:GetFrameLevel() + C.LAYERS.LEVEL.CHROME
     for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
 end
@@ -279,24 +311,18 @@ local function buildFooter(f)
     f.foot = NS.MakeFooter(f, { grip = true }) or NS.BareFooter(f)
 end
 
--- The body: the room between the title bar (or a strip) and the footer.
+-- The body: the room between the title bar (or a strip) and the footer, which the tabs fill.
 local function buildBody(f)
     local body = CreateFrame("Frame", nil, f)
     body:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", WIN.INSET, 0)
     body:SetPoint("BOTTOMRIGHT", f.foot, "TOPRIGHT", -WIN.INSET, 0)
-    body.empty = body:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    body.empty:SetPoint("LEFT", body, "LEFT", WIN.INSET, 0)
-    body.empty:SetPoint("RIGHT", body, "RIGHT", -WIN.INSET, 0)
-    body.empty:SetJustifyH("CENTER")
-    body.empty:SetWordWrap(true)
-    body.empty:SetText(L["Ads taken out of your chat are kept here, but this version cannot list them yet."])
-    NS.Skin.Text(body.empty, "text.muted")
     f.body = body
+    NS.Tabs.Build(f)
 end
 
 local function makeResizable(f)
     NS.MakeResizable(f, {
-        minWidth = WIN.MIN_W, minHeight = WIN.MIN_H, owner = addonName,
+        minWidth = metrics().MIN_W, minHeight = metrics().MIN_H, owner = addonName,
         -- A locked window hides its grip and refuses a press (standalone-windows, *Locking*): the same
         -- `locked` setting the title-bar drag reads. applyLook syncs it on every lock route.
         isLocked = function() return NS.GetSetting("locked") == true end,
@@ -420,6 +446,7 @@ local function build()
     end)
     f.fader = NS.Fader(f, opacity)
     applyLook()
+    paintSizeMark()
     buildFold(f)
     layFold()
     return f
@@ -434,9 +461,10 @@ function W.RefreshStrips()
     if frame.fold then frame.fold:RefreshMarker() end
 end
 
---- One repaint of an open window. A no-op while it is closed.
+--- One repaint of an open window: its strips and the tab that is open. A no-op while it is closed.
 function W.Render()
     W.RefreshStrips()
+    if W.IsShown() and not frame._folded then NS.Tabs.Paint() end
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
@@ -485,10 +513,23 @@ function W.ApplySettings()
         applySize()
         applyPoint()
         applyLook()
+        paintSizeMark()
         layFold()
     end
     W.Render()
 end
+
+--- Put the window in its other size, "full" or "compact", at that one's own place. A folded window stays folded.
+function W.SetLayout(layout)
+    if layout == W.Layout() or (layout ~= "full" and layout ~= "compact") then return end
+    NS.CloseMenu()
+    geometry().layout = layout
+    NS.Debug("UI", "window size %s", layout)
+    W.ApplySettings()
+end
+
+--- The size mark's click.
+function W.ToggleLayout() W.SetLayout(W.Layout() == "full" and "compact" or "full") end
 
 --- The minimize mark's click: fold the window to its title bar, or expand it.
 --- @return boolean
@@ -501,9 +542,11 @@ end
 --- Whether the window is folded to its title bar now.
 function W.IsFolded() return frame ~= nil and frame._folded == true end
 
---- Master controls' Reset position: the window back to the screen's center (its size is kept).
+--- Master controls' Reset position: the window back to the screen's center, in both sizes (how large they are is kept).
 function W.ResetPosition()
-    geometry().point = nil
+    local g = geometry()
+    g.point = nil
+    if g.compact then g.compact.point = nil end
     if frame then
         applySize()
         applyPoint()

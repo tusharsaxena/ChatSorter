@@ -34,6 +34,7 @@ NS.Perf = lib:New({
         { key = "addonLine" },  -- modules/AddonLines.lua, one line without a chat event traced to its addon
         { key = "addonBatch" }, -- modules/AddonLines.lua, one step of filing them and taking them out
         { key = "learnStep" },  -- modules/Learn.lua, one step of looking for suggestions
+        { key = "boardDraw" },  -- modules/Board.lua, one draw of the open board, read, ordered and painted
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

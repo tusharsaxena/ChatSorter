@@ -59,7 +59,7 @@ has shown it, so *show once* does not show it again right after the pause. Nothi
 display, the rest are counted in the diagnostics report.
 
 **Rows changed.** `NS.Store` sends `ROWS_CHANGED` when what the board shows changed. It can come from inside the client's chat code,
-so a subscriber notes it and draws on a later frame. **Old rows** are taken out at login and every five minutes.
+so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out at login and every five minutes.
 
 Choices the spec left open:
 
@@ -68,6 +68,38 @@ Choices the spec left open:
 - A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
   client hides the answer from addons.
 - Everything said in guild, party or raid counts as known. System lines have no sender, so once watched they can be hidden.
+
+## The board
+
+`modules/Board.lua` decides what the Board tab lists and when it draws; `modules/BoardFull.lua` and `modules/BoardCompact.lua` draw
+it in the window's two sizes. `modules/Tabs.lua` holds the tabs. A tab shows once its file registers it.
+
+**When it draws.** `ROWS_CHANGED` starts a timer of half a second, and only while the board can be seen: the window open, not folded, on
+that tab. All that comes until then is one draw. A search, a filter, another order or a menu's choice draws at once. With nothing new
+it draws every 30 seconds, for the ages. Opening or unfolding the window draws, so nothing has to be kept up while it is closed.
+
+**The list holds still under the mouse.** The rows keep their places while their numbers go on counting, and a line at the bottom says
+how many are waiting. They come in when the mouse leaves the list, or at a click on that line. What the player asks for never waits.
+
+**What is picked** (search, tags, filters, order, the ad that is looked at) lasts for the session and is the same in both sizes. Each size
+keeps its own place and dimensions (`window.compact`).
+
+**Drawing many.** Rows are pooled by LibKa0s's virtual list, so there are as many as fit the window. What a row says is made once and kept
+until its message changes.
+
+**Links** in the message work as in chat: `NS.Tip.ShowLink` on a hover and `NS.Compat.ClickChatLink` on a click. In the small window the
+rows themselves carry them, as it has no message pane.
+
+Choices the spec left open:
+
+- The small window has no tab strip, as the spec says it holds the board only; the mockup drew one.
+- The count beside a tag is of the whole board, whatever is searched or picked, as in the mockup. A blocked ad counts only under the
+  tag that blocks it, which is the only one that shows it.
+- The table drops its Tags column when the message would get less than 160 pixels. The pane at the right still has them.
+- An ad keeps at least one tag. Without one no filter could find it.
+- The small window shows one line of the message, and all of it as a tooltip. Tags without an ad are left out there.
+- Tags, muting and the rest are for players. An addon's line can only have its tags changed.
+- An ad without a price comes last whichever way the prices are sorted.
 
 ## Addon lines
 

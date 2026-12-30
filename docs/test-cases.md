@@ -82,7 +82,7 @@ Total.
 - compat: the combat read answers a plain boolean, and the API's absence answers no
 - compat: the guard tells a secret from a plain value
 
-### test_compat_chat.lua (13)
+### test_compat_chat.lua (15)
 
 - compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
 - compat chat: a window that cannot remove lines answers nil
@@ -97,6 +97,8 @@ Total.
 - compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over
 - compat chat: the channels with the client's record of each, and no question about a hidden name
 - compat chat: the filter calls answer whether the client has them
+- compat chat: a whisper, an invite and a player's card need a name and the client's call, and say no otherwise
+- compat chat: icon signs become pictures through the client, and group signs stay as typed
 
 ### test_launcher.lua (5)
 
@@ -111,7 +113,7 @@ Total.
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
 - window: every strata and level is read from the layers table (frame-layering-§5)
-- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+- window: the title-bar marks are lock, size, minimize, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
@@ -123,9 +125,9 @@ Total.
 - window: the sim strip docks under the title bar while a simulation is active, and hides after
 - window: the fold collapses the body and a second toggle restores it
 - window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
-- window: it opens at 1000 x 600, cut to the screen at the window's scale, and the cut is never stored
+- window: it opens at 1160 x 600, cut to the screen at the window's scale, and the cut is never stored
 - window: a resize keeps the larger stored size of the axis it did not move
-- window: it never gets smaller than 760 x 420, and a smaller screen lowers the grip's bounds, never the stored size
+- window: it never gets smaller than 900 x 460, and a smaller screen lowers the grip's bounds, never the stored size
 - window: Reset position and a profile reset open at the new default size
 
 ### test_keybinds.lua (4)
@@ -155,12 +157,13 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (5)
+### test_perf.lua (6)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
 - perf: chatLine is noted for each line while a capture is on, and never while it is off
 - perf: addonLine and addonBatch are noted while a capture is on, and never while it is off
+- perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
@@ -354,6 +357,25 @@ Total.
 - addons: while the addon is off a line costs one question, and what waited stays
 - addons: a client that lacks the calls is left alone
 
+### test_board.lua (16)
+
+- board_tag_filter_any
+- board_search
+- board_sort
+- board_old_rows_dimmed
+- board_blocked_only_when_tag_selected
+- board_sizes_keep_own_place
+- board_mouse_over_holds_list
+- board_addon_rows_no_whisper
+- board_better_who_only_if_api
+- board_change_tags_sticks_to_repeats
+- board: a link in the message shows its tooltip and does what it does in chat
+- board: the small window has the search, the tags with their counts and two lines for each ad
+- board: a muted player's ads go, and a line says so
+- board: a closed or folded window draws nothing, and catches up when it opens
+- board: many messages in a moment are one draw, and scrolling makes nothing new
+- board: in a simulation nothing is sent and nobody is invited
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -505,13 +527,13 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 10 |
 | test_compat.lua | 4 |
-| test_compat_chat.lua | 13 |
+| test_compat_chat.lua | 15 |
 | test_launcher.lua | 5 |
 | test_window.lua | 19 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 5 |
+| test_perf.lua | 6 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
@@ -521,6 +543,7 @@ Total.
 | test_listen.lua | 22 |
 | test_learn.lua | 38 |
 | test_addon_lines.lua | 24 |
+| test_board.lua | 16 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -536,4 +559,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **366** |
+| **Total** | **385** |

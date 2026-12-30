@@ -150,6 +150,7 @@ Kit.run{
         "test_listen",
         "test_learn",
         "test_addon_lines",
+        "test_board",
         "test_surface_parity",
         "test_vendor_sync",
         -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared

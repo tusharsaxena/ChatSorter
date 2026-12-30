@@ -38,8 +38,13 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 
 -- The owner tokens (LibKa0s-Skin-1.0's owner tokens): a color of this addon's own with no library
 -- token is declared here as `cs.<name>`, with its Ka0s Default value, never typed at a call site
--- (skinning-§9, anti-pattern #107). None yet.
-NS.SKIN_TOKENS = {}
+-- (skinning-§9, anti-pattern #107).
+-- cs.rowSel: the picked row's ground, black in every skin so that every tag's color reads on it (NS.UI.ListRow).
+-- cs.chipOn: the words on a tag that is switched on, which is filled with the tag's own bright color (NS.UI.Chips).
+NS.SKIN_TOKENS = {
+    ["cs.rowSel"] = { default = { 0, 0, 0, 0.92 } },
+    ["cs.chipOn"] = { default = { 0.09, 0.07, 0.05 } },
+}
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,
 --- b, a otherwise. nil for a token the skin leaves alone. Read through NS.Skin at call time.

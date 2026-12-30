@@ -27,7 +27,7 @@ local SC = Host.SCENARIOS or { names = {}, defs = {} }
 Host.SCENARIOS = SC
 SC.names[#SC.names + 1] = "empty"
 SC.defs.empty = {
-    label = L["The empty window"],
+    label = L["The window"],
     timeline = function()
         return { { kind = "show", op = "show", label = L["Show the window"],
             tip = { L["Opens the Chat Sorter window under the sim strip."] } } }

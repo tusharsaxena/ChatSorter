@@ -32,6 +32,30 @@ local function onEnter(frame)
     end
 end
 
+-- The links the client's tooltip can show. It raises on the others (a player, a pet, another addon's own).
+local LINKS = { item = true, spell = true, enchant = true, quest = true, achievement = true, talent = true,
+                currency = true, keystone = true, trade = true, mount = true, glyph = true, pvptal = true, azessence = true }
+
+--- Show a chat link's tooltip beside the pointer. Whether the client has one for it.
+--- @param frame table the frame the link is on
+--- @param link string the link's data, "item:1:..."
+--- @return boolean
+function Tip.ShowLink(frame, link)
+    if not (GameTooltip and type(link) == "string" and LINKS[link:match("^(%a+):") or ""]) then return false end
+    GameTooltip:SetOwner(frame, "ANCHOR_CURSOR_RIGHT")
+    if not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then
+        GameTooltip:Hide()
+        return false
+    end
+    GameTooltip:Show()
+    return true
+end
+
+--- Take down the tooltip Tip.ShowLink put up.
+function Tip.HideLink(frame)
+    if GameTooltip and GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
+end
+
 local function onLeave(frame)
     if Lib then
         Lib.HideFor(nil, frame)

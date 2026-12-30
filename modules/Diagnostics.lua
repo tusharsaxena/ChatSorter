@@ -22,8 +22,8 @@ end
 
 local function state(out)
     if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
-    out:add(TAG, "testMode=%s simMode=%s window=%s folded=%s", NS.IsTestMode(), NS.IsSimMode(), NS.Window.IsShown(),
-        NS.Window.IsFolded())
+    out:add(TAG, "testMode=%s simMode=%s window=%s size=%s folded=%s", NS.IsTestMode(), NS.IsSimMode(), NS.Window.IsShown(),
+        NS.Window.Layout(), NS.Window.IsFolded())
 end
 
 local function skin(out)

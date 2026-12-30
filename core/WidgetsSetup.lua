@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0, and this addon's thin wrappers over it:
--- the fade and the window's footer (each stamped with this addon's skin owner), with honest degraded
+-- the fade, the window's footer, the list, the search box and the menu (each stamped with this addon's skin owner), with honest degraded
 -- answers when the library is absent. Reached too: TestStrip (the window's test and sim strips,
 -- `dock = "title"`), HeaderButtons (its title-bar marks) and Fold (its fold; absent here, so no fold).
 
@@ -109,6 +109,34 @@ function NS.BareFooter(parent)
     foot.SetRight = function(self, text) self.right:SetText(type(text) == "string" and text or "") end
     foot.SetGrip = function() end
     return foot
+end
+
+-- `opts` with this addon as its owner, in a table of its own.
+local function owned(opts)
+    local o = {}
+    for k, v in pairs(opts or {}) do o[k] = v end
+    o.owner = addonName
+    return o
+end
+
+--- A list of any length drawn through a fixed set of rows (W.VirtualList). Nil when the library is absent.
+function NS.MakeList(parent, opts)
+    if not W or type(W.VirtualList) ~= "function" then return nil end
+    return W.VirtualList(parent, owned(opts))
+end
+
+--- A search box (W.SearchBox). Nil when the library is absent.
+function NS.MakeSearchBox(parent, width, opts)
+    if not W then return nil end
+    return W.SearchBox(parent, width, owned(opts))
+end
+
+--- Open the shared popup menu under `anchor`, or at the pointer with `opts.cursor`. Nil when the library is absent.
+function NS.ContextMenu(anchor, rows, opts)
+    if not W or type(W.ContextMenu) ~= "function" then return nil end
+    local o = owned(opts)
+    o.check = o.check or NS.Icon("confirm")
+    return W.ContextMenu(anchor, rows, o)
 end
 
 --- Close the shared popup menu behind every dropdown in the process, if one is open. A no-op on a

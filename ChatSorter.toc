@@ -62,8 +62,10 @@ core\SkinSetup.lua
 core\Bus.lua
 # Conventional: NS.Widgets, the fade and the footer, reached at CALL time.
 core\WidgetsSetup.lua
-# Conventional: NS.Tip.Attach, called by modules\Window.lua when it builds.
+# Conventional: NS.Tip, called by the window's files when they build and on a hover.
 core\Tip.lua
+# Conventional: NS.UI, the buttons, labels, list rows and tag chips the window's files build.
+core\UI.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
 # LOAD-BEARING: NS.Perf, a file-scope upvalue in any module that brackets a hot path.
@@ -104,6 +106,13 @@ modules\Learn.lua
 modules\Listen.lua
 # LOAD-BEARING: like them. After Listen, whose stand-up step gives the judge its seam.
 modules\AddonLines.lua
+# Conventional: NS.Tabs, the window's tabs; each tab's file registers into it at FILE SCOPE, so it is first of them.
+modules\Tabs.lua
+# LOAD-BEARING: after modules\Tabs.lua, which it registers the Board tab into, core\Bus.lua (its bus target) and
+# core\ChatSorter.lua (NS.STAND_DOWN), all at FILE SCOPE. The two sizes register into it, so they follow.
+modules\Board.lua
+modules\BoardFull.lua
+modules\BoardCompact.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

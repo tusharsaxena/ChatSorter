@@ -37,11 +37,16 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `KnownSender(guid)` | `self`, `friend`, `guild`, `group`, nil for a stranger, `unsure` without a guid; a hidden answer counts as yes | `UnitGUID`, `C_FriendList.IsFriend`, `C_BattleNet.GetAccountInfoByGUID`, `IsGuildMember`, `IsGUIDInGroup` |
 | `ServerTime` | seconds that go on counting between sessions | `GetServerTime`, else `time` |
 | `ReportError(err)` | nothing; hands a caught error to the client's error display | `geterrorhandler` |
+| `SendTell(name)` | opens the chat box with a whisper begun; sends nothing. No without a name or the call | `ChatFrameUtil.SendTell`, else `ChatFrame_SendTell` |
+| `InviteByName(name)` | invites a player; no without a name or the call | `C_PartyInfo.InviteUnit`, else `InviteUnit` |
+| `HasPlayerCard`, `OpenPlayerCard(name)` | whether Better Who can show a player's card; whether it did | `BetterWho.API.v1.OpenCard` |
+| `ClickChatLink(link, text, button)` | does what a click on a link in the main chat window does | `SetItemRef` |
+| `ChatIcons(text)` | a message with `{star}` and the like as pictures | `C_ChatInfo.ReplaceIconAndGroupExpressions` |
 | `AddChatFilter`, `RemoveChatFilter` | one chat event's filter; whether the client has the call | `ChatFrameUtil` |
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
 the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`, `IsCommandStack`). A new member goes in a
-family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that).
+family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that). While a simulation runs, `SendTell`, `InviteByName` and `OpenPlayerCard` only say so in chat.
 
-The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands. The rest is the in-game probe's alone. What they assume of each client is in
+The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands; the board the calls behind its clicks. The rest is the in-game probe's alone. What they assume of each client is in
 [retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

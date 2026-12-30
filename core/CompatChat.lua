@@ -310,6 +310,66 @@ function Compat.ReportError(err)
     if handler then handler(err) end
 end
 
+-- ── What a click on the board reaches ──────────────────────────────────────────────────────────
+
+local function hasName(name) return not isSecret(name) and type(name) == "string" and name ~= "" end
+
+--- Open the chat box with a whisper to this player begun. Nothing is sent. Whether the client has the call.
+--- @return boolean
+function Compat.SendTell(name)
+    local tell = ChatFrameUtil and ChatFrameUtil.SendTell or ChatFrame_SendTell
+    if type(tell) ~= "function" or not hasName(name) then return false end
+    tell(name)
+    return true
+end
+
+--- Invite this player to the group. Whether the client has the call; the client says in chat how it went.
+--- @return boolean
+function Compat.InviteByName(name)
+    local invite = C_PartyInfo and C_PartyInfo.InviteUnit or InviteUnit
+    if type(invite) ~= "function" or not hasName(name) then return false end
+    invite(name)
+    return true
+end
+
+-- Ka0s Better Who's public call, or nil while that addon is not loaded.
+local function cardOpener()
+    local api = type(BetterWho) == "table" and BetterWho.API
+    local v1 = type(api) == "table" and api.v1
+    local open = type(v1) == "table" and v1.OpenCard
+    return type(open) == "function" and open or nil
+end
+
+--- Whether Better Who is loaded and can show a player's card.
+--- @return boolean
+function Compat.HasPlayerCard() return cardOpener() ~= nil end
+
+--- Have Better Who show this player's card. Whether it did: it says no without a word (turned off, or no such name).
+--- @return boolean
+function Compat.OpenPlayerCard(name)
+    local open = cardOpener()
+    if not open or not hasName(name) then return false end
+    local ok, shown = pcall(open, name)
+    return ok and shown == true
+end
+
+--- Do what a click on a link in the main chat window does.
+--- @return boolean
+function Compat.ClickChatLink(link, text, button)
+    if type(SetItemRef) ~= "function" then return false end
+    SetItemRef(link, text, button, DEFAULT_CHAT_FRAME)
+    return true
+end
+
+--- A message with its {star} and {rt1} signs as the pictures chat shows. {group} signs stay as they were typed.
+--- @return string
+function Compat.ChatIcons(text)
+    local replace = C_ChatInfo and C_ChatInfo.ReplaceIconAndGroupExpressions
+    if type(replace) ~= "function" or not text:find("{", 1, true) then return text end
+    local out = replace(text, false, true)
+    return type(out) == "string" and out or text
+end
+
 -- ── The client's chat filters ──────────────────────────────────────────────────────────────────
 
 --- Put a filter on one chat event, or take it off. The client calls it with (frame, event, ...) and never

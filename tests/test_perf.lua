@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw")
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -46,6 +46,20 @@ test("perf: addonLine and addonBatch are noted while a capture is on, and never 
     m.__fireTimers()
     iNS.Perf.on = false
     assertEqual(table.concat(seen, " "), "addonLine addonBatch")
+end)
+
+test("perf: boardDraw is noted for each draw while a capture is on, and never while it is off", function()
+    -- red under: a draw of the board with no bracket, or one that notes with capture off
+    local iNS = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "boardDraw" then seen = seen + 1 end end
+    iNS.Window.Show()
+    iNS.Board.Refresh()
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Board.Refresh()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
 end)
 
 test("perf: learnStep is noted for each step while a capture is on, and never while it is off", function()

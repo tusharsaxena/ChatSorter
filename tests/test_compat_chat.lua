@@ -192,3 +192,42 @@ test("compat chat: the filter calls answer whether the client has them", functio
     assertEqual(ns.Compat.AddChatFilter("CHAT_MSG_SAY", fn), false)
     assertEqual(ns.Compat.RemoveChatFilter("CHAT_MSG_SAY", fn), false)
 end)
+
+test("compat chat: a whisper, an invite and a player's card need a name and the client's call, and say no otherwise", function()
+    local did = {}
+    local ns, m = boot(function(m)
+        m.C_PartyInfo = { InviteUnit = function(name) did[#did + 1] = "invite " .. name end }
+    end)
+    m.ChatFrameUtil.SendTell = function(name) did[#did + 1] = "tell " .. name end
+    m.BetterWho = { API = { v1 = { OpenCard = function() error("sample failure") end } } }
+    local C = ns.Compat
+    assertEqual(C.SendTell("Mocka"), true)
+    assertEqual(C.InviteByName("Mocka"), true)
+    assertEqual(C.HasPlayerCard(), true)
+    assertEqual(C.OpenPlayerCard("Mocka"), false, "an error over there is a no")
+    local restore = T.installSecretValue(m)
+    for _, name in ipairs({ T.secret("Mocka"), "" }) do
+        assertEqual(C.SendTell(name), false)
+        assertEqual(C.InviteByName(name), false)
+        assertEqual(C.OpenPlayerCard(name), false)
+    end
+    restore()
+    m.ChatFrameUtil, m.C_PartyInfo, m.BetterWho = nil, nil, nil
+    assertEqual(C.SendTell("Mocka"), false)
+    assertEqual(C.InviteByName("Mocka"), false)
+    assertEqual(C.HasPlayerCard(), false)
+    assertEqual(table.concat(did, "; "), "tell Mocka; invite Mocka")
+end)
+
+test("compat chat: icon signs become pictures through the client, and group signs stay as typed", function()
+    local ns, m = boot()
+    local noIcons, noGroups
+    m.C_ChatInfo = { ReplaceIconAndGroupExpressions = function(text, a, b)
+        noIcons, noGroups = a, b
+        return (text:gsub("{star}", "*"))
+    end }
+    assertEqual(ns.Compat.ChatIcons("{star} wts"), "* wts")
+    assertEqual(tostring(noIcons) .. " " .. tostring(noGroups), "false true")
+    m.C_ChatInfo = nil
+    assertEqual(ns.Compat.ChatIcons("{star} wts"), "{star} wts")
+end)

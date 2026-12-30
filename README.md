@@ -5,20 +5,20 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-366%2F366_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-385%2F385_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
-It isn't there yet. Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set
-of rules, and keeps them. The window can't list them yet, so for now a hidden ad is out of sight.
+Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
+window. Changing the rules comes next.
 
 Supports Retail and WoW Forever.
 
 ## Screenshots
 
-None yet. An empty window doesn't make much of a picture.
+None yet. They come once the rest of the window is built.
 
 ## Usage
 
@@ -27,8 +27,29 @@ None yet. An empty window doesn't make much of a picture.
 Open it with `/cs toggle`, from the minimap button's menu, or with a key. You pick the key under
 **Options → Keybindings → Ka0s Chat Sorter**, or in the addon's settings under **General → Keybindings**.
 
-Drag it by the title bar and size it by the corner. The marks at the top right lock it, fold it down to the
-title bar, open the settings and close it.
+Drag it by the title bar and size it by the corner. The marks at the top right lock it, switch between the full and
+the small window, fold it down to the title bar, open the settings and close it. The two sizes each remember their own place.
+
+### Finding an ad
+
+Type part of a name or a message in the search box. Click a tag at the left to see only those ads; click more than one to see
+any of them. You can also ask for ads seen in the last few minutes, or in one channel. **Clear** takes it all off again.
+
+Click a column header to sort, and once more to turn it round. When a player repeats an ad it stays one row, and the × column counts how often
+it was said. Ads nobody has repeated for an hour are dimmed.
+
+New ads wait while your mouse is on the list, so nothing moves away under a click. A button at the bottom tells you how many there are.
+
+### What you can do with an ad
+
+Click one to read all of it. Links in it work as they do in chat. The buttons under it let you:
+
+- **Whisper** or **Invite** the player. Whisper only opens the chat box, and you write the message.
+- See the player in **Better Who**, if you have that addon.
+- **Change tags**, for this ad and when it's said again.
+- **Mute** the player, for this session or for good.
+
+In the small window, right-click an ad for the same choices.
 
 ### Commands
 
@@ -66,7 +87,8 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 
 | Question | Answer |
 | -------- | ------ |
-| Why is the window empty? | The list hasn't been built yet. Hidden ads are kept for a day, ready for when it is. |
+| Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen. |
+| Where are the gold sellers? | Blocked ads only show when you click their tag. |
 | How do I get the ads back in my chat? | Type `/cs disable`. |
 | Will it read my whispers? | No, never. |
 | I use CombatStatus. What happens to `/cs`? | It opens Chat Sorter. Use `/combatstatus` for CombatStatus. |
@@ -100,7 +122,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: an empty window, settings, commands, minimap button and skins; ads are hidden from chat but not listed yet |
+| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; settings, commands, minimap button and skins |
 
 ## Credits
 

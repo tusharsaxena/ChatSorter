@@ -32,16 +32,18 @@ NS.addon:OnEnable()
 -- THE FRAME BUDGETS (performance-§13): what can take a frame here is the window's first opening, a reopening,
 -- a repaint, a settings change on the open window, test mode's start and end and the diagnostics report.
 -- CEILINGS: the figures measured when the scenarios were added (2026-12-30, the larger of the two client
--- profiles) plus about 2%, bytes rounded up to the next 100 and API calls up. A figure that has to grow moves
+-- profiles) plus about 2%, bytes rounded up to the next 100 and API calls up. The window's own rows were measured
+-- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
+-- the rows. A figure that has to grow moves
 -- its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 276500, api = 79 } })
-B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 1200, api = 0 } })
-B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 100, api = 0 } })
-B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 1700, api = 0 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 915000, api = 265 } })
+B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
+B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
+B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1100, api = 2 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 6400, api = 4 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
@@ -69,6 +71,29 @@ for i = 1, NS.Store.MAX_ROWS do say("Mock" .. i, "wts sample gem number " .. i .
 B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tags = { selling = true } }) end,
     { iters = 20, ceilings = { bytes = 3700, api = 0 } })
 B:frame("boardPrune2000", function() NS.Store.Prune(clock) end, { iters = 20, ceilings = { bytes = 100, api = 0 } })
+-- The board drawn anew with all of them, which is what a burst of messages costs once: every row read, put in order by
+-- price and counted, and a screen of rows painted. Then a scroll of it, in both sizes.
+local function drawn(layout)
+    NS.Window.SetLayout(layout)
+    NS.Window.Show()
+    local view = NS.Board.CurrentView()
+    view.list.frame:__setGeom(700, 450)
+    view.list:Resize()
+    return view.list
+end
+local big, turn = drawn("full"), 0
+NS.Board.SortBy("price")
+B:frame("boardDraw2000", function() NS.Board.Refresh() end, { iters = 20, ceilings = { bytes = 53700, api = 2 } })
+local function scroll(list)
+    turn = turn + 1
+    list:SetOffset(turn % 2 * 40 + 20)
+end
+B:frame("boardScroll", function() scroll(big) end, { iters = 100, ceilings = { bytes = 17900, api = 0 } })
+local small = drawn("compact")
+B:frame("boardScrollCompact", function() scroll(small) end, { iters = 100, ceilings = { bytes = 8400, api = 0 } })
+assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does not draw the rows it is there for")
+NS.Window.SetLayout("full")
+NS.Window.Hide()
 local budgetsOver = B:finish(true)
 print("")
 

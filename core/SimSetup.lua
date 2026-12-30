@@ -15,8 +15,8 @@ local addonName, NS = ...
 -- readers of a call stack (StackOwner, IsCommandStack) are facts of the install, not of the simulated world.
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
--- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*). None exists
--- yet: this version sends nothing at all. The first member that does joins GUARDED in the same commit.
+-- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*): the whisper box, the
+-- invite and Better Who's card. A new member that reaches a player joins GUARDED in the same commit.
 --
 -- HOST TABLES. NS.SimHost is the host's own table for host fields; NS.SimSeam is the seam, held for
 -- SetProvider and Live. Nothing host-side is ever written onto the library instance or the seam.
@@ -35,8 +35,12 @@ local PURE = {
   IsSecret = true, ImportSlashCommands = true, Resolve = true, StackOwner = true, IsCommandStack = true,
 }
 
--- The guarded answers. Empty: see GUARDED above.
-local GUARDED = {}
+-- The guarded answer: one line, and yes, so the board goes on as if it were done.
+local function simulatedAction()
+  NS.Print(NS.L["Simulation: nothing was sent and no player was invited or looked up."])
+  return true
+end
+local GUARDED = { SendTell = simulatedAction, InviteByName = simulatedAction, OpenPlayerCard = simulatedAction }
 
 -- ── the degradation stubs (host contract H9) ──────────────────────────────────────────────────
 

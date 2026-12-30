@@ -4,9 +4,10 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ChatSo
 
 ## Buckets
 
-Four. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
+Five. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
 notes it four times. `addonLine` (`modules/AddonLines.lua`) is a line without a chat event traced to its addon, inside the hook, and
-`addonBatch` one step of filing such lines and taking them out. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions. A bucket is bracketed in the gated shape (performance-§2):
+`addonBatch` one step of filing such lines and taking them out. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions.
+`boardDraw` (`modules/Board.lua`) is one draw of the open board: read, put in order and painted. A bucket is bracketed in the gated shape (performance-§2):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -22,7 +23,9 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
 reopening, a repaint and a settings change on it, test mode's start and end, the diagnostics report, and the rules'
 index built again with 200 rules on (`rulesRebuild200`, what the first message after a change to a rule pays).
-`boardQuery2000` and `boardPrune2000` search and prune a full board. Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
+`boardQuery2000` and `boardPrune2000` search and prune a full board. `boardDraw2000` draws one sorted by price, which is what a burst of
+messages costs the open window, at most twice a second; it took about 8 ms. `boardScroll` and `boardScrollCompact` scroll it by
+40 ads, where every row on show is filled anew, in about 0.4 and 0.2 ms. Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
 in the file. Then the orientation table: `settingsRead`, `windowRender`,
 `cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `rulesNoMatch200` and
 `rulesMatch200` (a message against 200 rules, matched by none and by some), `regexNoMatch` (an ordinary

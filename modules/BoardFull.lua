@@ -1,0 +1,364 @@
+local _, NS = ...
+-- modules/BoardFull.lua — the Board tab in the full window: the tags with their counts at the left, the table in the
+-- middle, and at the right the ad that is looked at, whole, with what can be done about it. What is listed and when it
+-- is drawn is modules/Board.lua's.
+--
+-- LOAD ORDER. After modules/Board.lua, which it registers into at FILE SCOPE.
+
+local Board = NS.Board
+local L = NS.L
+
+local RAIL_W, DETAIL_W, SPLIT = 158, 262, 8
+local BAR_BOTTOM = 34                       -- where the filter bar ends, from the pane's top
+local HEADER_H, ROW_H, TAG_H = 22, 25, 23
+local PAD, GAP = 10, 8
+-- The table's columns from the right; the message takes what is left. Tags give way when it would get under MESSAGE_MIN.
+local RIGHT = { { "age", 38 }, { "count", 34 }, { "price", 48 }, { "tags", 172 } }
+local PLAYER_W, MESSAGE_MIN = 100, 160
+
+local HEADERS = {
+    { key = "player", label = L["Player"], tip = L["Sort by who said it."] },
+    { key = "message", label = L["Message"], tip = L["Sort by what it says."] },
+    { key = "tags", label = L["Tags"], tip = L["Sort by the first tag."] },
+    { key = "price", label = L["Price"], tip = L["Sort by the price. Ads without one come last."], right = true },
+    { key = "count", label = "\195\151", tip = L["Sort by how often it was said."], right = true },
+    { key = "age", label = L["Age"], tip = L["Sort by when it was last seen."], right = true },
+}
+
+-- ── the table ───────────────────────────────────────────────────────────────────────────────
+
+-- Put a row's cells, or the header's buttons, in their columns.
+local function place(frame, cells, wide)
+    local x = -PAD
+    for _, col in ipairs(RIGHT) do
+        local cell = cells[col[1]]
+        local on = wide or col[1] ~= "tags"
+        cell:SetShown(on)
+        if on then
+            cell:ClearAllPoints()
+            cell:SetPoint("RIGHT", frame, "RIGHT", x, 0)
+            cell:SetWidth(col[2])
+            x = x - col[2] - GAP
+        end
+    end
+    cells.player:ClearAllPoints()
+    cells.player:SetPoint("LEFT", frame, "LEFT", PAD, 0)
+    cells.player:SetWidth(PLAYER_W)
+    cells.message:ClearAllPoints()
+    cells.message:SetPoint("LEFT", frame, "LEFT", PAD + PLAYER_W + GAP, 0)
+    cells.message:SetPoint("RIGHT", frame, "RIGHT", x, 0)
+end
+
+local function paintRow(row)
+    if row.ad then NS.UI.ListRow(row, row.index % 2 == 1, row.ad.id == Board.Picked().row) end
+end
+
+local function createRow(view, row)
+    row.player = NS.UI.Label(row, "heading")
+    row.message = NS.UI.Label(row, "body")
+    row.price = NS.UI.Label(row, "body", { justify = "RIGHT" })
+    row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })
+    row.age = NS.UI.Label(row, "muted", { justify = "RIGHT" })
+    row.tags = NS.UI.Chips(row)
+    place(row, row, view.wide)
+    Board.RowClicks(row)
+    NS.UI.HotRow(row, paintRow)
+end
+
+local function bindRow(view, row, index)
+    local ad = Board.Items()[index]
+    row.ad = ad
+    if not ad then return end
+    local look, old, age = Board.Look(ad), Board.AgeOf(ad)
+    row.player:SetText(look.name)
+    row.message:SetText(look.line)
+    row.price:SetText(ad.price or "")
+    row.count:SetText(look.count)
+    row.age:SetText(age)
+    if view.wide then row.tags:SetTags(ad.tags, RIGHT[4][2]) end
+    row:SetAlpha(old and Board.OLD_ALPHA or 1)
+    paintRow(row)
+end
+
+local function headerButton(head, def)
+    local b = CreateFrame("Button", nil, head)
+    b:SetHeight(HEADER_H)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.text:SetText(def.label)
+    b.text:SetPoint(def.right and "RIGHT" or "LEFT", b, def.right and "RIGHT" or "LEFT", 0, 0)
+    b.arrow = b:CreateTexture(nil, "OVERLAY")
+    b.arrow:SetSize(8, 8)
+    b.arrow:SetPoint(def.right and "RIGHT" or "LEFT", b.text, def.right and "LEFT" or "RIGHT", def.right and -2 or 2, 0)
+    b:SetScript("OnClick", function() Board.SortBy(def.key) end)
+    NS.Tip.Attach(b, def.tip, "chrome")
+    return b
+end
+
+-- The header, which ends where the rows do, short of the scroll bar.
+local function buildHeader(view, host)
+    local head = CreateFrame("Frame", nil, host)
+    head:SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -20, 0)
+    head:SetHeight(HEADER_H)
+    view.headers = {}
+    local texts, arrows = {}, {}
+    for i, def in ipairs(HEADERS) do
+        local b = headerButton(head, def)
+        view.headers[def.key], texts[i], arrows[i] = b, b.text, b.arrow
+    end
+    NS.Skin.SortHeaderBar(head, { texts = texts, arrows = arrows })
+    view.head = head
+end
+
+-- Whether the table has room for the tags; when that changes, every row and the header are laid out anew.
+local function fitColumns(view, width)
+    local need = 20 + 2 * PAD + PLAYER_W + GAP + MESSAGE_MIN
+    for _, col in ipairs(RIGHT) do need = need + col[2] + GAP end
+    local wide = width <= 0 or width >= need
+    if view.wide == wide then return end
+    view.wide = wide
+    place(view.head, view.headers, wide)
+    if not view.list then return end
+    for _, row in ipairs(view.list.rows) do place(row, row, wide) end
+    view.list:Refresh()
+end
+
+local function buildTable(view, pane)
+    local host = CreateFrame("Frame", nil, pane)
+    host:SetPoint("TOPLEFT", pane, "TOPLEFT", RAIL_W + SPLIT, -BAR_BOTTOM)
+    host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -DETAIL_W - SPLIT, 0)
+    buildHeader(view, host)
+    fitColumns(view, 0)
+    local body = CreateFrame("Frame", nil, host)
+    body:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -HEADER_H)
+    body:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
+    Board.MakeList(view, body, {
+        rowHeight = ROW_H,
+        create = function(row) createRow(view, row) end,
+        bind = function(row, index) bindRow(view, row, index) end,
+    })
+    host:SetScript("OnSizeChanged", function(_, w) fitColumns(view, w or 0) end)
+end
+
+-- ── the tags at the left ────────────────────────────────────────────────────────────────────
+
+local function paintTag(row)
+    local on = row.tag ~= nil and Board.Picked().tags[row.tag.id] == true
+    local look, hover = row.look, row.hot == true and not on
+    if look and look.selected == on and look.hover == hover then return end
+    look = look or {}
+    row.look, look.selected, look.hover = look, on, hover
+    NS.Skin.ListRow(row, look)
+    row.mark:SetShown(on)
+end
+
+local function createTag(row)
+    row.square = row:CreateTexture(nil, "ARTWORK")
+    row.square:SetSize(9, 9)
+    row.square:SetPoint("LEFT", row, "LEFT", PAD, 0)
+    row.mark = row:CreateTexture(nil, "OVERLAY")
+    row.mark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    row.mark:SetWidth(2)
+    NS.Skin.Divider(row.mark, { token = "text.accent" })
+    row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })
+    row.count:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
+    row.name = NS.UI.Label(row, "body")
+    row.name:SetPoint("LEFT", row.square, "RIGHT", 8, 0)
+    row.name:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row:SetScript("OnClick", function(self) if self.tag then Board.ToggleTag(self.tag.id) end end)
+    NS.UI.HotRow(row, paintTag)
+end
+
+local function bindTag(row, index)
+    local tag = NS.Rules.All("tags")[index]
+    row.tag = tag
+    if not tag then return end
+    local r, g, b = NS.UI.TagColor(tag)
+    row.square:SetColorTexture(r, g, b, 1)
+    row.name:SetText(tag.name)
+    row.count:SetText(tostring(Board.Counts()[tag.id] or 0))
+    paintTag(row)
+end
+
+local function buildRail(view, pane)
+    local host = CreateFrame("Frame", nil, pane)
+    host:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -BAR_BOTTOM)
+    host:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", 0, 0)
+    host:SetWidth(RAIL_W)
+    view.rail = NS.MakeList(host, { rowHeight = TAG_H, bar = false, create = createTag, bind = bindTag })
+end
+
+-- ── the ad at the right ─────────────────────────────────────────────────────────────────────
+
+local FACTS = { { "price", L["Price"] }, { "seen", L["Seen in"] }, { "times", L["Repeats"] }, { "last", L["Last seen"] } }
+local BOX_PAD, FACT_H = 8, 17
+local BELOW_BOX = 190      -- what the pane needs under the message, at least
+
+local function chosen() return NS.Store.Get(Board.Picked().row) end
+
+local function buildButtons(view, detail)
+    local function on(fn) return function(b) local row = chosen() if row then fn(row, b) end end end
+    local defs = {
+        { "whisper", 78, L["Whisper"], on(Board.Whisper), { primary = true, tip = L["Opens the chat box with the name. Nothing is sent."] } },
+        { "invite", 62, L["Invite"], on(Board.Invite), { tip = L["Invite the player to your group."] } },
+        { "betterwho", 88, L["Better Who"], on(Board.OpenCard), { tip = L["See who this is, in Better Who."] } },
+        { "tags", 96, L["Change tags"], on(function(row, b) NS.ContextMenu(b, Board.TagRows(row.id)) end),
+            { tip = L["For this ad and when it is said again. The rules stay as they are."] } },
+        { "mute", 68, L["Mute"], on(function(row, b) NS.ContextMenu(b, Board.MuteRows(row)) end),
+            { tip = L["Hide everything this player says, in chat and here."] } },
+    }
+    view.buttons = {}
+    for _, def in ipairs(defs) do view.buttons[def[1]] = NS.UI.Button(detail, unpack(def, 2)) end
+    local mute = view.buttons.mute
+    mute.arrow = mute:CreateTexture(nil, "OVERLAY")
+    mute.arrow:SetSize(8, 8)
+    mute.arrow:SetPoint("RIGHT", mute, "RIGHT", -6, 0)
+    mute.arrow:SetTexture(NS.Icon("chevron-down"))
+    NS.Skin.Mark(mute.arrow)
+end
+
+-- Two rows of buttons at the pane's foot, those that do not fit the ad left out.
+local BUTTON_ROWS = { { "whisper", "invite", "betterwho" }, { "tags", "mute" } }
+local function placeButtons(view, detail, isPlayer)
+    for r, keys in ipairs(BUTTON_ROWS) do
+        local x = PAD
+        for _, key in ipairs(keys) do
+            local b = view.buttons[key]
+            local shown = key == "tags" or isPlayer and (key ~= "betterwho" or NS.Compat.HasPlayerCard())
+            b:SetShown(shown)
+            if shown then
+                b:ClearAllPoints()
+                b:SetPoint("BOTTOMLEFT", detail, "BOTTOMLEFT", x, PAD + (#BUTTON_ROWS - r) * (NS.UI.BUTTON_H + 5))
+                x = x + b:GetWidth() + 5
+            end
+        end
+    end
+end
+
+local function buildDetail(view, pane)
+    local d = CreateFrame("Frame", nil, pane)
+    d:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -BAR_BOTTOM)
+    d:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
+    d:SetWidth(DETAIL_W)
+    view.detail = d
+    d.pick = NS.UI.Label(d, "muted", { justify = "CENTER", wrap = true })
+    d.pick:SetPoint("LEFT", d, "LEFT", 20, 0)
+    d.pick:SetPoint("RIGHT", d, "RIGHT", -20, 0)
+    d.pick:SetText(L["Click an ad to read all of it."])
+
+    local on = CreateFrame("Frame", nil, d)
+    on:SetAllPoints(d)
+    d.on = on
+    d.name = NS.UI.Label(on, "heading", { font = "GameFontNormalLarge" })
+    d.name:SetPoint("TOPLEFT", on, "TOPLEFT", PAD, -6)
+    d.name:SetPoint("TOPRIGHT", on, "TOPRIGHT", -PAD, -6)
+    d.box = CreateFrame("Frame", nil, on, "BackdropTemplate")
+    d.box:SetPoint("TOPLEFT", d.name, "BOTTOMLEFT", 0, -8)
+    d.box:SetPoint("TOPRIGHT", d.name, "BOTTOMRIGHT", 0, -8)
+    NS.Skin.Inset(d.box)
+    d.message = NS.UI.Label(d.box, "body", { font = "GameFontHighlight", wrap = true })
+    d.message:SetNonSpaceWrap(true)
+    d.message:SetJustifyV("TOP")
+    d.message:SetPoint("TOPLEFT", d.box, "TOPLEFT", BOX_PAD, -BOX_PAD)
+    d.message:SetPoint("TOPRIGHT", d.box, "TOPRIGHT", -BOX_PAD, -BOX_PAD)
+    Board.TakeLinks(d.box)
+    d.chips = NS.UI.Chips(on, { wrap = true })
+    d.chips:SetPoint("TOPLEFT", d.box, "BOTTOMLEFT", 0, -8)
+    d.chips:SetWidth(DETAIL_W - 2 * PAD)
+    d.facts = {}
+    for i, def in ipairs(FACTS) do
+        local label = NS.UI.Label(on, "muted")
+        label:SetPoint("TOPLEFT", d.chips, "BOTTOMLEFT", 0, -8 - (i - 1) * FACT_H)
+        label:SetWidth(70)
+        label:SetText(def[2])
+        local value = NS.UI.Label(on, "body")
+        value:SetPoint("LEFT", label, "RIGHT", 10, 0)
+        value:SetPoint("RIGHT", d.box, "RIGHT", 0, 0)
+        d.facts[def[1]] = value
+    end
+    buildButtons(view, on)
+end
+
+-- The message box as high as its text, as far as there is room for the rest; a longer text ends in dots.
+local function fitMessage(d)
+    local room = (d:GetHeight() or 0) - BELOW_BOX
+    if room < 60 then room = 60 end
+    d.message:SetHeight(0)
+    local h = math.min(math.max(d.message:GetStringHeight(), 14), room - 2 * BOX_PAD)
+    d.message:SetHeight(h)
+    d.box:SetHeight(h + 2 * BOX_PAD)
+end
+
+local function paintDetail(view)
+    local d, row = view.detail, chosen()
+    d.pick:SetShown(row == nil)
+    d.on:SetShown(row ~= nil)
+    if not row then return end
+    local look, _, age = Board.Look(row), Board.AgeOf(row)
+    d.name:SetText(look.full)
+    d.message:SetText(NS.Compat.ChatIcons(row.raw))
+    fitMessage(d)
+    d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
+    d.facts.price:SetText(row.price or L["not given"])
+    d.facts.seen:SetText(Board.SeenIn(row))
+    d.facts.times:SetText(row.count == 1 and L["1 time"] or L["%d times"]:format(row.count))
+    d.facts.last:SetText(age == L["now"] and L["just now"] or L["%s ago"]:format(age))
+    placeButtons(view, d.on, not row.addon)
+end
+
+-- ── the size as a whole ─────────────────────────────────────────────────────────────────────
+
+local function buildFilters(view, pane)
+    local bar = Board.MakeBar(view, pane)
+    view.channel = NS.UI.Button(bar, 150, "", function(b) NS.ContextMenu(b, Board.ChannelRows()) end,
+        { tip = L["Only ads seen in one channel."] })
+    view.channel:SetPoint("RIGHT", view.clear, "LEFT", -6, 0)
+    view.since = NS.UI.Button(bar, 130, "", function(b) NS.ContextMenu(b, Board.SinceRows()) end,
+        { tip = L["Only ads seen in the last minutes or hours."] })
+    view.since:SetPoint("RIGHT", view.channel, "LEFT", -6, 0)
+    for _, b in ipairs({ view.channel, view.since }) do
+        b.arrow = b:CreateTexture(nil, "OVERLAY")
+        b.arrow:SetSize(8, 8)
+        b.arrow:SetPoint("RIGHT", b, "RIGHT", -6, 0)
+        b.arrow:SetTexture(NS.Icon("chevron-down"))
+        b.text:SetPoint("RIGHT", b, "RIGHT", -16, 0)
+        NS.Skin.Mark(b.arrow)
+    end
+    Board.FitSearch(view, view.since)
+end
+
+local function rule(pane, point, x)
+    local t = pane:CreateTexture(nil, "ARTWORK")
+    t:SetPoint("TOP" .. point, pane, "TOP" .. point, x, -BAR_BOTTOM)
+    t:SetPoint("BOTTOM" .. point, pane, "BOTTOM" .. point, x, 0)
+    t:SetWidth(NS.PixelSize(pane, 1))
+    NS.Skin.Divider(t)
+end
+
+local function build(parent)
+    local view = { frame = CreateFrame("Frame", nil, parent) }
+    buildFilters(view, view.frame)
+    buildRail(view, view.frame)
+    buildTable(view, view.frame)
+    buildDetail(view, view.frame)
+    rule(view.frame, "LEFT", RAIL_W + SPLIT / 2)
+    rule(view.frame, "RIGHT", -DETAIL_W - SPLIT / 2)
+    return view
+end
+
+local function paint(view)
+    local picked = Board.Picked()
+    view.since.text:SetText(L["Seen: %s"]:format(Board.SinceText()))
+    view.channel.text:SetText(L["Channel: %s"]:format(Board.ChannelText()))
+    NS.UI.SetOn(view.since, picked.since ~= nil)
+    NS.UI.SetOn(view.channel, picked.channel ~= nil)
+    for key, b in pairs(view.headers) do
+        b.arrow:SetShown(key == picked.sort)
+        if key == picked.sort then b.arrow:SetTexture(NS.Icon(picked.desc and "chevron-down" or "chevron-up")) end
+    end
+    if view.rail then view.rail:SetCount(#NS.Rules.All("tags")) end
+    paintDetail(view)
+end
+
+Board.LAYOUTS.full = { build = build, paint = paint }

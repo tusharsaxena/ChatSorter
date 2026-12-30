@@ -22,6 +22,8 @@ read_globals = {
   "GetTime",                    -- modules/Probe.lua, modules/Listen.lua, modules/AddonLines.lua
   -- core/CompatChat.lua: who said a line, the time, the client's error display
   "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
+  -- core/CompatChat.lua: what a click on the board reaches
+  "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit", "BetterWho", "SetItemRef",
   "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)

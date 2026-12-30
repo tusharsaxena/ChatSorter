@@ -10,9 +10,10 @@ NS.defaults = {
         locked  = false,    -- the Chat Sorter window cannot be dragged or resized while true
         -- The window (modules/Window.lua). `point` and `size` are drag- and resize-only state no control sets,
         -- written by modules/Window.lua alone (architecture-§5's named-owner rule), with no default: it opens
-        -- centered at C.WINDOW's size. `minimized` is the window folded to its title bar (the minimize mark's
-        -- state, written there too).
-        window = { minimized = false },
+        -- centered at C.WINDOW's size. `layout` is which of its two sizes it is in, "full" or "compact" (the size
+        -- mark's state); `compact` holds the small one's own `point` and `size`. `minimized` is the window folded to its
+        -- title bar (the minimize mark's state). All of it is written there too.
+        window = { minimized = false, layout = "full" },
         -- The General > Window tab (options-ui-§24): windows fade in on show and out on hide, the
         -- durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at every
         -- show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.

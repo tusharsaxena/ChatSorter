@@ -251,9 +251,42 @@ local function holds(row, needle)
     return last ~= nil and last < row.key:find("-", 1, true)
 end
 
+--- How many rows carry each tag, tag id -> how many, the muted players' left out. A row that is blocked counts only
+--- under the tags that block it, since no other one brings it out.
+function Store.TagCounts()
+    open()
+    local blocked, always, out = blockedTags(), NS.db.global.mutes, {}
+    for _, row in pairs(rows) do
+        if not (muted[row.key] or always[row.key]) then
+            local free = tagsAllow(row, nil, blocked)
+            for _, id in ipairs(row.tags) do
+                if free or blocked[id] then out[id] = (out[id] or 0) + 1 end
+            end
+        end
+    end
+    return out
+end
+
+--- The channels the rows were seen in, as a set of keys.
+function Store.Channels()
+    open()
+    local out = {}
+    for _, row in pairs(rows) do
+        for key in pairs(row.channels) do out[key] = true end
+    end
+    return out
+end
+
 local function newestFirst(a, b)
     if a.last ~= b.last then return a.last > b.last end
     return a.id > b.id
+end
+
+-- Whether a row passes everything of a filter but its tags. `needle` is the search, cleaned.
+local function passes(row, filter, needle)
+    return (not filter.since or row.last >= filter.since)
+        and (not filter.channel or row.channels[filter.channel] == true)
+        and (needle == "" or holds(row, needle))
 end
 
 --- The rows a filter lets through, newest first, in a table of the caller's own. Every part of `filter` may be left
@@ -265,11 +298,7 @@ function Store.Query(filter)
     local needle = filter.search and NS.Clean.Text(filter.search).text or ""
     local blocked, always, out = blockedTags(), NS.db.global.mutes, {}
     for _, row in pairs(rows) do
-        if tagsAllow(row, wanted, blocked)
-            and (not filter.since or row.last >= filter.since)
-            and (not filter.channel or row.channels[filter.channel])
-            and (needle == "" or holds(row, needle))
-            and not (muted[row.key] or always[row.key]) then
+        if tagsAllow(row, wanted, blocked) and passes(row, filter, needle) and not (muted[row.key] or always[row.key]) then
             out[#out + 1] = row
         end
     end

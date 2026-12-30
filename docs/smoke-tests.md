@@ -16,7 +16,8 @@ record each on its own `Result:` line.
 | INSTALL-1..2 | [Install](#install) | Load, reload, the logo, the first-run skin picker |
 | SLASH-1..4 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe` |
 | PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
-| WIN-1..3 | [Window](#window) | Opening, moving, sizing, folding, the lock, Escape |
+| WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
+| BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
@@ -37,7 +38,7 @@ date, with the shield logo. The minimap button shows the same shield.
 - Result (WoW Forever):
 
 **INSTALL-2. The first-run skin picker.** Client: both. On a profile that never ran the addon, log in → the skin
-picker opens, with the empty window behind it. Close it and `/reload` → it does not open again.
+picker opens, with the window behind it. Close it and `/reload` → it does not open again.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -101,8 +102,8 @@ disable`, press the key → one line saying the addon is off.
 
 ## Window
 
-**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, settings
-and close marks, and one line saying the ads are kept but cannot be listed yet. It closes with the X, with Escape and with `/cs
+**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, size, settings
+and close marks, and a Board tab. With no ads yet, a line in the list says so. It closes with the X, with Escape and with `/cs
 toggle`, and opens in combat too.
 
 - Result (Retail):
@@ -116,6 +117,67 @@ title bar and expand it, then `/reload` and open it → place, size and fold are
 
 **WIN-3. The lock.** Client: both. Press the lock mark → the window no longer moves, the corner grip is gone, and
 Lock frame is ticked in the settings. Press it again → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**WIN-4. The two sizes.** Client: both. Press the size mark → a small window with the search, the tags and the ads, and no tabs. Move and
+size it, press the mark again → the full window is where and as large as it was. Go back and forth, then `/reload` → each still
+has its own place and size, and it opens in the one you left. Reset position centers both.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Board
+
+Stand in a city with trade chat on and wait for a dozen ads.
+
+**BOARD-1. The full window.** Client: both. The tags are at the left with how many ads each has, the ads in the middle with player,
+message, tags, price, times and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
+Make the window narrow → the tags leave the table, and nothing overlaps.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-2. Finding.** Client: both. Type part of a word or a player's name → the list follows. Click two tags → ads with either of them.
+Set Seen and Channel → their buttons light up. Clear → everything is back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-3. Sorting.** Client: both. Click each column header → the list is in that order with an arrow at the header, and a second click
+turns it round. Ads without a price stay last.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-4. The list holds still.** Client: both. Rest the mouse on the list while ads come in → no row moves, and a button at the bottom
+says how many are new. Click it, or move the mouse off the list → they are in.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-5. Links.** Client: both. Find an ad with an item link. Point at the link in the message at the right → its tooltip. Click it → the
+item window; Shift-click with the chat box open → the link is in the chat box. Do the same on a row of the small window.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-6. Whisper, Invite, Better Who.** Client: both. Whisper → the chat box opens with the name and nothing is sent. Invite → the game says
+it invited the player. With Better Who loaded there is a button for it, and it shows the player's card; with Better Who off there is
+none. In the small window a right-click on a row has the same.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-7. Change tags and Mute.** Client: both. Change an ad's tags → it moves to them, and still has them when the same ad comes again. Mute
+a player for this session → their ads leave the board and stay out of chat. After a `/reload` they are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Change tags
+is the only button.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -195,7 +257,7 @@ and the Test mode checkbox is unticked afterwards. In combat, `/cs test` → "Te
 - Result (Retail):
 - Result (WoW Forever):
 
-**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The empty window** → the window
+**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The window** → the window
 shows under the cyan sim strip. Stop it → the strip goes, and the window too if the simulation opened it. Start it
 again and enter combat → it stops.
 
