@@ -81,7 +81,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | Row | What it is | Limit, ms | About, ms |
 |---|---|---|---|
 | `busy_channel` | New lines, ads of every kind and a third of them talk, all the way: the event, the filter of three windows, judging, a full board, learning | 0.3 | 0.2 |
-| `no_match_message` | The same way for a long line of talk that has many of the rules' words and matches none | 0.3 | 0.14 |
+| `no_match_message` | The same way for a long line of talk that has many of the rules' words and matches none | 0.3 | 0.2 |
 | `chat_line_3_windows` | A line that was said before, the same way, with 200 rules | 0.2 | 0.04 |
 | `judge_200_rules` | Judging alone, 200 rules on, no rule matches | 0.2 | 0.01 |
 | `judge_200_repeat` | An ad that is on the board already | 0.2 | 0.04 |

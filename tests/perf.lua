@@ -361,16 +361,18 @@ local TRAFFIC = {
 local TALK = ("the mage in our group had water and a portal to the city but the tank and the healer left before the raid was open, "
     .. "so we took the boat to the barrens and fished there "):rep(2):sub(1, 245)
 local shippedLine = 2000000
-local function heardInThree(text, sender)
+-- Learning knows a player by the GUID, so each of the 2500 senders has one of their own.
+local function heardInThree(text, who)
     shippedLine = shippedLine + 1
-    am.__fire("CHAT_MSG_CHANNEL", text, sender, "", "2. Trade - Sampletown", "", "", 2, 2, "Trade - Sampletown", 0, shippedLine, "Player-1-0000000A", 0, false)
+    local sender, guid = "Mock" .. who, "Player-1-" .. who
+    am.__fire("CHAT_MSG_CHANNEL", text, sender, "", "2. Trade - Sampletown", "", "", 2, 2, "Trade - Sampletown", 0, shippedLine, guid, 0, false)
     for _ = 1, 3 do
         am.__filters.CHAT_MSG_CHANNEL(nil, "CHAT_MSG_CHANNEL", text, sender, "", "2. Trade - Sampletown", "", "", 2, 2, "Trade - Sampletown", 0, shippedLine,
-            "Player-1-0000000A", 0, false)
+            guid, 0, false)
     end
 end
 local function traffic()
-    heardInThree(TRAFFIC[shippedLine % #TRAFFIC + 1]:format(shippedLine % 1000), "Mock" .. shippedLine % 2500)
+    heardInThree(TRAFFIC[shippedLine % #TRAFFIC + 1]:format(shippedLine % 1000), shippedLine % 2500)
 end
 local caught = 0
 for i, form in ipairs(TRAFFIC) do
@@ -381,7 +383,7 @@ assert(#aNS.Rules.Match(aNS.Clean.Text(TALK .. " 1")) == 0, "no_match_message is
 for _ = 1, 12000 do traffic() end
 assert(#aNS.Store.Query({}) == aNS.Store.MAX_ROWS, "busy_channel does not fill the board")
 rows[#rows + 1] = judged("busy_channel", 5000, 0.3, traffic)
-rows[#rows + 1] = judged("no_match_message", 2000, 0.3, function() heardInThree(TALK .. shippedLine, "Mock" .. shippedLine % 2500) end)
+rows[#rows + 1] = judged("no_match_message", 2000, 0.3, function() heardInThree(TALK .. shippedLine, shippedLine % 2500) end)
 assert(aNS.Listen.Status().errors == 0, "a line of busy_channel raised")
 
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
