@@ -277,10 +277,12 @@ test("goods_replaces_selling_and_buying", function()
         assertTrue(R.Get(kind, "goods") ~= nil, kind)
     end
     assertEqual(R.Get("tags", "goods").name, "Goods")
-    for line, want in pairs({ ["wts moongem 2g"] = "offer", ["wtb moongem 2g"] = "want", ["moongem for sale"] = "offer" }) do
+    for line, want in pairs({ ["wts moongem 2g"] = "offer", ["wtb moongem 2g"] = "want" }) do
         assertEqual(match(NS, line), "goods", line)
         assertEqual(side(line), want, line)
     end
+    assertEqual(match(NS, "moongem for sale"), "goods_phrases")
+    assertEqual(side("moongem for sale"), "offer")
 end)
 
 -- The tags a line gets, in the rules' order.

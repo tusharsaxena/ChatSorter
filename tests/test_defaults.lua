@@ -51,7 +51,67 @@ local TALK = {
     "looking for tips on leveling engineering", "looking for a cheap way to level tailoring", "tips on boosting an alt?", "free time went into my alchemy",
     -- gold in plain talk, which must never be blocked
     "any cheap gold tips", "that gold shop in the city is a fun name", "people who buy wow gold get banned", "arrows are cheap, gold is not",
+    -- a trading phrase in plain talk. red under: one of the five phrases in {trade words}
+    "do you want to buy a boost or run it ourselves", "is that portal for sale or free", "i want to buy a house someday",
+    "my mage friend is looking to buy food", "why do people keep looking to buy boosts", "we want to buy a guild tab next week",
+    "if you want to sell stuff go to the auction house", "brb want to sell my junk", "the new mount for sale in the shop looks cool",
+    "nothing good for sale today", "there are some patterns for sale by the inn", "not looking to buy anything right now",
+    "you want to buy it from the auction house", "i want to sell my old boat", "people want to buy everything for free here",
+    "dont want to buy a boost", "they had a recipe for sale at the inn", "i want to buy a house for 50g someday",
+    "do you want to buy that for 50g or not", "i saw it for sale for 50g", "how is that for sale for 50g",
+    "i want to buy the mount but i need 40g more", "want to buy it but im 5g short lol", "is that still for sale", "are those for sale",
+    "did you want to buy that enchant", "guess i want to buy a cloak too", "my guild wants to sell the bank stuff",
+    "one of them was for sale yesterday", "looking to buy a new chair for my desk", "time to go looking to sell this stuff",
+    "we are looking to sell the guild", "you looking to sell your alt lol", "who would want to buy a summon here",
+    "i want to buy food before the raid", "i want to buy a summon next time", "cant wait, want to buy the new pack",
+    "did he want to buy a portal or not", "the house for sale down the road is haunted", "do you want to sell your recipe to the vendor",
+    "people looking to sell boosts are everywhere", "why are people selling patterns so cheap", "is he selling that recipe",
+    "saw a formula for sale at the vendor", "every time i want to sell runes of portals the price drops",
+    "do you want to buy a keystone run or push it ourselves", "always want to buy more bags than i can carry",
+    "no idea why anyone would want to buy that enchant", "never want to buy a boost again", "want to buy a coffee, back in 5",
+    "some day i want to buy an epic mount for 900g", "my friend said want to buy a boost lol", "just want to sell my trash and log off",
+    "people always want to buy cheap and sell high", "i really want to buy a carry bag", "the kids want to buy pizza",
+    "got any more of those for sale", "soul for sale, slightly used lol", "i'd want to buy that too", "we don't want to sell our spot",
+    "anyone want to buy me a drink", "nobody wants to sell a blacksmith their ore", "all i want to buy is a horse",
+    "would you want to sell that recipe", "told him i want to sell the enchant for 20g", "i only want to buy a stack",
+    "maybe later, looking to sell my stuff first", "thinking of looking to buy a boost", "is there a portal for sale here",
+    "my brother is looking to buy a delve run from some guy", "do they want to sell keys now", "mage here and my cat want to buy fish",
+    "is 50g enough, i want to buy that sword", "told her i want to buy the sword for 50g",
+    "do you guys want to buy a boost with me", "hey, want to sell me on this class", "been looking to buy a carry for ages", "the auction house has sample ore for sale",
+    "we have no portals for sale", "do you want to sell that for 5g", "who has that for sale for 20g", "i want to buy a horse for 80g at level 40",
+    "not sure if i want to sell it for 5g or keep it", "the recipe for sale in the harbor is gone", "want to buy or sell, thats all people do",
+    -- a pattern or a rune somebody talks about
+    "that carry bag recipe is what he is selling", "why sell runes of portals when the vendor is selling them",
 }
+
+-- Ads in plain words, with a price or in the form of one: { line, its tag on WoW Forever, on Retail when that is another }.
+local SPOKEN_ADS = {
+    { "[Sample Axe] for sale, 50 gold", "goods" }, { "Sample Axe for sale, great stats, 50g", "goods" }, { "FOR SALE: [Sample Blade]", "goods" },
+    { "Sample Blade for sale 20g, dont be shy", "goods" }, { "want to sell Sample Blade 50g, who needs it", "goods" },
+    { "sample ore for sale pst", "goods" }, { "any sample ore for sale?", "goods" }, { "want to sell sample ore 5g each", "goods" },
+    { "want to buy sample ore", "goods" }, { "looking to buy sample ore, any amount", "goods" }, { "looking to buy some linen cloth", "goods" },
+    { "im looking to buy sample ore, 3g each", "goods" }, { "hi, looking to buy a sample robe, will pay 40g", "goods" },
+    { "I want to buy sample ore, 5g each", "goods" }, { "I want to sell Sample Blade 1.5k", "goods" }, { "we want to buy linen cloth, 2 g a stack", "goods" },
+    { "mage here, want to buy sample ore, 3g each", "goods" }, { "whisper me if you want to buy sample ore", "goods" },
+    { "anyone want to buy sample ore? 5g each", "goods" }, { "still looking to buy sample ore", "goods" },
+    { "want to buy a boost to 40, 50g", "boosts" }, { "boost for sale, 20g an hour", "boosts" }, { "pst if you want to buy a boost", "boosts" },
+    { "want to buy Formula: Enchant Sample", "goods" }, { "recipes for sale, whisper me", "goods" }, { "want to buy carry bags, 5g each", "goods" },
+    { "want to sell alchemy transmute 5g", "crafting" }, { "looking to buy an enchant for my cloak, my mats", "enchanting" },
+    { "want to sell summon to tanaris 2g", "summons", "goods" }, { "looking to buy a port to org, 1g", "portals", "goods" },
+    { "portals for sale, every city, 1g", "portals", "goods" }, { "want to buy mage water, 2g", "food", "goods" },
+    { "water walking potions for sale", "goods" }, { "lockbox opening for sale 1g", "lockboxes", "goods" },
+    { "lvl 60 mage looking to buy sample robe", "goods" }, { "got 3 sample blades for sale, 40g each", "goods" }, { "selling sample ore, its cheap", "goods" },
+    { "looking to buy sample ore, paying more than the sample guild", "goods" }, { "want to buy: 40 sample ore for 5g", "goods" },
+    { "want to sell mythic plus runs, any key", "goods", "boosts" }, { "looking to buy heroic raid run", "goods", "boosts" },
+    { "want to sell saved heroic, 100k gold", "goods", "boosts" }, { "KSM for sale, 50k", "goods", "boosts" },
+}
+
+local function checkSpokenAds(iNS, column)
+    for _, ad in ipairs(SPOKEN_ADS) do
+        local rules, tags = judged(iNS, ad[1])
+        assertTrue(tags[ad[column] or ad[2]], ad[1] .. " ->" .. rules)
+    end
+end
 
 -- The rules both clients share, by id.
 local SHARED = {
@@ -105,8 +165,20 @@ local SHARED = {
     },
     goods_craft = {
         { "WTS Pattern: Sample Robe", "wtb plans for Sample Blade", "WTS Formula: Enchant Sample", "wts enchanting mats", "WTB carry bags",
-          "WTS [Carry Bag] 5g", "selling a carry bag" },
-        { "LF Pattern: Sample Robe crafter, my mats", "nice recipe", "WTS Sample Blade" },
+          "WTS [Carry Bag] 5g", "WTT formula enchant cloak" },
+        { "LF Pattern: Sample Robe crafter, my mats", "nice recipe", "WTS Sample Blade", "selling a carry bag" },
+    },
+    goods_craft_spoken = {
+        { "selling a carry bag", "want to buy Formula: Enchant Sample", "recipes for sale", "buying enchanting mats 2g each" },
+        { "why are people selling patterns so cheap", "do you want to sell your recipe", "WTS Pattern: Sample Robe" },
+    },
+    goods_phrases = {
+        { "[Sample Axe] for sale", "looking to buy sample ore", "Hey, want to sell linen cloth" },
+        { "my cat want to buy fish", "looking to buy a new chair for my desk", "want to buy a boost", "do you want to buy that", "WTS Sample Blade" },
+    },
+    goods_priced = {
+        { "I want to buy sample ore, 5g each", "Sample Blade for sale 20g, dont be shy", "want to sell Sample Blade 1.5k gold, who needs it" },
+        { "I want to buy sample ore", "want to buy it but im 5g short", "told her i want to buy the sword for 50g", "want to buy a boost, 50g" },
     },
     boost_runs = {
         { "Boost runs, 20g pst", "Sample Deep boosts, 5g per run", "powerleveling, whisper me" },
@@ -156,8 +228,12 @@ test("defaults_forever_table", function()
             { "wts water breathing elixirs", "WTB water walking potion", "WTS Globe of Water", "LF mage water 1g" },
         },
         goods_service = {
-            { "wts water breathing elixirs", "WTB water walking potion", "WTS [Rune of Portals] x20", "selling runes of portals" },
-            { "LF water breathing", "WTS portals", "WTS Sample Blade" },
+            { "wts water breathing elixirs", "WTB water walking potion", "WTS [Rune of Portals] x20", "WTT water breathing elixirs", "WTT rune of portals" },
+            { "LF water breathing", "WTS portals", "WTS Sample Blade", "selling runes of portals" },
+        },
+        goods_service_spoken = {
+            { "selling runes of portals", "water walking potions for sale", "want to buy portal runes" },
+            { "why is he selling runes of portals", "every time i want to sell runes of portals", "WTS [Rune of Portals] x20" },
         },
         food = {
             { "buying 55 water", "Free water and food at the fountain", "LF mage water 1g", "conjured food, tips welcome" },
@@ -172,7 +248,7 @@ test("defaults_forever_table", function()
             { "I found a lockbox", "where do the lockboxes drop", "LF rogue for Sample Deep" },
         },
         goods = {
-            { "WTS Sample Blade 20g", "wtb sample ore, any amount", "wtt sample robe", "[Sample Axe] for sale", "WTSSample Blade" },
+            { "WTS Sample Blade 20g", "wtb sample ore, any amount", "wtt sample robe", "whisper me if you want to buy sample ore", "WTSSample Blade" },
             { "WTS summon to tanaris 2g", "wtb port, uc side please", "WTS boost, any level", "wts enchant cloak", "wtb mage water, two stacks for my alt",
               "sample ore is up today" },
         },
@@ -208,6 +284,7 @@ test("defaults_forever_table", function()
         "found a lockbox, can you pick it", "food and water on my table", "sum of it all, fast", "lfg channel is dead today", "my mats are in the mail", "how do I get to tanaris", "premades are everywhere", "a sack of gold for one bag, no way", "whose loom is this" } }) do
         for _, line in ipairs(lines) do assertEqual((judged(iNS, line)), "  ", line) end
     end
+    checkSpokenAds(iNS, 2)
     -- one kind is one tag: what is sold as a service is not under Goods as well
     for line, want in pairs({ ["WTS summon to tanaris 2g"] = "summons", ["wtb enchant cloak"] = "enchanting", ["wts Sample Blade 2g"] = "goods",
         ["WTS alchemy transmute"] = "crafting", ["wtb boost"] = "boosts", ["WTS Pattern: Sample Robe"] = "goods", ["wtb port darn"] = "portals",
@@ -230,7 +307,7 @@ test("defaults_opening_word_is_never_lost", function()
         for _, set in ipairs({ LISTS.shared, LISTS[client] }) do
             for _, id in ipairs(set) do
                 for _, word in ipairs(iNS.Rules.Get("lists", id).words) do
-                    for _, form in ipairs({ "WTS %s 5g", "wtb %s, where is everyone", "%s for sale, dont be shy" }) do
+                    for _, form in ipairs({ "WTS %s 5g", "wtb %s, where is everyone", "wtt %s, dont be shy", "%s for sale 5g", "looking to buy %s, 5g" }) do
                         local line = form:format(word)
                         local _, tags = judged(iNS, line)
                         assertTrue(next(tags) ~= nil, client .. ": " .. line)
@@ -266,6 +343,7 @@ test("defaults_retail_table", function()
             { "can anyone tell me if recraft needs sparks", "can someone link the recraft cost", "that recraft was costly", "how does a recraft work", "LF tank" } },
         crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5", "lfrc sample belt" }, { "LFC won again today", "anyone watching LFC tonight", "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
     }))
+    checkSpokenAds(iNS, 3)
     -- a sold run is not under Goods as well
     for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts", ["WTS +10 key run 100k gold"] = "boosts",
         ["selling heroic raid spots, gold only"] = "boosts", ["LF raiders for heroic raid Tue 8pm"] = "recruiting",

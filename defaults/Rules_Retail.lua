@@ -31,6 +31,11 @@ NS.SHIPPED.retail = {
     rules = {
         { id = "goods", name = L["Things for sale or wanted"], when = '{trade words} -{boost} -{runs} -{raid runs} -"saved heroic"', tags = { "goods" } },
         { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk}', tags = { "goods" } },
+        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*want to (buy|sell)\b|\b(looking to (buy|sell)|for sale)\b]],
+            when = '-{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
+        -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
+        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want|looking) to (buy|sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
+            when = '-{boost} -{runs} -{raid runs} -"saved heroic" -{price talk}', tags = { "goods" } },
         -- "lf" and "lfm" are an ad whatever else is said; "looking for" is plain talk as well
         { id = "groups", name = L["Dungeon groups"], when = "{dungeon} + lf / {group calls} -{selling}", tags = { "groups" } },
         { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} / {class} -{selling} -{talk}', tags = { "groups" } },
@@ -41,11 +46,11 @@ NS.SHIPPED.retail = {
         { id = "raids_spoken", name = L["Raid and delve groups, in plain words"], when = '{raid} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk}', tags = { "raids" } },
         -- Neither takes a guild that recruits for its raids: that is Recruiting, which is hidden.
         -- A run that is sold is a boost alone. Groups show once and boosts are hidden, and of a row's tags the one that shows more wins.
-        { id = "raid_sales", name = L["Raid runs for sale"], when = '{raid sales} + selling / buying / offers / "gold only" -{group calls} -{talk}', tags = { "boosts" } },
-        { id = "raid_runs", name = L["Raid runs for sale, in plain words"], when = "{raid runs} + selling / buying -{group calls} -{talk}", tags = { "boosts" } },
+        { id = "raid_sales", name = L["Raid runs for sale"], when = '{raid sales} + selling / buying / {trade phrases} / offers / "gold only" -{group calls} -{talk}', tags = { "boosts" } },
+        { id = "raid_runs", name = L["Raid runs for sale, in plain words"], when = "{raid runs} + selling / buying / {trade phrases} -{group calls} -{talk}", tags = { "boosts" } },
         { id = "raid_sales_wts", name = L["Raid runs, with WTS or WTB"], when = "{raid sales} / {raid runs} + {trade words}", tags = { "boosts" } },
         -- goods leave these out, so both the plain words and the opening words have a rule
-        { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying -{talk}", tags = { "boosts" } },
+        { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying / {trade phrases} -{talk}", tags = { "boosts" } },
         { id = "runs_wts", name = L["Mythic+ and leveling runs, with WTS or WTB"], when = "{runs} + {trade words}", tags = { "boosts" } },
         { id = "crafting_lfc", name = L["LFC, a crafter wanted"], when = 'lfc / lfrc -won -win -wins -lost -match -game -watching -fan -fans -{talk}', tags = { "crafting" } },
         { id = "crafting_recraft", name = L["Something made anew"], when = 'recraft / "re craft" + {looking} / "can help" / "someone recraft" / "anyone recraft" / "someone re craft" / "anyone re craft" -{talk}', tags = { "crafting" } },

@@ -599,7 +599,7 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
-happened to. Word rules are never affected.
+happened to. Word rules are never affected. The shipped rules hold two patterns, `goods_phrases` and `goods_priced`.
 
 ## The shipped rules
 
@@ -620,9 +620,15 @@ Choices behind them:
 - **An ad missed is better than talk hidden.** Outside `wts`, `wtb` and their kind a rule needs two signs, such as `{summon}` with `{selling}`, `{calls}` (`pst`,
   `inv`, `tips`) or `{place}`, and leaves out `{talk}`: words such as `where`, `he`, `lol`, `trainer` or `i got`, which people use when they talk about a thing. Few of the
   log's lines were talk, so `tests/test_defaults.lua` holds made-up talk as well.
-- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `for sale` and the like) or `lfm` an ad is one, whatever else it says, so those
+- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `wtt`, `whisper me if you want to buy` and the like) or `lfm` an ad is one, whatever else it says, so those
   rules do not leave out `{talk}`. Goods leaves out every service, so each service has a rule for its opening words beside the one for plain words. `selling`,
   `lf` and `lfg` stand in plain talk too and count as plain words.
+- **So do `for sale`, `want to buy`, `want to sell`, `looking to buy` and `looking to sell`** (`{trade phrases}`): "do you want to buy a boost or run it ourselves".
+  Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
+  `anyone` at most, and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
+- **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`). This is for goods alone. A service offered in these
+  phrases with a word of `{talk}` in it stays in chat, as it does with `selling`.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.
@@ -630,7 +636,7 @@ Choices behind them:
 - **An ad needs no opening word.** `Ratchet summon, 5g, inv me` and `any summons to Kargath` are found by their signs.
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
-  (`{craft goods}`, `{service goods}`).
+  (`{craft goods}`, `{service goods}`). They too have a rule for the opening words and one for plain words.
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
   only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and
