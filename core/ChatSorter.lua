@@ -178,6 +178,7 @@ local function reloadProfile()
     NS.SyncEnabledHold()
     NS.Listen.Sync()            -- the new profile may watch other chat
     NS.ApplySkinChoice()
+    NS.Notify.Sync()            -- ... and want to be told of other things
     NS.Window.ApplySettings()
     -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers
     local H = NS.Helpers

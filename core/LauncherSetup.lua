@@ -65,6 +65,10 @@ NS.Launcher = lib:New({
     isWindowShown  = function() return NS.Window.IsShown() end,
     toggleWindow   = function() NS.Window.Toggle() end,
 
+    -- What is new, and the list (modules/Notify.lua). The object's `text`, the total, is written there too.
+    extraEntries  = { { label = NS.L["Notifications"], onClick = function() runVerb("alerts") end } },
+    onTooltipShow = function(tt) NS.Notify.TooltipLines(tt) end,
+
     version       = function() return NS.Version() end,
     print         = function(line) NS.Print(line) end,
     debug         = function(tag, message) NS.Debug(tag, "%s", message) end,

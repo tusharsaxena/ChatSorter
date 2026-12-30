@@ -24,6 +24,7 @@ record each on its own `Result:` line.
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..3 | [State](#state) | Off and on again, test mode, sim mode and combat |
+| NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1 | [Diagnostics](#diagnostics) | The report |
@@ -376,10 +377,54 @@ again and enter combat → it stops.
 - Result (Retail):
 - Result (WoW Forever):
 
+## Notifications
+
+**NOTIFY-1. The dots.** Client: both. Tags tab → set Alert to On for a tag whose ads come often, and wait for one → a gold dot with a 1 sits
+on the right of the minimap button's rim, readable and not over the shield. Drag the button around the minimap → the dot goes with it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-2. The button is as it was.** Client: both. With a dot on it, left-click, right-click, drag and hover the button beside the dot →
+each does what it did before. Untick Minimap button in the settings → the dot goes too; tick it → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-3. The list.** Client: both. Click the dot → a small list opens beside the button, on the screen, and the dot goes. `/cs alerts`
+and Notifications in the right-click menu open the same. It closes at a press anywhere else and at Escape, and the press still does what it hits.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-4. Where a line leads.** Client: both. In the list, click an ad → the board opens with that ad picked and in view, also with a
+filter on before and in the small window. Wait for a suggestion, then click its green dot and its line → the Suggestions page opens. **Clear all** empties the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-5. The toast.** Client: both. When an ad with an alert comes in → a message shows at the top of the screen with the tag's name in
+its color, the player and the ad, **Whisper** and **Open board**, nothing cut off. Each button does what it says. The same ad again within half an hour shows nothing.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-6. The wait.** Client: both. Enter combat, and have such an ad come in → the dot shows and no toast; leave combat → the toast
+shows. The same in and out of an instance.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-7. A rule's alert.** Client: both. Rules tab → open a rule and press Alert → it is marked at once without Save, and an ad it
+matches raises the gold dot. A new rule's Alert is gray until it is saved. The name field still has room for a long name.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Launcher
 
 **LAUNCH-1. The minimap button.** Client: both. Left-click → the settings open. Right-click → a menu with Enabled,
-Locked, Test mode, Sim mode and Show window, each doing what it says and ticked while it is on. Untick Minimap
+Locked, Test mode, Sim mode, Show window and Notifications, each doing what it says, and the first five ticked while they are on. Untick Minimap
 button in the settings → it goes.
 
 - Result (Retail):

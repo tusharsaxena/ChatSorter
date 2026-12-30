@@ -83,6 +83,13 @@ local function learning(out)
         l.phrasePlayers, l.phraseWithin)
 end
 
+-- Counts, never what a notification says.
+local function notifications(out)
+    local N, toast = NS.Notify, NS.NotifyToast.instance:Stats()
+    for _, kind in ipairs(N.KINDS) do out:add(TAG, "notifications: %s on=%s new=%s", kind, N.IsOn(kind), N.Count(kind)) end
+    out:add(TAG, "notifications: minimap button=%s toasts waiting=%s held=%s", NS.NotifyDots.Button() ~= nil, toast.waiting, toast.held)
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -107,6 +114,7 @@ function NS.Diagnostics.Sections()
         { "listening", listening },
         { "addon lines", addonLines },
         { "learning", learning },
+        { "notifications", notifications },
         { "rejected", rejected },
     }
 end

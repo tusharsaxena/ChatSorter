@@ -44,6 +44,7 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 NS.SKIN_TOKENS = {
     ["cs.rowSel"] = { default = { 0, 0, 0, 0.92 } },
     ["cs.chipOn"] = { default = { 0.09, 0.07, 0.05 } },
+    ["cs.dotText"] = { default = { 1, 1, 1 } },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

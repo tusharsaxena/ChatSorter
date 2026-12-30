@@ -3,7 +3,7 @@ local _, NS = ...
 -- hides it. The steps: docs/data-flow.md, "Judging a message". No frame and no client call: what only the client knows
 -- comes through the seam below.
 --
--- THE ONE WRITER of `profile.tags` (architecture-§5): SetTagChat, SetTagAlert, ForgetTag.
+-- THE ONE WRITER of `profile.tags` and `profile.rules` (architecture-§5): SetTagChat, SetTagAlert, ForgetTag, SetRuleAlert, ForgetRule.
 local Judge = {}
 NS.Judge = Judge
 
@@ -63,7 +63,7 @@ function Judge.SetTagChat(id, chat)
     return true
 end
 
---- Whether the player wants to be told of ads with this tag, on this profile. The notifications ask.
+--- Whether the player wants to be told of ads with this tag, on this profile.
 function Judge.TagAlert(id)
     local mine = NS.db.profile.tags[id]
     return mine ~= nil and mine.alert == true
@@ -81,6 +81,27 @@ end
 function Judge.ForgetTag(id)
     for _, profile in pairs(NS.db.sv.profiles or {}) do
         if profile.tags then profile.tags[id] = nil end
+    end
+end
+
+--- Whether the player wants to be told of ads this rule matches, on this profile.
+function Judge.RuleAlert(id)
+    local mine = NS.db.profile.rules[id]
+    return mine ~= nil and mine.alert == true
+end
+
+--- Set it. False for a rule that is not there.
+function Judge.SetRuleAlert(id, on)
+    if not NS.Rules.Get("rules", id) then return false end
+    NS.db.profile.rules[id] = on and { alert = true } or nil
+    NS.Debug("Judge", "rule %s: alert = %s", id, on)
+    return true
+end
+
+--- Forget what every profile has saved for a rule that will never come back.
+function Judge.ForgetRule(id)
+    for _, profile in pairs(NS.db.sv.profiles or {}) do
+        if profile.rules then profile.rules[id] = nil end
     end
 end
 
@@ -141,6 +162,25 @@ local function verdictOf(row, known, quiet)
     }
 end
 
+local function anyBlocks(tags)
+    for _, id in ipairs(tags) do
+        if Judge.TagChat(id) == "block" then return true end
+    end
+    return false
+end
+
+-- The tag the player asked to be told about, and the rule when it was the rule they asked for. An ad that is blocked counts
+-- only through what blocks it, so that nobody gets in by naming something the player wants.
+local function alertOf(row, hits, blocked)
+    for _, id in ipairs(row.tags) do
+        if Judge.TagAlert(id) and (not blocked or Judge.TagChat(id) == "block") then return id end
+    end
+    for _, hit in ipairs(hits) do
+        local rule = hit.rule
+        if Judge.RuleAlert(rule.id) and (not blocked or anyBlocks(rule.tags)) then return rule.tags[1], rule.id end
+    end
+end
+
 local cleaned      -- filled again for every message
 
 local function judge(msg)
@@ -155,7 +195,9 @@ local function judge(msg)
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
     local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
-    return verdictOf(row, known, quiet), cleaned
+    local verdict = verdictOf(row, known, quiet)
+    if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end
+    return verdict, cleaned
 end
 
 -- The tag of what other addons print; the lines have no rules, so nothing else gives it.
@@ -171,7 +213,8 @@ function Judge.AddonLine(msg, keep)
 end
 
 --- Judge a message { lineID, channel, sender, guid, raw, kind }. Answers { tags, show, hidden, filed, row, muted, known }:
---- `show` is the setting that won and `hidden` whether chat hides it this time. READ ONLY. The second answer is the clean
+--- `show` is the setting that won and `hidden` whether chat hides it this time. For an ad the player asked to be told about,
+--- `alert` is its tag and `alertRule` the rule, when the rule is what was asked for. READ ONLY. The second answer is the clean
 --- text, good until the next message and there only when the message was read now: a line that comes again, as it does for
 --- every chat window, gets the verdict it had.
 function Judge.Message(msg)

@@ -22,6 +22,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/UI.lua` | `NS.UI`: the buttons, labels, list rows and tags the window is built from |
 | `core/UIEdit.lua` | More of `NS.UI`: the edit boxes, the word strips, one of several buttons, and the pane that scrolls |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
+| `core/ToastSetup.lua` | LibKa0s-Toast-1.0: `NS.NewToast` and its stub |
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep` and `boardDraw` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
@@ -35,7 +36,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/RuleRegex.lua` | `NS.Rules.ToRegex`: a rule of words written as a pattern; pure |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
-| `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting and alert |
+| `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting, and which tags and rules alert |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
 | `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the pause, and pruning on a timer |
 | `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and (once switched on) taken out of chat |
@@ -53,6 +54,10 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
+| `modules/Notify.lua` | `NS.Notify`: what the player is told about, how much of it is new, and where each line leads |
+| `modules/NotifyDots.lua` | `NS.NotifyDots`: the dots on the minimap button |
+| `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |
+| `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

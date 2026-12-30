@@ -299,6 +299,7 @@ local function paint(p)
     local none = n == 0 or (isNever and not p.list)
     p.none:SetShown(none)
     if none then p.none:SetText(emptyText(p)) end
+    if not isNever then NS.Notify.Seen("suggestion") end
 end
 
 local SOURCES = { "trade", "services", "lfg", "general", "say", "yell" }

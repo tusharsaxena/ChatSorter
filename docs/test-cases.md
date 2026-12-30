@@ -446,7 +446,33 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_surface_parity.lua (10)
+### test_notify.lua (23)
+
+- notify_counts_by_kind
+- notify: while hiding is off, an addon's error is a warning and its other lines are nothing
+- notify: what looks like an error
+- notify: a rule can have an alert, on this profile, and a blocked ad alerts only through what blocks it
+- notify: my own ads and muted players never alert
+- notify: a player who is muted is off the list
+- notify_seen_clears_dot
+- notify_four_dots
+- notify_kind_off
+- notify_wanted_once_per_30_min
+- notify_toast_waits_for_combat
+- notify: the toast's words, buttons and sound
+- notify_dots_follow_hidden_button
+- notify: the button itself is not touched
+- notify_menu_and_slash_open_list
+- notify: the list, group by group, and where its lines lead
+- notify: a blocked ad and one under other filters are found from the list
+- notify: the list goes at a press outside it, not at one on it
+- notify: a new suggestion raises, any other change does not, and its line opens the page
+- notify: the broker shows the total, and its tooltip the kinds
+- notify: off, nothing is raised or shown, and on again what there was is back
+- notify: another profile has its own switches
+- notify: without the library nothing shows and nothing raises
+
+### test_surface_parity.lua (11)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -458,6 +484,7 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf, Widgets and Sim stubs carry every member the addon reaches
 - parity: the degraded load completes: options, slash, launcher, window and test mode answer
+- parity: the Toast stub carries a live toast's surface
 
 ### test_vendor_sync.lua (3)
 
@@ -556,7 +583,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (8)
+### test_skin_switch.lua (10)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -564,6 +591,8 @@ Total.
 - skin switch: the Chat Sorter window changes with the Scope ignored
 - skin switch: the Chat Sorter window in test mode changes
 - skin switch: the Chat Sorter window in test mode changes with the Scope ignored
+- skin switch: the notification list changes
+- skin switch: the notification list changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -619,7 +648,8 @@ Total.
 | test_share.lua | 13 |
 | test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
-| test_surface_parity.lua | 10 |
+| test_notify.lua | 23 |
+| test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
 | test_diagnostics.lua | 4 |
@@ -629,9 +659,9 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 8 |
+| test_skin_switch.lua | 10 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **440** |
+| **Total** | **466** |

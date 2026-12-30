@@ -293,6 +293,12 @@ local function buildHead(p, f)
         Tab.Do(function(d) return Draft.SetEnabled(d, d.item.enabled == false) end)
     end, { tip = L["Switch this rule on or off. That works at once."] })
     p.on:SetPoint("RIGHT", p.views, "LEFT", -8, 0)
+    p.alert = UI.Button(f, 52, L["Alert"], function()
+        local d = Tab.Current()
+        NS.Judge.SetRuleAlert(d.item.id, not NS.Judge.RuleAlert(d.item.id))
+        Tab.Repaint()
+    end, { tip = L["Tell me about ads this rule matches. It works at once, for a rule that is saved."] })
+    p.alert:SetPoint("RIGHT", p.on, "LEFT", -4, 0)
     p.name = UI.Edit(f, { hint = L["Name"], onType = function(text)
         Tab.Do(function(d)
             d.item[d.kind == "lists" and "id" or "name"] = text
@@ -310,6 +316,7 @@ local function paintHead(p, d)
     local isRule = d ~= nil and d.kind == "rules"
     p.views:SetShown(isRule)
     p.on:SetShown(isRule)
+    p.alert:SetShown(isRule)
     -- a list goes by its name, so only a new one can be given one
     local named = d ~= nil and (isRule or d.new ~= nil)
     p.name:SetShown(named)
@@ -320,11 +327,13 @@ local function paintHead(p, d)
         return
     end
     p.name:Fill(d.item.name)
-    p.name:SetPoint("RIGHT", p.on, "LEFT", -8, 0)
+    p.name:SetPoint("RIGHT", p.alert, "LEFT", -8, 0)
     p.views:Set(d.view)
     local on = d.item.enabled ~= false
     p.on.text:SetText(on and L["On"] or L["Off"])
     UI.SetOn(p.on, on)
+    UI.Able(p.alert, not d.new)
+    UI.SetOn(p.alert, not d.new and NS.Judge.RuleAlert(d.item.id))
 end
 
 -- ── the tester ──────────────────────────────────────────────────────────────────────────────

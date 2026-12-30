@@ -25,8 +25,18 @@ NS.defaults = {
             font = "", texture = "", outline = "hud", pickerSeen = false,
         },
         -- Each tag's chat setting where it differs from the tag's own start: id -> { chat = "show" | "once" | "hide" |
-        -- "block" } (modules/Judge.lua, the one writer).
+        -- "block", alert = true for one the player wants to be told about } (modules/Judge.lua, the one writer).
         tags = {},
+        -- The rules the player wants to be told about: id -> { alert = true } (modules/Judge.lua, the one writer).
+        rules = {},
+        -- The notifications (modules/Notify.lua): which kinds there are, each kind's color, and whether an ad the player
+        -- wants also shows a message on the screen and plays a sound.
+        notify = {
+            warning = true, wanted = true, addon = true, suggestion = true,
+            warningColor = { 0.90, 0.28, 0.23, 1 }, wantedColor = { 0.94, 0.71, 0.16, 1 },
+            addonColor = { 0.25, 0.56, 0.88, 1 }, suggestionColor = { 0.25, 0.62, 0.28, 1 },
+            toast = true, sound = false,
+        },
         -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
         -- not saved (modules/AddonLines.lua, the one writer).
         addons = {},

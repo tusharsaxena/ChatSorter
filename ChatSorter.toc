@@ -70,6 +70,8 @@ core\UI.lua
 core\UIEdit.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
+# LOAD-BEARING: NS.NewToast, called at FILE SCOPE by modules\NotifyToast.lua.
+core\ToastSetup.lua
 # LOAD-BEARING: NS.Perf, a file-scope upvalue in any module that brackets a hot path.
 core\PerfSetup.lua
 # LOAD-BEARING: after Constants (FONT_MONO), State (the flag) and CoreSetup (the printer); before any NS.Debug call.
@@ -132,6 +134,12 @@ modules\ShareView.lua
 modules\TagsTab.lua
 modules\TagPane.lua
 modules\MutedTab.lua
+# LOAD-BEARING: the notifications add their steps and events to core\ChatSorter.lua's lists, and make a bus target and a toast, at
+# FILE SCOPE; Notify first, whose stand-up step comes before the toast's.
+modules\Notify.lua
+modules\NotifyDots.lua
+modules\NotifyList.lua
+modules\NotifyToast.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

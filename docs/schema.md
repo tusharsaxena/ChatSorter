@@ -21,6 +21,10 @@
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); `["#name"]` sets one custom channel. No control sets it yet (CS-SET) |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
+| `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. The Rules tab's *Alert* button sets it |
+| `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. No control sets it or the rest of `notify` yet (CS-SET); whoever writes it calls `NS.Notify.Sync()` |
+| `notify.warningColor`, `.wantedColor`, `.addonColor`, `.suggestionColor` | red, gold, blue, green | each kind's color, `{ r, g, b, a }` |
+| `notify.toast`, `notify.sound` | `true`, `false` | whether an ad the player asked for shows a message on the screen, and plays a sound |
 | `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
 
 ## Realm and faction
@@ -34,7 +38,7 @@ AceDB's `factionrealm` part: the people a character can reach. No profile switch
 
 ## Session-only state
 
-`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the addon lines that wait for the next frame, the messages learning
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the notifications and when each ad last alerted, the addon lines that wait for the next frame, the messages learning
 holds and who said them, and the rows and open suggestions when `keep` is `0`. Never saved.
 
 ## Global

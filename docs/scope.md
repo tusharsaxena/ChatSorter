@@ -12,6 +12,7 @@ each other addon, and the Muted tab holds the players you want to hear nothing o
 
 This version reads the public channels, say and yell, hides what its rules match (the shipped ones are placeholders) and lists it on a board: searched, filtered by
 tag, channel and time, sorted, in a full window or a small one. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
+Up to four dots on the minimap button count warnings, ads you asked to be told about, addon messages and new suggestions. An ad you asked for also shows a message on the screen.
 
 `/cs probe` is a check the owner runs once on each client. It writes and removes five lines of its own, and for ten minutes
 counts what kind of lines arrive, never what they say or who wrote them.

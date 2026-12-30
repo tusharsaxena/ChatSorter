@@ -34,13 +34,20 @@ return function()
         GetDataObjectByName = function(_, name) return M.__ldbObjects[name] end,
     }
     M.__minimapButtons = {}
+    -- The button is a frame on the minimap, as LibDBIcon's is, so what the addon hangs on it can be looked at.
     M.__libs["LibDBIcon-1.0"] = {
         Register = function(_, name, object, db)
-            M.__minimapButtons[name] = { object = object, db = db, shown = not (db and db.hide) }
+            M.Minimap = M.Minimap or M.CreateFrame("Frame")
+            local b = M.CreateFrame("Button", "LibDBIcon10_" .. name, M.Minimap)
+            rawset(b, "GetWidth", function() return 31 end)
+            b:SetFrameLevel(8)
+            b.object, b.db = object, db
+            b:SetShown(not (db and db.hide))
+            M.__minimapButtons[name] = b
         end,
         IsRegistered = function(_, name) return M.__minimapButtons[name] ~= nil end,
-        Show = function(_, name) local b = M.__minimapButtons[name] if b then b.shown = true end end,
-        Hide = function(_, name) local b = M.__minimapButtons[name] if b then b.shown = false end end,
+        Show = function(_, name) local b = M.__minimapButtons[name] if b then b:Show() end end,
+        Hide = function(_, name) local b = M.__minimapButtons[name] if b then b:Hide() end end,
         GetMinimapButton = function(_, name) return M.__minimapButtons[name] end,
     }
     -- AceDB's `factionrealm` part and its `keys`, which the kit's fake does not have: made on the saved table under

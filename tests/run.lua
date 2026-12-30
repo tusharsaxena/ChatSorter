@@ -99,7 +99,10 @@ Kit.diagnostics = {
 -- each with why it stays a value.
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
-    rows  = {},
+    rows  = {
+        { file = "modules/NotifyDots.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
+            why = "a white disc for a notification's dot, in the color the player gave the kind, with its rim in a skin token" },
+    },
 }
 
 -- The skin-switch test (skinning-§1): every surface this addon paints.
@@ -115,6 +118,11 @@ Kit.skinSwitch = {
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.Window.Frame()
         end, reset = function() if NS.IsTestMode() then NS.ToggleTestMode() end end },
+        { name = "the notification list", build = function()
+            NS.Notify.Raise("suggestion", { key = "sample", text = "Sample" })
+            NS.NotifyList.Show()
+            return NS.NotifyList.Frame()
+        end, reset = function() NS.NotifyList.Hide() NS.Notify.Clear() end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -156,6 +164,7 @@ Kit.run{
         "test_share",
         "test_tags_tab",
         "test_suggest",
+        "test_notify",
         "test_surface_parity",
         "test_vendor_sync",
         -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared

@@ -26,7 +26,7 @@ test("window: the layers table has the standard's keys, each with its one strata
     local got = {}
     for key, strata in pairs(NS.Constants.LAYERS.STRATA) do got[#got + 1] = key .. "=" .. strata end
     table.sort(got)
-    assertEqual(table.concat(got, " "), "WINDOW_PERSISTENT=MEDIUM")
+    assertEqual(table.concat(got, " "), "POPUP=FULLSCREEN_DIALOG WINDOW_PERSISTENT=MEDIUM")
 end)
 
 test("window: every strata and level is read from the layers table (frame-layering-§5)", function()

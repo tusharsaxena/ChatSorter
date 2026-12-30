@@ -36,7 +36,7 @@ NS.addon:OnEnable()
 -- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
 -- the rows. Its first opening grew again with the Rules tab (CS-EDIT), by that tab's button, its empty page and the board's
 -- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
--- added their buttons and empty pages (CS-TABS). A figure that has to grow moves
+-- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). A figure that has to grow moves
 -- its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -97,7 +97,7 @@ assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does n
 NS.Window.SetLayout("full")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1193000, api = 368 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1221400, api = 377 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -152,6 +152,21 @@ muteList:Resize()
 B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
 for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
 NS.Window.Hide()
+-- The notification list with as many of three kinds as are held: its first opening, and what one more costs while it is open.
+for i, row in ipairs(NS.Store.Query()) do
+    if i > NS.Notify.MOST then break end
+    NS.Notify.Raise("wanted", { row = row.id, tag = row.tags[1] })
+    NS.Notify.Raise("warning", { row = row.id })
+    NS.Notify.Raise("addon", { key = "Mock" .. i, addon = "Mock" .. i, n = i })
+end
+B:frame("notifyOpen150", function() NS.NotifyList.Show() end, { iters = 1, ceilings = { bytes = 369900, api = 172 } })
+B:frame("notifyDraw150", function()
+    NS.Notify.Raise("addon", { key = "Mock1", addon = "Mock1", n = 1 })
+    NS.Notify.Sync()
+end, { iters = 20, ceilings = { bytes = 10700, api = 12 } })
+assert(#NS.NotifyList.Lines() == 15, "notifyDraw150 does not draw the lines it is there for")
+NS.NotifyList.Hide()
+NS.Notify.Clear()
 local budgetsOver = B:finish(true)
 print("")
 

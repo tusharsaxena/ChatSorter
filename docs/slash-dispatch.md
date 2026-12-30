@@ -25,6 +25,7 @@ from slash-commands-§2 by the owner's ruling (`ARCHITECTURE.md`, *Documented de
 | `config` | `NS.OpenOptionsPanel` | answers |
 | `skin` | `NS.RunSkinVerb` | refused (one line) |
 | `show` / `hide` / `toggle` | `NS.Window.Show`, `Hide`, `Toggle` | refused |
+| `alerts` | `NS.NotifyList.Show` | refused |
 | `lock` / `unlock` | `NS.SetByPath("locked", ...)` then the echo | refused |
 | `test` | `NS.ToggleTestMode` | refused |
 | `sim` | `NS.Sim:RunVerb` (the library's verbs) | refused |

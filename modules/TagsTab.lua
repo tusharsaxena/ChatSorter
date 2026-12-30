@@ -89,7 +89,7 @@ end
 local function createTag(row)
     row.ids = {}
     row.alert = UI.Button(row, ALERT_W, "", function() Tab.FlipAlert(row.id) end,
-        { tip = L["Tell me about ads with this tag. The notifications are not built yet; your choice is kept for them."] })
+        { tip = L["Tell me about ads with this tag: a gold dot on the minimap button and a message on the screen."] })
     row.chat = UI.Choice(row, TAG_CHAT, CHAT_W, function(chat) Tab.SetChat(row.id, chat) end)
     lay(row, { row.alert, row.chat })
     row.chips = UI.Chips(row)

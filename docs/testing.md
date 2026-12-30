@@ -36,7 +36,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_both_registered`, `slash_claim_wins_over_earlier` over a model of the client's slash import |
 | `test_compat` | the client key per profile, the combat read, the secret guard |
 | `test_compat_chat` | the chat half of the compat family over `tests/chat_client.lua`, a model of the client's chat windows |
-| `test_launcher` | the logo files, the broker object and its five-entry menu |
+| `test_launcher` | the logo files, the broker object and its five toggles |
 | `test_window` | the window's shell: marks, lock, drag, fold, place, size and least size, strips, test mode |
 | `test_keybinds` | `Bindings.xml`, the binding's button, its refusal while off |
 | `test_sim` | the Sim mode pair, the refusals, the scenario, the seam |
@@ -57,6 +57,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |
 | `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, drawing by itself; the Muted tab |
 | `test_suggest` | the suggestions page: the number, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
+| `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

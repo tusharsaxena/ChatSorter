@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-440%2F440_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-466%2F466_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -90,6 +90,14 @@ the words it would look for, the tag it would give and some of the messages.
 **Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away until it has kept coming for a
 while. **Never** drops it for good, and you can take that back in the list of the same name. Nothing becomes a rule unless you say so.
 
+### Notifications
+
+Turn on **Alert** for a tag on the **Tags** tab, or for a rule on the **Rules** tab, and Chat Sorter tells you when such an ad comes in. A message shows on your screen with
+buttons to whisper the player or open the board. The same ad won't do it again for half an hour, and in combat or an instance it waits until you're out.
+
+Colored dots on the minimap button count what's new: gold for ads you asked for, red for warnings, green for suggested rules, and blue for
+addon messages taken out of your chat. Click a dot, or type `/cs alerts`, for the list. Click a line in it to go there.
+
 ### Muting someone
 
 Press **Mute** beside an ad, or type a name on the **Muted** tab. That tab shows everyone you muted and how many of their messages were stopped. Change how
@@ -116,7 +124,7 @@ Chat, Notifications and Window are there so you can see where things are going. 
 ### Minimap button
 
 Left-click opens the settings. Right-click gives you a short menu: turn the addon on or off, lock the window,
-start test or sim mode, or show the window.
+start test or sim mode, show the window, or open your notifications.
 
 ## How Chat Sorter works
 

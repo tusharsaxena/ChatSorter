@@ -364,6 +364,49 @@ function Board.Select(id)
     if view and Board.OnScreen() then paint(view) end
 end
 
+-- Open the window on this tab with nothing picked but these.
+local function open(tag, search, id)
+    local view = Board.CurrentView()
+    if view and view.search then NS.Widgets.SearchFlush(view.search) end      -- what was typed a moment ago comes first
+    picked.tags, picked.search, picked.since, picked.channel = tag and { [tag] = true } or {}, search, nil, nil
+    picked.row = id
+    NS.Window.Show()
+    if NS.Window.IsFolded() then NS.Window.ToggleFold() end
+    NS.Tabs.Select("board")
+    view = Board.CurrentView()
+    if view then fillSearch(view) end
+    redraw()
+end
+
+-- The tag that has to be picked for a row to be listed: one that blocks it, or nil.
+local function blocker(row)
+    for _, id in ipairs(row.tags) do
+        if NS.Judge.TagChat(id) == "block" then return id end
+    end
+end
+
+--- Open the board at a row, by its id, whatever is picked now. False when it is not listed any more.
+function Board.Reveal(id)
+    local row = Store.Get(id)
+    if not row then return false end
+    open(blocker(row), "", id)
+    local view = Board.CurrentView()
+    for i, listed in ipairs(items) do
+        if listed == row then
+            if view and view.list then view.list:ScrollTo(i) end
+            return true
+        end
+    end
+    return false
+end
+
+--- Open the board on what an addon printed, the newest line looked at.
+function Board.ShowAddon(name)
+    local tag = NS.Judge.TagChat("addons") == "block" and "addons" or nil
+    open(tag, name, nil)
+    if items[1] then Board.Select(items[1].id) end
+end
+
 -- ---------------------------------------------------------------------------------------------
 -- WHAT CAN BE DONE WITH A ROW
 -- ---------------------------------------------------------------------------------------------

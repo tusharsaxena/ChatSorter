@@ -90,3 +90,7 @@ test("parity: the degraded load completes: options, slash, launcher, window and 
     NS2.Slash:OnSlash("sim")
     assertTrue(not NS2.IsSimMode(), "no simulator without the library")
 end)
+
+test("parity: the Toast stub carries a live toast's surface", function()
+    T.assertSurfaceParity(NS.NotifyToast.instance, loadDegraded().NotifyToast.instance, "toast instance vs host stub")
+end)

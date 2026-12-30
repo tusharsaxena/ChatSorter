@@ -14,16 +14,18 @@
 | Event | Handler | Why |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
+| `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
+| `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-`PLAYER_REGEN_DISABLED` is registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+The first two rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
 stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list and the toasts taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -107,8 +109,8 @@ Choices the spec left open:
 `modules/RuleDraft.lua` holds what the player is changing.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo changes*. One thing works at once: the switch of a saved rule, which saves
-nothing else. Only the player's own work is asked about before it is removed or reset. A removed shipped rule or list stands at
+stays for the session, is marked in the list, and goes with *Undo changes*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert*, which is
+kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset. A removed shipped rule or list stands at
 the list's end and can be put back.
 
 **Three views.** The builder and the text show the same words. A text or a pattern that cannot be read says why, the draft
@@ -167,8 +169,7 @@ Choices the spec left open:
 nothing by itself, so a press or a name that is entered works at once.
 
 **The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads it has now, as on the
-board. The first two are saved per profile, the tag itself for the whole account. The alert waits for the notifications (CS-NOTIFY), which are to
-ask `NS.Judge.TagAlert(id)`; until then its tooltip says that it does nothing.
+board. The first two are saved per profile, the tag itself for the whole account. What an alert does: [Notifications](#notifications).
 
 **Moving a tag** (`NS.Rules.Move`) gives it a place halfway between its new neighbors, so no other tag is changed and the rest go on following what an
 update ships. When there is no number between the two, all tags are numbered anew.
@@ -269,6 +270,47 @@ Choices the spec left open:
 - The same line printed into two windows counts once.
 - If the player removes the Addons tag, addon lines stay in chat and are not filed.
 - At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
+
+## Notifications
+
+`modules/Notify.lua` holds what the player is told about, in four kinds. Each has a switch and a color in `profile.notify`, all on.
+
+| Kind | Color | Raised by |
+|---|---|---|
+| Warnings | red | an addon's line that looks like an error, in chat or out of it; a rule switched off by the step limit (`RULE_STOPPED`) |
+| Things you want | gold | an ad with a tag or a rule whose alert is on |
+| Addon messages | blue | an addon's line that was taken out of chat |
+| Suggestions | green | a new suggestion (`SUGGESTIONS_CHANGED` with an id) |
+
+**Raising** (`NS.Notify.Raise`) may happen inside the client's chat code. It notes the line and starts a timer of a fifth of a second, and everything that
+came until it fires is one draw. The same thing again is the same line. At most 50 of a kind are held (`MOST`), for the session.
+
+**An ad the player asked for.** The judge says so in its verdict (`alert`, `alertRule`), once a message, and `modules/Listen.lua` hands it on. It counts while hiding is
+paused, never for the player's own ads or a muted player's, and once every 30 minutes for the same row. A blocked ad counts only
+when what blocks it has the alert, so a gold seller does not get in by naming a wanted item.
+
+**The dots** (`modules/NotifyDots.lua`) are this addon's own small frames with LibDBIcon's button as their parent: they move, hide and fade with it, and
+nothing of the button is changed. Each shows how many the player has not seen. That they take a click is a documented deviation
+([ARCHITECTURE.md](ARCHITECTURE.md#documented-deviations)). The broker's text is the total, and its tooltip has a line for each kind.
+
+**The list** (`modules/NotifyList.lua`) opens at a click on a dot, with `/cs alerts` and from the minimap button's menu. To open it is to have seen every
+kind, so the dots go, and the numbers stay in the list until it closes. A click on a line leads on: an ad to its place on the board, with the
+filters taken off; an addon to its lines there; a rule to the Rules tab; a suggestion to the Suggestions page (`NS.RulesTab.OpenPage`). Opening that page
+clears the green dot too.
+
+**The toast** (`modules/NotifyToast.lua`) shows for an ad the player asked for, and never for the other kinds. In combat and in an instance it waits, the latest
+five at most, and one whose ad is gone by then is passed over. The dot does not wait.
+
+Choices the spec left open:
+
+- An error is told by words (`error`, `failed`, `could not` and a few more, and Lua's own messages), with *no errors*, *0 errors* and *without errors* taken out first
+  (`NS.Notify.LooksLikeError`). Such a line is a warning only, not an addon message as well.
+- Addon messages count each message, the others each line: the same error ten times is one.
+- An alert's own color is its tag's, for a rule its first tag's. It is on the toast's title and the mark beside the line; the dot keeps the kind's.
+- The sound is off to begin with. With the toast switched off it plays by itself, and in combat or an instance not at all.
+- A group shows four lines and up to twelve once *and n more* is clicked.
+- With the minimap button hidden the list opens in the middle of the screen.
+- What was new when the addon was turned off is shown again when it is back on.
 
 ## Cleaning a line
 

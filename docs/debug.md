@@ -31,6 +31,7 @@ The sections, in order:
 - **addon lines**: whether hiding them is switched on, how many windows are hooked, whether typed commands are heard, and how many lines
   were filed, taken out, too many at once, and left by an error. Never a line.
 - **learning**: whether it is on, how many messages, phrases and suggestions it holds, and its limits. Never a phrase or an example.
+- **notifications**: each kind's switch and how many are new, whether there is a minimap button, and how many toasts wait. Never what one says.
 - **rejected**: any event the client refused to register.
 
 The library caps the report's lines and wraps each section in a `pcall`, so a section that raises

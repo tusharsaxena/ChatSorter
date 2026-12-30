@@ -374,6 +374,8 @@ function Rules.Remove(kind, id)
     if kind == "tags" then
         NS.Store.DropTag(item.id)
         if not item.shipped then NS.Judge.ForgetTag(item.id) end
+    elseif kind == "rules" and not item.shipped then
+        NS.Judge.ForgetRule(item.id)
     end
     return true
 end

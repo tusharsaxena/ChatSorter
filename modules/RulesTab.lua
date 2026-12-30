@@ -322,6 +322,19 @@ function Tab.TryMessage(raw)
     Tab.Repaint()
 end
 
+--- Open the tab on a page, by name. Unlike SetPage it opens the window too, and a page that is open stays.
+function Tab.OpenPage(name)
+    page, note = name, nil
+    bring()
+    Tab.Repaint()
+end
+
+--- Open the tab on a rule, by its id.
+function Tab.OpenRule(id)
+    kind, open.rules = "rules", { id = id }
+    Tab.OpenPage("edit")
+end
+
 --- Open the tab with a new rule or list to finish, such as a suggestion: `save(item)` takes the place of saving it as a new
 --- one and answers an id, or nil and a sentence. Answers the draft's key, for OpenDraft.
 function Tab.EditNew(what, item, save)

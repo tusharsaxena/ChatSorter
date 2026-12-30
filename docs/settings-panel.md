@@ -29,5 +29,6 @@ is this window's own.
 ## The launcher
 
 The minimap button and the broker object (`core/LauncherSetup.lua`). Left-click opens the settings. Right-click
-opens a menu with Enabled, Locked, Test mode, Sim mode and Show window. Show window, `/cs toggle` and the key
+opens a menu with Enabled, Locked, Test mode, Sim mode, Show window and Notifications. Notifications runs `/cs alerts`' handler. Dots on the
+button and the broker's text count what is new ([data-flow.md](data-flow.md#notifications)). Show window, `/cs toggle` and the key
 binding run one handler, `NS.Window.Toggle` (launcher-§6). The Minimap button row shows and hides it.
