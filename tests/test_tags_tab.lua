@@ -66,6 +66,8 @@ local function enter(box, text)
     typeIn(box, text)
     box:GetScript("OnEnterPressed")(box)
 end
+-- What the save box of the open tag's name shows: "empty", "unsaved", "justSaved" or "saved".
+local function state(m, box) return m.LibStub("LibKa0s-Widgets-1.0").SaveBoxState(box) end
 
 local function file(iNS, sender, raw, tags, more)
     local msg = { sender = sender, raw = raw, channel = "trade", kind = "chat" }
@@ -220,17 +222,11 @@ test("tags_new_and_changed", function()
     enter(e.name, "ware")
     assertEqual(R.Get("tags", id).name, "Sample  tag", "there is one with that name")
     assertTrue(e.note:GetText() ~= "")
-    -- what is being typed outlasts a draw, and is kept when another tag is opened
-    typeIn(e.name, "Typed")
-    m.__fireTimers()
-    tab.Repaint()
-    assertEqual(e.name:GetText(), "Typed")
-    tab.Open("ware")
-    assertEqual(R.Get("tags", id).name, "Typed")
-    assertEqual(e.name:GetText(), "Ware")
-    typeIn(e.name, "nonsense")
+    assertEqual(e.name:GetText(), "ware", "and what was typed is still there")
     e.name:GetScript("OnEscapePressed")(e.name)
-    assertEqual(e.name:GetText(), "Ware")
+    assertEqual(e.name:GetText(), "Sample  tag")
+    assertEqual(e.note:GetText(), "", "the reason goes with it")
+    tab.Open("ware")
     -- the color, tried out and then taken back
     click(e.color)
     local picker = m.ColorPickerFrame
@@ -251,6 +247,86 @@ test("tags_new_and_changed", function()
     picker.info.swatchFunc()
     m.__fireTimers()
     assertEqual(R.Get("tags", "ware"), nil)
+end)
+
+test("tags_name_is_stored_on_enter_or_save_alone", function()
+    local iNS, m = fresh()
+    local R, tab, box = iNS.Rules, iNS.TagsTab, pane(iNS).edit.name
+    assertEqual(tab.OpenId() .. " " .. state(m, box), "ware saved")
+    typeIn(box, "Goods")
+    assertEqual(state(m, box), "unsaved")
+    -- red under: a box that stores as it is left, as the table is drawn again or as the window goes
+    if box:GetScript("OnEditFocusLost") then box:GetScript("OnEditFocusLost")(box) end
+    m.__fireTimers()
+    tab.Repaint()
+    tab.SetKind("addons")
+    tab.SetKind("tags")
+    iNS.Window.Hide()
+    m.__fireTimers()
+    iNS.Window.Show()
+    assertEqual(R.Get("tags", "ware").name, "Ware")
+    assertEqual(box:GetText() .. " " .. state(m, box), "Goods unsaved")
+    click(box.save)
+    assertEqual(R.Get("tags", "ware").name, "Goods")
+    assertEqual(state(m, box), "justSaved")
+    m.__fireTimers()
+    assertEqual(state(m, box), "saved")
+    -- a name that comes to the same is as good as stored
+    enter(box, " Goods| ")
+    assertEqual(box:GetText() .. " " .. R.Get("tags", "ware").name, "Goods Goods")
+end)
+
+test("tags_unsaved_name_stays_with_its_tag", function()
+    local iNS, m, asked = fresh()
+    local R, tab = iNS.Rules, iNS.TagsTab
+    local e = pane(iNS).edit
+    local box = e.name
+    typeIn(box, "Goods")
+    tab.Open("gem")
+    assertEqual(box:GetText() .. " " .. state(m, box), "Gem saved", "another tag has its own")
+    typeIn(box, "ware")
+    click(box.save)
+    -- red under: a refused name that is wiped, or a reason that is not said
+    assertEqual(box:GetText() .. " " .. state(m, box), "ware unsaved")
+    assertTrue(e.note:GetText():find("already", 1, true) ~= nil, e.note:GetText())
+    tab.Open("ware")
+    assertEqual(box:GetText() .. " " .. state(m, box), "Goods unsaved")
+    enter(box, box:GetText())
+    assertEqual(tagNames(iNS), "Goods, Gem, Spam, Addons", "each name went to its own tag")
+    tab.Open("gem")
+    click(box.save)
+    assertEqual(tagNames(iNS), "Goods, ware, Spam, Addons", "the name is free by now")
+    enter(box, "  ")
+    assertEqual(R.Get("tags", "gem").name, "ware", "a tag has a name")
+    -- a new tag, too, leaves it with the tag it was typed for
+    typeIn(box, "Stones")
+    tab.New()
+    assertEqual(box:GetText(), "New tag")
+    tab.Open("gem")
+    assertEqual(box:GetText(), "Stones")
+    -- put back as it came, or removed and put back: what was typed goes
+    click(e.reset)
+    asked[1].go()
+    assertEqual(box:GetText() .. " " .. state(m, box), "Gem saved")
+    typeIn(box, "Stones")
+    click(e.remove)
+    asked[2].go()
+    click(e.back)
+    assertEqual(box:GetText() .. " " .. state(m, box), "Gem saved")
+end)
+
+test("tags_name_with_a_bar", function()
+    local iNS, m = fresh()
+    local tag = iNS.Rules.Copy("tags", "ware")
+    tag.name = "Two|parts"            -- as from a string somebody else made
+    iNS.Rules.Save("tags", tag)
+    iNS.TagsTab.Repaint()
+    local box = pane(iNS).edit.name
+    -- red under: a single bar, which begins a code of the client's
+    assertEqual(box:GetText(), "Two||parts")
+    assertEqual(state(m, box), "saved")
+    enter(box, "Three||parts")
+    assertEqual(iNS.Rules.Get("tags", "ware").name, "Three parts")
 end)
 
 test("addons_list_toggle", function()
@@ -370,6 +446,7 @@ test("tags_and_muted_without_the_library", function()
     ns.Window.Show()
     ns.Tabs.Select("tags")
     ns.TagsTab.New()
+    assertEqual(ns.Window.Frame().panes.tags.edit.nameText:GetText(), "New tag", "a name is read, not changed")
     ns.TagsTab.SetKind("addons")
     ns.Tabs.Select("muted")
     assertTrue(ns.Window.Frame().panes.muted.built, "they open, without their lists")

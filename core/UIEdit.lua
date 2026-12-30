@@ -6,6 +6,9 @@ local _, NS = ...
 -- typed "|" twice, because one alone begins a code of its own: `value` has it once, and Fill writes it twice again.
 -- A box that takes a chat message is `raw`: its codes are the message's links and are left alone.
 --
+-- TWO KINDS OF LINE. UI.Edit is for what acts as it is typed, belongs to a draft or has a button of its own. A name that is
+-- stored by itself takes UI.SaveBox: Enter or its Save button stores it, and nothing else does.
+--
 -- LOAD ORDER. After core/UI.lua, which it adds to at FILE SCOPE.
 
 local UI = NS.UI
@@ -68,6 +71,24 @@ function UI.Edit(parent, opts)
     end)
     NS.Skin.EditBox(box, { placeholder = box.hint, padInput = true })
     if opts.tip then NS.Tip.Attach(box, opts.tip, "chrome") end
+    return box
+end
+
+--- One line of text that is stored on Enter or its Save button, and shows whether it is.
+--- @param parent table
+--- @param opts table { hint, maxLetters, drafts = the table that keeps unsaved text by key, onSave = fn(text) (false refuses),
+---     onEscape }
+--- @return table|nil the box, with Bind(key, stored) for every paint; nil without the library
+function UI.SaveBox(parent, opts)
+    local box = NS.MakeSaveBox(parent, nil, {
+        hint = opts.hint, maxLetters = opts.maxLetters, drafts = opts.drafts, onEscape = opts.onEscape,
+        word = L["Save"], savedWord = L["Saved"],
+        onSave = function(text) return opts.onSave((text:gsub("||", "|"))) end,
+    })
+    if not box then return nil end
+    box:SetHeight(UI.BUTTON_H)
+    NS.Tip.Attach(box.save, L["Enter does the same. Escape puts the saved text back."], "chrome")
+    function box:Bind(key, stored) NS.BindSaveBox(self, key, (stored:gsub("|", "||"))) end
     return box
 end
 

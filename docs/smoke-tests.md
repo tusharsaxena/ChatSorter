@@ -20,7 +20,7 @@ record each on its own `Result:` line.
 | BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
-| TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
+| TAGS-1..8 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, a name that is not saved yet, muted players |
 | MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
 | LISTEN-1..6 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
@@ -402,6 +402,19 @@ still on Show.
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
 player is listed with the realm, and Unmute there works too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-7. A name is saved on Enter or Save.** Client: both. On the Tags tab, open a tag → its name with a check mark and Saved in the right end of the box. Type another name → the edge turns
+orange and the button says Save. Click elsewhere, open another tag and come back, close the window and open it again, turn test mode on and off → the text is still there, still orange, never on another tag, and
+the table shows the old name. Press Save → a green edge for two seconds, Saved, and the table has the new name. Type again and press Escape → the saved name is back. The text is never under the button.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-8. A name that is refused.** Client: both. Type the name of another tag and press Enter → the text stays, orange, and a line says there is a tag with that name already. The same with only spaces: it says to give
+it a name first. Press Escape → the saved name is back and the line is gone.
 
 - Result (Retail):
 - Result (WoW Forever):

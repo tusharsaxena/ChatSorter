@@ -505,13 +505,16 @@ Total.
 - share_checks_everything
 - share_chat_settings_optional
 
-### test_tags_tab.lua (11)
+### test_tags_tab.lua (14)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
 - tags_switching_a_held_rule
 - tags_reorder
 - tags_new_and_changed
+- tags_name_is_stored_on_enter_or_save_alone
+- tags_unsaved_name_stays_with_its_tag
+- tags_name_with_a_bar
 - addons_list_toggle
 - tags_tab_draws_by_itself
 - mute_session_and_always
@@ -874,7 +877,7 @@ Total.
 | test_rules_tab.lua | 21 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
-| test_tags_tab.lua | 11 |
+| test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 34 |
@@ -897,4 +900,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **667** |
+| **Total** | **670** |

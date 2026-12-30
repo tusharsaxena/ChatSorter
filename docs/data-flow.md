@@ -201,8 +201,13 @@ Choices the spec left open:
 
 ## The Tags tab
 
-`modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. There are no drafts: a tag hides
-nothing by itself, so a press or a name that is entered works at once.
+`modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. A tag hides
+nothing by itself, so a press works at once and there is no page to save.
+
+**The name** is a save box (`UI.SaveBox`, LibKa0s-Widgets-1.0's `SaveBox`): Enter or its Save button stores it, and nothing else does. Until then it is
+kept, unsaved, by tag and by world, so it is there again when the tag, the tab or the window is opened again, and it never shows on another tag. An empty name
+and one that another tag has are refused: the text stays, and the pane says why. Escape puts the stored name back. Removing the tag, *Reset to default*, a logout and a
+`/reload` drop it. Without LibKa0s the name can only be read.
 
 **The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads of the whole
 board it lists. The first two are saved per profile, the tag itself for the whole account. What an alert does: [Notifications](#notifications).
@@ -771,8 +776,8 @@ during the demo too.
 **Settings are settings.** What is on the settings pages, how the window stands, and `/cs` commands that change a setting are kept, during a demo as well. Turning
 learning off clears the player's own learning, not the demo's. `/cs mute` during a demo mutes in the demo, and says that it does not last.
 
-Before one world gives way to the other, what was just typed (a tag's name, a color, the search) is taken in where it belongs, and menus and open
-questions are closed (`BEFORE_TURN`). After it everything on the screen is drawn again (`AFTER_TURN`). The diagnostics report is always about the player's own.
+Before one world gives way to the other, what was just tried or typed (a tag's color, the search) is taken in where it belongs, and menus and open
+questions are closed (`BEFORE_TURN`). A tag's name that is not saved yet stays with the world it was typed in: the player's is there again after the demo, a demo's is forgotten. After it everything on the screen is drawn again (`AFTER_TURN`). The diagnostics report is always about the player's own.
 
 ## Test mode
 
