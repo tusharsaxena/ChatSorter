@@ -82,6 +82,8 @@ core\LauncherSetup.lua
 defaults\Profile.lua
 
 # Modules
+# Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
+modules\Clean.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

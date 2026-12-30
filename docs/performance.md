@@ -21,7 +21,8 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
 reopening, a repaint and a settings change on it, test mode's start and end, and the diagnostics report.
 Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
-in the file. Then the orientation table: `settingsRead` and `windowRender`.
+in the file. Then the orientation table: `settingsRead`, `windowRender` and
+`cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again).
 
 ## Large data
 

@@ -177,6 +177,17 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
+### test_clean.lua (8)
+
+- clean_strips_icons_colors
+- clean_link_name_kept
+- clean_punctuation_to_spaces
+- clean_glued_opening
+- clean_prices
+- clean_utf8_kept
+- clean_empty
+- clean_reuses_a_table
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -336,6 +347,7 @@ Total.
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
 | test_probe.lua | 17 |
+| test_clean.lua | 8 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -351,4 +363,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **213** |
+| **Total** | **221** |

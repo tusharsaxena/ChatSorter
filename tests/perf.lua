@@ -57,11 +57,15 @@ local function measure(name, iters, fn)
 end
 
 NS.Window.Show()
+local cleaned = NS.Clean.Text("")
+local LINE = "{rt4}WTSSummon|cffa335ee|Hitem:1::::::::60:::::|h[Sample Sword]|h|r Tanaris/Gadgetzan ★ 1,500g, whisper INV!"
 local rows = {
     -- A settings read through the seam, the shape the lock and the drag take.
     measure("settingsRead", 10000, function() return NS.GetSetting("locked") end),
     -- One repaint of the open window.
     measure("windowRender", 2000, function() NS.Window.Render() end),
+    -- One chat line cleaned, filling the same table again as the judge will.
+    measure("cleanMessage", 10000, function() NS.Clean.Text(LINE, cleaned) end),
 }
 
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

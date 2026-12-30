@@ -1,0 +1,109 @@
+-- tests/test_clean.lua — modules/Clean.lua: one chat line in, clean text, words and price out. Every line and
+-- name here is made up.
+local T = _G.CS_TEST
+local NS = T.NS
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+local function text(raw) return NS.Clean.Text(raw).text end
+local function price(raw) return NS.Clean.Text(raw).price end
+
+-- rows of { raw, expected }
+local function each(rows, fn)
+    for _, r in ipairs(rows) do assertEqual(fn(r[1]), r[2], ("%q"):format(r[1])) end
+end
+
+test("clean_strips_icons_colors", function()
+    each({
+        { "{rt4}SUMMON", "summon" },
+        { "{RT4}SUMMON{Star}tanaris{skull}", "summon tanaris" },
+        -- only the game's own icon names go: anything else in braces is a word
+        { "{summon} {rt9}", "summon rt9" },
+        { "|cffff0000W|r|CFF00FF00TS|R summon", "wts summon" },
+        { "|cnIQ4:WTS|r summon", "wts summon" },
+        { "WTS|TInterface\\Icons\\Sample:0|tsummon|A:Sample-Atlas:17:15|anow", "wts summon now" },
+        { "one||two|nthree", "one two three" },
+    }, text)
+end)
+
+test("clean_link_name_kept", function()
+    each({
+        { "WTS |cffa335ee|Hitem:19019::::::::60:::::|h[Sample Sword]|h|r cheap", "wts sample sword cheap" },
+        { "WTS|cnIQ4:|Hitem:19019|h[Sample Sword]|h|r2g", "wts sample sword 2g" },
+        { "|Hitem:1|h[Sample Ore |A:Sample-Tier3:17:15::1|a]|h|Hitem:2|h[Mock Bar]|h", "sample ore mock bar" },
+        -- a broken link loses nothing after it
+        { "wts |Hitem:1 sword", "wts hitem 1 sword" },
+    }, text)
+    -- the link's own numbers are not an amount
+    assertEqual(price("|Hitem:50g:2k|h[Sample Sword]|h"), nil)
+end)
+
+test("clean_punctuation_to_spaces", function()
+    each({
+        { "  WTS:::summon!!!  Tanaris/Gadgetzan...", "wts summon tanaris gadgetzan" },
+        { "WTS summon, 1.5k. Now", "wts summon 1.5k now" },
+        { "1,234,567g and 1,5k", "1234567g and 1.5k" },
+    }, text)
+    local c = NS.Clean.Text("WTS summon summon")
+    assertEqual(table.concat(c.words, "|"), "wts|summon|summon")
+    assertTrue(c.set.wts and c.set.summon, "the set holds each word")
+end)
+
+test("clean_glued_opening", function()
+    each({
+        { "WTSGreenhammer 218g", "wts greenhammer 218g" },
+        { "wtbore WTTmockbar", "wtb ore wtt mockbar" },
+        { "LFTank LFMTank LFGuild LFMage LFGDungeon", "lf tank lfm tank lf guild lf mage lfg dungeon" },
+        -- whole words that only start like one
+        { "wts wtss lfg lfm lf2m LFR LFGs", "wts wtss lfg lfm lf2m lfr lfgs" },
+        { "wtsell WTSelling wtbuying wttrade", "wtsell wtselling wtbuying wttrade" },
+    }, text)
+end)
+
+test("clean_prices", function()
+    each({
+        { "summon 2g", "2g" }, { "summon 2 G", "2g" }, { "sword 1.5k", "1.5k" }, { "sword 1,5k", "1.5k" },
+        { "sword 50g", "50g" }, { "[Sample Sword]50g!", "50g" }, { "sword 50 gold", "50g" },
+        { "sword 1,234,567g", "1234567g" }, { "sword 2k gold", "2k" }, { "water 50 silver", "50s" },
+        { "port 2g50s", "2g50s" }, { "port 5-10g", "10g" }, { "first 3g then 9g", "3g" },
+        { "8% off", nil }, { "8% gold", nil }, { "in 2h", nil }, { "30 min", nil }, { "lvl 20 mage", nil },
+        { "LF 5 - gold run", nil }, { "3 good sellers", nil }, { "mock2g", nil }, { "no price", nil },
+        { "2.5k rio", nil }, { "need 3k+ score, 40g", "40g" },
+    }, price)
+end)
+
+test("clean_utf8_kept", function()
+    each({
+        { "WTS Épée Élégante 2g", "wts épée élégante 2g" },
+        { "ПРОДАМ Меч Ёлка summon", "продам меч ёлка summon" },
+        { "出售 summon 剑", "出售 summon 剑" },
+        -- typographic marks, symbols and emoji are punctuation; a character of no width is nothing
+        { "WTS★summon★“now”—2g，ok😀yes", "wts summon now 2g ok yes" },
+        { "su\226\128\139mmon", "summon" },
+        { "WTS\194\160summon", "wts summon" },
+    }, text)
+    -- bytes that are no character neither raise nor reach into their neighbors
+    assertEqual(text("wts \195 \255\128 summon"), "wts \195 \255\128 summon")
+end)
+
+test("clean_empty", function()
+    for _, raw in ipairs({ "", "   ", "!!! ...", "{rt1}{rt2}", "|r", "★★" }) do
+        local c = NS.Clean.Text(raw)
+        assertEqual(c.text, "", raw)
+        assertEqual(#c.words, 0, raw)
+        assertEqual(next(c.set), nil, raw)
+        assertEqual(c.price, nil, raw)
+    end
+    assertEqual(NS.Clean.Text(nil).text, "")
+end)
+
+test("clean_reuses_a_table", function()
+    -- red under: an answer that leaves the last message's words behind
+    local c = NS.Clean.Text("WTS summon tanaris 2g")
+    local words, set = c.words, c.set
+    assertTrue(NS.Clean.Text("hello there", c) == c, "the table handed in is the answer")
+    assertTrue(c.words == words and c.set == set, "and so are its own tables")
+    assertEqual(c.text, "hello there")
+    assertEqual(table.concat(c.words, "|"), "hello|there")
+    assertEqual(c.set.wts, nil)
+    assertEqual(c.price, nil)
+end)
