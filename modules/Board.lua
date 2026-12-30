@@ -107,7 +107,7 @@ end
 -- A message on one line: its signs as pictures, and without the pictures and breaks of its own, which would not fit.
 local function oneLine(raw)
     local text = raw:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|n", " "):gsub("[\r\n]+", " ")
-    return (Compat.ChatIcons(text))
+    return (Compat.ChatIcons(NS.Clean.Shown(text)))
 end
 
 local looks = setmetatable({}, { __mode = "k" })      -- row -> what it says on the board

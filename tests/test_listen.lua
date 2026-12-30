@@ -194,6 +194,12 @@ test("listen: the game's own channels go by their id, else by their English name
     assertEqual(zone(2, "Muster - Musterstadt"), false, "a translated name")
     assertEqual(zone(990, "LookingForGroup"), false, "an id nobody knows, with a known name")
     assertEqual(zone(22, "LocalDefense - Sampletown"), true, "a channel that is not on the list")
+    -- a numbered copy goes by the switch of its channel, whether or not the client gives it an id
+    iNS.db.profile.watch.custom = false
+    assertEqual(zone(0, "LookingForGroup 6"), false, "a copy without an id")
+    assertEqual(zone(991, "LookingForGroup 7"), false, "a copy with one")
+    iNS.db.profile.watch.custom, iNS.db.profile.watch.lfg = true, false
+    assertEqual(zone(0, "LookingForGroup 8"), true, "and its channel's switch turns it off")
     assertEqual(#chat.errors, 0)
     assertTrue(m ~= nil)
 end)

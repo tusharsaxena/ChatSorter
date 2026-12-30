@@ -427,6 +427,33 @@ test("settings: a channel added by name does the opposite of the others, until i
     assertEqual(iNS.db.profile.watch.trade, true, "the other switches are not touched")
 end)
 
+test("settings: the channels you are in are listed, read from the start, and one can be left out", function()
+    local iNS, w, m = fresh()
+    m.GetChannelList = function()
+        return 1, "General", false, 3, "SampleRoom", false, 4, "LookingForGroup 6", false, 5, "Community:11:1", false,
+            6, "LocalDefense", false, 7, T.secret("Hidden"), false
+    end
+    m.C_ChatInfo = m.C_ChatInfo or {}
+    m.C_ChatInfo.GetChannelInfoFromIdentifier = function(name)
+        return { zoneChannelID = ({ General = 1, LocalDefense = 22 })[name] or 0 }
+    end
+    assertEqual(table.concat(iNS.Listen.Joined(), " "), "sampleroom")
+    local ctx = showPage(iNS, "chat", "Watched chat")
+    local box = labeled(ctx, "sampleroom")
+    assertEqual(box:GetValue(), true)
+    assertEqual(channels(iNS), "", "listed, and nothing saved")
+    assertTrue(w.reads("custom"))
+    box:__fire("OnValueChanged", false)
+    assertEqual(channels(iNS), "sampleroom=false")
+    assertFalse(w.reads("custom"))
+    assertEqual(labeled(ctx, "sampleroom"):GetValue(), false)
+    labeled(ctx, "Remove"):__fire("OnClick")
+    assertEqual(labeled(ctx, "sampleroom"):GetValue(), true, "back to Player channels, and still listed")
+    assertTrue(w.reads("custom"))
+    m.GetChannelList = nil
+    assertEqual(#iNS.Listen.Joined(), 0, "a client without the list")
+end)
+
 test("settings: a name that is none is not added, and a name twice changes nothing", function()
     local iNS = fresh()
     for _, name in ipairs({ "", "   ", "7.", "#", "two words", "a|b", ("x"):rep(80) }) do

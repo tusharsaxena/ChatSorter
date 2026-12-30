@@ -26,7 +26,7 @@ If a run is stopped by hand, nothing cleans up. Delete the extract yourself: `lu
 
 `tools/chatlog/extract.lua` is the only thing that opens the log. No agent does, and no other script.
 
-- **Kept:** lines of General, Trade, Services and LookingForGroup, by their English names, and of the custom channels the caller names.
+- **Kept:** lines of General, Trade, Services and LookingForGroup, by their English names, with their numbered copies such as LookingForGroup 6, and of the custom channels the caller names.
 - **Never kept:** whispers, Battle.net, guild, officer, party, raid, instance, say, yell, the game's own lines, and every line whose form is not known. A line has to be a public channel's
   from the time to the text, so a whisper that quotes a channel line is dropped as well.
 - **Other numbered channels are dropped too.** The log writes a custom channel and a community the same way, and either may be a few friends. The script says how many lines and
@@ -89,5 +89,6 @@ log tells how well they really do.
 | Date | Client | Lines kept | Tagged before | Tagged after | Wrong, held-out | Added or changed |
 |---|---|---|---|---|---|---|
 | 2026-12-30 | WoW Forever | 3,260 | 58% of the held-out wordings | 84% of them, 97% of their lines | 8% before, 1.3% after | The first real rules, shared and for WoW Forever. By hand, before these scripts ([data-flow.md](data-flow.md#the-shipped-rules)) |
-| 2026-12-30 | WoW Forever | 1,543 | 85.5% of 387 wordings, 96.3% of the lines; held-out 87.2% and 96.4% | the same | not judged | Nothing: only the scripts were tried on the same log. The run above also kept 1,715 lines of a busy channel that is not one of the game's own, and 2 of LocalDefense |
+| 2026-12-30 | WoW Forever | 1,543 | 85.5% of 387 wordings, 96.3% of the lines; held-out 87.2% and 96.4% | the same | not judged | Nothing: only the scripts were tried on the same log. The run above also kept 1,715 lines of LookingForGroup 6, a numbered copy of the game's channel that the scripts did not know yet, and 2 of LocalDefense |
 | 2026-12-30 | Retail | 616 | 18 of 38 wordings (47.4%), 381 lines (61.9%); held-out 4 of 19 (21.1%), 4 of 234 lines (1.7%) | 20 of 38 wordings (52.6%), 383 lines (62.2%); held-out 5 of 19 (26.3%), 5 of 234 lines (2.1%) | 25% before (1 of 4), 20% after (1 of 5) | Added: the list `runs`, the rules `runs` and `runs_wts` (Boosts) and `crafting_lfc` (Crafting). Changed: `goods` leaves out sold runs and saved heroics, `raids` takes `{buying}` too, one more word each in `keystone` and `raid`. A small log, so the shares say little: one held-out wording changed its tags. The one wrong tag is from the placeholder `mythic` and was there before |
+| 2026-12-30 | Retail | 616, the same log | 20 of 38 wordings, 383 lines (62.2%) | 26 of 38 wordings (68.4%), 604 lines (98.1%); the rest is talk and one ad with its words run together | not judged: both parts were read, as there were so few | By hand. Added: the list `raid sales`, the rules `raid_sales`, `raid_sales_wts` (Raids and Boosts) and `crafting_recraft`; `lfrc`; `seeking raiders` and its kind for guilds. Changed: `mythic` leaves out `{talk}`. One team's ad, 216 of the lines, had no opening word and no rule |

@@ -133,8 +133,9 @@ again. The same for Say.
 - Result (Retail):
 - Result (WoW Forever):
 
-**PANEL-6. A channel by name.** Client: both. In a channel you made, with an ad said in it: type its name under Channels by name and press Enter → it is listed,
-not ticked, and its ads stay in chat. Tick it → they go to the board. Remove it → it goes by Player channels. Type `two words` → a line says that is no channel's name.
+**PANEL-6. A channel by name.** Client: both. In a channel you made, open Chat → Watched chat → it is listed under Channels by name, ticked. Untick it → an ad said there
+stays in chat. Tick it → it goes to the board. Remove → it goes by Player channels, and is still listed. Type the name of a channel you are not in and press Enter → it is
+listed, not ticked. Type `two words` → a line says that is no channel's name.
 
 - Result (Retail):
 - Result (WoW Forever):

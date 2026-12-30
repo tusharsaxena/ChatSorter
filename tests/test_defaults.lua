@@ -92,7 +92,7 @@ local SHARED = {
         { "LF healer for a guild run", "my guild is full", "LFM guild clear, Sample Deep", "LF tank, Sample Deep" },
     },
     recruiting_words = {
-        { "<Sample Guild> is recruiting healers", "<Mock Guild> friendly people wanted. Raid times: Wed and Sun 8pm", "Mock Guild recruits" },
+        { "Mock Guild, seeking raiders for Sample Deep", "<Sample Guild> is recruiting healers", "<Mock Guild> friendly people wanted. Raid times: Wed and Sun 8pm", "Mock Guild recruits" },
         { "the guild bank is full", "what time is the raid", "<Sample Pugs> LFM Sample Deep" },
     },
     boosts = {
@@ -224,7 +224,7 @@ end)
 -- Goods leaves out every service, so a service somebody opens with "wts" has to have its own rule, whatever else is said.
 test("defaults_opening_word_is_never_lost", function()
     local LISTS = { shared = { "enchanting", "enchants", "profession", "craft goods", "boost" },
-        forever = { "summon", "portal", "food", "lockbox", "service goods", "dungeon", "raid" }, retail = { "runs", "raid", "keystone" } }
+        forever = { "summon", "portal", "food", "lockbox", "service goods", "dungeon", "raid" }, retail = { "runs", "raid", "raid sales", "keystone" } }
     for _, client in ipairs({ "forever", "retail" }) do
         local iNS = shippedFor(client)
         for _, set in ipairs({ LISTS.shared, LISTS[client] }) do
@@ -246,7 +246,7 @@ test("defaults_retail_table", function()
     local iNS = shippedFor("retail")
     checkRules(iNS, with({
         orders = { { "LF crafting order for a Sample Blade", "work order, sample robe" }, { "in good order", "crafting is slow" } },
-        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "wts mythic plus", "WTS sample keystones" }, { "I lost my key", "LFM sample raid", "my keystones are low" } },
+        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "wts mythic plus", "WTS sample keystones" }, { "I lost my key", "you know keystones are bad when everyone is selling them", "LFM sample raid", "my keystones are low" } },
         raids = { { "LFM normal raid, two healers", "wts heroic raid", "WTS saved heroic, Sample Keep", "wtb saved heroic, Sample Keep" },
             { "the raid is long", "LFM +10 key", "my lockout is a saved heroic" } },
         goods = { { "WTS Sample Blade 20g", "buying sample ore", "WTS linen cloth, cheap, gold only", "WTS Sample Robe, afk 5 min" },
@@ -255,15 +255,24 @@ test("defaults_retail_table", function()
         runs = { { "Selling KSM, any week", "buying a timed run" }, { "why is he selling KSM", "I got KSM today", "selling a sample robe" } },
         runs_wts = { { "WTS Mythic+ Runs, ask Samplename", "WTS AFK Leveling in Sample Keep", "wtb ksh, who can", "WTS sample key, TIMED", "WTS sample keystones", "WTS armor stack" },
             { "KSL done at last", "LFM +10 key", "WTS Sample Robe, afk 5 min" } },
-        crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5" }, { "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
+        raid_sales = { { "Join: the Mock team offers normal and heroic raids, loot trade", "selling full prio spots, saved heroic",
+            "saved heroic, Sample Hall, gold only" }, { "my lockout is a saved heroic", "LFM heroic raid", "do they offer a loot trade", "that raid gave full prio to tanks" } },
+        raid_sales_wts = { { "WTS saved heroic, Sample Keep, pay in raid", "wtb saved heroic, who has one" }, { "LFM heroic raid", "WTS Sample Robe", "my lockout is a saved heroic" } },
+        crafting_recraft = { { "LF recraft Sample Blade, r5 mats", "LF for recraft Sample Robe", "can someone re-craft a Sample Belt?" },
+            { "that recraft was costly", "how does a recraft work", "LF tank" } },
+        crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5", "lfrc sample belt" }, { "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
     }))
     -- a sold run is not under Goods as well
-    for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts", ["WTS saved heroic, pay in raid"] = "raids",
+    for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts",
         ["WTS Sample Robe"] = "goods", ["LFC Sample Blade"] = "crafting" }) do
         local _, tags = judged(iNS, line)
         assertEqual(next(tags), want, line)
         assertEqual(next(tags, want), nil, line)
     end
+    local _, sale = judged(iNS, "WTS saved heroic, pay in raid")
+    assertTrue(sale.raids and sale.boosts and not sale.goods, "a sold raid is a raid and a boost")
+    local _, talk = judged(iNS, "you know a key is dull when people are selling mythic plus carries")
+    assertEqual(talk.mythic or talk.boosts, nil, "talk about sold runs is no ad")
     -- the shared rules leave talk alone here too; Goods is still a placeholder that takes any "selling"
     for _, line in ipairs(TALK) do
         local _, tags = judged(iNS, line)

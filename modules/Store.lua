@@ -9,6 +9,9 @@ NS.Store = Store
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
+--- The same for a long ad: when both have as many different words as LONG. A seller who words a long ad anew keeps most
+--- of it, while two short ones may differ in the one word that counts.
+Store.SAME_LONG, Store.LONG = 0.7, 15
 --- How many of a player's latest rows a message is compared with.
 Store.LOOK_BACK = 50
 --- The most rows of one addon. One that prints a new line every second would push the players' ads off the board.
@@ -100,10 +103,13 @@ local function differentWords(row)
     return known
 end
 
--- Two lines without a word are the same when they are written the same.
+-- How alike a row and a message are, or nil when it is not enough for a repeat. Two lines without a word are the same
+-- when they are written the same.
 local function likeness(row, raw, c, n)
     local theirs = differentWords(row)
-    return NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
+    local like = NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
+    local enough = math.min(theirs.n, n) >= Store.LONG and Store.SAME_LONG or Store.SAME
+    return like >= enough and like or nil
 end
 
 -- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
@@ -112,7 +118,7 @@ local function closest(list, raw, c)
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
         local like = likeness(list[i], raw, c, n)
-        if like >= Store.SAME and like > most then best, most = i, like end
+        if like and like > most then best, most = i, like end
     end
     return best
 end

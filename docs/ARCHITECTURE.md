@@ -151,7 +151,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - A rule of words becomes a pattern only up to three rows, and a pattern never becomes words again.
 - The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
-- A channel by name is typed in; there is no list of the channels you are in to pick from.
+- The list of channels by name shows the player channels you are in when the page is drawn. One you join later comes the next time.
 - An addon's line is heard only from the login on. What an addon prints before Chat Sorter has started is missed.
 - An addon's line in a popped-out whisper's window or the combat log is not heard.
 - EllesmereUI's chat may keep its copy of a line that was taken out until the next line of chat.

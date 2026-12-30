@@ -320,7 +320,7 @@ local function paintDetail(view)
     if not row then return end
     local look, _, age = Board.Look(row), Board.AgeOf(row)
     d.name:SetText(look.full)
-    d.message:SetText(NS.Compat.ChatIcons(row.raw))
+    d.message:SetText(NS.Compat.ChatIcons(NS.Clean.Shown(row.raw)))
     fitMessage(d)
     d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
     d.facts.side:SetText(SIDES[row.side] and SIDES[row.side].word or L["not clear"])

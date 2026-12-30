@@ -26,6 +26,7 @@ local function channelKey(name, extra)
     if extra[name] or extra[bare] then return "#" .. (extra[name] and name or bare) end
     for _, row in ipairs(CHANNELS) do
         local after = name:sub(#row[1] + 1)
+        after = after:gsub("^ %d+", "", 1)      -- a numbered copy, such as "LookingForGroup 6"
         if name:sub(1, #row[1]) == row[1] and (after == "" or after:sub(1, 3) == " - ") then return row[2] end
     end
 end

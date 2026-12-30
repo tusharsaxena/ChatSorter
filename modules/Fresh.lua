@@ -237,7 +237,7 @@ function Fresh.TagOf(row) return countedTag(row) end
 -- A message without the client's codes: no colors, links, pictures or raid signs, on one line.
 local function plain(raw)
     if NS.Compat.IsSecret(raw) or type(raw) ~= "string" then return "" end
-    return (raw:gsub("||", "/"):gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|[rR]", "")
+    return (NS.Clean.Shown(raw):gsub("||", "/"):gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|[rR]", "")
         :gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|K.-|k", ""):gsub("|H.-|h", ""):gsub("|h", ""):gsub("|[nN]", " ")
         :gsub("|", ""):gsub("{%w+}", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
 end

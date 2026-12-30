@@ -23,7 +23,7 @@
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
 - **Chat** (`settings/Pages.lua`, its rows in `settings/PageRows.lua`)
   - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one, and
-    for each a switch and Remove. Between them, Right-click menu: Show Filter and Mute in the chat menu.
+    a switch for each player channel you are in and each you added, with Remove where it was changed. Between them, Right-click menu: Show Filter and Mute in the chat menu.
   - *Never hidden*: Friends, Guild members, Group members.
   - *Learning* (account-wide): Enable learning; The same ad: Repeats, Repeats within; The same phrase: Messages, Different players, Messages
     within.
@@ -60,6 +60,7 @@ settings, and says so.
 - There is no page for the window. Its only setting was which of two sizes it had, and there is one now. The buttons that page had are on the Ads tab.
 - Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
   Notifications page's does not.
+- A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a
   line whose sender the client does not name, have no switch.
@@ -75,7 +76,7 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
 | Whispers | `modules/Listen.lua` `EVENTS` | never read | A rule of this addon, and the reason there is no switch | never | 2026-12-30 (the owner's spec) |
-| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
+| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words, 70% for an ad of 15 words or more; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
 | Show once shows again | `modules/Judge.lua` | after 30 minutes of quiet | The spec's number | A player asks | 2026-12-30 (the owner's spec) |
 | The same ad alerts again | `modules/Notify.lua` `AGAIN_S` | after 30 minutes | As above | A player asks | 2026-12-30 (builder's call) |
 | The most ads held | `modules/Store.lua` `MAX_ROWS` | 2,000 | It bounds the saved file and the cost of a search | The board is seen to run full | 2026-12-30 (the owner's spec) |

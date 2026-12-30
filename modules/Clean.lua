@@ -49,6 +49,26 @@ local function isMark(char)
     return a == 0xF0 and b == 0x9F
 end
 
+-- Signs the game's fonts have no picture of, which show as an empty box: arrows, lines, boxes, dingbats, emoji and
+-- characters without a width. Dashes, quotes, the bullet and the like are in the fonts.
+local function isBox(char)
+    local a, b = char:byte(1, 2)
+    if a == 0xE2 then return b >= 0x86 and b <= 0xAF or char == "\226\128\139" or char == "\226\128\140" or char == "\226\128\141"
+        or char == "\226\129\160" end
+    return a == 0xEF and (b == 0xB8 or char == "\239\187\191") or a == 0xF0 and b == 0x9F
+end
+
+local function unbox(char) if isBox(char) then return " " end end
+
+--- A message as it can be shown: without the signs that would be empty boxes. One of nothing else stays as it is.
+function Clean.Shown(raw)
+    if not raw:find("[\226\239\240]") then return raw end
+    local out, n = raw:gsub("[\194-\244][\128-\191]+", unbox)
+    if n == 0 or out == raw then return raw end
+    out = out:gsub("  +", " "):gsub("^ ", ""):gsub(" $", "")
+    return out ~= "" and out or raw
+end
+
 -- Characters with no width: a word they stand in is still one word.
 local NOTHING = {
     ["\194\173"] = true, ["\226\128\139"] = true, ["\226\128\140"] = true, ["\226\128\141"] = true,

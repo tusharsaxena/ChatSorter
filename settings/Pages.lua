@@ -56,7 +56,9 @@ local function addBox(ctx)
     return line(box)
 end
 
-local function channelLine(ctx, name, on)
+-- `own` is whether the channel has a switch of its own already. One the player is only in goes by Player channels until
+-- its box is clicked.
+local function channelLine(ctx, name, on, own)
     local function locked() return type(H.RefuseInCombat) == "function" and H.RefuseInCombat("write", "watch.channels") end
     local box = acquire("CheckBox", name)
     box:SetValue(on)
@@ -65,6 +67,7 @@ local function channelLine(ctx, name, on)
         change(ctx, function() PR.SetChannel(name, value and true or false) end)
     end)
     H.AttachTooltip(box, name, L["Sorts what is said in this channel."])
+    if not own then return line(box) end
     local remove = acquire("Button", L["Remove"], 0.24)
     remove:SetCallback("OnClick", function()
         if locked() then return end
@@ -81,11 +84,15 @@ local function channelsByName(ctx)
     scroll:AddChild(addBox(ctx))
     if refused then H.TextRow(ctx, refused) end
     refused = nil      -- said once
-    local channels, names = NS.Listen.Channels(), {}
-    for name in pairs(channels) do names[#names + 1] = name end
+    H.TextRow(ctx, L["The player channels you are in, and those you added. Untick one to leave it out."], { gapBelow = true })
+    local own, all, names = NS.Listen.Channels(), NS.GetSetting("watch.custom"), {}
+    local reads = {}
+    for _, name in ipairs(NS.Listen.Joined()) do reads[name] = all end
+    for name, on in pairs(own) do reads[name] = on end
+    for name in pairs(reads) do names[#names + 1] = name end
     table.sort(names)
-    for _, name in ipairs(names) do scroll:AddChild(channelLine(ctx, name, channels[name])) end
-    if #names == 0 then H.TextRow(ctx, L["No channel has a switch of its own."], { fontObject = "GameFontDisable" }) end
+    for _, name in ipairs(names) do scroll:AddChild(channelLine(ctx, name, reads[name], own[name] ~= nil)) end
+    if #names == 0 then H.TextRow(ctx, L["You are in no player channel, and have added none."], { fontObject = "GameFontDisable" }) end
 end
 
 -- ── Floating buttons: which tags count, and a button on each one's tab ───────────────────────

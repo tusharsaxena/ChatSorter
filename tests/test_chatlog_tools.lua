@@ -178,6 +178,15 @@ test("chatlog: a custom channel is read only when it is named", function()
     assertEqual(select(2, Extract.Line(line, { sampleworld = true })), "#sampleworld")
 end)
 
+test("chatlog: a numbered copy of a game's channel is that channel, and a name that only looks like one is not", function()
+    local function key(name) return (select(2, Extract.Line(AT .. "[5. " .. name .. "] Mockanna: hello"))) end
+    assertEqual(key("LookingForGroup 6"), "lfg")
+    assertEqual(key("Trade 2 - Sampletown"), "trade")
+    for _, name in ipairs({ "LookingForGroup6", "LookingForGroup six", "Trade 2 Friends", "General 3x" }) do
+        assertEqual(Extract.Line(AT .. "[5. " .. name .. "] Mockanna: hello"), nil, name)
+    end
+end)
+
 local function linesOf(list)
     local i = 0
     return function()
