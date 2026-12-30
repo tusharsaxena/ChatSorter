@@ -1,0 +1,6 @@
+Review of milestone M2 (CS-CLEAN, CS-REGEX, CS-RULES, CS-JUDGE; 9f73786..c5bf82c). Four findings, all confirmed, all fixed in 648660b. None refuted.
+1. medium, modules/Rules.lua: judging budget broken by regex rules. Confirmed (about 0.09 ms for each regex on a full line). Fixed: Regex.MayMatch turns a text away when required plain text is missing; Rules.PATTERN_STEPS caps all patterns at 8,000 steps a message. Perf rows judge_200_regex, _ad, _full, _worst: about 0.06, 0.06, 0.3, 0.8 ms. Tests regex_knows_what_it_needs, rules_regex_skips, rules_regex_steps_per_message. 110,943 random matches: none turned away.
+2. medium, modules/Judge.lua: show once hid an ad chat never showed. Confirmed. Fixed: row.shown, written through Store.SetShown. Test judge_show_once_needs_to_have_been_shown.
+3. medium, modules/Rules.lua: saving a rule while its tag is removed lost the tag. Confirmed. Fixed: the item in use holds such tags in lost, Save keeps them, tag order is no difference. Test rules_saved_without_a_tag_get_it_back.
+4. low, modules/Clean.lua: WTSElixir not split. Confirmed. Fixed: whole-word exceptions. Test clean_glued_opening.
+Gate: retail 275 passed, 0 failed, 1 skipped; forever 275 passed, 0 failed, 1 skipped; luacheck 0/0; perf 9 budget checks, 0 over, on both clients.
