@@ -288,6 +288,7 @@ L["Invite"] = true
 L["It is not there any more."] = true
 L["It is saved as it goes. A /reload writes it to disk but ends the watch, so wait for the last message if you can."] = true
 L["It looks at the message in small letters, without punctuation. Works with ( | ) [ ] ? * + \\b \\d and more. A pattern that takes too long is stopped and marked."] = true
+L["It was never saved, so it is gone then."] = true
 L["Its name, color and place as they came with the addon."] = true
 L["Its pattern took too long on this message, so it counts as no match."] = true
 L["Junk"] = true

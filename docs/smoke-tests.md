@@ -263,7 +263,7 @@ bar and at a button → every tooltip is beside or above what you point at, whol
 
 **RULES-1. Changing a rule.** Client: both. Open the Rules tab → a line for each rule with a colored square and a name, and the open rule as a sentence that reads well from top to
 bottom. Add a word with Enter and take one out with its cross → Save and Undo appear under the sentence, the line says not saved, and chat goes on as before. Save → an ad with the new word
-leaves chat, and both buttons are gone.
+leaves chat, and both buttons are gone. Type a word in + word without Enter and click another rule → the box is empty.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -299,6 +299,7 @@ buttons and the message box stay at the bottom. With a short rule they stand rig
 
 **RULES-7. Trying a message.** Client: both. Type a message in the box under a rule → one line says whether this rule catches it. What all rules say → what chat does and every rule that matches, with
 their words. On the board press Test beside an ad with an item link → the Rules tab opens with the message, the link drawn as in chat, and those lines open.
+Remove a rule that came with the addon and leave its page open, then type `/cs try WTS boost` → a rule with the answer under it.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -311,6 +312,7 @@ words in a tooltip.
 
 **RULES-9. Removing and putting back.** Client: both. More, Remove rule on one that came with the addon → its line goes, and Put it back returns it. Remove it again, open another rule, then More, Put back → it is
 back and open. Change one and pick Reset to default → a question, then the rule as it came. Remove one of your own → a question first.
+Change the rule Enchanting and save, remove it, and with the question open pick More, Word lists, then Yes → the rule is gone and the list enchanting is as it was.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -738,7 +740,7 @@ button in the settings → it goes.
 ## Skin
 
 **SKIN-1. The skin.** Client: both. `/cs skin`, pick another skin with the window and the debug console open →
-both change at once. Untick Ignore settings panel → the settings pages wear it too.
+both change at once, and with a wide font no word in a rule on the Rules tab is cut off. Untick Ignore settings panel → the settings pages wear it too.
 
 - Result (Retail):
 - Result (WoW Forever):

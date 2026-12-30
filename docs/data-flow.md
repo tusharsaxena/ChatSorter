@@ -134,8 +134,10 @@ default*, *Remove rule*; and under a line *Put back* with what came with the add
 is left out or gray.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
-kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset.
+stays for the session, is marked in the list, and goes with *Undo*, which for a new one says *Throw away*. A word in *+ word* that was not added
+is no change: it goes when another rule or list is opened. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
+kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset, and *Yes* is about
+what was open when the question came, wherever the player went since.
 
 **Text and regex.** The sentence and the text have the same words, and every rule of words opens as a sentence. A text or a pattern that cannot be read says why, the draft
 keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to it, unless something else
@@ -148,7 +150,7 @@ tanaris* share *summon*), or past 500 characters. The *but not* row and the side
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
-with a name that is taken is refused.
+with a name that is taken is refused. A rule names a list as `{name}`, in capitals or not (`NS.RuleMenu.Names`).
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
@@ -161,7 +163,8 @@ prints has its tag from no rule, so there is no *Test* on it.
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
 so the tab draws half a second later, and only while it is on the screen.
 
-**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. A rule that is open stays; after
+the page of a removed rule, which has no tester, it is the first rule that matches, else the first of all. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
 rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it. `OpenPage(name)` and `OpenRule(id)` open a page or a rule.
 
 Choices the second round left open:

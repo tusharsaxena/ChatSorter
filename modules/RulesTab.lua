@@ -298,6 +298,8 @@ function Tab.Save()
         if not id then return nil, err end
         NS.Debug("UI", "rules: %s %s saved", kind, id)
         open[kind] = { id = id }
+        -- a new one goes on under its own key, and what stands in its boxes stays
+        if pages.edit and pages.edit.shown == d.key then pages.edit.shown = (Tab.Current() or d).key end
         return true
     end)
 end
@@ -320,10 +322,14 @@ end
 function Tab.Remove()
     local item, d = savedItem()
     if not item then return end
+    local of = kind      -- the player goes on using the tab while the question is open
     local function go()
         Draft.Drop(d)
-        NS.Rules.Remove(kind, item.id)
-        show("edit", item.shipped and { removed = item.id } or nil)
+        NS.Rules.Remove(of, item.id)
+        if open[of] and open[of].id == item.id then open[of] = item.shipped and { removed = item.id } or nil end
+        NS.CloseMenu()
+        note = nil
+        Tab.Repaint()
     end
     if not item.changed then return go() end
     NS.UI.Ask((item.shipped and L["Remove %s? Your changes to it are lost."] or L["Remove %s? It cannot be brought back."]):format(nameOf(item)), go)
@@ -339,9 +345,10 @@ end
 function Tab.Reset()
     local item, d = savedItem()
     if not (item and item.shipped and item.changed) then return end
+    local of = kind      -- as in Tab.Remove
     NS.UI.Ask(L["Put %s back to how it came? Your changes to it are lost."]:format(nameOf(item)), function()
         Draft.Drop(d)
-        NS.Rules.Reset(kind, item.id)
+        NS.Rules.Reset(of, item.id)
         Tab.Repaint()
     end)
 end
@@ -367,13 +374,13 @@ end
 -- Bring the tab on the screen.
 local function bring() NS.Tabs.Open("rules") end
 
---- Open the tab with a message in the tester and what every rule makes of it. What is open stays open; else it is the first
---- rule that matches.
+--- Open the tab with a message in the tester and what every rule makes of it. A rule that is open stays open; else it is the
+--- first one that matches, or the first of all. The page of a removed rule has no tester, so it does not stay.
 function Tab.TryMessage(raw)
     kind, page, note, message, showAll = "rules", "edit", nil, raw, true
-    if not (Tab.Current() or Tab.Removed()) then
+    if not Tab.Current() then
         local match = NS.Tester.Explain(raw).matches[1]
-        if match then open.rules = { id = match.rule.id } end
+        open.rules = match and { id = match.rule.id } or nil
     end
     bring()
     Tab.Repaint()
