@@ -25,7 +25,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the tags and the mute list, the tester, import and export, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -68,7 +68,7 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
   what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. The
   board subscribes ([data-flow.md](data-flow.md#the-board)).
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
-  change to the open ones. Nothing subscribes yet; the suggestions and the notifications will (CS-SUGGEST, CS-NOTIFY).
+  change to the open ones. The Rules tab subscribes and draws later; the notifications will too (CS-NOTIFY).
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
   `{ taken, rows }`: how many went out of chat and the ids of their rows. Nothing subscribes yet; the notifications will (CS-NOTIFY).
 
@@ -134,7 +134,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
   has started is missed.
 - When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
-- Learning mode finds suggestions, but nothing shows them yet (CS-SUGGEST). Its list of common words is English.
+- Learning mode's list of common words is English. Its suggestions show in the full window's Rules tab only, and nothing tells of a new one elsewhere yet (CS-NOTIFY).
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).

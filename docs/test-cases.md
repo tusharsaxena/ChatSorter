@@ -425,6 +425,22 @@ Total.
 - mute_undo
 - tags_and_muted_without_the_library
 
+### test_suggest.lua (13)
+
+- suggest_count_shown
+- suggest_card
+- suggest_add_rule
+- suggest_edit_first_not_saved
+- suggest_edit_first_without_the_new_tag
+- suggest_edit_first_outlives_the_suggestion
+- suggest_never_list_undo
+- suggest_not_now
+- suggest_empty_state
+- suggest_warns_ordinary_chat
+- suggest_holds_still_under_the_mouse
+- suggest_draws_nothing_while_closed
+- suggest_without_the_library
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -597,6 +613,7 @@ Total.
 | test_tester.lua | 4 |
 | test_share.lua | 10 |
 | test_tags_tab.lua | 10 |
+| test_suggest.lua | 13 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -612,4 +629,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **422** |
+| **Total** | **435** |

@@ -232,6 +232,30 @@ will change is listed and nothing has changed yet. Take it over → it is there.
 - Result (Retail):
 - Result (WoW Forever):
 
+## Suggestions
+
+**SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → Suggestions at the top has a number, or its page says there is nothing yet. Each card
+shows its words, a tag, some messages and four buttons, nothing over anything else, also with the window as small as it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-2. Add rule.** Client: both. Press Add rule → the card goes, the number falls, the rule is in the list, and the next such message is on the board and not in chat.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-3. Edit first.** Client: both. Press Edit first → the builder with the rule, marked not saved, and chat as before. Go back to Suggestions → the card says Go on editing. Press it, take a word out and Save →
+the rule is in the list and the card is gone.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-4. Not now and Never.** Client: both. Press Not now on one and Never on another → both go. Press Never at the top → the second is listed. Allow again → it leaves the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Tags and Muted tabs
 
 **TAGS-1. The table.** Client: both. Open the Tags tab, also with the window as small as it goes → each tag with its color, four settings, its alert and its number, nothing over anything

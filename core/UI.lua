@@ -54,12 +54,13 @@ end
 -- The look of a filter that is on: the plain button with its edge and words in the accent.
 local ON_LOOK = { tokens = { border = "text.accent", text = "text.accent" } }
 
---- Show on a button whether what it sets is on.
-function UI.SetOn(b, on)
+--- Show on a button whether what it sets is on. `rest` is NS.Skin.Button's look for when it is not, else the plain one.
+function UI.SetOn(b, on, rest)
     on = on == true
-    if b.on == on then return end
-    b.on = on
-    NS.Skin.Button(b, on and ON_LOOK or nil)
+    local look = on and ON_LOOK or rest
+    if b.on == on and b.look == look then return end
+    b.on, b.look = on, look
+    NS.Skin.Button(b, look)
 end
 
 --- Let a button be pressed, or gray it out.
@@ -208,14 +209,14 @@ function UI.Chips(parent, opts)
     strip:SetHeight(UI.CHIP_H)
     strip.onPick, strip.tip, strip.pool, strip.shown = opts.onPick, opts.tip, {}, {}
 
-    --- @param ids table the tags' ids; one that is no tag any more is passed over
+    --- @param ids table the tags' ids, or a tag itself (NS.Draft.NewTag); an id that is no tag any more is passed over
     --- @param width number the room there is
     --- @param words function|nil words(tag) -> text, else its name
     --- @param on table|nil a set of ids that are switched on
     function strip:SetTags(ids, width, words, on)
         local n, x, line = 0, 0, 0
         for _, id in ipairs(ids) do
-            local tag = NS.Rules.Get("tags", id)
+            local tag = type(id) == "table" and id or NS.Rules.Get("tags", id)
             if tag then
                 local chip = self.pool[n + 1] or makeChip(self)
                 self.pool[n + 1] = chip

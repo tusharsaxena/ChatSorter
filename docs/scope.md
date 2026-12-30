@@ -11,7 +11,7 @@ The Rules tab changes the rules and their word lists, tries them on a message, a
 each other addon, and the Muted tab holds the players you want to hear nothing of.
 
 This version reads the public channels, say and yell, hides what its rules match (the shipped ones are placeholders) and lists it on a board: searched, filtered by
-tag, channel and time, sorted, in a full window or a small one. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, to suggest a rule later. It never makes one by itself.
+tag, channel and time, sorted, in a full window or a small one. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
 
 `/cs probe` is a check the owner runs once on each client. It writes and removes five lines of its own, and for ten minutes
 counts what kind of lines arrive, never what they say or who wrote them.

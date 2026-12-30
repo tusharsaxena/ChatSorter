@@ -48,6 +48,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/RuleDraft.lua` | `NS.Draft`: the rules and lists being edited, before they are saved |
 | `modules/RulesTab.lua` | `NS.RulesTab`: the Rules tab's list, what is open, and what its buttons do |
 | `modules/RuleEditor.lua` | the open rule or list in its three views, and the tester under it |
+| `modules/Suggest.lua` | `NS.Suggest`: the suggestions page, its answers and the never list |
 | `modules/ShareView.lua` | the export and import pages |
 | `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |

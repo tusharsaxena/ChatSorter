@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-422%2F422_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-435%2F435_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -81,6 +81,14 @@ already in it. Then pick the tags it gives.
 Paste a message at the bottom to see which rules match it and what your chat would do.
 
 **Word lists** holds the ready-made lists. You can change them and add your own.
+
+### Suggested rules
+
+When the same kind of message keeps coming and no rule covers it, a suggestion waits under **Suggestions**, at the top of the **Rules** tab. It shows
+the words it would look for, the tag it would give and some of the messages.
+
+**Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away until it has kept coming for a
+while. **Never** drops it for good, and you can take that back in the list of the same name. Nothing becomes a rule unless you say so.
 
 ### Muting someone
 
@@ -163,7 +171,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; tags with a chat setting each, and a mute list; settings, commands, minimap button and skins |
+| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; suggested rules; tags with a chat setting each, and a mute list; settings, commands, minimap button and skins |
 
 ## Credits
 

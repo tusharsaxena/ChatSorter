@@ -698,11 +698,11 @@ function Rules.Problem(id)
     return rule and Rules.ProblemOf(rule) or nil
 end
 
---- The same for a rule that is not saved.
+--- The same for a rule that is not saved. One with a `newTag` (modules/RuleDraft.lua) gets its tag when it is.
 function Rules.ProblemOf(rule)
     if isTooSlow(rule) then
         return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
     end
-    if #rule.tags == 0 then return L["This rule has no tag, so what it finds would go nowhere."] end
+    if #rule.tags == 0 and not rule.newTag then return L["This rule has no tag, so what it finds would go nowhere."] end
     return (select(2, Rules.Compile(rule.cond)))
 end

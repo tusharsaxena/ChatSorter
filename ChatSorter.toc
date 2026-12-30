@@ -122,10 +122,11 @@ modules\BoardCompact.lua
 modules\Tester.lua
 modules\Share.lua
 modules\RuleDraft.lua
-# LOAD-BEARING: the Rules tab registers into modules\Tabs.lua and makes its bus target at FILE SCOPE; its two panes add
+# LOAD-BEARING: the Rules tab registers into modules\Tabs.lua and makes its bus target at FILE SCOPE; its panes add
 # themselves to it, so they follow.
 modules\RulesTab.lua
 modules\RuleEditor.lua
+modules\Suggest.lua
 modules\ShareView.lua
 # LOAD-BEARING: both register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side into the Tags tab.
 modules\TagsTab.lua

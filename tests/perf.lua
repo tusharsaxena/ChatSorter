@@ -97,7 +97,7 @@ assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does n
 NS.Window.SetLayout("full")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1158400, api = 352 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1193000, api = 368 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -114,6 +114,20 @@ for _ = 1, 2 do scroll(ruleList) end      -- each rule is checked once after a c
 B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 11200, api = 0 } })
 assert(ruleList:Stats().built > 8, "rulesTabScroll does not draw the rows it is there for")
 NS.RulesTab.Undo()
+-- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
+local tenFound, realFound = {}, NS.Learn.Suggestions
+for i = 1, NS.Learn.MAX_OPEN do
+    local group = { ("silver moon bracelet%d"):format(i), ("silver mooon bracelet%d"):format(i) }
+    local said = ("wts silver moon bracelet%d and other things from every city, whisper me "):format(i)
+    tenFound[i] = { id = "s" .. i, name = "Sample " .. i, cond = { any = { group, { "sample" .. i } }, none = {} }, newTag = "Sample " .. i,
+        caught = 20 + i, players = i, alsoCatches = i % 3, examples = { said, said, said } }
+end
+NS.Learn.Suggestions = function() return tenFound end
+B:frame("suggestOpen10", function() NS.RulesTab.SetPage("suggest") end, { iters = 1, ceilings = { bytes = 2128000, api = 831 } })
+B:frame("suggestDraw10", function() NS.RulesTab.Repaint() end, { iters = 20, ceilings = { bytes = 107000, api = 0 } })
+assert(NS.RulesTab.Page("suggest").cards[10]:IsShown(), "suggestDraw10 does not draw the cards it is there for")
+NS.Learn.Suggestions = realFound
+NS.RulesTab.SetPage("suggest")
 local shared
 B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1298600, api = 0 } })
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1830000, api = 0 } })

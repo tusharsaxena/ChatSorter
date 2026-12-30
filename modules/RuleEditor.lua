@@ -140,15 +140,19 @@ end
 -- ── what it gives, and where ────────────────────────────────────────────────────────────────
 
 local function tagMenu(button)
-    local out = {}
-    for i, tag in ipairs(NS.Rules.All("tags")) do
+    local d = Tab.Current()
+    if not d then return end
+    local out, tags = {}, {}
+    if d.offered then tags[1] = Draft.NewTag(d.offered) end
+    for _, tag in ipairs(NS.Rules.All("tags")) do tags[#tags + 1] = tag end
+    for i, tag in ipairs(tags) do
         local r, g, b = UI.TagColor(tag)
         out[i] = { value = tag.id, label = tag.name, keepOpen = true, color = { r, g, b },
             selected = function()
-                local d = Tab.Current()
-                return d ~= nil and Draft.HasTag(d, tag.id)
+                local now = Tab.Current()
+                return now ~= nil and Draft.HasTag(now, tag.id)
             end,
-            onClick = function() Tab.Do(function(d) Draft.FlipTag(d, tag.id) return true end) end }
+            onClick = function() Tab.Do(function(now) Draft.FlipTag(now, tag.id) return true end) end }
     end
     NS.ContextMenu(button, out)
 end
@@ -198,7 +202,7 @@ local function putGives(p, s, d)
     s.gap(5)
     local w = s.w - 100
     p.tags:SetWidth(w)
-    p.tags:SetTags(d.item.tags, w)
+    p.tags:SetTags(Draft.Tags(d.item), w)
     p.tagButton:ClearAllPoints()
     p.tagButton:SetPoint("TOPLEFT", p.body, "TOPLEFT", 0, -s.y)
     p.tagButton:Show()

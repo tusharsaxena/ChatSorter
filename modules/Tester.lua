@@ -14,8 +14,10 @@ local function tryEdited(rule, c, out)
     local why, stopped = NS.Rules.Test(works, c)
     if stopped then out.slow = true end
     if not why then return end
-    local on = rule.enabled ~= false and #rule.tags > 0
+    local on = rule.enabled ~= false and (#rule.tags > 0 or rule.newTag ~= nil)
     table.insert(out.matches, 1, { rule = rule, why = why, edited = true, off = not on })
+    -- the tag it gets when it is saved starts on hide, which every other setting wins over
+    if on and rule.newTag then out.show = "hide" end
 end
 
 local function tagsOf(matches)
@@ -45,7 +47,7 @@ function Tester.Explain(raw, edited)
     end
     if edited then tryEdited(edited, c, out) end
     out.tags = tagsOf(out.matches)
-    out.show = #out.tags > 0 and NS.Judge.Decide(out.tags) or nil
+    out.show = #out.tags > 0 and NS.Judge.Decide(out.tags) or out.show
     return out
 end
 

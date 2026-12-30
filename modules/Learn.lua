@@ -439,9 +439,9 @@ local function isRepeated(entry, limits)
     return entry.repeated
 end
 
--- { ads = entries, caught, alsoCatches, last }
+-- { ads = entries, caught, players (how many said those), alsoCatches, last }
 local function weigh(cond, entries, limits)
-    local found, out = {}, { ads = {}, caught = 0, alsoCatches = 0, last = 0 }
+    local found, who, out = {}, {}, { ads = {}, caught = 0, players = 0, alsoCatches = 0, last = 0 }
     for _, entry in ipairs(entries) do
         if matches(cond, entry) then found[#found + 1] = entry end
         pause()
@@ -450,6 +450,7 @@ local function weigh(cond, entries, limits)
         if entry.sign or isRepeated(entry, limits) or hasTwin(entry, found) then
             out.ads[#out.ads + 1] = entry
             out.caught, out.last = out.caught + entry.n, math.max(out.last, entry.last)
+            if not who[entry.guid] then who[entry.guid], out.players = true, out.players + 1 end
         else
             out.alsoCatches = out.alsoCatches + entry.n
         end
@@ -805,16 +806,19 @@ end
 
 -- The open ones get today's figures, which only go up, as the messages behind them are not held for good.
 local function refreshOpen(entries, limits)
-    local gone = false
+    local new = false
     for _, s in ipairs(snapshot(openList())) do
         local now = weigh(s.cond, entries, limits)
+        s.players = s.players or 0      -- one saved before they were counted
+        new = new or now.caught > s.caught or now.players > s.players or now.alsoCatches > s.alsoCatches or now.last > s.last
+        s.players = math.max(s.players, now.players)
         s.caught, s.alsoCatches = math.max(s.caught, now.caught), math.max(s.alsoCatches, now.alsoCatches)
         s.last = math.max(s.last, now.last)
         local examples = examplesOf(now.ads)
         if #examples >= #s.examples then s.examples = examples end
-        if s.alsoCatches > s.caught then gone = removeFrom(openList(), s) ~= nil or gone end
+        if s.alsoCatches > s.caught then removeFrom(openList(), s) end
     end
-    if gone then announce() end
+    if new then announce() end
 end
 
 local function isTaken(ads)
@@ -868,7 +872,7 @@ local function offer(candidate, entries)
     if candidate.words > 0 then absorb(candidate.cond, entries) end
     local s = {
         id = newId(), name = candidate.name, cond = candidate.cond, tag = guessTag(candidate.cond, w.ads),
-        caught = candidate.caught, alsoCatches = w.alsoCatches, examples = examplesOf(w.ads), last = w.last,
+        caught = candidate.caught, players = w.players, alsoCatches = w.alsoCatches, examples = examplesOf(w.ads), last = w.last,
     }
     table.insert(openList(), s)
     NS.Debug("Learn", "suggestion %s: catches %d, also %d", s.id, s.caught, s.alsoCatches)
@@ -928,28 +932,35 @@ local function find(list, id)
     for _, s in ipairs(list) do if s.id == id then return s end end
 end
 
---- The open suggestions, strongest first: { { id, name, cond, tag or newTag, caught, alsoCatches, examples } }. `tag` is
---- one that is there, `newTag` the name of one to make. READ ONLY.
+--- The open suggestions, strongest first: { { id, name, cond, tag or newTag, caught, players, alsoCatches, examples } }.
+--- `tag` is one that is there, `newTag` the name of one to make, `players` how many said the messages caught. READ ONLY.
 function Learn.Suggestions()
     local out = {}
     for _, s in ipairs(openList()) do
         local tag = s.tag and NS.Rules.Get("tags", s.tag) and s.tag or nil
         out[#out + 1] = {
             id = s.id, name = s.name, cond = s.cond, tag = tag, newTag = not tag and s.name or nil,
-            caught = s.caught, alsoCatches = s.alsoCatches, examples = s.examples,
+            caught = s.caught, players = s.players, alsoCatches = s.alsoCatches, examples = s.examples,
         }
     end
     table.sort(out, strongestFirst)
     return out
 end
 
--- The id of the tag a suggestion proposes, made when it is not there.
-local function tagFor(s)
-    if s.tag then return s.tag end
+-- A copy of the rule's tags with the one it asks for by name (`newTag`), which is made when it is not there. The second
+-- answer is the id of a tag that was made.
+local function tagsFor(item)
+    local out, id, made = snapshot(item.tags), nil, nil
+    if not item.newTag then return out end
     for _, tag in ipairs(NS.Rules.All("tags")) do
-        if tag.name == s.newTag then return tag.id end
+        if tag.name == item.newTag then id = tag.id end
     end
-    return NS.Rules.Save("tags", { name = s.newTag })
+    if not id then
+        made = NS.Rules.Save("tags", { name = item.newTag })
+        id = made
+    end
+    out[#out + 1] = id
+    return out, made
 end
 
 -- Files the messages held that a new rule matches, as if it had been there. Chat has shown them all.
@@ -973,15 +984,23 @@ local function fileHeld(id)
 end
 
 --- Make a suggestion a rule of the player's own and tag the messages still held. `item` is the rule as the player edited
---- it, for "Edit first"; without it the suggestion is taken as it is. Answers the rule's id, or nil and a sentence.
+--- it, for "Edit first"; without it the suggestion is taken as it is. An edited rule is saved even when the suggestion
+--- went away meanwhile. An item's `newTag` is the name of a tag to make for it. Answers the rule's id, or nil and a
+--- sentence, and then nothing was made.
 function Learn.Accept(id, item)
     local s = find(Learn.Suggestions(), id)
-    if not s then return nil, L["It is not there any more."] end
-    item = item or { name = s.name, cond = s.cond, tags = { tagFor(s) } }
-    local ruleId, err = NS.Rules.Save("rules", item)
-    if not ruleId then return nil, err end
+    if not s and not item then return nil, L["It is not there any more."] end
+    item = item or { name = s.name, cond = s.cond, tags = { s.tag }, newTag = s.newTag }
+    local tags, made = tagsFor(item)
+    local ruleId, err = NS.Rules.Save("rules", {
+        name = item.name, enabled = item.enabled, cond = item.cond, tags = tags, channels = item.channels,
+    })
+    if not ruleId then
+        if made then NS.Rules.Remove("tags", made) end
+        return nil, err
+    end
     startOver()
-    removeFrom(openList(), find(openList(), id))
+    if s then removeFrom(openList(), find(openList(), id)) end
     NS.Debug("Learn", "suggestion %s: added as rule %s", id, ruleId)
     fileHeld(ruleId)
     announce()

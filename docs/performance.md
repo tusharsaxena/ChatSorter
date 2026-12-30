@@ -28,7 +28,8 @@ messages costs the open window, at most twice a second; it took about 8 ms. `boa
 40 ads, where every row on show is filled anew, in about 0.4 and 0.2 ms. `rulesTabOpen` builds the Rules tab, `rulesTabType200` types a letter in a
 rule with 200 rules there, and `rulesTabScroll` scrolls the list: about 4, 0.5 and 0.2 ms. `shareExport200` and `shareImport200` put 200 rules in a string and work out what
 one would change, about 12 and 20 ms, each once at a button. `tagsTabOpen` builds the Tags tab over a full board, `tagsTabDraw2000` is the draw it does every two
-seconds, and `tagsTabMove2000` moves a tag as well: about 3, 1.8 and 3.3 ms. `mutedTabDraw200` draws the Muted tab with 200 players, about 0.5 ms. Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
+seconds, and `tagsTabMove2000` moves a tag as well: about 3, 1.8 and 3.3 ms. `mutedTabDraw200` draws the Muted tab with 200 players, about 0.5 ms. `suggestOpen10` opens the suggestions page with ten
+long ones and `suggestDraw10` draws it again: about 11 and 0.8 ms. Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
 in the file. Then the orientation table: `settingsRead`, `windowRender`,
 `cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `rulesNoMatch200` and
 `rulesMatch200` (a message against 200 rules, matched by none and by some), `regexNoMatch` (an ordinary

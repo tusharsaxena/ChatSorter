@@ -6,7 +6,8 @@ local _, NS = ...
 -- text, err, unread, words, save }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
 -- wrong with it; the item then keeps the last condition that could be read. `unread` is such a text left behind in another
 -- view. `words` is the condition a pattern was
--- made from. A draft with changes is kept until it is saved or undone, for this session, also while another one is
+-- made from. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
+-- `offered` is that name whether the player wants it or not. A draft with changes is kept until it is saved or undone, for this session, also while another one is
 -- looked at.
 local Draft = {}
 NS.Draft = Draft
@@ -44,6 +45,20 @@ function Draft.Open(kind, id)
     return new
 end
 
+--- What stands for the new tag of that name in a strip of tags or a menu, as it will look.
+Draft.NEW_TAG = "new"
+function Draft.NewTag(name)
+    return { id = Draft.NEW_TAG, name = L["%s (new tag)"]:format(name), color = NS.SHIPPED.newTag.color }
+end
+
+--- A rule's tags for UI.Chips, the one still to be made first.
+function Draft.Tags(item)
+    if not item.newTag then return item.tags end
+    local out = { Draft.NewTag(item.newTag) }
+    for _, id in ipairs(item.tags) do out[#out + 1] = id end
+    return out
+end
+
 --- A new rule or list that is not saved. `item` fills it; `save(item)`, answering an id or nil and a sentence, takes the
 --- place of NS.Rules.Save.
 function Draft.New(kind, item, save)
@@ -52,7 +67,7 @@ function Draft.New(kind, item, save)
     for k, v in pairs(item or {}) do new[k] = v end
     if new.cond then new.cond = NS.Rules.TidyCond(new.cond) end
     local d = make("new:" .. lastNew, kind, new)
-    d.new, d.save, d.dirty = lastNew, save, true
+    d.new, d.save, d.dirty, d.offered = lastNew, save, true, new.newTag
     return d
 end
 
@@ -227,6 +242,7 @@ function Draft.ToWords(d)
 end
 
 function Draft.HasTag(d, id)
+    if id == Draft.NEW_TAG then return d.item.newTag ~= nil end
     for _, tag in ipairs(d.item.tags) do if tag == id then return true end end
     return false
 end
@@ -240,10 +256,14 @@ local function flip(list, value)
 end
 
 function Draft.FlipTag(d, id)
+    d.dirty = true
+    if id == Draft.NEW_TAG then
+        d.item.newTag = not d.item.newTag and d.offered or nil
+        return
+    end
     flip(d.item.tags, id)
     -- a rule that is off only because its tags were removed works again with another one
     if d.item.held then d.item.enabled = #d.item.tags > 0 end
-    d.dirty = true
 end
 
 --- Count only in this channel as well, or not any more; nil for everywhere. The last one taken out means everywhere.

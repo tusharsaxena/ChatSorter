@@ -135,7 +135,31 @@ were stopped, and for how many messages some patterns were skipped (`NS.Rules.Cr
 so the tab draws half a second later, and only while it is on the screen.
 
 **For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
-rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion is to use it with `NS.Learn.Accept`.
+rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it.
+
+## Suggestions
+
+`modules/Suggest.lua` is a page of the Rules tab, behind the button at the top of its left side, which has the number of open suggestions. One card each, the
+strongest first: what it would look for, the tag it would give, how many messages it caught and from how many players, up to three of them, and a warning
+when ordinary chat would be caught too.
+
+**The answers.** *Add rule* is `NS.Learn.Accept`, *Not now* and *Never* are `NS.Learn.Dismiss`. The page says what was done. The *Never* view lists what was put away for good, and
+*Allow again* takes one off.
+
+**Edit first** opens the rule in the builder as a draft, so nothing is saved and the suggestion stays open. Its card then says *Go on editing* and its *Add rule*
+is gray, so that one suggestion cannot become two rules. The draft is saved even when the suggestion went away meanwhile.
+
+**A tag that is not there yet** goes with the draft as a name (`item.newTag`). It is shown as *(new tag)*, can be taken off, counts as a tag for
+the tester and the warnings, and is made when the rule is saved. If saving is refused, no tag is left behind.
+
+**When it draws.** `SUGGESTIONS_CHANGED` is noted and drawn half a second later, while the Rules tab is on the screen. The cards hold still while the mouse is on them, so that no
+button moves away under it; the number on the button goes on.
+
+Choices the spec left open:
+
+- The mockup's "today" beside the number of players is left out, since the time that counts is a setting. After a login the players are not known, and the card gives the messages alone.
+- The arrow between the words and the tag is the word *gives*, because not every game font has an arrow.
+- Players' own channels are *player channels* in the footer, all together.
 
 ## The Tags tab
 

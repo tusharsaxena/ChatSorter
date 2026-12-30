@@ -50,7 +50,7 @@ holds and who said them, and the rows and open suggestions when `keep` is `0`. N
 | `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |
 | `learn.phraseMessages`, `learn.phrasePlayers`, `learn.phraseWithin` | `5`, `3`, `86400` | the same phrase: messages, different players, seconds. Every limit's range is `NS.Learn.LIMITS` |
 | `learned.phrases` | empty | `[phrase] = { time, ... }`, at most 2,000 phrases with 50 times each, none older than 7 days; `modules/Learn.lua` alone writes `learned` |
-| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, tag, caught, alsoCatches, examples, last }`. No sender's name is in them |
+| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, tag, caught, players, alsoCatches, examples, last }`; `players` is a number. No sender's name is in them |
 | `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
 | `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
 | `mutes` | empty | players muted for good, `[key] = { name, stopped }`; `modules/Store.lua` alone writes it |

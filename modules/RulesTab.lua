@@ -1,12 +1,13 @@
 local _, NS = ...
 -- modules/RulesTab.lua — NS.RulesTab, the Rules tab: at the left every rule, or every ready-made list, and at the right the
--- one that is open (modules/RuleEditor.lua), or the export and import page (modules/ShareView.lua).
+-- one that is open (modules/RuleEditor.lua), the suggestions (modules/Suggest.lua), or the export and import page
+-- (modules/ShareView.lua).
 --
--- WHAT IS OPEN is a draft (modules/RuleDraft.lua), a shipped item the player removed, or one of the two pages. It lasts
+-- WHAT IS OPEN is a draft (modules/RuleDraft.lua), a shipped item the player removed, or one of the pages. It lasts
 -- for the session. The order of the rules has no meaning, so there is nothing to move.
 --
 -- WHEN IT DRAWS. When the player does something, and shortly after a rule was stopped, which is told from inside the
--- judging of a message: that is only noted, and drawn later, while the tab is on the screen.
+-- judging of a message, or the suggestions changed: that is only noted, and drawn later, while the tab is on the screen.
 --
 -- LOAD ORDER. After modules/Tabs.lua and core/CoreSetup.lua, both reached at FILE SCOPE.
 local Tab = {}
@@ -17,9 +18,13 @@ local Draft = NS.Draft
 
 local LEFT_W, SPLIT, ROW_H, PAD = 236, 8, 42, 9
 local DRAW_S = 0.5
-local TOP = 6 + 2 * (NS.UI.BUTTON_H + 6)      -- where the list begins
+local TOP = 6 + 3 * (NS.UI.BUTTON_H + 6)      -- where the list begins
+local BADGE_W, BADGE_H = 22, 14
+local WAITING = { tokens = { border = "sem.good" } }      -- the look of the Suggestions button while there are some
 
---- The pages at the right: { build = fn(pane) -> page, paint = fn(page) }, by name: "edit", "export", "import".
+--- The pages at the right, by name: "edit", "suggest", "export", "import". Each is { build = fn(pane) -> page,
+--- paint = fn(page), footer = fn() -> left, right (else the tab's), isHeld = fn(page) -> whether what comes in by
+--- itself has to wait, as the mouse is on it }.
 Tab.PAGES = {}
 
 local kind = "rules"
@@ -157,13 +162,22 @@ local function bindRow(row, index)
     if isList then
         row.words:SetText(table.concat(entry.item.words, ", "))
     else
-        row.tags:SetTags(entry.item.tags, LEFT_W - 2 * PAD - 20)
+        row.tags:SetTags(Draft.Tags(entry.item), LEFT_W - 2 * PAD - 20)
     end
     row:SetAlpha((entry.removed or entry.item.enabled == false) and NS.Board.OLD_ALPHA or 1)
     paintRow(row)
 end
 
+-- The button for the suggestions, with how many there are.
+local function paintEntry()
+    local n = #NS.Learn.Suggestions()
+    NS.UI.SetOn(pane.suggest, page == "suggest", n > 0 and WAITING or nil)
+    pane.suggest.badge:SetShown(n > 0)
+    pane.suggest.count:SetText(n > 0 and tostring(n) or "")
+end
+
 local function paintLeft()
+    paintEntry()
     pane.kinds:Set(kind)
     pane.new.text:SetText(kind == "lists" and L["+ New list"] or L["+ New rule"])
     NS.UI.SetOn(pane.import, page == "import")
@@ -213,7 +227,13 @@ function Tab.SetKind(to)
     show("edit")
 end
 
---- Open "export" or "import"; once more, and what was open before is back.
+--- Say something on the page that is open, or with nil take it back.
+function Tab.Say(words)
+    note = words
+    Tab.Repaint()
+end
+
+--- Open "suggest", "export" or "import"; once more, and what was open before is back.
 function Tab.SetPage(name) show(page == name and "edit" or name) end
 
 function Tab.OpenEntry(entry)
@@ -303,15 +323,46 @@ function Tab.TryMessage(raw)
 end
 
 --- Open the tab with a new rule or list to finish, such as a suggestion: `save(item)` takes the place of saving it as a new
---- one and answers an id, or nil and a sentence.
+--- one and answers an id, or nil and a sentence. Answers the draft's key, for OpenDraft.
 function Tab.EditNew(what, item, save)
     kind = what
     Tab.New(item, save)
     bring()
     Tab.Repaint()
+    return open[kind].key
+end
+
+--- Go back to a new one that is not saved yet, by its key. False when it was saved or thrown away.
+function Tab.OpenDraft(key)
+    local d = Draft.Get(key)
+    if not d then return false end
+    kind = d.kind
+    show("edit", { key = key })
+    return true
 end
 
 -- ── the tab ─────────────────────────────────────────────────────────────────────────────────
+
+local function buildEntry(left)
+    local b = NS.UI.Button(left, LEFT_W, L["Suggestions"], function() Tab.SetPage("suggest") end,
+        { tip = L["Messages that keep coming and that no rule matches, each with a rule that would."] })
+    b:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -6)
+    b.text:SetJustifyH("LEFT")
+    b.text:SetPoint("LEFT", b, "LEFT", PAD, 0)
+    b.badge = b:CreateTexture(nil, "ARTWORK")
+    b.badge:SetSize(BADGE_W, BADGE_H)
+    b.badge:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
+    b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.count:SetPoint("CENTER", b.badge, "CENTER", 0, 0)
+    NS.Skin.Font(b.count)
+    NS.SkinPaint(b.badge, function(ground)
+        local r, g, bl = NS.SkinColor("sem.good")
+        if r then ground:SetColorTexture(r, g, bl, 1) end
+        r, g, bl = NS.SkinColor("cs.chipOn")
+        if r then b.count:SetTextColor(r, g, bl) end
+    end)
+    return b
+end
 
 local function build(p)
     pane = p
@@ -323,7 +374,8 @@ local function build(p)
         { "rules", L["Rules"], L["What gives a message its tags."] },
         { "lists", L["Word lists"], L["The ready-made lists: words that mean the same, with short names and misspellings. A rule uses one by its name."] },
     }, LEFT_W / 2, Tab.SetKind)
-    p.kinds:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -6)
+    p.suggest = buildEntry(left)
+    p.kinds:SetPoint("TOPLEFT", p.suggest, "BOTTOMLEFT", 0, -6)
     p.new = NS.UI.Button(left, 104, "", function() Tab.New() end, { tip = L["Begin a new one. It does nothing until you save it."] })
     p.new:SetPoint("TOPLEFT", p.kinds, "BOTTOMLEFT", 0, -6)
     p.import = NS.UI.Button(left, 62, L["Import"], function() Tab.SetPage("import") end,
@@ -352,6 +404,7 @@ local function build(p)
 end
 
 local function footer()
+    if Tab.PAGES[page].footer then return Tab.PAGES[page].footer() end
     local on, stopped, all = 0, 0, NS.Rules.All("rules")
     for _, rule in ipairs(all) do
         if NS.Rules.IsStopped(rule.id) then stopped = stopped + 1 elseif rule.enabled then on = on + 1 end
@@ -367,9 +420,20 @@ NS.Tabs.Register("rules", {
     build = build, paint = paint, footer = footer,
 })
 
-local function onTimer()
+local onTimer
+
+local function drawSoon()
+    if not timer and Tab.OnScreen() then timer = NS.addon:ScheduleTimer(onTimer, DRAW_S) end
+end
+
+onTimer = function()
     timer = nil
     problemsAt = nil
+    local isHeld = Tab.PAGES[page].isHeld
+    if isHeld and pages[page] and Tab.OnScreen() and isHeld(pages[page]) then
+        paintEntry()
+        return drawSoon()
+    end
     Tab.Repaint()
 end
 
@@ -377,8 +441,9 @@ Tab.__ev = NS.NewBusTarget()
 if Tab.__ev then
     Tab.__ev:RegisterMessage(NS.MSG.RULE_STOPPED, function()
         problemsAt = nil
-        if not timer and Tab.OnScreen() then timer = NS.addon:ScheduleTimer(onTimer, DRAW_S) end
+        drawSoon()
     end)
+    Tab.__ev:RegisterMessage(NS.MSG.SUGGESTIONS_CHANGED, drawSoon)
 end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
