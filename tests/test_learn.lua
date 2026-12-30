@@ -36,7 +36,8 @@ local function fresh(opts)
     function w.guid(name) return "Player-1-" .. name end
     function w.sayIn(event, zone, channel, text, name)
         w.line, w.at = w.line + 1, w.at + 1
-        m.__fire(event, text, name .. "-Samplerealm", "", "", "", "", zone, 2, channel, 0, w.line, w.guid(name), 0, false)
+        -- a WoW Forever sender is two words and no realm (docs/forever-quirks.md)
+        m.__fire(event, text, name:find(" ") and name or name .. "-Samplerealm", "", "", "", "", zone, 2, channel, 0, w.line, w.guid(name), 0, false)
         assertEqual(#w.errors, 0, tostring(w.errors[1]))
     end
     function w.say(text, name) w.sayIn("CHAT_MSG_CHANNEL", 2, "Trade - Sampletown", text, name or "Mocka") end
@@ -212,8 +213,32 @@ test("learn_plain_talk_not_suggested", function()
                   "server lagging so hard" }, 8)
         for i = 1, 8 do w.say("something else number " .. round * 10 + i, "Mockother" .. round .. i) end
         w.at = w.at + 4000
-        if round == 1 then assertEqual(list(w.look()), "", "said once by each of many") end
+        assertEqual(list(w.look()), "", "round " .. round)
     end
+end)
+
+test("learn: talk repeated a few times by the same people is still talk, and is warned about", function()
+    local _, w = fresh()
+    for _ = 1, 2 do w.round({ "server lagging again", "yeah server lagging", "is the server lagging" }) end
+    assertEqual(list(w.look()), "", "each said twice")
+    local _, v = fresh()
+    v.round(GEMS)
+    for _ = 1, 2 do v.say("that moongem looks nice", "Mockx") end
+    local all = v.look()
+    assertEqual(all[1].caught, 5)
+    assertEqual(all[1].alsoCatches, 2, "said twice, and no ad")
+    -- the same ad stays one when it comes more rarely later on
+    local _, u = fresh()
+    for _ = 1, 4 do u.say("visit the moonbright tavern") end
+    assertEqual(#u.look(), 1)
+    for _ = 1, 25 do
+        u.at = u.at + 2000
+        u.say("visit the moonbright tavern")
+        all = u.look()
+        assertEqual(#all, 1)
+    end
+    assertEqual(all[1].caught, 29)
+    assertEqual(all[1].alsoCatches, 0)
 end)
 
 test("learn_single_word_needs_opening", function()
@@ -414,6 +439,37 @@ test("learn_saves_no_names", function()
     assertTrue(#all[1].examples > 0, "the examples are there without it")
 end)
 
+test("learn: each word of a two-word name is a name", function()
+    local iNS, w = fresh()
+    for _ = 1, 5 do w.say("wts moongem 2g whisper Zanbro", "Zanbro Mockquill") end
+    for _ = 1, 5 do w.say("moonbright tavern open whisper MOCKQUILL for harbor", "Zanbro Mockquill") end
+    for _ = 1, 5 do w.say("wtb sungem |cffffffffZanbro Mockquill|r or |Hplayer:Zanbro Mockquill|h[Zanbro Mockquill]|h", "Zanbro Mockquill") end
+    local all = w.look()
+    assertEqual(#all, 3)
+    local examples = {}
+    for _, s in ipairs(all) do examples[#examples + 1] = s.examples[1] end
+    table.sort(examples)
+    assertEqual(table.concat(examples, "\n"), "moonbright tavern open whisper ... for harbor\n"
+        .. "wtb sungem |cffffffff...|r or |Hplayer:...|h[...]|h\nwts moongem 2g whisper ...")
+    for _, s in ipairs(strings(iNS.db.global.learned)) do
+        assertFalse(s:find("zanbro", 1, true) ~= nil or s:find("mockquill", 1, true) ~= nil, "a sender's name was saved: " .. s)
+    end
+end)
+
+test("learn: a name inside a longer word takes the whole word out, and a rule for that word still ends the suggestion", function()
+    local iNS, w = fresh()
+    for _ = 1, 5 do w.say("wts portal to sampletown", "Port") end
+    local all = w.look()
+    assertEqual(#all, 1)
+    assertEqual(all[1].examples[1], "wts ... to sampletown")
+    iNS.Rules.Save("rules", { name = "Mine", tags = { "ware" }, cond = { any = { { "portal" } }, none = {} } })
+    assertEqual(#w.look(), 0)
+    -- a short name is only a name on its own
+    local _, v = fresh()
+    for _ = 1, 5 do v.say("wts portal to sampletown, ask Al", "Al") end
+    assertEqual(v.look()[1].examples[1], "wts portal to sampletown, ask ...")
+end)
+
 test("learn: phrase counts and suggestions outlast the session, the people do not", function()
     local iNS, w = fresh()
     w.round({ GEMS[1], GEMS[2], GEMS[3] })
@@ -508,6 +564,53 @@ test("learn_limit_change_applies_to_counts", function()
     assertEqual(#v.look(), 0)
     jNS.db.global.learn.phraseWithin = 604800
     assertEqual(#v.look(), 1)
+end)
+
+test("learn: a changed limit, or one taken off the never list, starts a search although nothing new was said", function()
+    local iNS, w, m = fresh()
+    local tick = minute(iNS, m)
+    w.round({ GEMS[1], GEMS[2], GEMS[3] })
+    tick()
+    assertEqual(#iNS.Learn.Suggestions(), 0)
+    iNS.db.global.learn.phraseMessages = 3
+    tick()
+    local all = iNS.Learn.Suggestions()
+    assertEqual(list(all), "moongem")
+    iNS.Learn.Dismiss(all[1].id, true)
+    tick()
+    assertEqual(#iNS.Learn.Suggestions(), 0)
+    iNS.Learn.Allow(all[1].id)
+    tick()
+    assertEqual(#iNS.Learn.Suggestions(), 1)
+end)
+
+test("learn: a limit changed while a search waits is used by the next one", function()
+    local ms = 0
+    local iNS, w, m = fresh({ mock = function(mock) mock.debugprofilestop = function() ms = ms + 0.3 return ms end end })
+    local tick = minute(iNS, m)
+    local real = iNS.addon.ScheduleTimer
+    local waiting
+    iNS.addon.ScheduleTimer = function(_, fn) waiting = fn end
+    local function finish()
+        while waiting do
+            local fn = waiting
+            waiting = nil
+            fn()
+        end
+    end
+    w.round({ GEMS[1], GEMS[2], GEMS[3] })
+    tick()
+    assertTrue(waiting ~= nil, "it takes more than one step")
+    w.combat = true
+    finish()
+    iNS.db.global.learn.phraseMessages = 3
+    w.combat = false
+    tick()
+    finish()
+    tick()
+    finish()
+    iNS.addon.ScheduleTimer = real
+    assertEqual(list(iNS.Learn.Suggestions()), "moongem")
 end)
 
 test("learn_players_never_above_messages", function()

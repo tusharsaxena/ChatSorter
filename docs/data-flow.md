@@ -269,7 +269,7 @@ holds no number, price or name of its sender. A single word counts after an open
 `wts 5 moongem`. A phrase is counted from the second time it turns up within 250 to 500 messages, so that the many said once
 do not push out the rest.
 
-**Looking for suggestions** (`NS.Learn.Step`) starts once a minute when something came, out of combat, and does about 1 ms a frame until
+**Looking for suggestions** (`NS.Learn.Step`) starts once a minute, out of combat, when something came or a rule or limit changed, and does about 1 ms a frame until
 it is done. It drops what a new rule matches, clears old and rare phrases, and then collects:
 
 - **The same ad:** a sender's entry said often enough within the window. The rule asks for up to three words that were there every time,
@@ -279,9 +279,9 @@ it is done. It drops what a new rule matches, clears old and rare phrases, and t
   when a letter is changed and not added. Each has to be seen twice. At most four are offered.
 
 **What a suggestion would catch** is measured on the messages held. One looks like an ad when it has an opening word or a price, its
-sender said it more than once, or someone else said nearly the same in five words or more. The others are ordinary chat, and their
+sender said it as often as the limits ask of the same ad, or someone else said nearly the same in five words or more. The others are ordinary chat, and their
 number is `alsoCatches`. With more ordinary messages than ads, or no ad at all, nothing is offered, and an open suggestion is taken back.
-So a question that many people ask once each is not suggested.
+So a question that many people ask, even two or three times each, is not suggested.
 
 **Which ones are offered.** The strongest first, by ads less ordinary messages, then the longer phrase. One is left out when at least half
 of its ads are caught by a suggestion that is open or was put away. At most ten are open; a stronger one takes the place of the weakest.
@@ -301,7 +301,8 @@ half. Without a word in common a new tag is proposed, with the suggestion's name
 `NS.Learn.Limits()` keeps each within `NS.Learn.LIMITS` and never lets the players exceed the messages. `NS.Learn.SetOn(false)` turns learning
 off and clears all but the *Never* list, which is the player's. No control sets any of it yet (CS-SET).
 
-**No sender is saved.** Their name is taken out of the examples and never becomes part of a phrase or a rule. Another player's name in a
+**No sender is saved.** Their name never becomes part of a phrase or a rule, and an example shows `...` for it. On WoW Forever a name is two
+words, and each of them counts. So does a longer word that holds one of four letters or more: a player named Port never adds to `portal`. Another player's name in a
 message cannot be told from any other word.
 
 ## Test mode

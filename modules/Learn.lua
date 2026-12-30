@@ -76,8 +76,14 @@ for word in ([[
     free cheap fast quick price prices cost costs pst pm msg whisper whispers dm inv invite tip tips have mats online
 ]]):gmatch("%S+") do STOP[word] = true end
 
+-- `name` is the words of the sender's name, cleaned: one on Retail, two on WoW Forever, where players also go by either.
+-- A longer word that holds one counts too, as in "zanbros".
 local function isName(word, name)
-    return name ~= "" and (word == name or #name >= 4 and word:find(name, 1, true) ~= nil)
+    for i = 1, #name do
+        local part = name[i]
+        if word == part or #part >= 4 and word:find(part, 1, true) then return true end
+    end
+    return false
 end
 
 local function classOf(words, i, price, name)
@@ -206,9 +212,9 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- THE MESSAGES HELD, for this session only. What a sender says again is one entry with its times. An entry has the
--- fields of a cleaned message, so the rules can look at it: { text, words, set, price } and raw, sender, name (cleaned),
+-- fields of a cleaned message, so the rules can look at it: { text, words, set, price } and raw, sender, name (its words),
 -- guid, channel, times (the latest), n (how often), last, different (how many different words), stays (the words that were
--- there every time) and sign (it has an opening word or a price).
+-- there every time), sign (it has an opening word or a price) and repeated (it was once said often enough to be an ad).
 -- ---------------------------------------------------------------------------------------------
 
 local MAX_REPEATS = LIMITS.adRepeats[2]
@@ -286,14 +292,14 @@ local function isPublic(channel)
 end
 
 local MAX_NAMES = 1000
-local names, nameCount = {}, 0      -- sender as the client wrote it -> name, cleaned, so a busy channel builds none twice
+local names, nameCount = {}, 0      -- sender as the client wrote it -> the words of the name, so a busy channel builds none twice
 
 local function nameOf(sender)
-    if type(sender) ~= "string" then return "" end
+    if type(sender) ~= "string" then return {} end
     local name = names[sender]
     if not name then
         if nameCount >= MAX_NAMES then names, nameCount = {}, 0 end
-        name = NS.Clean.Text(sender:match("^[^%-]*")).text
+        name = NS.Clean.Text(sender:match("^[^%-]*")).words
         names[sender], nameCount = name, nameCount + 1
     end
     return name
@@ -378,35 +384,7 @@ local function matches(cond, entry)
     return compiled and NS.Rules.Test(compiled, entry) ~= nil
 end
 
--- 1. A rule may have come since a message was held.
-
-local checked      -- the rules' revision that what is held was checked against
-
-local function isCovered(s)
-    if #s.examples == 0 then return false end
-    for _, raw in ipairs(s.examples) do
-        if #NS.Rules.Match(NS.Clean.Text(raw), nil, true) == 0 then return false end
-    end
-    return true
-end
-
-local function dropMatched()
-    local revision = NS.Rules.Revision()
-    if checked == revision then return end
-    for _, entry in ipairs(snapshot(held)) do
-        if #NS.Rules.Match(entry, entry.channel, true) > 0 then drop(entry) end
-        pause()
-    end
-    local gone = false
-    for _, s in ipairs(snapshot(openList())) do
-        if isCovered(s) then gone = removeFrom(openList(), s) ~= nil or gone end
-        pause()
-    end
-    if gone then announce() end
-    checked = revision
-end
-
--- 2. The phrases: old times go, and when it gets full, the rarest and then the oldest phrases.
+-- 1. The phrases: old times go, and when it gets full, the rarest and then the oldest phrases.
 
 local function rank(times) return #times * 2 ^ 33 + times[#times] end
 
@@ -434,9 +412,9 @@ local function cleanPhrases(now)
     pause()
 end
 
--- 3. What a condition would catch, among the messages held. A message looks like an ad when it has an opening word or a
--- price, when its sender said it more than once, or when someone else said nearly the same at some length. The rest is
--- ordinary chat.
+-- 2. What a condition would catch, among the messages held. A message looks like an ad when it has an opening word or a
+-- price, when its sender said it as often as the limits ask of "the same ad", or when someone else said nearly the same at
+-- some length. The rest is ordinary chat, a remark made two or three times too.
 
 local TWIN_WORDS, MAX_TWINS = 5, 60
 
@@ -450,15 +428,26 @@ local function hasTwin(entry, among)
     return false
 end
 
+-- Whether an entry was ever said often enough within the window. That is remembered: an ad that comes more rarely later on
+-- is still one.
+local function isRepeated(entry, limits)
+    local times, more = entry.times, limits.adRepeats - 1
+    for i = 1, #times - more do
+        if entry.repeated then break end
+        entry.repeated = times[i + more] - times[i] <= limits.adWithin
+    end
+    return entry.repeated
+end
+
 -- { ads = entries, caught, alsoCatches, last }
-local function weigh(cond, entries)
+local function weigh(cond, entries, limits)
     local found, out = {}, { ads = {}, caught = 0, alsoCatches = 0, last = 0 }
     for _, entry in ipairs(entries) do
         if matches(cond, entry) then found[#found + 1] = entry end
         pause()
     end
     for _, entry in ipairs(found) do
-        if entry.sign or entry.n > 1 or hasTwin(entry, found) then
+        if entry.sign or isRepeated(entry, limits) or hasTwin(entry, found) then
             out.ads[#out.ads + 1] = entry
             out.caught, out.last = out.caught + entry.n, math.max(out.last, entry.last)
         else
@@ -477,6 +466,41 @@ local function covers(cond, ads)
         pause()
     end
     return n * 2 >= #ads
+end
+
+-- 3. A rule may have come since a message was held.
+
+local checked      -- the rules' revision that what is held was checked against
+
+-- Whether rules catch all that a suggestion is about: every ad of it still held, or, as after a login, every example.
+local function isCovered(s, entries, matched, limits)
+    local ads = weigh(s.cond, entries, limits).ads
+    local all = #ads > 0
+    for _, entry in ipairs(ads) do all = all and matched[entry] == true end
+    if all or #s.examples == 0 then return all end
+    for _, raw in ipairs(s.examples) do
+        if #NS.Rules.Match(NS.Clean.Text(raw), nil, true) == 0 then return false end
+    end
+    return true
+end
+
+local function dropMatched(limits)
+    local revision = NS.Rules.Revision()
+    if checked == revision then return end
+    local entries, matched, gone = snapshot(held), {}, false
+    for _, entry in ipairs(entries) do
+        matched[entry] = #NS.Rules.Match(entry, entry.channel, true) > 0
+        pause()
+    end
+    for _, s in ipairs(snapshot(openList())) do
+        if isCovered(s, entries, matched, limits) then gone = removeFrom(openList(), s) ~= nil or gone end
+        pause()
+    end
+    for _, entry in ipairs(entries) do
+        if matched[entry] then drop(entry) end
+    end
+    if gone then announce() end
+    checked = revision
 end
 
 -- 4a. The same ad: one sender, nearly the same message, often enough.
@@ -707,24 +731,38 @@ end
 
 -- 6. Which ones are offered.
 
--- The line as an example, without its sender's name; nil when the name cannot be taken out.
+local function holdsName(text, name)
+    for word in pairs(NS.Clean.Text(text).set) do
+        if isName(word, name) then return true end
+    end
+    return false
+end
+
+-- The next word of a line from `from` on: its first and last byte. The client's codes, as "|cffffffff", are passed over.
+local function nextWord(raw, from)
+    while true do
+        local first, last = raw:find("[%w\128-\255]+", from)
+        local code = raw:find("|", from, true)
+        if not first or not code or code > first then return first, last end
+        from = code + (raw:find("^|[cC]%x%x%x%x%x%x%x%x", code) and 10 or 2)
+    end
+end
+
+-- The line as an example, with "..." for each word that holds a word of its sender's name; nil when the name cannot be
+-- taken out.
 local function example(entry)
-    local raw = entry.raw
-    local name = type(entry.sender) == "string" and entry.sender:match("^[^%-]*"):lower() or ""
-    if name ~= "" then
-        local low, out, from = raw:lower(), {}, 1
-        while true do
-            local first, last = low:find(name, from, true)
-            if not first then break end
-            out[#out + 1] = raw:sub(from, first - 1)
+    local raw, out, from = entry.raw, {}, 1
+    local first, last = nextWord(raw, 1)
+    while first do
+        if holdsName(raw:sub(first, last), entry.name) then
+            local between = raw:sub(from, first - 1)
+            if #out == 0 or between ~= " " then out[#out + 1] = between .. "..." end      -- "first last" is one name
             from = last + 1
         end
-        out[#out + 1] = raw:sub(from)
-        raw = table.concat(out, "...")
+        first, last = nextWord(raw, last + 1)
     end
-    for word in pairs(NS.Clean.Text(raw).set) do
-        if isName(word, entry.name) then return nil end
-    end
+    raw = table.concat(out) .. raw:sub(from)
+    if holdsName(raw, entry.name) then return nil end
     return raw
 end
 
@@ -766,10 +804,10 @@ local function reviewLater(entries, limits, now)
 end
 
 -- The open ones get today's figures, which only go up, as the messages behind them are not held for good.
-local function refreshOpen(entries)
+local function refreshOpen(entries, limits)
     local gone = false
     for _, s in ipairs(snapshot(openList())) do
-        local now = weigh(s.cond, entries)
+        local now = weigh(s.cond, entries, limits)
         s.caught, s.alsoCatches = math.max(s.caught, now.caught), math.max(s.alsoCatches, now.alsoCatches)
         s.last = math.max(s.last, now.last)
         local examples = examplesOf(now.ads)
@@ -846,15 +884,15 @@ end
 
 local function look()
     local now, limits = Compat.ServerTime(), Learn.Limits()
-    dropMatched()
+    dropMatched(limits)
     cleanPhrases(now)
     local entries, candidates, good = snapshot(held), {}, {}
     reviewLater(entries, limits, now)
-    refreshOpen(entries)
+    refreshOpen(entries, limits)
     addAds(candidates, entries, limits, now)
     addPhrases(candidates, limits, now)
     for _, candidate in ipairs(candidates) do
-        local w = weigh(candidate.cond, entries)
+        local w = weigh(candidate.cond, entries, limits)
         candidate.weight = w
         -- what was counted before the last login is no longer held
         candidate.caught = math.max(w.caught, (candidate.counted or 0) - w.alsoCatches)
@@ -865,6 +903,10 @@ local function look()
 end
 
 local job
+local lookedAt, lookedWith      -- what the last search began with: the newest message's number, the rules and the limits
+
+-- What a search found so far no longer holds; the next minute starts a new one, whether something was said or not.
+local function startOver() job, lookedAt = nil, nil end
 
 --- Look for suggestions for about `budgetMs` milliseconds, going on where the last step stopped. True when done; the
 --- next step then starts over.
@@ -938,7 +980,7 @@ function Learn.Accept(id, item)
     item = item or { name = s.name, cond = s.cond, tags = { tagFor(s) } }
     local ruleId, err = NS.Rules.Save("rules", item)
     if not ruleId then return nil, err end
-    job = nil
+    startOver()
     removeFrom(openList(), find(openList(), id))
     NS.Debug("Learn", "suggestion %s: added as rule %s", id, ruleId)
     fileHeld(ruleId)
@@ -950,7 +992,7 @@ end
 function Learn.Dismiss(id, forever)
     local s = find(openList(), id)
     if not s then return false end
-    job = nil
+    startOver()
     removeFrom(openList(), s)
     local home = learned()
     local list = forever and home.never or home.later
@@ -969,7 +1011,7 @@ function Learn.Allow(id)
     local s = find(learned().never, id)
     if not s then return false end
     removeFrom(learned().never, s)
-    job = nil
+    startOver()
     announce()
     return true
 end
@@ -1001,7 +1043,13 @@ function Learn.Status()
     return { on = Learn.IsOn(), held = #held, phrases = phraseCount, open = #openList(), later = #home.later, never = #home.never }
 end
 
-local running, lookedAt, lookedWith = false, nil, nil
+local running = false
+
+-- The rules and limits in force, as one text to compare.
+local function lookingWith()
+    local l = Learn.Limits()
+    return ("%d %d %d %d %d %d"):format(NS.Rules.Revision(), l.adRepeats, l.adWithin, l.phraseMessages, l.phrasePlayers, l.phraseWithin)
+end
 
 local function run()
     running = false
@@ -1014,13 +1062,17 @@ local function run()
     NS.addon:ScheduleTimer(run, 0)
 end
 
--- Once a minute: suggestions too old go, and when something came or a rule changed, the search starts.
+-- Once a minute: suggestions too old go, and the search starts when something came or a rule or limit changed. One that
+-- was cut short goes on, and what changed since it began is for the next.
 local function tick()
     if not Learn.IsOn() then return end
     expire(Compat.ServerTime())
-    local revision = NS.Rules.Revision()
-    if running or (not job and lookedAt == serial and lookedWith == revision) or Compat.InCombatLockdown() then return end
-    lookedAt, lookedWith = serial, revision
+    if running or Compat.InCombatLockdown() then return end
+    if not job then
+        local with = lookingWith()
+        if lookedAt == serial and lookedWith == with then return end
+        lookedAt, lookedWith = serial, with
+    end
     run()
 end
 
@@ -1029,4 +1081,7 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     NS.addon:ScheduleRepeatingTimer(tick, Learn.EVERY)
 end
 -- The timers go with the stand-down's; what was counted stays for when the addon is on again.
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() running, job = false, nil end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    running = false
+    startOver()
+end

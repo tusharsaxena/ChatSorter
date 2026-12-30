@@ -286,7 +286,7 @@ Total.
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
-### test_learn.lua (33)
+### test_learn.lua (38)
 
 - learn_same_ad_four_times
 - learn: the same ad counts only within its hour, and only from one sender
@@ -300,6 +300,7 @@ Total.
 - learn: a line shown in several windows counts once, with or without an id
 - learn_ignores_friends_guild_group_self
 - learn_plain_talk_not_suggested
+- learn: talk repeated a few times by the same people is still talk, and is warned about
 - learn_single_word_needs_opening
 - learn_joins_spellings
 - learn: a letter changed in one word of a phrase is another spelling of the phrase
@@ -311,12 +312,16 @@ Total.
 - learn: accepting an edited rule saves the edit, and a bad one keeps the suggestion
 - learn_caps_hold
 - learn_saves_no_names
+- learn: each word of a two-word name is a name
+- learn: a name inside a longer word takes the whole word out, and a rule for that word still ends the suggestion
 - learn: phrase counts and suggestions outlast the session, the people do not
 - learn: old suggestions go with the ads, at login and once a minute
 - learn: with ads kept for this session only, suggestions are not saved
 - learn_off_clears
 - learn_limits_from_settings
 - learn_limit_change_applies_to_counts
+- learn: a changed limit, or one taken off the never list, starts a search although nothing new was said
+- learn: a limit changed while a search waits is used by the next one
 - learn_players_never_above_messages
 - learn: the search stops when its time is up and finds the same in small steps
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
@@ -514,7 +519,7 @@ Total.
 | test_store.lua | 12 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
-| test_learn.lua | 33 |
+| test_learn.lua | 38 |
 | test_addon_lines.lua | 24 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
@@ -531,4 +536,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **361** |
+| **Total** | **366** |
