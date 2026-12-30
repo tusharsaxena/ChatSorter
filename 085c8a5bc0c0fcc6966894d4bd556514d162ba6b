@@ -1,0 +1,16 @@
+Review of milestone R4 (CS-LOGFLOW 4a4d7f6): 9 findings, all confirmed, one of them (1) refuted in part. All fixed test-first in one commit, 085c8a5.
+
+1 (medium) extract.lua channelKey: a name in brackets behind General, Trade and so on was kept. Fixed: only the bare name or " - " and more; "Trade (Services)" has its own row.
+  Refuted in part: "General - Old Friends" is a community called General with a channel of its own (ChatFrameUtil.GetCommunityAndStreamName), the exception the docs named already. It cannot be told from a zone by its form. The docs now spell it out.
+2 (medium) measure.lua: wrong only when both judges reject the same tag, else disputed; only a rule that gave a wrong tag is named.
+3 (medium) extract.lua noteOther: the sender is now read the same way as for a kept line; a notice counts as a line and not as a player.
+4 (low) lib.lua inRepo: only git's word that it found no repo lets a folder through. Tried with GIT_TEST_ASSUME_DIFFERENT_OWNER=1: refused.
+5 (low) lib.lua: a folder has to be empty or hold the mark of an earlier extract; nothing is deleted or made private before that.
+6 (low) extract.lua: words part at the marks Clean.lua knows, and a name that Clean splits is looked up whole.
+7 (low) extract.lua: discord.gg, discord.com/invite and discordapp.com/invite, in any case and with spaces.
+8 (low) lib.lua: names use Lib.NamePrint, which squares at each step. Trying a guessed name still works, and the docs say so. Lib.Fingerprint stays for the split, so that the parts stay the same.
+9 (low) tests: the judges' file, the allow list and the real Measure.Addon are now tested. No fault was found behind them.
+
+Gate: Retail 616 passed, 0 failed, 1 skipped; Forever 616 passed, 0 failed, 1 skipped; luacheck 0/0; max CCN 15.
+The complexity suite still reports one function of tests/test_settings.lua as unseen, as in the review of R3; that file is not touched here.
+No chat log was opened for this review.
