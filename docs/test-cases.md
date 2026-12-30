@@ -566,9 +566,12 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_float.lua (34)
+### test_float.lua (37)
 
 - float: the ring and the ticker are on as it comes, and each goes by its own switch
+- float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat
+- float: the first login's skin picker, which shows made-up ads, does not build them in that frame either
+- float: turned off before the next frame, nothing waits and nothing comes
 - float: hidden in an instance and, when asked, in combat, and shown there otherwise
 - float: none is protected, and none is made from a template that is
 - float: off, and with the addon off, nothing is on the screen and nothing waits
@@ -882,7 +885,7 @@ Total.
 | test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
-| test_float.lua | 34 |
+| test_float.lua | 37 |
 | test_settings.lua | 25 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
@@ -902,4 +905,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **672** |
+| **Total** | **675** |

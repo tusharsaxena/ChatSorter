@@ -88,7 +88,7 @@ works: [slash-dispatch.md](slash-dispatch.md).
 ## Event Subscriptions
 
 `PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The same list has `PLAYER_REGEN_ENABLED`,
-`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels. `GLOBAL_MOUSE_DOWN` is heard only while the
+`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels, and show or draw in the frame after the event. `GLOBAL_MOUSE_DOWN` is heard only while the
 notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all

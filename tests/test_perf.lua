@@ -109,6 +109,7 @@ test("perf: floatDraw is noted for a draw while a capture is on, and never while
     local iNS = T.enableAddon()
     local seen = 0
     iNS.Perf.Note = function(key) if key == "floatDraw" then seen = seen + 1 end end
+    iNS.Float.Sync()      -- what the frame after the login does
     iNS.Float.Paint()
     assertEqual(seen, 0)
     iNS.Perf.on = true

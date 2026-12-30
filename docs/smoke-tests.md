@@ -27,7 +27,7 @@ record each on its own `Result:` line.
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..12 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
+| FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1 | [Diagnostics](#diagnostics) | The report |
@@ -722,6 +722,12 @@ off → nothing is on the screen, and Disable in the menu takes them away too.
 **FLOAT-12. Test and sim mode.** Client: both. With the window closed, turn test mode on → the ring is full, the ticker and the stack have made-up
 ads, and each has the test strip. Turn it off → the strips and the made-up ads are gone. Run `/cs sim chat` → the ring and the ticker show each
 made-up ad under the sim strip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-13. After a login, a loading screen and a fight.** Client: both. With all three on, log in, then take a portal or a boat, then fight something → each time they are there as soon as you can
+see the world or the fight ends, in their places, and none is seen for a moment in an instance it hides in.
 
 - Result (Retail):
 - Result (WoW Forever):

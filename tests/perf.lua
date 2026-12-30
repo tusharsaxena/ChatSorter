@@ -28,6 +28,7 @@ mocks.ChatFrameUtil = { AddMessageEventFilter = function(_, fn) chatFilter = fn 
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
 NS.addon:OnEnable()
+NS.Float.Sync()      -- the frame after the login, which is floatFirstBuild below
 -- the quiet moment some seconds after the login has come: the rules' index is built (modules/Listen.lua)
 local idle = mocks.LibStub("LibKa0s-Stepper-1.0")
 idle.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
@@ -51,7 +52,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
--- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. A figure that has to grow moves its row in the same commit, and the
+-- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The floating buttons are built in the
+-- frame after the login since CSR-FIX CS-B03, which has a row. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -243,6 +245,29 @@ NS.Fresh.Seen()
 local budgetsOver = B:finish(true)
 print("")
 
+-- An addon of its own in client `m`, logged in. `before(ns)` runs between the two callbacks.
+local function login(m, before)
+    local ns = {}
+    _G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
+    Loader.loadAll(Loader.libKa0sFiles(), ns, m)
+    Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), ns, m)
+    ns.addon:OnInitialize()
+    ns.db.profile.skin.pickerSeen = true
+    if before then before(ns) end
+    ns.addon:OnEnable()
+    return ns
+end
+
+-- What the frame after the login does (modules/Float.lua): the ring, the ticker and the tag stack built and drawn. The login's own
+-- frame, a loading screen's and the end of combat's do none of it.
+local fm = buildMocks()
+local fNS = login(fm, function(ns) ns.db.profile.float.stack.on = true end)
+assert(fNS.Float.Frame("ring") == nil, "the login's own frame builds the floating buttons")
+local FB = PB.new{ counters = { api = PB.countCalls(fm).count } }
+FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 371000, api = 122 } })
+for _, key in ipairs(fNS.Float.KEYS) do assert(fNS.Float.IsShown(key), "floatFirstBuild does not build the " .. key) end
+budgetsOver = budgetsOver + FB:finish(true)
+
 -- api/iter: calls of the client's global functions (and C_* members) per iteration, through the
 -- budget checks' own counter (PB.countCalls, still wrapping the mock). Frame methods are not counted.
 local function measure(name, iters, fn)
@@ -359,14 +384,9 @@ SB:stepped("learn_search_step", function() return NS.Learn.Step(NS.Learn.STEP_MS
 -- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
 -- STEP_MS. Each step may run past that by one line and the last one also empties the window.
 local LineChat = dofile("tests/chat_client.lua")
-local am, aNS = buildMocks(), {}
+local am = buildMocks()
 LineChat.install(am)
-_G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
-Loader.loadAll(Loader.libKa0sFiles(), aNS, am)
-Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), aNS, am)
-aNS.addon:OnInitialize()
-aNS.db.profile.skin.pickerSeen = true
-aNS.addon:OnEnable()
+local aNS = login(am)
 am.debugprofilestop = function() return os.clock() * 1000 end
 am.__stack = ("[Interface/AddOns/Blizzard_SharedXML/a.lua]:9: in function <x>\n"):rep(6)
     .. "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>\n" .. ("[C]: in function `pcall'\n"):rep(8)

@@ -16,7 +16,7 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
-| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels ([The floating buttons](#the-floating-buttons)) |
+| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels. What has to hide does at once, the rest comes a frame later ([The floating buttons](#the-floating-buttons)) |
 | `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
@@ -429,6 +429,10 @@ drops it, and `Words` asks again. A whisper is never read, so none can show.
 
 **When they show.** Not in an instance as they come, and not in combat if the player asks for that. They fade when no ad came for 30 seconds, until the next or until the mouse is on them.
 In combat nothing moves by itself: no wave and no flash. In test mode they show whatever they hide for, but not one that is off.
+
+**Never in a busy frame.** Every addon works in the frames of the login, of a loading screen and of the end of combat, so nothing is built, placed or drawn in them (performance-§13). An
+event hides what has to go and asks for one `Float.Sync` in the next frame, however many events come. The stand-up asks for it the same way, and the first login's made-up ads, which the skin
+picker shows, wait for it too. A changed setting and the menu's switches are the player's own and work at once. The stand-down cancels the one that waits.
 
 **Where they stand.** Dragged, unless locked. The place is saved for each profile as the distance from the nearest corner of the screen, so a change of scale or of the screen's
 size leaves them there, and the client keeps them on the screen.

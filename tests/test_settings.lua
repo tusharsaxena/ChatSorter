@@ -41,6 +41,7 @@ local function fresh()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
     iNS.addon:OnEnable()
+    iNS.Float.Sync()      -- what the frame after the login does
     function w.hidden(where, text, guid, name)
         w.line = w.line + 1
         local event, zone = EVENTS[where] or "CHAT_MSG_CHANNEL", ZONES[where] or { 0, "" }

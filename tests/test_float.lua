@@ -12,7 +12,7 @@ local RULES = { { id = "ware", name = "Ware rule", when = "sampleware", tags = {
                 { id = "gem", name = "Gem rule", when = "moongem", tags = { "gem" } },
                 { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } } }
 
--- An enabled addon with three rules, in a client whose clock is `w.at`. `w.say` says a line in trade, `w.tick` lets every
+-- An enabled addon with three rules, in a client whose clock is `w.at`, the frame after the login done unless `opts.login`. `w.say` says a line in trade, `w.tick` lets every
 -- timer that waits run once, `w.waves` counts what was set moving.
 local function fresh(opts)
     opts = opts or {}
@@ -43,6 +43,7 @@ local function fresh(opts)
     iNS.db.global.welcomed = true
     if opts.before then opts.before(iNS) end
     iNS.addon:OnEnable()
+    if not opts.login then iNS.Float.Sync() end
     w.m = m
     function w.say(text, sender, guid)
         w.line = w.line + 1
@@ -94,6 +95,55 @@ test("float: the ring and the ticker are on as it comes, and each goes by its ow
     assertEqual(onShow(iNS), "")
 end)
 
+test("float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat", function()
+    local iNS, w, m = fresh({ login = true, before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    -- red under: a sync in the login's own frame, where every addon works (performance-§13)
+    for _, key in ipairs(iNS.Float.KEYS) do assertEqual(iNS.Float.Frame(key), nil, key) end
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker stack")
+    set(iNS, "ring.hideCombat", true)
+    w.fight(true)
+    assertEqual(onShow(iNS), "ticker stack", "what goes goes at once")
+    w.tick()
+    local drawn, places = 0, 0
+    local query = iNS.Fresh.Refresh
+    iNS.Fresh.Refresh = function(...) drawn = drawn + 1 return query(...) end
+    rawset(iNS.Float.Frame("ticker"), "SetPoint", function() places = places + 1 end)
+    w.fight(false)
+    m.__fire("PLAYER_ENTERING_WORLD")
+    m.__fire("ZONE_CHANGED_NEW_AREA")
+    m.__fire("UI_SCALE_CHANGED")
+    assertEqual(drawn, 0, "nothing in the frame of the events")
+    assertEqual(places, 0)
+    w.tick()
+    -- red under: a timer for each event
+    assertEqual(drawn, 1, "once for all of them")
+    assertEqual(places, 1)
+    assertEqual(onShow(iNS), "ring ticker stack")
+end)
+
+test("float: the first login's skin picker, which shows made-up ads, does not build them in that frame either", function()
+    local iNS, w = fresh({ login = true, before = function(iNS) iNS.db.profile.skin.pickerSeen = false end })
+    assertTrue(iNS.IsTestMode())
+    -- red under: the turn of a demo that draws while the login's own sync waits
+    assertEqual(iNS.Float.Frame("ring"), nil)
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+    assertTrue(iNS.Float.Frame("ring").strips.test:IsShown())
+end)
+
+test("float: turned off before the next frame, nothing waits and nothing comes", function()
+    local iNS, w, m = fresh({ login = true })
+    iNS.SetByPath("enabled", false)
+    assertEqual(#m.__timers(), 0)
+    w.tick()
+    assertEqual(iNS.Float.Frame("ring"), nil)
+    -- red under: a mark of a waiting sync that the stand-down leaves, so that none is ever asked for again
+    iNS.SetByPath("enabled", true)
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+end)
+
 test("float: hidden in an instance and, when asked, in combat, and shown there otherwise", function()
     local iNS, w, m = fresh()
     set(iNS, "ring.hideCombat", true)
@@ -102,12 +152,14 @@ test("float: hidden in an instance and, when asked, in combat, and shown there o
     -- red under: the client's own answer, which is still no at PLAYER_REGEN_DISABLED
     assertEqual(onShow(iNS), "ticker")
     w.fight(false)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker")
     w.instance = true
     m.__fire("PLAYER_ENTERING_WORLD")
     assertEqual(onShow(iNS), "ticker")
     w.instance = false
     m.__fire("ZONE_CHANGED_NEW_AREA")
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker")
 end)
 
@@ -138,9 +190,9 @@ test("float: off, and with the addon off, nothing is on the screen and nothing w
     for _, key in ipairs(iNS.Float.KEYS) do assertFalse(iNS.Float.Frame(key):IsShown(), key) end
     assertEqual(#m.__timers(), 0)
     iNS.SetByPath("enabled", true)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker stack")
     -- each switched off by itself, with the addon on
-    w.tick()
     w.say("third sampleware 4g", "Mockc")
     local mine = {}
     local cancel = iNS.addon.CancelTimer
@@ -757,6 +809,7 @@ test("float: a demo shows them in an instance too, but not one that is off", fun
     w.instance = true
     m.__fire("PLAYER_ENTERING_WORLD")
     assertEqual(onShow(iNS), "")
+    w.tick()
     iNS.ToggleTestMode()
     assertEqual(onShow(iNS), "ring")
     iNS.ToggleTestMode()

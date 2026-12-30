@@ -78,6 +78,7 @@ commit that moves one says why.
 | `notifyOpen150` | The notification list opened with 150 entries | 1.3 |
 | `notifyDraw150` | One more entry while it is open | 0.7 |
 | `windowFold` | The window folded to its title bar, or unfolded | 1.4 |
+| `floatFirstBuild` | The floating ring, ticker and tag stack built and drawn, all three on, in the frame after the login | 2 |
 | `floatBurst40` | Forty ads at once with the floating ring, ticker and tag stack on the screen: each noted, then one draw | 0.8 |
 
 `shareExport200` and `shareImport200` are over 16 ms without the machine factor. Each runs once, at a button's press.
@@ -126,7 +127,8 @@ and `regexStepLimit` (a pattern that uses up all 5,000 steps, the most one regex
 
 ### After the login
 
-Nothing slow runs in the frame of the login. Some seconds later, out of combat, `NS.WhenIdle` takes out old ads on every realm's board and builds the rules' index (`modules/Listen.lua`). A line that
+Nothing slow runs in the frame of the login. The floating buttons are built in the next one, which is `floatFirstBuild`, and drawn a frame after each loading screen and each fight, once
+([data-flow.md](data-flow.md#the-floating-buttons)). Some seconds later, out of combat, `NS.WhenIdle` takes out old ads on every realm's board and builds the rules' index (`modules/Listen.lua`). A line that
 comes sooner builds the index itself, which is `rulesRebuild200`.
 
 ## Large data
