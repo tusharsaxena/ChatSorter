@@ -1,0 +1,277 @@
+local addonName, NS = ...
+-- modules/AddonLines.lua — what other addons print. It never passes the client's chat filters, so the chat windows are
+-- post-hooked: the hook notes a line, and on the next frame the lines of that moment are filed together and, where they
+-- are to be hidden, taken out in one pass a window. docs/data-flow.md, "Addon lines".
+--
+-- NEVER A PLAYER'S LINE OR THE GAME'S. Whatever carries a chat event or went through the game's chat handler is left
+-- alone before its text is looked at; so is a line nobody clearly owns, and one that names a player as chat does.
+-- EVERY CHAT WINDOW the player has open is hooked, once, also one opened after login. A popped-out whisper's and the combat
+-- log are not (NS.Compat.OpenChatFrames). NS.Constants.HIDE_ADDON_LINES switches the hiding.
+--
+-- THE ONE WRITER of `profile.addons` (architecture-§5): SetChat.
+local AddonLines = {}
+NS.AddonLines = AddonLines
+
+local Compat, Perf = NS.Compat, NS.Perf
+
+--- How long after a slash command what addons print stays in chat, in seconds: the player asked for it.
+AddonLines.REPLY = 2
+--- The most of a line that is filed, in bytes: what the board has room to show. A longer line stays in chat as well.
+AddonLines.MAX_TEXT = 300
+--- How long one step of filing may take, in milliseconds. The rest waits for the next frame.
+AddonLines.STEP_MS = 4
+--- The most lines that may wait. What comes on top of that stays in chat and is not filed.
+AddonLines.MAX_WAITING = 1000
+
+-- ---------------------------------------------------------------------------------------------
+-- EACH ADDON'S CHAT SETTING
+-- ---------------------------------------------------------------------------------------------
+
+--- What chat does with an addon's lines on this profile: "hide", which the Addons tag can still soften, or "show".
+function AddonLines.Chat(addon) return NS.World.Db().profile.addons[addon] or "hide" end
+
+--- Set it. False for anything but "show" and "hide".
+function AddonLines.SetChat(addon, chat)
+    if type(addon) ~= "string" or (chat ~= "show" and chat ~= "hide") then return false end
+    NS.World.Db().profile.addons[addon] = chat == "show" and chat or nil
+    NS.Debug("Addon", "%s: chat = %s", addon, chat)
+    return true
+end
+
+--- Every addon with a row on the board or a setting of its own, by name: { { name, chat, rows } }.
+function AddonLines.List()
+    local rows, out = NS.Store.Addons(), {}
+    for name in pairs(NS.World.Db().profile.addons) do rows[name] = rows[name] or 0 end
+    for name, n in pairs(rows) do out[#out + 1] = { name = name, chat = AddonLines.Chat(name), rows = n } end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE HOOK: note a line, touch nothing but this file's own data
+-- ---------------------------------------------------------------------------------------------
+
+local on = false
+local waiting = {}               -- { frame, addon, text, stored, at }, in the order they came
+local commandAt = -math.huge     -- when the player last typed a command
+local counts = { filed = 0, taken = 0, dropped = 0, errors = 0 }
+local schedule                   -- below
+
+-- A person's or a channel's link: this is chat, whoever wrote it into the window, a whisper that a chat addon
+-- brings back among it.
+local function isChat(text)
+    return text:find("|HB?N?player") ~= nil or text:find("|Hchannel:", 1, true) ~= nil
+end
+
+-- The line as the window has it now, which is what has to be found again; nil when it holds something else.
+local function storedAs(frame, text)
+    local stored, event = Compat.NewestChatLine(frame)
+    if Compat.IsSecret(stored) or Compat.IsSecret(event) or type(stored) ~= "string" or event ~= nil then return nil end
+    return stored:find(text, 1, true) and stored or nil
+end
+
+local function note(frame, text, stack)
+    if Compat.IsSecret(text) or type(text) ~= "string" then return end
+    local addon, handler, relayed = Compat.StackOwner(stack)
+    if handler or relayed or not addon or addon == addonName then return end
+    if Compat.IsCommandStack(stack) then commandAt = GetTime() return end
+    if isChat(text) or not text:find("%S") or not Compat.IsOpenChatFrame(frame) then return end
+    if #waiting >= AddonLines.MAX_WAITING then counts.dropped = counts.dropped + 1 return end
+    waiting[#waiting + 1] = { frame = frame, addon = addon, text = text, stored = storedAs(frame, text), at = GetTime() }
+    schedule()
+end
+
+-- After an error the line stays in chat, and the client's error display is told once a session.
+local function guarded(fn, ...)
+    local ok, answer = pcall(fn, ...)
+    if ok then return answer end
+    counts.errors = counts.errors + 1
+    NS.Debug("Addon", "a line was left in chat: %s", answer)
+    if counts.errors == 1 then Compat.ReportError(answer) end
+end
+
+-- Asked before a line's stack is read. The game gives its chat lines an event and a chat history id.
+local function armed(event, accessID)
+    if not on then return false end
+    local isSecret = Compat.IsSecret
+    return not (isSecret(event) or isSecret(accessID) or event ~= nil or accessID ~= nil)
+end
+
+local function onLine(frame, text, _, stack)
+    local t0 = Perf.on and debugprofilestop()
+    guarded(note, frame, text, stack)
+    if t0 then Perf.Note("addonLine", debugprofilestop() - t0) end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE NEXT FRAME: file what came, then take out what is to be hidden
+-- ---------------------------------------------------------------------------------------------
+
+-- At most MAX_TEXT bytes, never half a letter and never an open link or color.
+local function cut(text)
+    if #text <= AddonLines.MAX_TEXT then return text end
+    local s = text:sub(1, AddonLines.MAX_TEXT):gsub("[\194-\244][\128-\191]*$", "")
+    for _, code in ipairs({ { "|H", "^|H.-|h.-|h" }, { "|T", "^|T.-|t" }, { "|A", "^|A.-|a" }, { "|K", "^|K.-|k" } }) do
+        local at = s:match(".*()" .. code[1])
+        if at and not s:find(code[2], at) then s = s:sub(1, at - 1) end
+    end
+    s = s:gsub("|cn[^:|]*$", ""):gsub("|[cC]%x*$", ""):gsub("|+$", "")
+    return s .. "...|r"
+end
+
+local function isReply(line)
+    return line.at >= commandAt and line.at - commandAt <= AddonLines.REPLY
+end
+
+local msg = { kind = "addon" }   -- filled again for every line; nobody keeps it
+
+-- Its row says so. A line that cannot be found again stays, and one whose end is not on the board.
+local function staysInChat(line)
+    return not NS.Constants.HIDE_ADDON_LINES or NS.World.Db().profile.paused == true or not line.stored
+        or #line.text > AddonLines.MAX_TEXT or AddonLines.Chat(line.addon) == "show"
+end
+
+local function judge(line)
+    if isReply(line) then return false end
+    msg.addon, msg.raw = line.addon, cut(line.text)
+    return NS.Judge.AddonLine(msg, staysInChat(line))
+end
+
+-- A demo's lines are not counted among the player's (core/World.lua).
+NS.World.Hold(function(to)
+    local was = counts
+    counts = to or { filed = 0, taken = 0, dropped = 0, errors = 0 }
+    return was
+end)
+
+local batch                      -- the lines at hand: { lines, next, times, verdicts, wants, rows, seen, errors, taken, out }
+
+local function newBatch(lines)
+    return { lines = lines, next = 1, times = {}, verdicts = {}, wants = {}, rows = {}, seen = {}, errors = {}, taken = 0, out = {} }
+end
+
+local function addVerdict(b, verdict)
+    if not verdict.filed then return end
+    counts.filed = counts.filed + 1
+    if not b.seen[verdict.row] then
+        b.seen[verdict.row] = true
+        b.rows[#b.rows + 1] = verdict.row
+    end
+    b.errors[verdict.row] = NS.Notify.LooksLikeError(msg.raw) or nil     -- the row shows this line now
+    if verdict.hidden then
+        b.taken = b.taken + 1
+        b.out[verdict.row] = (b.out[verdict.row] or 0) + 1
+    end
+end
+
+-- The same line in several windows is one line: the second time it comes in one window is another.
+local function settle(b, line)
+    local key = line.addon .. "\n" .. line.text
+    local times = b.times[line.frame] or {}
+    b.times[line.frame] = times
+    times[key] = (times[key] or 0) + 1
+    key = key .. "\n" .. times[key]
+    if b.verdicts[key] == nil then
+        b.verdicts[key] = false          -- should judging raise, the copies in the other windows stay as well
+        b.verdicts[key] = judge(line)
+        if b.verdicts[key] then addVerdict(b, b.verdicts[key]) end
+    end
+    if not (b.verdicts[key] and b.verdicts[key].hidden and line.stored) then return end
+    local wants = b.wants[line.frame] or {}
+    b.wants[line.frame] = wants
+    wants[line.stored] = (wants[line.stored] or 0) + 1
+end
+
+local function finish(b)
+    for frame, wants in pairs(b.wants) do guarded(Compat.RemoveNewestLines, frame, wants) end
+    counts.taken = counts.taken + b.taken
+    if #b.rows > 0 then NS.bus:SendMessage(NS.MSG.ADDON_LINES, { taken = b.taken, rows = b.rows, lines = b.out, errors = b.errors }) end
+end
+
+local function clock() return debugprofilestop and debugprofilestop() or 0 end
+
+local function step()
+    if not batch then batch, waiting = newBatch(waiting), {} end
+    local b, stop = batch, clock() + AddonLines.STEP_MS
+    repeat
+        local line = b.lines[b.next]
+        if line then guarded(settle, b, line) end
+        b.next = b.next + 1
+    until b.next > #b.lines or clock() >= stop
+    if b.next <= #b.lines then return end
+    batch = nil
+    finish(b)
+end
+
+--- For the simulator (modules/SimScenario.lua): file lines as if these addons had printed them, and tell of it. `said` is
+--- { { addon, text } }. They stand in no window; one that would be hidden counts as taken out.
+function AddonLines.Simulate(said)
+    local b, nowhere = newBatch({}), {}
+    for _, line in ipairs(said) do
+        settle(b, { frame = nowhere, addon = line[1], text = line[2], stored = line[2], at = -math.huge })
+    end
+    finish(b)
+end
+
+local scheduled = false
+
+local function run()
+    scheduled = false
+    local t0 = Perf.on and debugprofilestop()
+    NS.World.Live(step)
+    if t0 then Perf.Note("addonBatch", debugprofilestop() - t0) end
+    if batch or #waiting > 0 then schedule() end
+end
+
+function schedule()
+    if scheduled then return end
+    scheduled = true
+    NS.addon:ScheduleTimer(run, 0)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- ON AND OFF. A hook cannot be taken out, so while the addon is off it asks `on` and returns.
+-- ---------------------------------------------------------------------------------------------
+
+local hooked = setmetatable({}, { __mode = "k" })
+local owner = {}                 -- who the typed commands are announced to
+local commands = false           -- whether the client announces them
+local following = false          -- whether the client tells when it opens a window; asked for once
+
+--- For the diagnostics report, and for the settings to say whether hiding is switched on at all.
+function AddonLines.Status()
+    local windows = 0
+    for _, done in pairs(hooked) do if done then windows = windows + 1 end end
+    return { hiding = NS.Constants.HIDE_ADDON_LINES, windows = windows, commands = commands, filed = counts.filed,
+             taken = counts.taken, dropped = counts.dropped, errors = counts.errors }
+end
+
+-- Hook the open windows that are not hooked yet. A window keeps its hook when it is closed, so one that is opened again is
+-- heard as before.
+local function hookWindows()
+    for _, frame in ipairs(Compat.OpenChatFrames()) do
+        if not hooked[frame] then hooked[frame] = Compat.HookChatLines(frame, armed, onLine) end
+    end
+end
+
+local function onWindowOpened() if on then hookWindows() end end
+
+-- The client sets its windows up from what it saved, which can come after the login. A window that is not docked is only
+-- told of here.
+NS.addon.OnChatWindows = onWindowOpened
+for _, event in ipairs({ "UPDATE_CHAT_WINDOWS", "UPDATE_FLOATING_CHAT_WINDOWS" }) do
+    NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnChatWindows" }
+end
+
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    hookWindows()
+    following = following or Compat.OnChatWindowOpened(onWindowOpened)
+    commands = Compat.OnTypedCommand(owner, function() commandAt = GetTime() end)
+    on = true
+end
+
+-- What still waits stays in chat. The timer goes with the stand-down's.
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    on, scheduled, waiting, batch, commandAt = false, false, {}, nil, -math.huge
+    Compat.OnTypedCommand(owner, nil)
+end

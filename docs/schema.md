@@ -1,0 +1,113 @@
+# Schema — Ka0s Chat Sorter
+
+`ChatSorterDB` (AceDB-3.0) and `ChatSorterPerfDB` (LibKa0s-Perf-1.0's captures). Every default lives in
+`defaults/Profile.lua`; every write goes through `NS.SetByPath` (`settings/Schema.lua`).
+
+## Profile
+
+| Path | Default | Written by |
+|---|---|---|
+| `enabled` | `true` | the Enable row, `/cs enable` and `/cs disable`, the launcher's Enabled entry |
+| `scale`, `alpha` | `1`, `1` | the Master scale and Master opacity rows |
+| `locked` | `false` | the Lock frame row, `/cs lock` and `/cs unlock`, the title bar's lock, the launcher's Locked entry |
+| `window.point` | none (centered) | `modules/Window.lua`: a drag or a resize of the window; Reset position clears it |
+| `window.size` | none (1160 by 600) | `modules/Window.lua`: a resize of the window; never under 900 by 460 |
+| `window.minimized` | `false` | `modules/Window.lua`: the title bar's minimize mark |
+| `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
+| `general.toolScale` | `1` | the Window tab's tool-window size |
+| `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
+| `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); the Chat page sets it. `["#name"]` sets one channel by itself: `modules/Listen.lua` (`Listen.SetChannels`), the row `watch.channels` |
+| `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
+| `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |
+| `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
+| `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. *Alert me* under *More* on the Rules tab sets it |
+| `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. The Notifications page sets it and the rest of `notify`, with `NS.Notify.Sync()` as the reaction |
+| `notify.warningColor`, `.wantedColor`, `.addonColor`, `.suggestionColor` | red, gold, blue, green | each kind's color, `{ r, g, b, a }` |
+| `notify.toast`, `notify.sound` | `true`, `false` | whether an ad the player asked for shows a message on the screen, and plays a sound |
+| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
+
+## Realm and faction
+
+AceDB's `factionrealm` part: the people a character can reach. No profile switch or reset touches it.
+
+| Path | Default | Written by |
+|---|---|---|
+| `rows` | empty | `modules/Store.lua`: the board, by id ([below](#rows-and-mutes)) |
+| `lastRow` | `0` | `modules/Store.lua`: the newest row's id; an id is never used twice |
+
+## Session-only state
+
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the notifications and when each ad last alerted, the addon lines that wait for the next frame, the messages learning
+holds and who said them, the rows and open suggestions when `keep` is `0`, and everything of a demo ([data-flow.md](data-flow.md#two-worlds)). Never saved.
+
+## Global
+
+| Path | Default | Notes |
+|---|---|---|
+| `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
+| `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
+| `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
+| `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
+| `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. General > Ads sets it, and `NS.Store.ApplyKeep` follows, for the open suggestions too |
+| `welcomed` | `false` | the first-run message was answered; `modules/FirstRun.lua` alone writes it |
+| `learn.on` | `true` | learning mode; `NS.Learn.SetOn` also clears what it holds. The Chat page and `/cs learn` set it; the page sets the limits |
+| `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |
+| `learn.phraseMessages`, `learn.phrasePlayers`, `learn.phraseWithin` | `5`, `3`, `86400` | the same phrase: messages, different players, seconds. Every limit's range is `NS.Learn.LIMITS` |
+| `learned.phrases` | empty | `[phrase] = { time, ... }`, at most 2,000 phrases with 50 times each, none older than 7 days; `modules/Learn.lua` alone writes `learned` |
+| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, ad, tag, caught, players, alsoCatches, examples, last }`; `players` is a number, and `ad` is true for one about a single player's ad. No sender's name is in them |
+| `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
+| `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
+| `mutes` | empty | players muted for good, `[key] = { name, realm, stopped }`; `modules/Store.lua` alone writes it |
+| `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
+
+## Rules, tags and lists
+
+What ships is data in `defaults/Rules_*.lua`: one shared file and one per client. The store holds only what the player
+changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset` are the only writers.
+
+| Saved under an id | Means |
+|---|---|
+| nothing | as shipped |
+| some fields, such as `{ enabled = false }` | those fields are the player's, the others follow the shipped item. `false` in any field but `enabled` means the field was taken away |
+| `{ add, drop }` (lists) | words put in and taken out; words an update ships still arrive |
+| `{ deleted = true }` | a shipped item the player removed; Reset puts it back |
+| `{ own = true, ... }` | the player's own item, whole. Rules and tags are numbered `p1`, `p2`; a list goes by its name |
+
+- A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
+  or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`) or as `regex`.
+- A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
+  or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
+  profile (`tags`, above) and `NS.Judge.TagChat` answers it.
+- The change is kept per field on purpose: switching a shipped rule off, or renaming it, does not stop its words from
+  improving. Once the player edits the words themselves, an update leaves them alone.
+- A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`. Before the first release the tags and
+  rules `selling` and `buying` became `goods`. What was saved for them is passed over, and an ad that had them gets its tag when it is said again.
+- The lists `offers` and `wanted` hold the opening words of the two sides, and `offer hints` and `wanted hints` what tells the side of an ad with
+  none ([data-flow.md](data-flow.md#offer-or-wanted)).
+- A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
+  returns if the tag is put back, even when the rule was edited in between: the item in use holds such tags in `lost`, and `Save`
+  keeps them. Such a rule with none left is also off in use, with `held` set, and still saved as being on. The order of a rule's tags means nothing.
+
+## Rows and mutes
+
+| Field of a row | Holds |
+|---|---|
+| `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
+| `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
+| `raw`, `text`, `price` | the message as it came last, its clean text and its price |
+| `side` | `offer` or `want` as it was said last; nothing when its words show neither or both, on an addon's row, and on a row saved before there were sides |
+| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty when the only one was removed |
+| `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
+| `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
+
+- `text` is saved so that a search and a comparison after a login do not clean 2,000 lines again.
+- Switching `keep` to `0` moves the rows out of the saved file, and back again when it changes back. The saved rows of other realms and factions
+  are deleted then, or they would stay in the file until such a character logs in.
+- A mute goes by the same `key`, so a bare name means the player's own realm. `realm` is that realm, kept when the name was given without one, so that
+  the list says on another realm who is meant. A mute for this session is never saved.
+- On WoW Forever AceDB's realm is the ruleset (`PvE`, `PvP`), since names there are unique in a region.
+
+## Migrations
+
+`core/Database.lua` runs every step above the stored version, in order, once. Version 1 is a no-op
+that stamps a fresh store.

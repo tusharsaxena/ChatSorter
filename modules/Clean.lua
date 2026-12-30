@@ -1,0 +1,161 @@
+local _, NS = ...
+-- modules/Clean.lua — the text of one chat line, made comparable: lower case, no colors, icons or link codes,
+-- punctuation as spaces, and the first price found. Pure: no client call and no frame.
+--
+-- The caller has already turned away a secret value (NS.Compat.IsSecret); this file reads what it is given.
+local Clean = {}
+NS.Clean = Clean
+
+-- The client's raid icon tags (ICON_TAG_LIST in Blizzard's ChatFrameConstants), with their English names.
+-- Anything else in braces is something a player wrote.
+local ICONS = {
+    star = true, circle = true, coin = true, diamond = true, triangle = true, moon = true, square = true,
+    cross = true, x = true, skull = true,
+}
+for i = 1, 8 do ICONS["rt" .. i] = true end
+
+local function icon(name)
+    if ICONS[name:lower()] then return " " end
+end
+
+-- Lower case for the accented Latin and Cyrillic letters, which string.lower leaves alone.
+local function lowerLetter(char)
+    local a, b = char:byte(1, 2)
+    if #char ~= 2 then return false end
+    if a == 0xC3 and b >= 0x80 and b <= 0x9E and b ~= 0x97 then return string.char(a, b + 0x20) end
+    if a == 0xD0 then
+        if b <= 0x8F then return string.char(0xD1, b + 0x10) end
+        if b <= 0x9F then return string.char(0xD0, b + 0x20) end
+        if b <= 0xAF then return string.char(0xD1, b - 0x20) end
+    end
+    return false
+end
+
+-- The marks from U+FE00 on: the variation selectors and the full-width and half-width punctuation.
+local function isWideMark(b, c)
+    if b == 0xB8 then return true end
+    if b == 0xBC then return c <= 0x8F or c >= 0x9A and c <= 0xA0 or c >= 0xBB end
+    return b == 0xBD and c >= 0x9B and c <= 0xA5
+end
+
+-- True for typographic marks, symbols, arrows, dingbats, emoji and full-width punctuation.
+local function isMark(char)
+    local a, b, c = char:byte(1, 3)
+    if a == 0xC2 then return true end                               -- U+0080 to U+00BF
+    if a == 0xC3 then return b == 0x97 or b == 0xB7 end             -- the multiplication and division signs
+    if a == 0xE2 then return b <= 0xAF end                          -- U+2000 to U+2BFF
+    if a == 0xE3 then return b == 0x80 end                          -- U+3000 to U+303F
+    if a == 0xEF and c then return isWideMark(b, c) end
+    return a == 0xF0 and b == 0x9F
+end
+
+-- Characters with no width: a word they stand in is still one word.
+local NOTHING = {
+    ["\194\173"] = true, ["\226\128\139"] = true, ["\226\128\140"] = true, ["\226\128\141"] = true,
+    ["\226\129\160"] = true, ["\239\187\191"] = true, ["\239\184\142"] = true, ["\239\184\143"] = true,
+}
+
+-- What each character outside ASCII becomes, worked out the first time it is seen; false keeps it.
+local FOLD = setmetatable({}, { __index = function(t, char)
+    local to
+    if NOTHING[char] then to = "" elseif isMark(char) then to = " " else to = lowerLetter(char) end
+    t[char] = to
+    return to
+end })
+
+-- Take the client's own codes out of a line: "|" escapes, keeping a link's name, and the raid icons.
+local function stripCodes(s)
+    if s:find("|", 1, true) then
+        s = s:gsub("||", " ")
+            :gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|[rR]", "")
+            :gsub("|T.-|t", " "):gsub("|A.-|a", " "):gsub("|K.-|k", " ")
+            :gsub("|H.-|h", " "):gsub("|[hnN]", " ")
+    end
+    if s:find("{", 1, true) then s = s:gsub("{(%w+)}", icon) end
+    return s
+end
+
+-- One way of writing a number: no commas between thousands, a dot for the decimals.
+local function plainNumbers(s)
+    if not s:find("%d,%d") then return s end
+    local n
+    repeat s, n = s:gsub("(%d),(%d%d%d)%f[%D]", "%1%2") until n == 0
+    return (s:gsub("(%d),(%d%d?k)", "%1.%2"))
+end
+
+local UNITS = { g = "g", gold = "g", k = "k", kg = "k", silver = "s" }
+-- After "2.5k": a rating or a damage figure, not money.
+local NOT_MONEY = {
+    io = true, rio = true, score = true, rating = true, cr = true, dps = true, hps = true, xp = true, hp = true,
+}
+
+-- The first amount of money in a lower-case line, as "2g", "1.5k", "50s" or "2g50s"; nil for none. At most one
+-- space may stand between the number and its unit, so "8% gold" and "5 - gold run" are none.
+local function findPrice(s)
+    if not s:find("%d ?[gks]") then return nil end
+    for at, number, unit, after in s:gmatch("()(%d+%.?%d*) ?([a-z]*)()") do
+        local kind = UNITS[unit]
+        local before = at > 1 and s:sub(at - 1, at - 1) or " "
+        if kind and not before:find("[a-z0-9\128-\255]")
+            and not (kind == "k" and NOT_MONEY[s:match("^[+ ]*([a-z]+)", after)]) then
+            local silver = kind == "g" and s:match("^(%d+)s%f[^a-z0-9]", after)
+            return number .. kind .. (silver and silver .. "s" or "")
+        end
+    end
+end
+
+-- "LFTank": only the capitals tell "LF Guild" from "LFG uild", so this runs before the case goes.
+local function splitGroupCall(s)
+    return (s:gsub("%f[%w](LF[MG]?)(%u%l%l)", "%1 %2"))
+end
+
+-- Words that start like a glued "wts", "wtb" or "wtt" and are not one. Whole words: "wtselixir" is glued.
+local WHOLE = {
+    wtsell = true, wtsells = true, wtselling = true, wtbuy = true, wtbuys = true, wtbuying = true,
+    wttrade = true, wttrades = true, wttrading = true,
+}
+
+local function add(c, n, word)
+    n = n + 1
+    c.words[n], c.set[word] = word, true
+    return n
+end
+
+--- How alike two texts are: the share of the longer one's different words that both hold. `a` and `b` are the sets of
+--- their words, `na` and `nb` how many each holds. nil when neither has a word.
+function Clean.Likeness(a, na, b, nb)
+    local most, shared = math.max(na, nb), 0
+    if most == 0 then return nil end
+    for word in pairs(a) do
+        if b[word] then shared = shared + 1 end
+    end
+    return shared / most
+end
+
+--- The clean form of a chat line: { text, words, set, price }. `into` is an earlier answer to fill again, so
+--- judging a busy channel builds no new tables; without it the answer is a new one.
+function Clean.Text(raw, into)
+    local c = into or { words = {}, set = {} }
+    local words, n = c.words, 0
+    for word in pairs(c.set) do c.set[word] = nil end
+
+    local s = type(raw) == "string" and raw or ""
+    s = splitGroupCall(stripCodes(s)):lower()
+    if s:find("[\128-\255]") then s = s:gsub("[\194-\244][\128-\191]+", FOLD) end
+    s = plainNumbers(s)
+    c.price = findPrice(s)
+
+    -- a dot between two digits is part of the number: keep it out of the way while the rest become spaces
+    s = s:gsub("(%d)%.(%d)", "%1\1%2"):gsub("[^a-z0-9\1\128-\255]+", " "):gsub("\1", ".")
+    for word in s:gmatch("[^ ]+") do
+        local opening, rest = word:match("^(wt[sbt])(..+)$")
+        if opening and not WHOLE[word] then
+            n = add(c, n, opening)
+            word = rest
+        end
+        n = add(c, n, word)
+    end
+    for i = #words, n + 1, -1 do words[i] = nil end
+    c.text = table.concat(words, " ")
+    return c
+end

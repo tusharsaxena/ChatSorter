@@ -1,0 +1,78 @@
+-- tests/test_perf.lua — the perf harness is wired, and every declared bucket is reached by a real
+-- bracket (performance).
+local T = _G.CS_TEST
+local NS = T.NS
+local test, assertTrue, assertEqual = T.test, T.assertTrue, T.assertEqual
+
+test("perf: the perf window's title is the short brand", function()
+    -- red under: a perf window titled "Ka0s Chat Sorter"
+    assertEqual(NS.Perf.title, "Chat Sorter")
+end)
+
+test("perf: no bucket is declared without a case that reaches it", function()
+    -- red under: a bucket added to core/PerfSetup.lua with no case here that reaches it
+    local f = assert(io.open("core/PerfSetup.lua", "rb"))
+    local declared = {}
+    for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
+    f:close()
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw")
+    assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
+end)
+
+test("perf: chatLine is noted for each line while a capture is on, and never while it is off", function()
+    -- red under: a listener with no bracket, or a bracket that notes with capture off
+    local iNS, _, m = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "chatLine" then seen = seen + 1 end end
+    m.__fire("CHAT_MSG_SAY", "good morning", "Mocka")
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    m.__fire("CHAT_MSG_SAY", "good morning", "Mocka")
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)
+
+test("perf: addonLine and addonBatch are noted while a capture is on, and never while it is off", function()
+    -- red under: a hook or a batch with no bracket, or one that notes with capture off
+    local iNS, _, m = T.enableAddon{ mock = dofile("tests/chat_client.lua").install }
+    m.__stack = "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>"
+    local seen = {}
+    iNS.Perf.Note = function(key) seen[#seen + 1] = key end
+    m.DEFAULT_CHAT_FRAME:AddMessage("sample line one")
+    m.__fireTimers()
+    assertEqual(#seen, 0)
+    iNS.Perf.on = true
+    m.DEFAULT_CHAT_FRAME:AddMessage("sample line two")
+    m.__fireTimers()
+    iNS.Perf.on = false
+    assertEqual(table.concat(seen, " "), "addonLine addonBatch")
+end)
+
+test("perf: boardDraw is noted for each draw while a capture is on, and never while it is off", function()
+    -- red under: a draw of the board with no bracket, or one that notes with capture off
+    local iNS = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "boardDraw" then seen = seen + 1 end end
+    iNS.Window.Show()
+    iNS.Board.Refresh()
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Board.Refresh()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)
+
+test("perf: learnStep is noted for each step while a capture is on, and never while it is off", function()
+    -- red under: a search for suggestions with no bracket, or one that notes with capture off
+    local iNS, _, m = T.enableAddon()
+    local seen, tick = 0, nil
+    iNS.Perf.Note = function(key) if key == "learnStep" then seen = seen + 1 end end
+    for _, timer in ipairs(m.__timers) do if timer.delay == iNS.Learn.EVERY then tick = timer.fn end end
+    tick()
+    assertEqual(seen, 0)
+    m.__fire("CHAT_MSG_SAY", "good morning", "Mocka", "", "", "", "", 0, 0, "", 0, 5, "Player-1-0000000A")
+    iNS.Perf.on = true
+    tick()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)

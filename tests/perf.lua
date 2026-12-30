@@ -1,0 +1,356 @@
+-- tests/perf.lua — offline perf scenarios (performance-§9) and the frame-budget checks
+-- (performance-§13). OUTSIDE the green gate: timings are for orientation within one run, never
+-- across machines. Run: lua tests/perf.lua [--out path.json] [--label text] (either client profile).
+
+local Loader     = dofile("tests/_kit/loader.lua")
+local PB         = dofile("tests/_kit/perf_budget.lua")
+local buildMocks = dofile("tests/wow_mock.lua")
+Loader.addonName = "ChatSorter"
+
+local opts = { out = nil, label = "offline" }
+do
+    local i = 1
+    while arg and arg[i] do
+        if arg[i] == "--out" then opts.out = arg[i + 1]; i = i + 2
+        elseif arg[i] == "--label" then opts.label = arg[i + 1] or opts.label; i = i + 2
+        else
+            io.stderr:write("usage: lua tests/perf.lua [--out path] [--label text]\n")
+            os.exit(2)
+        end
+    end
+end
+
+local mocks, NS = buildMocks(), {}
+Loader.loadAll(Loader.libKa0sFiles(), NS, mocks)
+Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), NS, mocks)
+local chatFilter      -- the listener's, as the client would call it for every chat window
+mocks.ChatFrameUtil = { AddMessageEventFilter = function(_, fn) chatFilter = fn end, RemoveMessageEventFilter = function() end }
+NS.addon:OnInitialize()
+NS.db.profile.skin.pickerSeen = true
+NS.addon:OnEnable()
+
+-- THE FRAME BUDGETS (performance-§13): what can take a frame here is the window's first opening, a reopening,
+-- a repaint, a settings change on the open window, test mode's start and end and the diagnostics report.
+-- CEILINGS: the figures measured when the scenarios were added (2026-12-30, the larger of the two client
+-- profiles) plus about 2%, bytes rounded up to the next 100 and API calls up. The window's own rows were measured
+-- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
+-- the rows. Its first opening grew again with the Rules tab (CS-EDIT), by that tab's button, its empty page and the board's
+-- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
+-- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). The side
+-- of an ad (CS-SIDE) added a line to the pane, three buttons to the rule editor and a word to each suggestion, and test mode
+-- files five more ads, so that every side is there. CS-RULES2 made the Rules tab lighter, so its two rows came down, and gave
+-- test mode two rules to show there. The first opening moved with it: on Forever it was over since CS-BOARD2. CS-BOARD2 put a switch of three buttons, a column and the All line on
+-- the board, which the first opening pays for, and has a query count what each tag would list. The rules from the chat log (CS-LOGS-FOREVER) are about
+-- twice as many, with longer lists, which building the index, copying the rules for test mode and opening the Rules tab pay for in
+-- memory; the time of each stayed within a third of its frame. Nine rules more, most for services that open with
+-- "wts" (CS-VFY-M6F), moved the first two of these again on Forever. A figure that has to grow moves its row in the same commit, and the
+-- commit says why.
+local api = PB.countCalls(mocks)
+local B = PB.new{ counters = { api = api.count } }
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1145300, api = 349 } })
+B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
+B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
+B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
+NS.Window.Hide()
+-- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 745000, api = 35 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
+if NS.IsTestMode() then NS.ToggleTestMode() end
+-- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
+-- After any change to a rule, the first message pays for building the index again.
+local lastRule
+for i = #NS.Rules.All("rules") + 1, 200 do
+    lastRule = NS.Rules.Save("rules", { name = "Sample " .. i, tags = { "goods" }, cond = NS.RuleText.Parse(
+        (i % 2 == 0 and "{selling} / {buying} + " or "") .. ('sample%d / "mock %d" / other%d -{class}'):format(i, i, i)) })
+end
+local lastCopy = NS.Rules.Copy("rules", lastRule)
+local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank today, it was there for an hour")
+B:frame("rulesRebuild200", function()
+    NS.Rules.Save("rules", lastCopy)
+    NS.Rules.Match(quiet)
+end, { iters = 20, ceilings = { bytes = 2265000, api = 0 } })
+-- A full board, and a search of it.
+local clock = 1000000
+NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
+local nextLine = 0
+local function say(sender, raw)
+    nextLine = nextLine + 1
+    return NS.Judge.Message({ lineID = nextLine, channel = "trade", sender = sender, raw = raw, kind = "chat" })
+end
+for i = 1, NS.Store.MAX_ROWS do say("Mock" .. i, "wts sample gem number " .. i .. " and other things for you") end
+B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tag = "goods" }) end,
+    { iters = 20, ceilings = { bytes = 4000, api = 0 } })
+B:frame("boardPrune2000", function() NS.Store.Prune(clock) end, { iters = 20, ceilings = { bytes = 100, api = 0 } })
+-- The board drawn anew with all of them, which is what a burst of messages costs once: every row read, put in order by
+-- price and counted, and a screen of rows painted. Then a scroll of it.
+NS.Window.Show()
+local adList, turn = NS.Board.CurrentView().list, 0
+adList.frame:__setGeom(700, 450)
+adList:Resize()
+NS.Board.SortBy("price")
+B:frame("boardDraw2000", function() NS.Board.Refresh() end, { iters = 20, ceilings = { bytes = 53700, api = 2 } })
+local function scroll(list)
+    turn = turn + 1
+    list:SetOffset(turn % 2 * 40 + 20)
+end
+B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = { bytes = 17900, api = 0 } })
+assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
+-- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
+-- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1610000, api = 568 } })
+NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
+local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
+ruleList.frame:__setGeom(230, 450)
+ruleList:Resize()
+B:frame("rulesTabType200", function()
+    typed = typed + 1
+    NS.RulesTab.Do(function(d)
+        NS.Draft.SetView(d, "text")
+        NS.Draft.Type(d, "{selling} / sample" .. typed % 10)
+        return true
+    end)
+end, { iters = 20, ceilings = { bytes = 76000, api = 5 } })
+for _ = 1, 2 do scroll(ruleList) end      -- each rule is checked once after a change
+B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 5800, api = 0 } })
+assert(ruleList:Stats().built > 8, "rulesTabScroll does not draw the rows it is there for")
+NS.RulesTab.Undo()
+-- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
+local tenFound, realFound = {}, NS.Learn.Suggestions
+for i = 1, NS.Learn.MAX_OPEN do
+    local group = { ("silver moon bracelet%d"):format(i), ("silver mooon bracelet%d"):format(i) }
+    local said = ("wts silver moon bracelet%d and other things from every city, whisper me "):format(i)
+    tenFound[i] = { id = "s" .. i, name = "Sample " .. i, cond = { any = { group, { "sample" .. i } }, none = {} }, newTag = "Sample " .. i,
+        caught = 20 + i, players = i, alsoCatches = i % 3, examples = { said, said, said } }
+end
+NS.Learn.Suggestions = function() return tenFound end
+B:frame("suggestOpen10", function() NS.RulesTab.SetPage("suggest") end, { iters = 1, ceilings = { bytes = 2155800, api = 872 } })
+B:frame("suggestDraw10", function() NS.RulesTab.Repaint() end, { iters = 20, ceilings = { bytes = 107000, api = 0 } })
+assert(NS.RulesTab.Page("suggest").cards[10]:IsShown(), "suggestDraw10 does not draw the cards it is there for")
+NS.Learn.Suggestions = realFound
+NS.RulesTab.SetPage("suggest")
+local shared
+B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1692000, api = 0 } })
+B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1830000, api = 0 } })
+-- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
+-- a tag moved. Then the Muted tab with 200 players on it.
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 472400, api = 150 } })
+local tagList = NS.Window.Frame().panes.tags.tags
+tagList.frame:__setGeom(640, 450)
+tagList:Resize()
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 14500, api = 0 } })
+B:frame("tagsTabMove2000", function()
+    turn = turn + 1
+    NS.Rules.Move("junk", turn % 2 * 2 - 1)
+    NS.TagsTab.Repaint()
+end, { iters = 20, ceilings = { bytes = 175800, api = 17 } })
+assert(tagList:Stats().built > 8, "tagsTabDraw2000 does not draw the rows it is there for")
+for i = 1, 200 do NS.Store.Mute("Mocknoise" .. i) end
+NS.Tabs.Select("muted")
+local muteList = NS.Window.Frame().panes.muted.list
+muteList.frame:__setGeom(640, 450)
+muteList:Resize()
+B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
+for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
+NS.Window.Hide()
+-- The notification list with as many of three kinds as are held: its first opening, and what one more costs while it is open.
+for i, row in ipairs(NS.Store.Query()) do
+    if i > NS.Notify.MOST then break end
+    NS.Notify.Raise("wanted", { row = row.id, tag = row.tags[1] })
+    NS.Notify.Raise("warning", { row = row.id })
+    NS.Notify.Raise("addon", { key = "Mock" .. i, addon = "Mock" .. i, n = i })
+end
+B:frame("notifyOpen150", function() NS.NotifyList.Show() end, { iters = 1, ceilings = { bytes = 369900, api = 172 } })
+B:frame("notifyDraw150", function()
+    NS.Notify.Raise("addon", { key = "Mock1", addon = "Mock1", n = 1 })
+    NS.Notify.Sync()
+end, { iters = 20, ceilings = { bytes = 10700, api = 12 } })
+assert(#NS.NotifyList.Lines() == 15, "notifyDraw150 does not draw the lines it is there for")
+NS.NotifyList.Hide()
+NS.Notify.Clear()
+local budgetsOver = B:finish(true)
+print("")
+
+-- api/iter: calls of the client's global functions (and C_* members) per iteration, through the
+-- budget checks' own counter (PB.countCalls, still wrapping the mock). Frame methods are not counted.
+local function measure(name, iters, fn)
+    collectgarbage("collect")
+    local kb0, t0, c0 = collectgarbage("count"), os.clock(), api.count()
+    for _ = 1, iters do fn() end
+    local ms = (os.clock() - t0) * 1000 / iters
+    local bytes = math.max(0, (collectgarbage("count") - kb0) * 1024 / iters)
+    return { name = name, iters = iters, ms = ms, api = (api.count() - c0) / iters, bytes = bytes }
+end
+
+NS.Window.Show()
+local cleaned = NS.Clean.Text("")
+local LINE = "{rt4}WTSSummon|cffa335ee|Hitem:1::::::::60:::::|h[Sample Sword]|h|r Tanaris/Gadgetzan ★ 1,500g, whisper INV!"
+local ORDINARY = NS.Regex.Compile("\\b(wts|wtb|selling)\\b.*\\b(port|portal)s?\\b")
+-- JUDGING, held to its own budget (spec §4): at 200 rules, 0.2 ms for a typical message and 1 ms for the worst: a line
+-- of 255 characters from a new sender, with the board full. Times the kit's machine factor, as every budget here.
+local MANY = ("wts sample gems and herbs from every city, fresh today, 1.5k each, whisper me: "):rep(4):sub(1, 240)
+local MIX = {}      -- lines of one sender that share a little and are never repeats
+for i = 1, 200 do MIX[i] = (("wts herb%d gem%d city%d "):rep(12)):gsub("%%d", function() MIX.n = (MIX.n or 0) + 1 return MIX.n end) end
+local function judged(name, iters, limit, fn)
+    local row = measure(name, iters, fn)
+    row.limit = limit * PB.FACTOR
+    return row
+end
+local RUNAWAY, REPEATED = NS.Regex.Compile("(a+)+b"), ("a"):rep(40)
+local rows = {
+    -- A settings read through the seam, the shape the lock and the drag take.
+    measure("settingsRead", 10000, function() return NS.GetSetting("locked") end),
+    -- One repaint of the open window.
+    measure("windowRender", 2000, function() NS.Window.Render() end),
+    -- One chat line cleaned, filling the same table again as the judge will.
+    measure("cleanMessage", 10000, function() NS.Clean.Text(LINE, cleaned) end),
+    -- One message against 200 rules: one no rule matches, and one that opens like half of them and matches two.
+    measure("rulesNoMatch200", 10000, function() NS.Rules.Match(quiet) end),
+    measure("rulesMatch200", 10000, function() NS.Rules.Match(cleaned) end),
+    -- One message judged with 200 rules on and the board full: nothing matches, a repeat, the
+    -- worst, and a sender with many long ads that are all different.
+    judged("judge_200_rules", 5000, 0.2, function() say("Mock7", "anyone else see the big sample fish near the bank today") end),
+    judged("judge_200_repeat", 5000, 0.2, function() say("Mock7", LINE) end),
+    judged("judge_200_worst", 500, 1, function() say("Mocknew" .. nextLine, MANY .. nextLine) end),
+    judged("judge_200_one_sender", 200, 1, function() say("Mockbusy", MIX[nextLine % #MIX + 1]) end),
+    -- The same line all the way from the client: the event, then the filter for each of three chat windows.
+    judged("chat_line_3_windows", 5000, 0.2, function()
+        nextLine = nextLine + 1
+        for i = 1, 4 do
+            chatFilter(nil, "CHAT_MSG_CHANNEL", "anyone else see the big sample fish near the bank today", "Mock7", "",
+                "2. Trade - Sampletown", "", "", 2, 2, "Trade - Sampletown", 0, nextLine, "Player-1-0000000" .. i, 0, false)
+        end
+    end),
+    -- One pattern looking through that line for nothing, and one that runs into the step limit.
+    measure("regexNoMatch", 10000, function() NS.Regex.Find(ORDINARY, cleaned.text) end),
+    measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),
+}
+
+-- The same with the player's rules as patterns: a short line and a full one that none matches, one that opens like all
+-- of them, and patterns that need nothing the line does not have, where the steps for one message are the limit.
+local function patterns(form)
+    for i, rule in ipairs(NS.Rules.All("rules")) do
+        if not rule.shipped then
+            NS.Rules.Save("rules", { id = rule.id, name = rule.name, tags = rule.tags, cond = { regex = form:format(i) } })
+        end
+    end
+    local t0 = os.clock()
+    NS.Rules.Match(quiet)
+    return (os.clock() - t0) * 1000
+end
+local FULL = (("wts herbs 12 and gems 34 from the city "):rep(7)):sub(1, 255)
+local rebuildMs = patterns("\\b(wts|selling)\\b.*\\bsample%d\\b")
+rows[#rows + 1] = judged("judge_200_regex", 5000, 0.2, function() say("Mock7", "anyone else see the big sample fish near the bank today") end)
+rows[#rows + 1] = judged("judge_200_regex_ad", 5000, 0.2, function() say("Mock7", "wts sample gems, whisper me") end)
+rows[#rows + 1] = judged("judge_200_regex_full", 500, 1, function() say("Mocknew" .. nextLine, MANY .. nextLine) end)
+patterns("\\b(wts|selling)\\b.*\\b\\d+[a-z]{%d}\\b.*\\d{9}")
+rows[#rows + 1] = judged("judge_200_regex_worst", 500, 1, function() say("Mocknew" .. nextLine, FULL) end)
+assert(NS.Rules.Crowded() > 0, "judge_200_regex_worst does not reach the limit it is there for")
+
+-- LEARNING, held to its own budget: 0.1 ms to count a message, with as many messages and phrases held as there may be. The
+-- traffic is a busy channel's: 60 different ads of 37 players, a third of the lines ordinary talk, all with new words.
+local words = {}
+for i = 1, 3000 do words[i] = ("%s%s%s"):format(string.char(97 + i % 26, 97 + math.floor(i / 26) % 26), string.char(97 + math.floor(i / 676)), i % 3 == 0 and "er" or "o") end
+local dice = 1
+local function pick(n) dice = dice * 16807 % 2147483647 return words[dice % n + 1] end
+local learnMsg = { kind = "chat", channel = "trade" }
+local function learnOne(i)
+    local who = i % 37
+    learnMsg.sender, learnMsg.guid = "Mock" .. who, "Player-1-" .. who
+    if i % 3 == 0 then
+        learnMsg.raw = ("anyone seen %s %s near the %s it was %s yesterday"):format(pick(3000), pick(3000), pick(3000), pick(3000))
+    else
+        local ad = i % 60
+        learnMsg.raw = ("LF [%s %s] %s, %s %s %dg each, whisper me"):format(words[ad + 1], words[ad + 90], words[ad + 200],
+            pick(100), pick(100), i % 50 + 1)
+    end
+    NS.Learn.See(learnMsg, NS.Clean.Text(learnMsg.raw, cleaned))
+end
+NS.Learn.Clear()
+for i = 1, 20000 do learnOne(i) end
+local status = NS.Learn.Status()
+assert(#NS.Rules.Match(NS.Clean.Text(learnMsg.raw)) == 0, "learn_busy_channel has ads a rule matches")
+assert(status.held == NS.Learn.MAX_HELD and status.phrases == NS.Learn.MAX_PHRASES, ("learn_busy_channel is not full: %d %d"):format(status.held, status.phrases))
+local seen = 20000
+rows[#rows + 1] = judged("learn_busy_longest", 500, 0.1, function()
+    seen = seen + 1
+    learnMsg.sender, learnMsg.guid, learnMsg.raw = "Mocknew" .. seen, "Player-1-" .. seen, MANY .. seen
+    NS.Learn.See(learnMsg, NS.Clean.Text(learnMsg.raw, cleaned))
+end)
+rows[#rows + 1] = judged("learn_busy_channel", 5000, 0.1, function() seen = seen + 1 learnOne(seen) end)
+-- A whole search over that, in the steps it takes in the game. One step may run a little past its time, to the next
+-- place it can stop, so the longest is held to four times it.
+mocks.debugprofilestop = function() return os.clock() * 1000 end
+local steps, longest, total = 0, 0, 0
+local finished
+repeat
+    local t0 = os.clock()
+    finished = NS.Learn.Step(NS.Learn.STEP_MS)
+    local ms = (os.clock() - t0) * 1000
+    steps, longest, total = steps + 1, math.max(longest, ms), total + ms
+until finished
+rows[#rows + 1] = { name = "learn_search_step", iters = steps, ms = longest, api = 0, bytes = 0, limit = 4 * NS.Learn.STEP_MS * PB.FACTOR }
+
+-- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
+-- STEP_MS. Each step may run past that by one line and the last one also empties the window, so four times it holds.
+local LineChat = dofile("tests/chat_client.lua")
+local am, aNS = buildMocks(), {}
+LineChat.install(am)
+_G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
+Loader.loadAll(Loader.libKa0sFiles(), aNS, am)
+Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), aNS, am)
+aNS.addon:OnInitialize()
+aNS.db.profile.skin.pickerSeen = true
+aNS.addon:OnEnable()
+am.debugprofilestop = function() return os.clock() * 1000 end
+am.__stack = ("[Interface/AddOns/Blizzard_SharedXML/a.lua]:9: in function <x>\n"):rep(6)
+    .. "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>\n" .. ("[C]: in function `pcall'\n"):rep(8)
+local addonLine = 0
+local function printLine()
+    addonLine = addonLine + 1
+    am.DEFAULT_CHAT_FRAME:AddMessage(("|cff33ff99Mock|r: sample%d loaded with %d things and %s more, ready to go"):format(addonLine,
+        addonLine, words[addonLine % 3000 + 1]))
+end
+aNS.AddonLines.MAX_WAITING = 5000
+local noted = judged("addon_line_noted", 2000, 0.1, printLine)
+repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
+for _ = 1, 100 do printLine() end
+local burstSteps, burstLongest, burstTotal = 0, 0, 0
+repeat
+    local t0 = os.clock()
+    am.__fireTimers()
+    local ms = (os.clock() - t0) * 1000
+    burstSteps, burstLongest, burstTotal = burstSteps + 1, math.max(burstLongest, ms), burstTotal + ms
+until #am.DEFAULT_CHAT_FRAME.store == 0
+rows[#rows + 1] = noted
+rows[#rows + 1] = { name = "addon_burst_100_step", iters = burstSteps, ms = burstLongest, api = 0, bytes = 0, limit = 4 * aNS.AddonLines.STEP_MS * PB.FACTOR }
+
+print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
+print("")
+print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
+for _, r in ipairs(rows) do
+    local over = r.limit and r.ms > r.limit
+    if over then budgetsOver = budgetsOver + 1 end
+    print(("%-22s %8d %12.5f %12.1f %12.1f%s"):format(r.name, r.iters, r.ms, r.api, r.bytes,
+        r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
+end
+print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
+print(("one search for suggestions: %.0f ms in %d steps, the longest %.1f ms, %d found"):format(total, steps, longest, #NS.Learn.Suggestions()))
+print(("a hundred addon lines at once: %.1f ms in %d steps, the longest %.1f ms"):format(burstTotal, burstSteps, burstLongest))
+print("")
+print("timings are for orientation only — compare scenarios within a run, never across machines")
+
+if opts.out then
+    local parts = {}
+    for i, r in ipairs(rows) do
+        parts[i] = ('{"scenario":"%s","iters":%d,"msPerIter":%.6f,"apiPerIter":%.1f,"bytesPerIter":%.1f}')
+            :format(r.name, r.iters, r.ms, r.api, r.bytes)
+    end
+    local f = assert(io.open(opts.out, "w"))
+    f:write('{"label":"' .. opts.label .. '","scenarios":[' .. table.concat(parts, ",") .. "]}\n")
+    f:close()
+end
+
+if budgetsOver > 0 then
+    io.stderr:write(("perf: %d budget checks over\n"):format(budgetsOver))
+    os.exit(1)
+end

@@ -1,0 +1,311 @@
+-- tests/test_store.lua — modules/Store.lua: the rows of the board and the mute list. Every line and name here is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+local NOW, HOUR, DAY = 1000000, 3600, 86400
+
+-- An addon of its own, on `db` as saved by an earlier session, and a way to file a line there.
+local function fresh(db, opts)
+    local iNS = T.newAddon(opts)
+    if db then _G.ChatSorterDB = db end
+    iNS.addon:OnInitialize()
+    local function file(sender, raw, now, more)
+        local msg = { sender = sender, raw = raw, channel = "trade", kind = "chat" }
+        for k, v in pairs(more or {}) do msg[k] = v end
+        return iNS.Store.File(msg, iNS.Clean.Text(raw), msg.tags or { "goods" }, now or NOW)
+    end
+    return iNS, file
+end
+
+-- What a query answers, as the messages joined.
+local function shown(iNS, filter)
+    local out = {}
+    for i, row in ipairs(iNS.Store.Query(filter)) do out[i] = row.raw end
+    return table.concat(out, "; ")
+end
+
+test("store_merges_80_percent", function()
+    local iNS, file = fresh()
+    local row, isNew, quiet = file("Mocka", "wts summon tanaris fast now", NOW, { guid = "Player-1" })
+    assertEqual(isNew, true)
+    assertEqual(quiet, nil)
+    -- four words of five
+    local again, second, since = file("Mocka", "WTS summon Tanaris fast 2g!", NOW + 60, { channel = "general" })
+    assertTrue(again == row, "the same row")
+    assertEqual(second, false)
+    assertEqual(since, 60)
+    assertEqual(row.count, 2)
+    assertEqual(row.first, NOW)
+    assertEqual(row.last, NOW + 60)
+    assertTrue(row.channels.trade and row.channels.general, "both channels")
+    -- the row says what was said last
+    assertEqual(row.raw, "WTS summon Tanaris fast 2g!")
+    assertEqual(row.price, "2g")
+    assertEqual(row.guid, "Player-1")
+    -- the order and number of the words do not count
+    assertTrue(file("Mocka", "summon tanaris wts wts 2g fast", NOW + 61) == row)
+    -- the realm written out is the same player
+    assertTrue(file("Mocka-" .. iNS.db.keys.realm, "wts summon tanaris fast 2g", NOW + 62) == row)
+    assertEqual(#iNS.Store.Query(), 1)
+end)
+
+test("store_new_offer_new_row", function()
+    local iNS, file = fresh()
+    local row = file("Mocka", "wts summon tanaris 2g")
+    -- three words of four
+    assertTrue(select(2, file("Mocka", "wts summon winterspring 2g")))
+    -- the shorter line's words all being there is not enough
+    assertTrue(select(2, file("Mocka", "wts summon tanaris 2g and gems and herbs and more")))
+    -- the same words from someone else, or on another realm
+    assertTrue(select(2, file("Mockb", "wts summon tanaris 2g")))
+    assertTrue(select(2, file("Mocka-Otherrealm", "wts summon tanaris 2g")))
+    assertEqual(#iNS.Store.Query(), 5)
+    assertEqual(row.count, 1)
+    -- of two that would do, the closer one
+    local far = file("Mockc", "a b c d e f g h i j")
+    local near = file("Mockc", "a b c d e f g x y z")
+    assertTrue(near ~= far)
+    assertTrue(file("Mockc", "a b c d e f g h y z") == near)
+end)
+
+test("store_compares_the_latest_of_a_sender", function()
+    -- red under: an addon with a thousand different lines compared with all of them on every line
+    local iNS, file = fresh()
+    local back = iNS.Store.LOOK_BACK
+    local oldest = file("Mocka", "wts gem zero")
+    for i = 1, back - 1 do file("Mocka", ("line%d word%d"):format(i, i)) end
+    assertTrue(file("Mocka", "wts gem zero") == oldest, "the last one compared")
+    -- being seen again made it the latest
+    for i = back, back * 2 - 2 do file("Mocka", ("line%d word%d"):format(i, i)) end
+    assertTrue(file("Mocka", "wts gem zero") == oldest)
+    for i = back * 2, back * 3 do file("Mocka", ("line%d word%d"):format(i, i)) end
+    assertTrue(file("Mocka", "wts gem zero") ~= oldest)
+end)
+
+test("store: an addon's line repeats only what is written the same, however far back", function()
+    local iNS, file = fresh()
+    local addon = { kind = "addon", addon = "SampleAddon" }
+    local row = file("", "gem 1 of 9 done now ok", NOW, addon)
+    assertTrue(file("", "gem 2 of 9 done now ok", NOW, addon) ~= row)
+    for i = 1, iNS.Store.LOOK_BACK + 10 do file("", "line" .. i, NOW, addon) end
+    assertTrue(file("", "gem 1 of 9 done now ok", NOW, addon) == row)
+    assertEqual(row.count, 2)
+end)
+
+test("store: an addon that never says the same twice pushes out its own oldest lines, not the players' ads", function()
+    local iNS, file = fresh()
+    local ad = file("Mocka", "wts gem")
+    local most = iNS.Store.MAX_ADDON_ROWS
+    local ids = {}
+    for i = 1, most + 2 do ids[i] = file("", "count " .. i, NOW + i, { kind = "addon", addon = "SampleAddon" }).id end
+    assertEqual(iNS.Store.Addons().SampleAddon, most)
+    assertEqual(iNS.Store.Get(ids[2]), nil)
+    assertTrue(iNS.Store.Get(ids[3]) ~= nil)
+    file("", "count 1", NOW, { kind = "addon", addon = "MockOther" })
+    assertEqual(iNS.Store.Addons().SampleAddon, most, "each addon has room of its own")
+    assertTrue(iNS.Store.Get(ad.id) ~= nil)
+end)
+
+test("store_lines_without_a_word", function()
+    -- red under: a share of nothing (0/0), which would add a row for every repeat
+    local iNS, file = fresh()
+    local row = file("", "-----", NOW, { kind = "addon", addon = "SampleAddon" })
+    assertTrue(file("", "-----", NOW, { kind = "addon", addon = "SampleAddon" }) == row)
+    assertTrue(file("", "=====", NOW, { kind = "addon", addon = "SampleAddon" }) ~= row)
+    -- an addon and a player of one name are two
+    file("SampleAddon", "hello there")
+    assertTrue(select(2, file("", "hello there", NOW, { kind = "addon", addon = "SampleAddon" })))
+    assertEqual(#iNS.Store.Query(), 4)
+end)
+
+test("store_prunes_one_day", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts old gem")
+    file("Mockb", "wts new gem", NOW + HOUR)
+    file("Mockc", "wts seen again gem")
+    file("Mockc", "wts seen again gem", NOW + HOUR)
+    assertEqual(iNS.Store.Prune(NOW + DAY), 0)
+    assertEqual(iNS.Store.Prune(NOW + DAY + 1), 1)
+    assertEqual(shown(iNS), "wts seen again gem; wts new gem")
+    -- a pruned ad that comes back is new
+    assertTrue(select(2, file("Mocka", "wts old gem", NOW + DAY + 2)))
+    -- the player's own time
+    iNS.db.global.keep = HOUR
+    assertEqual(iNS.Store.Prune(NOW + DAY + 3), 2)
+    assertEqual(shown(iNS), "wts old gem")
+end)
+
+test("store_this_session_only", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts gem")
+    iNS.db.global.keep = 0
+    file("Mockb", "wts herb", NOW + 1)
+    assertEqual(iNS.Store.Prune(NOW + 30 * DAY), 0)
+    assertEqual(shown(iNS), "wts herb; wts gem")
+    -- red under: rows left in the file for the next session
+    assertEqual(next(iNS.db.factionrealm.rows), nil)
+    -- and back again
+    iNS.db.global.keep = DAY
+    assertEqual(shown(iNS), "wts herb; wts gem")
+    assertTrue(next(iNS.db.factionrealm.rows) ~= nil)
+end)
+
+test("store_cap_2000_oldest_first", function()
+    local iNS, file = fresh()
+    assertEqual(iNS.Store.MAX_ROWS, 2000)
+    local first = file("Mock0", "wts gem 0").id
+    local second = file("Mock1", "wts gem 1", NOW + 1).id
+    for i = 2, 1999 do file("Mock" .. i, "wts gem " .. i, NOW + i) end
+    -- the first was seen again, so the second is the oldest now
+    file("Mock0", "wts gem 0", NOW + 2000)
+    assertEqual(#iNS.Store.Query(), 2000)
+    file("Mocknew", "wts gem new", NOW + 2001)
+    assertEqual(#iNS.Store.Query(), 2000)
+    assertEqual(iNS.Store.Get(second), nil)
+    assertTrue(iNS.Store.Get(first) ~= nil)
+    -- it is out of the matching too
+    assertTrue(select(2, file("Mock1", "wts gem 1", NOW + 2002)))
+end)
+
+test("store_per_realm_and_faction", function()
+    local iNS, file = fresh()
+    local id = file("Mocka", "wts gem").id
+    local saved = iNS.db.sv
+    local function on(realm, faction)
+        return fresh(saved, { mock = function(m)
+            m.__context.realm, m.__faction = realm or m.__context.realm, faction
+        end })
+    end
+    assertEqual(shown((on("Otherrealm"))), "")
+    assertEqual(shown((on(nil, "Horde"))), "")
+    -- the next session of the same side finds them and goes on where it was
+    local again, fileAgain = on()
+    assertEqual(shown(again), "wts gem")
+    assertEqual(fileAgain("Mocka", "wts gem").count, 2)
+    assertTrue(fileAgain("Mockb", "wts gem").id > id, "an id is not used twice")
+    -- a profile reset leaves them
+    again.db:ResetProfile()
+    again.HideSkinPicker()      -- asked for again, over the made-up board of test mode
+    assertEqual(#again.Store.Query(), 2)
+end)
+
+test("store_change_tags_stays_with_the_row", function()
+    local iNS, file = fresh()
+    local row = file("Mocka", "wts gem")
+    local mine = { "crafting" }
+    assertEqual(iNS.Store.SetTags(row.id, mine), true)
+    mine[1] = "junk"
+    assertEqual(row.tags[1], "crafting")
+    file("Mocka", "wts gem", NOW + 1, { tags = { "goods" } })
+    assertEqual(row.tags[1], "crafting", "a repeat keeps the player's tags")
+    assertEqual(iNS.Store.SetTags(999, { "junk" }), false)
+    -- without that, the tags are the ones the rules give now
+    local other = file("Mockb", "wts gem")
+    file("Mockb", "wts gem", NOW + 1, { tags = { "enchanting" } })
+    assertEqual(other.tags[1], "enchanting")
+end)
+
+test("store_query_filters", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts Épée |cff0070dd|Hitem:1|h[Sample Sword]|h|r 2g", NOW)
+    file("Mockb", "enchanter here", NOW + 10, { tags = { "enchanting", "goods" }, channel = "general" })
+    file("Mockc", "cheap gold", NOW + 20, { tags = { "junk", "goods" } })
+    -- newest first; a blocked ad only when its own tag is asked for
+    assertEqual(#iNS.Store.Query(), 2)
+    assertEqual(shown(iNS, { tag = "goods" }):sub(1, 14), "enchanter here")
+    assertEqual(#iNS.Store.Query({ tag = "goods" }), 2)
+    assertEqual(shown(iNS, { tag = "junk" }), "cheap gold")
+    assertEqual(shown(iNS, { channel = "general" }), "enchanter here")
+    assertEqual(shown(iNS, { since = NOW + 5 }), "enchanter here")
+    -- the player's name and the words, not the codes behind a link
+    assertEqual(shown(iNS, { search = "MOCKB" }), "enchanter here")
+    assertEqual(#iNS.Store.Query({ search = "sample swo" }), 1)
+    assertEqual(#iNS.Store.Query({ search = "ÉPÉE" }), 1)
+    assertEqual(#iNS.Store.Query({ search = "0070dd" }), 0)
+    assertEqual(#iNS.Store.Query({ search = " " }), 2)
+    -- red under: a search for the realm finding everybody
+    assertEqual(#iNS.Store.Query({ search = iNS.db.keys.realm }), 0)
+    assertEqual(shown(iNS, { side = "offer" }):sub(1, 3), "wts")
+    assertEqual(#iNS.Store.Query({ side = "want" }), 0)
+end)
+
+test("store: a query counts what each tag would show beside what it answers", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts sword", NOW)
+    file("Mockb", "wtb sword", NOW + 10, { tags = { "enchanting", "goods" } })
+    file("Mockc", "wts gem", NOW + 20)
+    file("Mockd", "sword of gold", NOW + 30, { tags = { "junk", "goods" } })
+    file("Mocke", "wts sword too", NOW + 40)
+    iNS.Store.Mute("Mocke")
+    local rows, counts, all = iNS.Store.Query({ tag = "enchanting", search = "sword" })
+    -- red under: counts of what is listed alone, or with the muted and the blocked
+    assertEqual(table.concat({ #rows, all, counts.goods, counts.enchanting, counts.junk }, " "), "1 2 2 1 1")
+    counts = iNS.Store.TagCounts()
+    assertEqual(counts.goods .. " " .. counts.junk, "3 1", "and alone, of the whole board")
+end)
+
+test("store_mutes", function()
+    local iNS, file = fresh()
+    local S = iNS.Store
+    file("Mocka", "wts gem")
+    assertEqual(S.IsMuted("Mocka"), false)
+    assertTrue(S.Mute(" mocka "))
+    assertTrue(S.Mute("Épée-Other Realm", true))
+    assertEqual(S.Mute(" "), false)
+    assertTrue(S.IsMuted("Mocka-" .. iNS.db.keys.realm) and S.IsMuted("épée-OtherRealm"))
+    assertEqual(S.IsMuted("Épée"), false, "the same name on another realm")
+    assertEqual(S.IsMuted(""), false)
+    S.CountMuted("Mocka")
+    S.CountMuted("Mocka")
+    local list = S.Mutes()
+    assertEqual(#list, 2)
+    assertEqual(list[1].name, "mocka")
+    assertEqual(list[1].stopped, 2)
+    assertEqual(list[1].session, false)
+    assertEqual(list[2].name, "Épée-Other Realm")
+    assertEqual(list[2].session, true)
+    -- the ads they had on the board are out of the way, not gone
+    assertEqual(shown(iNS), "")
+    -- the later choice holds, and the count goes along
+    S.Mute("Mocka", true)
+    assertEqual(next(iNS.db.global.mutes), nil)
+    assertEqual(S.Mutes()[1].stopped, 2)
+    S.Mute("Mocka")
+    -- "always" is there next session, "this session" is not
+    local again = fresh(iNS.db.sv)
+    assertEqual(#again.Store.Mutes(), 1)
+    assertTrue(again.Store.IsMuted("Mocka"))
+    assertEqual(S.Unmute("Mocka"), true)
+    assertEqual(S.Unmute("Mocka"), false)
+    assertEqual(shown(iNS), "wts gem")
+end)
+
+-- Tags are one set for the account, the rows are not.
+test("store_drops_a_tag_on_every_realm", function()
+    local iNS, file = fresh(nil, { mock = function(m) m.__faction = "Horde" end })
+    local row, both = file("Mocka", "wts gem"), file("Mockb", "enchanter here")
+    iNS.Store.SetTags(row.id, { "p1" })
+    iNS.Store.SetTags(both.id, { "p1", "goods" })
+    local there = fresh(iNS.db.sv)
+    assertEqual(there.Store.Count(), 0, "another faction has a board of its own")
+    there.Store.DropTag("p1")
+    local again, say = fresh(there.db.sv, { mock = function(m) m.__faction = "Horde" end })
+    assertEqual(#again.Store.Get(row.id).tags, 0)
+    assertEqual(table.concat(again.Store.Get(both.id).tags, " "), "goods")
+    assertEqual(table.concat(say("Mocka", "wts gem").tags, " "), "goods", "it takes the rules' tags again")
+end)
+
+test("store: every change of what the board shows is announced, with the row it is about", function()
+    local iNS, file = fresh()
+    local heard = {}
+    iNS.NewBusTarget():RegisterMessage(iNS.MSG.ROWS_CHANGED, function(_, id) heard[#heard + 1] = id or "many" end)
+    local row = file("Mocka", "wts gem")
+    file("Mocka", "wts gem")
+    iNS.Store.SetTags(row.id, { "boosts" })
+    iNS.Store.SetShown(row.id, true)      -- a note for show once, which the board does not draw
+    iNS.Store.Mute("Mocka")
+    iNS.Store.Unmute("Mocka")
+    iNS.Store.Prune(NOW)                  -- nothing to take out
+    iNS.Store.Prune(NOW + 2 * DAY)
+    assertEqual(table.concat(heard, " "), table.concat({ row.id, row.id, row.id, "many", "many", "many" }, " "))
+end)

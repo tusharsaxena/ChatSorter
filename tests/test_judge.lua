@@ -1,0 +1,237 @@
+-- tests/test_judge.lua — modules/Judge.lua: one message in, a verdict out. Every line and name here is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+
+local TAGS = { shown = "show", once = "once", hidden = "hide", blocked = "block" }
+
+-- An addon with one tag for each chat setting and a rule for each tag that looks for the tag's id, under a seam the
+-- case can change. `say` judges a line.
+local function fresh(opts)
+    local iNS = T.newAddon(opts)
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = { tags = {}, lists = {}, rules = {} }, {}, {}
+    for i, id in ipairs({ "shown", "once", "hidden", "blocked" }) do
+        S.shared.tags[i] = { id = id, name = id, order = i, chat = TAGS[id] }
+        S.shared.rules[i] = { id = id, name = id, when = id, tags = { id } }
+    end
+    iNS.addon:OnInitialize()
+    local seam = { at = 1000000, who = {}, off = {} }
+    seam.watched = function(msg) return not seam.off[msg.channel] end
+    seam.known = function(msg) return seam.who[msg.sender] end
+    seam.now = function() return seam.at end
+    iNS.Judge.SetSeam(seam)
+    local line = 0
+    local function say(raw, sender, more)
+        line = line + 1
+        local msg = { lineID = line, channel = "trade", sender = sender or "Mocka", raw = raw, kind = "chat" }
+        for k, v in pairs(more or {}) do msg[k] = v end
+        return iNS.Judge.Message(msg)
+    end
+    return iNS, say, seam
+end
+
+test("judge_block_always_wins", function()
+    local _, say = fresh()
+    local v = say("shown once hidden blocked")
+    assertEqual(v.show, "block")
+    assertEqual(v.hidden, true)
+    assertEqual(table.concat(v.tags, ","), "shown,once,hidden,blocked")
+    assertEqual(v.filed, true)
+end)
+
+test("judge_most_visible_wins", function()
+    local iNS, say = fresh()
+    for _, r in ipairs({
+        { "hidden", "hide", true }, { "hidden once", "once", false }, { "once hidden shown", "show", false }, { "shown", "show", false },
+    }) do
+        local v = say(r[1], "Mock" .. r[1]:gsub(" ", ""))
+        assertEqual(v.show, r[2], r[1])
+        assertEqual(v.hidden, r[3], r[1])
+    end
+    -- the setting is the profile's own, and only a difference is saved
+    assertEqual(iNS.Judge.SetTagChat("hidden", "show"), true)
+    assertEqual(say("hidden").hidden, false)
+    assertEqual(iNS.db.profile.tags.hidden.chat, "show")
+    iNS.Judge.SetTagChat("hidden", "hide")
+    assertEqual(iNS.db.profile.tags.hidden, nil)
+    assertEqual(iNS.Judge.SetTagChat("hidden", "loud"), false)
+    assertEqual(iNS.Judge.SetTagChat("nosuch", "hide"), false)
+    iNS.Judge.SetTagChat("hidden", "block")
+    iNS.db:ResetProfile()
+    assertEqual(iNS.Judge.TagChat("hidden"), "hide")
+end)
+
+test("judge_no_tags_not_filed", function()
+    local iNS, say, seam = fresh()
+    local v, cleaned = say("good Morning all")
+    assertEqual(#v.tags, 0)
+    assertEqual(v.show, "show")
+    assertEqual(v.hidden, false)
+    assertEqual(v.filed, false)
+    assertEqual(cleaned.text, "good morning all", "the clean text comes along, for the learning")
+    -- a chat that is not watched is not read at all
+    seam.off.guild = true
+    v, cleaned = say("hidden", nil, { channel = "guild" })
+    assertEqual(v.hidden, false)
+    assertEqual(cleaned, nil)
+    assertEqual(#iNS.Store.Query(), 0)
+end)
+
+test("judge_passes_before_it_is_wired", function()
+    -- red under: hiding what a friend says because nobody can tell yet who is one
+    local iNS, say = fresh()
+    iNS.Judge.SetSeam(nil)
+    assertEqual(say("blocked").hidden, false)
+    assertEqual(#iNS.Store.Query(), 0)
+end)
+
+test("judge_secret_untouched", function()
+    local iNS = fresh({ mock = T.kit.installSecretValue })
+    for _, field in ipairs({ "lineID", "channel", "sender", "guid", "raw" }) do
+        local msg = { lineID = 1, channel = "trade", sender = "Mocka", guid = "Player-1", raw = "hidden", kind = "chat" }
+        msg[field] = T.secret(msg[field])
+        local v, cleaned = iNS.Judge.Message(msg)
+        assertEqual(v.hidden, false, field)
+        assertEqual(cleaned, nil, field)
+    end
+    assertEqual(#iNS.Store.Query(), 0)
+end)
+
+test("judge_friends_guild_group_self_never_hidden", function()
+    local iNS, say, seam = fresh()
+    for _, kind in ipairs({ "friend", "guild", "group", "self" }) do
+        seam.who["Mock" .. kind] = kind
+        for _, tag in ipairs({ "hidden", "blocked" }) do
+            local v = say(tag, "Mock" .. kind)
+            assertEqual(v.hidden, false, kind .. " " .. tag)
+            assertEqual(v.filed, true, kind .. " " .. tag)
+            assertEqual(v.known, kind)
+        end
+        -- what is shown once is shown every time
+        say("once", "Mock" .. kind)
+        assertEqual(say("once", "Mock" .. kind).hidden, false, kind .. " once")
+    end
+    assertEqual(say("hidden").hidden, true)
+    assertEqual(#iNS.Store.Query({ tag = "hidden" }), 5)
+end)
+
+test("judge_muted_not_filed_counted", function()
+    local iNS, say, seam = fresh()
+    iNS.Store.Mute("Mocka")
+    local v, cleaned = say("good morning")
+    assertEqual(v.muted, true)
+    assertEqual(v.hidden, true)
+    assertEqual(v.filed, false)
+    assertEqual(cleaned, nil)
+    say("hidden")
+    iNS.Judge.Message({ lineID = 2, channel = "trade", sender = "Mocka", raw = "hidden", kind = "chat" })
+    assertEqual(iNS.Store.Mutes()[1].stopped, 2, "the same line again is not counted twice")
+    assertEqual(#iNS.Store.Query(), 0)
+    iNS.Store.Unmute("Mocka")
+    assertEqual(say("good morning").hidden, false)
+    -- a mute is the player's own choice, so it holds for a friend; never for what they say themselves
+    iNS.Store.Mute("Mocka")
+    seam.who.Mocka = "friend"
+    assertEqual(say("good morning").muted, true)
+    seam.who.Mocka = "self"
+    assertEqual(say("good morning").hidden, false)
+end)
+
+test("judge_show_once_after_30_min", function()
+    local iNS, say, seam = fresh()
+    local function at(minutes)
+        seam.at = 1000000 + minutes * 60
+        return say("once sample dungeon group").hidden
+    end
+    assertEqual(at(0), false)
+    assertEqual(at(10), true)
+    -- quiet since the last one, not since the first
+    assertEqual(at(35), true)
+    assertEqual(at(65), false)
+    assertEqual(at(66), true)
+    assertEqual(iNS.Store.Query()[1].count, 5)
+    -- another ad of the same player is another row
+    assertEqual(say("once other raid tonight").hidden, false)
+end)
+
+test("judge_show_once_needs_to_have_been_shown", function()
+    -- red under: an ad hidden from its first line on never appearing, because it is not new
+    local iNS, say, seam = fresh()
+    local function at(minutes, raw, sender)
+        seam.at = 1000000 + minutes * 60
+        return say(raw or "hidden sample gems", sender).hidden
+    end
+    assertEqual(at(0), true)
+    iNS.Judge.SetTagChat("hidden", "once")
+    assertEqual(at(10), false, "chat has not shown it yet")
+    assertEqual(at(20), true)
+    -- hidden again, then said after a long silence: that showing is over
+    iNS.Judge.SetTagChat("hidden", "hide")
+    assertEqual(at(60), true)
+    iNS.Judge.SetTagChat("hidden", "once")
+    assertEqual(at(70), false)
+    assertEqual(at(80), true)
+    -- a showing under another setting counts
+    assertEqual(at(80, "shown sample herbs", "Mockb"), false)
+    iNS.Judge.SetTagChat("shown", "once")
+    assertEqual(at(90, "shown sample herbs", "Mockb"), true)
+    -- the same for one row the player moves to another tag
+    assertEqual(at(90, "blocked sample ore", "Mockc"), true)
+    iNS.Store.SetTags(iNS.Store.Query({ tag = "blocked" })[1].id, { "once" })
+    assertEqual(at(95, "blocked sample ore", "Mockc"), false)
+    assertEqual(at(96, "blocked sample ore", "Mockc"), true)
+end)
+
+test("judge_remembered_by_line", function()
+    local iNS, say, seam = fresh()
+    local v = say("once", nil, { lineID = 77 })
+    seam.at = seam.at + 5
+    local again, cleaned = say("once", nil, { lineID = 77 })
+    -- red under: the second chat window hiding what the first one shows
+    assertTrue(again == v)
+    assertEqual(again.hidden, false)
+    assertEqual(cleaned, nil, "nothing new to learn from")
+    assertEqual(iNS.Store.Query()[1].count, 1)
+    -- hundreds of lines later it is let go
+    for i = 78, 77 + iNS.Judge.REMEMBERED do say("good morning", nil, { lineID = i }) end
+    assertTrue(say("once", nil, { lineID = 77 }) ~= v)
+    -- a line without an id (0, as the client gives one an addon made up) is judged each time
+    say("shown", nil, { lineID = 0 })
+    say("shown", nil, { lineID = 0 })
+    assertEqual(iNS.Store.Query({ tag = "shown" })[1].count, 2)
+end)
+
+test("judge_uses_the_players_tags_for_a_row", function()
+    local iNS, say = fresh()
+    local v = say("hidden sample thing")
+    iNS.Store.SetTags(v.row, { "shown" })
+    v = say("hidden sample thing")
+    assertEqual(v.tags[1], "shown")
+    assertEqual(v.hidden, false)
+end)
+
+test("judge_no_match_no_garbage", function()
+    local iNS = fresh()
+    local msg = { lineID = 0, channel = "trade", sender = "Mocka", raw = "good morning all of you", kind = "chat" }
+    local cleaned = iNS.Clean.Text("")
+    local function grown(fn)
+        -- the lines it remembers fill their table once
+        for i = 1, 600 do
+            msg.lineID = i
+            fn()
+        end
+        collectgarbage("collect")
+        collectgarbage("stop")
+        local before = collectgarbage("count")
+        for i = 1, 500 do
+            msg.lineID = i
+            fn()
+        end
+        local kb = collectgarbage("count") - before
+        collectgarbage("restart")
+        return kb
+    end
+    -- red under: a table for each message. The cleaning's own strings are the only cost
+    local own = grown(function() iNS.Judge.Message(msg) end) - grown(function() iNS.Clean.Text(msg.raw, cleaned) end)
+    assertTrue(own < 1, ("500 messages left %.1f KB behind"):format(own))
+end)

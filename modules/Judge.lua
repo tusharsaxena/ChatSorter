@@ -1,0 +1,236 @@
+local _, NS = ...
+-- modules/Judge.lua — one message in, a verdict out: which tags it gets, whether it goes on the board and whether chat
+-- hides it. The steps: docs/data-flow.md, "Judging a message". No frame and no client call: what only the client knows
+-- comes through the seam below.
+--
+-- THE ONE WRITER of `profile.tags` and `profile.rules` (architecture-§5): SetTagChat, SetTagAlert, ForgetTag, SetRuleAlert, ForgetRule.
+local Judge = {}
+NS.Judge = Judge
+
+--- How long a row must have been quiet before "show once" shows it again, in seconds.
+Judge.QUIET = 30 * 60
+--- How many of the latest lines are remembered.
+Judge.REMEMBERED = 512
+
+-- ---------------------------------------------------------------------------------------------
+-- THE SEAM: { watched, known, now }, functions the listener wires.
+--   watched(msg)  whether this channel or kind of chat is read
+--   known(msg)    "self", "friend", "guild", "group" or "unsure" for someone who is never hidden, else nil
+--   now()         the time in seconds, which goes on counting between sessions
+-- Without one every message passes, because nobody could tell a friend's.
+-- ---------------------------------------------------------------------------------------------
+
+local seam
+local lines, verdicts = {}, {}      -- the remembered lines, each in the slot its id gives
+
+-- A demo's lines have numbers of their own (core/World.lua).
+NS.World.Hold(function(to)
+    local was = { lines = lines, verdicts = verdicts }
+    to = to or { lines = {}, verdicts = {} }
+    lines, verdicts = to.lines, to.verdicts
+    return was
+end)
+
+function Judge.SetSeam(to)
+    seam, lines, verdicts = to, {}, {}
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- WHAT CHAT SHOWS
+-- ---------------------------------------------------------------------------------------------
+
+-- D9: any "block" hides it, otherwise the most visible setting wins.
+local RANK = { hide = 1, once = 2, show = 3, block = 4 }
+
+--- The chat setting on this profile of a tag as NS.Rules hands it out, also of one that was removed and may come back:
+--- "show", "once", "hide" or "block".
+function Judge.ChatOf(tag)
+    local mine = NS.World.Db().profile.tags[tag.id]
+    return mine and mine.chat or tag.chat
+end
+
+--- A tag's chat setting on this profile; nil for a tag that is not there.
+function Judge.TagChat(id)
+    local tag = NS.Rules.Get("tags", id)
+    return tag and Judge.ChatOf(tag)
+end
+
+-- Keep one part of what is saved for a tag, or with nil nothing of it.
+local function savePart(id, part, value)
+    local mine = NS.World.Db().profile.tags[id] or {}
+    mine[part] = value
+    NS.World.Db().profile.tags[id] = next(mine) ~= nil and mine or nil
+end
+
+--- Set it. Only what differs from the tag's own start is saved. False for a tag or a setting that is not there.
+function Judge.SetTagChat(id, chat)
+    local tag = NS.Rules.Get("tags", id)
+    if not tag or not RANK[chat] then return false end
+    savePart(id, "chat", chat ~= tag.chat and chat or nil)
+    NS.Debug("Judge", "tag %s: chat = %s", id, chat)
+    return true
+end
+
+--- Whether the player wants to be told of ads with this tag, on this profile.
+function Judge.TagAlert(id)
+    local mine = NS.World.Db().profile.tags[id]
+    return mine ~= nil and mine.alert == true
+end
+
+--- Set it. False for a tag that is not there.
+function Judge.SetTagAlert(id, on)
+    if not NS.Rules.Get("tags", id) then return false end
+    savePart(id, "alert", on and true or nil)
+    NS.Debug("Judge", "tag %s: alert = %s", id, on)
+    return true
+end
+
+--- Forget what every profile has saved for a tag that will never come back.
+function Judge.ForgetTag(id)
+    for _, profile in pairs(NS.World.Db().sv.profiles or {}) do
+        if profile.tags then profile.tags[id] = nil end
+    end
+end
+
+--- Whether the player wants to be told of ads this rule matches, on this profile.
+function Judge.RuleAlert(id)
+    local mine = NS.World.Db().profile.rules[id]
+    return mine ~= nil and mine.alert == true
+end
+
+--- Set it. False for a rule that is not there.
+function Judge.SetRuleAlert(id, on)
+    if not NS.Rules.Get("rules", id) then return false end
+    NS.World.Db().profile.rules[id] = on and { alert = true } or nil
+    NS.Debug("Judge", "rule %s: alert = %s", id, on)
+    return true
+end
+
+--- Forget what every profile has saved for a rule that will never come back.
+function Judge.ForgetRule(id)
+    for _, profile in pairs(NS.World.Db().sv.profiles or {}) do
+        if profile.rules then profile.rules[id] = nil end
+    end
+end
+
+--- The setting that wins among these tags; "show" when there is none.
+function Judge.Decide(tags)
+    local best
+    for _, id in ipairs(tags) do
+        local chat = Judge.TagChat(id)
+        if chat and (not best or RANK[chat] > RANK[best]) then best = chat end
+    end
+    return best or "show"
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- JUDGING
+-- ---------------------------------------------------------------------------------------------
+
+-- The two verdicts that say nothing about the message itself, so that most messages cost no table.
+local PASS  = { tags = {}, show = "show", hidden = false, filed = false, muted = false }
+local MUTED = { tags = {}, show = "hide", hidden = true, filed = false, muted = true }
+
+local function hasSecret(msg)
+    local isSecret = NS.Compat.IsSecret
+    for _, value in pairs(msg) do
+        if isSecret(value) then return true end
+    end
+    return false
+end
+
+-- The tags of every rule that matched, in the board's order.
+local found = {}
+local function tagsOf(hits)
+    for id in pairs(found) do found[id] = nil end
+    for _, hit in ipairs(hits) do
+        for _, id in ipairs(hit.rule.tags) do found[id] = true end
+    end
+    local tags = {}
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if found[tag.id] then tags[#tags + 1] = tag.id end
+    end
+    return tags
+end
+
+-- Whether chat hides a row this time, and the note on the row of whether chat has shown it since it was last quiet.
+local function hides(row, show, known, quiet)
+    local seen = row.shown == true and quiet ~= nil and quiet < Judge.QUIET
+    local hidden = not known and show ~= "show" and (show ~= "once" or seen)
+    NS.Store.SetShown(row.id, seen or not hidden)
+    return hidden
+end
+
+-- Judged by the row's own tags, which the player may have changed.
+local function verdictOf(row, known, quiet)
+    local show = Judge.Decide(row.tags)
+    return {
+        tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
+        muted = false, known = known,
+    }
+end
+
+local function anyBlocks(tags)
+    for _, id in ipairs(tags) do
+        if Judge.TagChat(id) == "block" then return true end
+    end
+    return false
+end
+
+-- The tag the player asked to be told about, and the rule when it was the rule they asked for. An ad that is blocked counts
+-- only through what blocks it, so that nobody gets in by naming something the player wants.
+local function alertOf(row, hits, blocked)
+    for _, id in ipairs(row.tags) do
+        if Judge.TagAlert(id) and (not blocked or Judge.TagChat(id) == "block") then return id end
+    end
+    for _, hit in ipairs(hits) do
+        local rule = hit.rule
+        if Judge.RuleAlert(rule.id) and (not blocked or anyBlocks(rule.tags)) then return rule.tags[1], rule.id end
+    end
+end
+
+local cleaned      -- filled again for every message
+
+local function judge(msg)
+    if not seam.watched(msg) then return PASS end
+    if NS.Store.IsMuted(msg.sender) and seam.known(msg) ~= "self" then
+        NS.Store.CountMuted(msg.sender)
+        return MUTED
+    end
+    cleaned = NS.Clean.Text(msg.raw, cleaned)
+    local hits = NS.Rules.Match(cleaned, msg.channel)
+    if #hits == 0 then return PASS, cleaned end
+    -- asked before anything is filed: should it raise, nothing was counted
+    local known, now = seam.known(msg), seam.now()
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
+    local verdict = verdictOf(row, known, quiet)
+    if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end
+    return verdict, cleaned
+end
+
+-- The tag of what other addons print; the lines have no rules, so nothing else gives it.
+local ADDON_TAG = "addons"
+
+--- Judge a line another addon printed: { kind = "addon", addon, raw }. It is always filed, under the Addons tag, as long as
+--- there is that tag. With `keep` chat shows it whatever the tag says. Answers a verdict, as Judge.Message does.
+function Judge.AddonLine(msg, keep)
+    if not seam or hasSecret(msg) or not NS.Rules.Get("tags", ADDON_TAG) then return PASS end
+    cleaned = NS.Clean.Text(msg.raw, cleaned)
+    local row, _, quiet = NS.Store.File(msg, cleaned, { ADDON_TAG }, seam.now())
+    return verdictOf(row, keep and "kept" or nil, quiet)
+end
+
+--- Judge a message { lineID, channel, sender, guid, raw, kind }. Answers { tags, show, hidden, filed, row, muted, known }:
+--- `show` is the setting that won and `hidden` whether chat hides it this time. For an ad the player asked to be told about,
+--- `alert` is its tag and `alertRule` the rule, when the rule is what was asked for. READ ONLY. The second answer is the clean
+--- text, good until the next message and there only when the message was read now: a line that comes again, as it does for
+--- every chat window, gets the verdict it had.
+function Judge.Message(msg)
+    if not seam or hasSecret(msg) then return PASS end
+    local id = msg.lineID
+    local slot = id and id > 0 and id % Judge.REMEMBERED      -- 0 is the client's "no line"
+    if slot and lines[slot] == id then return verdicts[slot] end
+    local verdict, text = judge(msg)
+    if slot then lines[slot], verdicts[slot] = id, verdict end
+    return verdict, text
+end

@@ -1,0 +1,619 @@
+# Smoke tests — Ka0s Chat Sorter
+
+The in-client checks the headless suite cannot make. Run them on a clean `/reload`, with debug logging off
+unless a check says to turn it on (`/cs debug on`). Record each result on its `Result:` line with the date,
+the client build and pass or fail (and what was seen when it failed). IDs are `<THEME>-<n>`: a new check
+takes the next free number in its theme, and a retired number is never reused. These checks are the owner's
+to run; an agent never marks one passed.
+
+Each check names its client after its title. `Client: both.` means run it on Retail and on WoW Forever and
+record each on its own `Result:` line.
+
+## Index
+
+| ID range | Theme | What it covers |
+|---|---|---|
+| INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
+| SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
+| PANEL-1..9 | [Settings panel](#settings-panel) | The four pages, Master controls, Reset all settings, the key binding, and what each new setting does |
+| WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
+| BOARD-1..10 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
+| SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
+| TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
+| LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
+| ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
+| LEARN-1 | [Learning](#learning) | It counts and stays quiet |
+| STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
+| NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
+| LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
+| SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
+| DIAG-1 | [Diagnostics](#diagnostics) | The report |
+| DEGRADED-1 | [Degraded](#degraded) | An install without LibKa0s |
+| LOC-1 | [Non-English client](#non-english-client) | What a deDE or frFR client changes |
+
+## Install
+
+**INSTALL-1. Load and reload.** Client: both. Log in with only Chat Sorter and a bug catcher enabled, then
+`/reload` → no Lua error either time; the AddOns list shows **Ka0s Chat Sorter**, version 0.1.0, not marked out of
+date, with the shield logo. The minimap button shows the same shield.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-2. The first-run skin picker.** Client: both. On a profile that never ran the addon, log in → the skin
+picker opens, with the window behind it. Close it and `/reload` → it does not open again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-3. The first message.** Client: both. After closing the skin picker of INSTALL-2 → a message a little above the middle of the screen says
+ads now go to the board, and what your other addons print with them, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
+board** → it goes and the board opens. `/reload` → it does not come again, on another character either.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-4. Keep ads in chat.** Client: both. On a second account, or with `ChatSorterDB` moved away, enter combat while the message is up → it goes,
+and comes back after. Press **Keep ads in chat** → chat shows ads again, one line says how to change it, Pause hiding is ticked in the settings, and ads still
+come in on the board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Slash
+
+**SLASH-1. The two commands.** Client: both. Type `/cs help`, then `/chatsorter help` → the same list, each line
+starting with a cyan `[CS]`. Type `/cs` alone → the settings open.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-2. `/cs` with CombatStatus loaded.** Client: both. Enable CombatStatus too, log in and type `/cs` as the
+very first command → Chat Sorter's settings open. Type `/cs` again, then `/reload` and `/cs` → the same.
+`/combatstatus` still opens CombatStatus.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-3. The game's own commands.** Client: both. After a login with Chat Sorter enabled, use a macro with
+`/target` and `/cast`, in and out of combat, and type `/dance` → each works, and no "action blocked" message
+appears.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-4. The probe.** Client: both. Follow the steps at the top of [retail-probes.md](retail-probes.md) or
+[forever-probes.md](forever-probes.md) → every step says it is saved and what to type next, with no Lua error.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-5. The commands for ads.** Client: both. `/cs pause` → ads and addon messages show in chat and the board's footer says hiding is paused; again → they are hidden.
+`/cs mute` and a name → that player is on the Muted tab. `/cs try` and a message with a linked item → the Rules tab opens with that message, and the link as you put it
+in. `/cs learn` twice → off, then on.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Settings panel
+
+**PANEL-1. The four pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
+Notifications, Profiles, in that order. Open each of the middle two and every tab → no text cut off or on top of
+another, and the first line says whether the settings go with your profile or are account-wide.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-2. Master controls.** Client: both. General → Master controls has Enable, Master scale, Master opacity,
+Lock frame, Minimap button, Test mode, Sim mode, Debug console, Reset position and Reset all settings, and no
+General visibility. The tabs are Master controls, Ads, Window, Skin and Keybindings.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-3. Reset all settings.** Client: both. Set Master scale to 1.5, press Reset all settings and confirm → it
+reads 1 again and the window is back to its size.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-4. The key binding.** Client: both. General → Keybindings: set a key for Toggle Chat Sorter window, press
+it → the window opens; press it again → it closes. Options → Keybindings lists it under **Ka0s Chat Sorter**. `/cs
+disable`, press the key → one line saying the addon is off.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-5. Watched chat.** Client: both. Chat → Watched chat: untick Trade → an ad said there shows in chat and is not on the board; tick it → it is
+again. The same for Say.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-6. A channel by name.** Client: both. In a channel you made, with an ad said in it: type its name under Channels by name and press Enter → it is listed,
+not ticked, and its ads stay in chat. Tick it → they go to the board. Remove it → it goes by Player channels. Type `two words` → a line says that is no channel's name.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-7. Never hidden.** Client: both. With a friend or guild member saying an ad in trade: it shows in chat. Untick Friends or Guild members → the next one
+is hidden. Your own ad always shows.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-8. Keeping ads.** Client: both. General → Ads: set Keep ads for to 1 hour → ads older than that leave the board at once and its footer says so. Set This
+session only, `/reload` → the board is empty.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-9. Notifications.** Client: both. Untick Show things you want → its color, the message and the sound are gray and no gold dot comes. Pick another
+color → the dot takes it at once. In General → Ads each button opens its tab of the window. Chat → Defaults asks before it does anything.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Window
+
+**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, settings
+and close marks, and a Board tab. With no ads yet, a line in the list says so. It closes with the X, with Escape and with `/cs
+toggle`, and opens in combat too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**WIN-2. Move, size and fold.** Client: both. Drag it by the title bar, size it by the corner, minimize it to its
+title bar and expand it, then `/reload` and open it → place, size and fold are as they were.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**WIN-3. The lock.** Client: both. Press the lock mark → the window no longer moves, the corner grip is gone, and
+Lock frame is ticked in the settings. Press it again → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Board
+
+Stand in a city with trade chat on and wait for a dozen ads.
+
+**BOARD-1. The board.** Client: both. All and the tags are at the left with how many ads each has, the ads in the middle with player,
+side, message, tags, price, how often it was said under #, and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
+Make the window narrow → the tags leave the table, then the side, and nothing overlaps.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-2. Finding.** Client: both. Type part of a word or a player's name → the list follows. Click a tag, then another → only the second one's ads.
+Set Seen and Channel → their buttons light up. Clear → everything is back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-3. Sorting.** Client: both. Click each column header → the list is in that order with an arrow at the header, and a second click
+turns it round. Ads without a price stay last.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-4. The list holds still.** Client: both. Rest the mouse on the list while ads come in → no row moves, and a button at the bottom
+says how many are new. Click it, or move the mouse off the list → they are in.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-5. Links.** Client: both. Find an ad with an item link. Point at the link in the message at the right → its tooltip. Click it → the
+item window; Shift-click with the chat box open → the link is in the chat box.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-6. Whisper, Invite, Better Who.** Client: both. Whisper → the chat box opens with the name and nothing is sent. Invite → the game says
+it invited the player. With Better Who loaded there is a button for it, and it shows the player's card; with Better Who off there is
+none. A right-click on a row has the same.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-7. Change tags and Mute.** Client: both. Change an ad's tags → it moves to them, and still has them when the same ad comes again. Mute
+a player for this session → their ads leave the board and stay out of chat. After a `/reload` they are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Change tags
+is the only button.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-9. All, and one tag.** Client: both. Open the window after a `/reload` → All is picked, on top. Click a tag → it alone is picked, and the list has as many
+ads as the number beside it said. Click All → everything is back but blocked ads. Click Junk → those, and no others.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-10. Offers and Wanted.** Client: both. Press Offers beside the search → only rows that say Offer, and the numbers at the left go down with them. Press Wanted → the
+other side. Type in the search → the numbers follow. The words Offer and Wanted read well in their colors, also under another skin and on the row that is picked. Both → ads
+with neither side are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Rules tab
+
+**RULES-1. Changing a rule.** Client: both. Open the Rules tab → a line for each rule with a colored square and a name, and the open rule as a sentence that reads well from top to
+bottom. Add a word with Enter and take one out with its cross → Save and Undo appear under the sentence, the line says not saved, and chat goes on as before. Save → an ad with the new word
+leaves chat, and both buttons are gone.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-2. The squares.** Client: both. Click a rule's square → it is empty and the rule is off at once, while the rule that was open stays open. Click again → on. The square is easy to
+hit, and clicking the name never switches anything. The footer counts along.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-3. More.** Client: both. Press More → the menu opens under the button, on the screen. Point at Use a word list, Only in some channels and Put back → each opens a second menu beside it, and ticks stay
+open for the next one. Rename → the name is a box with the cursor in it. Pick a channel → a line *but only in* appears in the sentence.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-4. Text that is not finished.** Client: both. More, Edit as text, type `wts "` → a line says what is wrong, what you typed stays as it is, and Save is gray. Undo → the rule as it was.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-5. Regex.** Client: both. More, Edit as regex on a rule with two rows → a pattern, with each `|` shown once. Edit as words → the words are back. Edit as regex again, add a tag, and Edit as words → the tag is still there, and the rule says it is not saved. Undo. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
+say a long row of the letter a and then b three times → its line says stopped, and the game does not stutter.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-6. Long rules.** Client: both. Give a rule more words than fit, then make the window as small as it goes → the words go over more lines, the sentence scrolls, and the
+buttons and the message box stay at the bottom. With a short rule they stand right under it. Paste a line longer than the text box → it wraps, and the box follows the cursor.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-7. Trying a message.** Client: both. Type a message in the box under a rule → one line says whether this rule catches it. What all rules say → what chat does and every rule that matches, with
+their words. On the board press Test beside an ad with an item link → the Rules tab opens with the message, the link drawn as in chat, and those lines open.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-8. Word lists.** Client: both. More, Word lists → the lists at the left. Open one, add a word and save → the rules that use the list find it. Back to the rules, point at a list word in a sentence → its
+words in a tooltip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-9. Removing and putting back.** Client: both. More, Remove rule on one that came with the addon → its line goes, and Put it back returns it. Remove it again, open another rule, then More, Put back → it is
+back and open. Change one and pick Reset to default → a question, then the rule as it came. Remove one of your own → a question first.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-10. Export and import.** Client: both. Make a rule, More, Export rules, click the text, Ctrl+A and Ctrl+C. On another character with its own rules, or after removing the rule, More, Import rules and Ctrl+V → what
+will change is listed and nothing has changed yet. Take it over → it is there. Take a letter out of the string and paste it → a sentence, and nothing changes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Offer or wanted
+
+**SIDE-1. The side of an ad.** Client: both. In a busy city click ten ads on the board that begin with WTS, WTB, LFM, LFG or LF → **Side** at the right says Offer for one that has
+something to give, a group with room among them, Wanted for one that looks for it, and not clear when the words show neither. Note any that is wrong.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SIDE-2. A rule for one side.** Client: both. Open the Goods rule on the Rules tab and press Only wanted → under More, Edit as text ends in `=wanted`. Save → the next WTB leaves chat and
+a new WTS stays. Press Offer or wanted and Save → both leave chat again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SIDE-3. The opening words.** Client: both. Under More, Word lists open `offers` and `wanted` → each says what its words do. The three buttons in a
+rule and those sentences fit, also with the window as small as it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**DEF-1. The shipped rules in a busy channel.** Client: WoW Forever. With no changes to the rules, stand in a capital for half an hour with Trade, General and
+LookingForGroup joined, then read the board → each ad is under the tag you would give it, and a summon for sale is under Summons alone, not under Goods. No ordinary
+talk is on it. Any that is: note the words, not the player.
+
+- Result (WoW Forever):
+
+**DEF-2. What stays in chat.** Client: WoW Forever. In that half hour read chat → what is left is talk, groups shown once, and few ads.
+
+- Result (WoW Forever):
+
+## Suggestions
+
+**SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → a line at the top says how many suggestions there are, or there is no line and More, Suggestions says there is nothing yet. Click it. Each card
+shows its words, a tag, some messages and four buttons, nothing over anything else, also with the window as small as it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-2. Add rule.** Client: both. Press Add rule → the card goes, the number falls or the line goes with the page, the rule is in the list, and the next such message is on the board and not in chat.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-3. Edit first.** Client: both. Press Edit first → the rule as a sentence, marked not saved, and chat as before. Click the line at the top → the card says Go on editing. Press it, take a word out and Save →
+the rule is in the list and the card is gone.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SUGGEST-4. Not now and Never.** Client: both. Press Not now on one and Never on another → both go. Press Never at the top → the second is listed. Allow again → it leaves the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Tags and Muted tabs
+
+**TAGS-1. The table.** Client: both. Open the Tags tab, also with the window as small as it goes → each tag with its color, four settings, its alert and its number, nothing over anything
+else. Set Goods to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-2. Per profile.** Client: both. Change a setting, then switch to another profile in the settings → the setting is as it came, and the tags are the same.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-3. A tag of your own.** Client: both. Press + New tag, type a name over the marked one and press Enter → it is in the table. Change color, drag in the picker → the
+tag follows. Press Cancel there → the old color. Move it up and down → the board's left side is in the same order.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-4. Removing.** Client: both. Remove a tag that one rule gives alone → a question that says one rule is switched off. Yes → the tag is gone from the board and its ads, and the rule is dimmed on the Rules
+tab. Put it back → the rule works again. Remove one of your own → it is gone.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says what is set to Hide is on the board only. Set one to Show, `/reload` → it is
+still on Show.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
+name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
+player is listed with the realm, and Unmute there works too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Listening
+
+**LISTEN-1. Ads go, talk stays.** Client: both. Stand in a city with trade chat on. A line with `wts` or `wtb` in it does not show in
+chat, and ordinary talk does. Say `wts sample gem` yourself → your own line shows. `/cs diagnostics` → under board the
+number of rows grows.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-2. Several windows.** Client: both. Show the trade channel in two chat windows → an ad is missing from both, and no
+line shows twice.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-3. Off and on.** Client: both. `/cs disable` → ads show in chat again at once. `/cs enable` → they are gone again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-4. Whispers and replies.** Client: both. With the addon on for a while, whisper someone, get an answer and reply with the
+reply key, in and out of combat → everything arrives and shows, with no Lua error and no blocked action.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-5. In an instance.** Client: both. Enter a dungeon and talk in say and party chat → every line shows and there is no Lua error.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Addon lines
+
+**ADDON-1. They go to the board.** Client: both. Log in with your usual addons → what they print after Chat Sorter has started is not in chat, or goes with the next line of chat
+where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, and a blue dot on the minimap button counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
+heard is true, and filed and taken out are above zero. Several messages of one addon that differ in a name or a number each have a line on the board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-2. Chat is untouched.** Client: both. Whisper someone and get an answer, talk in guild and party, loot something, type `/played` → every line
+shows, and filed under addon lines in `/cs diagnostics` did not grow because of them.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-3. Answers to a command.** Client: both. Note the filed number in `/cs diagnostics`, type another addon's help command, and look again → the help
+is in chat and the number is the same.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-4. A new window.** Client: both. Right-click a chat tab, Create New Window, and give it a name → `/cs diagnostics` says one more window is heard. Tick System or another kind of chat for it, and have an addon
+print into it (or show Trade there and wait for an ad) → it goes from that window as from the main one. Close the window, create it again, and `/cs diagnostics` → the number is the same as before. No Lua error.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-5. A whisper and its reply.** Client: both. With addons printing now and then, whisper someone, get an answer, and reply with the reply key, in and out of
+combat → every line shows, in order, with no Lua error and no blocked action. Right-click the name, pop the conversation out into its own window, and go on there → the old lines are copied over and the new ones show.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-6. Guild chat.** Client: both. Talk in guild chat and have someone answer, with the guild's message of the day at login → all of it shows, and none of it is on the board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-7. A dungeon.** Client: both. Run a dungeon with your usual addons, a boss included → party, say, loot and boss lines all show, there is no Lua error, and `/cs diagnostics` afterwards says left by an
+error is 0.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-8. `/cs` beside CombatStatus.** Client: Retail. With CombatStatus enabled, log in and type `/cs help` → Chat Sorter's list, all of it in chat. Type `/combatstatus` → what it answers is in chat
+too, and is not on the board.
+
+- Result (Retail):
+
+## Learning
+
+**LEARN-1. It counts and stays quiet.** Client: both. Stand in a busy city for ten minutes → chat runs as smoothly as before and there is no
+Lua error. `/cs diagnostics` → under learning, messages held and phrases are above zero. `/reload` → the phrases are still
+there and messages held starts again from zero.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## State
+
+**STATE-1. Off and on again.** Client: both. `/cs disable` with the window open → it closes; `/cs test` → one line
+saying the addon is off and how to turn it on. `/cs enable`, then `/cs test` → the window opens under the test
+strip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-2. Test mode and combat.** Client: both. Turn test mode on and enter combat → the window it opened closes
+and the Test mode checkbox is unticked afterwards. In combat, `/cs test` → "Test mode cannot start in combat."
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The empty window** → the window
+shows under the cyan sim strip with no ads. Stop it → the strip goes, and the window too if the simulation opened it. Start it
+again and enter combat → it stops.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-4. Test mode's ads.** Client: both. With some ads of your own on the board and an unsaved new rule on the Rules tab, `/cs test` → the board shows made-up ads, and a toast that
+begins with `TEST:`. The Rules tab has a line for one suggestion, a rule that is off, one that is not saved, and a message the open rule catches. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
+on an ad each print one line that the player is made up, and nothing opens. `/cs test` again → your own ads, tags, mutes and the unsaved rule are as they were, also after a `/reload`.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-5. Real chat during test mode.** Client: both. In a city, with test mode on, watch trade for a few minutes → real ads still leave chat and do not show on the
+made-up board. Turn test mode off → they are on your board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-6. The busy trade channel.** Client: both. `/cs sim`, start **A busy trade channel** and let it run → ten steps, each with how many lines were said and how many
+hidden; the ads come onto the board, the *An ad you asked for* step shows a toast that begins with `SIM:`, the addon's step a red dot and a blue one, and the last one opens the Suggestions page with one card.
+None of the ads appears in your chat window; only the simulator's own step lines do. Stop it → your own board and rules are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Notifications
+
+**NOTIFY-1. The dots.** Client: both. Tags tab → set Alert to On for a tag whose ads come often, and wait for one → a gold dot with a 1 sits
+on the right of the minimap button's rim, readable and not over the shield. Drag the button around the minimap → the dot goes with it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-2. The button is as it was.** Client: both. With a dot on it, left-click, right-click, drag and hover the button beside the dot →
+each does what it did before. Untick Minimap button in the settings → the dot goes too; tick it → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-3. The list.** Client: both. Click the dot → a small list opens beside the button, on the screen, and the dot goes. `/cs alerts`
+and Notifications in the right-click menu open the same. It closes at a press anywhere else and at Escape, and the press still does what it hits.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-4. Where a line leads.** Client: both. In the list, click an ad → the board opens with that ad picked and in view, also with a
+filter on before. Wait for a suggestion, then click its green dot and its line → the Suggestions page opens. **Clear all** empties the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-5. The toast.** Client: both. When an ad with an alert comes in → a message shows at the top of the screen with the tag's name in
+its color, the player and the ad, **Whisper** and **Open board**, nothing cut off. Each button does what it says. The same ad again within half an hour shows nothing.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-6. The wait.** Client: both. Enter combat, and have such an ad come in → the dot shows and no toast; leave combat → the toast
+shows. The same in and out of an instance.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**NOTIFY-7. A rule's alert.** Client: both. Rules tab → open a rule and pick Alert me under More → it is ticked at once without Save, and an ad it
+matches raises the gold dot. A new rule's Alert me is gray until it is saved.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Launcher
+
+**LAUNCH-1. The minimap button.** Client: both. Left-click → the settings open. Right-click → a menu with Enabled,
+Locked, Test mode, Sim mode, Show window and Notifications, each doing what it says, and the first five ticked while they are on. Untick Minimap
+button in the settings → it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Skin
+
+**SKIN-1. The skin.** Client: both. `/cs skin`, pick another skin with the window and the debug console open →
+both change at once. Untick Ignore settings panel → the settings pages wear it too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Diagnostics
+
+**DIAG-1. The report.** Client: both. `/cs diagnostics` → the debug console opens on a report between a start and
+an end marker, with the right client on its `client=` line, and Copy holds all of it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Degraded
+
+**DEGRADED-1. Without LibKa0s.** Client: both. Rename `libs/LibKa0s` and log in → no Lua error, and `/cs version`
+answers after one line saying the library is missing. `/cs show` opens a plain window. Put the folder back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Non-English client
+
+**LOC-1. A deDE or frFR client.** Client: both. Nothing this build does reads a localized game string, and its own
+strings are English through `NS.L`. `/reload`, run `/cs help` and `/cs diagnostics` → English text, no Lua error,
+and no stray `%s` or `%d`.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Pending sign-off
+
+Every check above is waiting for its first run.
