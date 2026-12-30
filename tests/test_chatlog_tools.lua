@@ -60,6 +60,9 @@ local OTHERS = {
     "|Hchannel:channel:6|h[6. Sample Community - General]|h Mockanna: zzsecret",
     "[7. tradesecrets] Mockanna: zzsecret",
     "[8. General Friends] Mockanna: zzsecret",
+    "[8. General (Sample Friends)] Mockanna: zzsecret",
+    "[8. Trade (Sample Friends) - Sampletown] Mockanna: zzsecret",
+    "[8. LookingForGroup (Sample Friends)] Mockanna: zzsecret",
     "[22. LocalDefense - Sampletown] zzsecret is under attack!",
     "[2. Trade - Sampletown] Owner changed to zzsecret",
     "[2. Trade - Sampletown] 12:30 zzsecret: no name",
@@ -175,6 +178,60 @@ test("chatlog: a custom channel is read only when it is named", function()
     assertEqual(select(2, Extract.Line(line, { sampleworld = true })), "#sampleworld")
 end)
 
+local function linesOf(list)
+    local i = 0
+    return function()
+        i = i + 1
+        return list[i] and AT .. list[i]
+    end
+end
+
+test("chatlog: a channel that is dropped is told by its players too, in every form of line", function()
+    local _, _, counts = Extract.Lines(linesOf({
+        "|Hchannel:channel:5|h[5. Sampleworld]|h |Hplayer:Samplebob:1:CHANNEL|h[Samplebob]|h: one",
+        "|Hchannel:channel:5|h[5. Sampleworld]|h |Hplayer:Mockanna:2:CHANNEL|h[Mockanna]|h: two",
+        "[5. Sampleworld] <Away>Mockanna: three",
+        "[5. Sampleworld] [Mock Stonefoot]: four",
+        "[5. Sampleworld] Owner changed to Mockanna",
+    }))
+    assertEqual(counts.others.Sampleworld.lines, 5)
+    assertEqual(counts.others.Sampleworld.players, 3)
+end)
+
+test("chatlog: a name is found beside any mark, and when it opens like an ad", function()
+    local rows = Extract.Lines(linesOf({
+        "[1. General] Samplebob: hello",
+        "[1. General] Wtsmocka: hello",
+        "[1. General] Mockanna: Samplebob\226\128\153s shop, samplebob\226\128\148scammer, \226\128\156SAMPLEBOB\226\128\157 and wtsmocka",
+    }))
+    assertEqual(rows[3][3], "p1\226\128\153s shop, p1\226\128\148scammer, \226\128\156p1\226\128\157 and p2")
+end)
+
+test("chatlog: an invite to somebody's server is taken out, however it is written", function()
+    for _, invite in ipairs({ "discord.gg/MockCode1", "DISCORD.GG/MockCode1", "https://Discord.com/invite/MockCode1",
+        "discordapp.com/invite/MockCode1", "discord . gg / MockCode1" }) do
+        local rows = Extract.Lines(linesOf({ "[1. General] Mockanna: join " .. invite .. " today" }))
+        assertTrue(not rows[1][3]:find("MockCode1", 1, true), invite)
+        assertTrue(rows[1][3]:find("^join .* today$") ~= nil, rows[1][3])
+    end
+end)
+
+test("chatlog: a short name cannot be read back from its fingerprint", function()
+    local seen = {}
+    for _, name in ipairs({ "mocka", "mockb", "moc", "samplebob", "" }) do
+        local print = Lib.NamePrint(name)
+        assertEqual(Lib.NamePrint(name), print)
+        assertTrue(not seen[print], "two names, one fingerprint")
+        seen[print] = true
+        local h, back = tonumber(print:match("%d+")), ""
+        while h >= 1 do
+            local byte = h % 257
+            back, h = (byte < 256 and string.char(byte) or "") .. back, (h - byte) / 257
+        end
+        assertTrue(name == "" or not back:find(name, 1, true), "it is the name in another base")
+    end
+end)
+
 test("chatlog: no extract goes in a repo or beside the log, and nothing is left behind there", function()
     inFolder(function(f)
         local root = Lib.Capture("pwd -P"):match("[^\n]+")
@@ -185,6 +242,42 @@ test("chatlog: no extract goes in a repo or beside the log, and nothing is left 
         assertTrue(not select(2, Lib.Capture("ls -d chatlog-extract docs/a")), "a refused folder was made")
         assertEqual((call(Extract, { f.top .. "/none.txt", f.out })), 2, "no such log")
         assertEqual((call(Extract, { f.log, f.out, "--everything" })), 2, "no such option")
+        os.execute("rm -rf " .. Lib.Quote(f.out))
+    end)
+end)
+
+test("chatlog: a folder that git cannot tell about is refused", function()
+    for _, entry in ipairs({ "gitdir: /nowhere/at/all\n", "no form that git knows\n" }) do
+        inFolder(function(f)
+            write(f.out .. "/.git", entry)
+            os.execute("mkdir " .. Lib.Quote(f.out .. "/sub"))
+            local code, said = call(Extract, { f.log, f.out .. "/sub" })
+            os.execute("rm -rf " .. Lib.Quote(f.out))
+            assertEqual(code, 2, said)
+        end)
+    end
+end)
+
+test("chatlog: a folder with somebody's own files is refused, and nothing in it is touched", function()
+    inFolder(function(f)
+        write(f.out .. "/names.txt", "mine")
+        os.execute("chmod 755 " .. Lib.Quote(f.out))
+        local first, said = call(Extract, { f.log, f.out })
+        local second = call(Extract, { "--clear", f.out })
+        local kept, mode = read(f.out .. "/names.txt"), Lib.Capture("ls -ld " .. Lib.Quote(f.out)):sub(1, 10)
+        os.execute("rm -rf " .. Lib.Quote(f.out))
+        assertEqual(first, 2, said)
+        assertEqual(second, 2)
+        assertEqual(kept, "mine")
+        assertEqual(mode, "drwxr-xr-x")
+    end)
+end)
+
+test("chatlog: a second run takes the place of the first in the same folder", function()
+    inFolder(function(f)
+        assertEqual((call(Extract, { f.log, f.out })), 0)
+        assertEqual((call(Extract, { f.log, f.out })), 0)
+        assertEqual(#Lib.Read(f.out, "extract", 3), #PUBLIC)
         os.execute("rm -rf " .. Lib.Quote(f.out))
     end)
 end)
@@ -256,10 +349,24 @@ test("chatlog: the shares are those of the shipped rules", function()
     end)
 end)
 
+test("chatlog: the addon the command loads has the rules of the client asked for", function()
+    for _, client in ipairs({ "forever", "retail" }) do
+        local real, stand = Measure.Addon(client), shippedFor(client)
+        assertEqual(real.Compat.ClientKey(), client)
+        local ids, want = {}, {}
+        for i, rule in ipairs(real.Rules.All("rules")) do ids[i] = rule.id end
+        for i, rule in ipairs(stand.Rules.All("rules")) do want[i] = rule.id end
+        assertTrue(#ids > 0)
+        assertEqual(table.concat(ids, " "), table.concat(want, " "))
+    end
+end)
+
 -- Held-out wordings { text, was, tags, rules }.
 local function heldOut(list)
     local out = {}
-    for i, w in ipairs(list) do out[i] = { text = w[1], was = w[2], tags = w[3], rules = { w[4] }, held = true, lines = 1 } end
+    for i, w in ipairs(list) do
+        out[i] = { text = w[1], was = w[2], tags = w[3], rules = { w[4] and { id = w[4], tags = { w[3] } } }, held = true, lines = 1 }
+    end
     return out
 end
 
@@ -284,6 +391,23 @@ test("chatlog: the judges' word counts when both say a tag is wrong", function()
     assertEqual(string.format("%.0f", s.before.share), "50", "one of two")
 end)
 
+test("chatlog: judges who reject different tags do not agree, and only the rule behind a wrong tag is named", function()
+    local function score(a, b)
+        local w = { text = "a", was = "goods,services", tags = "goods,services", held = true, lines = 1,
+            rules = { { id = "sells", tags = { "goods" } }, { id = "crafts", tags = { "services" } } } }
+        return Measure.Score({ w }, { a = a }, { a = b })
+    end
+    local s, rules = score({ goods = true }, { services = true })
+    assertEqual(s.now.same.wrong, 0)
+    assertEqual(s.now.same.disputed, 1)
+    assertEqual(next(rules), nil)
+    s, rules = score({ goods = true }, { goods = true, groups = true })
+    assertEqual(s.now.same.wrong, 1)
+    assertEqual(s.now.same.disputed, 0)
+    assertEqual(rules.crafts, 1)
+    assertEqual(rules.sells, nil)
+end)
+
 test("chatlog: the judges get every wording that changed, and not what the rules said", function()
     local list = {}
     for i = 1, 40 do list[i] = { "sample " .. i, "", i <= 5 and "goods" or "", "goods" } end
@@ -304,14 +428,21 @@ test("chatlog: before, the judges' sample and the score, one after the other", f
         assertEqual((call(Measure, { f.out, "--client=forever", "--sample=5" }, addon)), 0)
         local rows = Lib.Read(f.out, "sample", 2)
         assertTrue(#rows > 0)
+        local said = {}
+        for _, row in ipairs(Lib.Read(f.out, "extract", 3)) do said[row[3]] = true end
+        for i, row in ipairs(rows) do
+            assertEqual(#row, 2)
+            assertEqual(row[1], tostring(i))
+            assertTrue(said[row[2]], "the judges see more than the message")
+        end
         assertEqual((call(Measure, { f.out, "--client=forever", "--score" }, addon)), 1, "nobody has judged yet")
         local labels = {}
         for i in ipairs(rows) do labels[i] = { i, "none" } end
         Lib.Write(f.out, "labelsA", labels)
         Lib.Write(f.out, "labelsB", labels)
-        local code, said = call(Measure, { f.out, "--client=forever", "--score" }, addon)
-        assertEqual(code, 0, said)
-        assertTrue(said:find("0 wordings changed and are not judged", 1, true) ~= nil, said)
+        local code, printed = call(Measure, { f.out, "--client=forever", "--score" }, addon)
+        assertEqual(code, 0, printed)
+        assertTrue(printed:find("0 wordings changed and are not judged", 1, true) ~= nil, printed)
         os.execute("rm -rf " .. Lib.Quote(f.out))
     end)
 end)
@@ -338,7 +469,7 @@ local function withRepo(run)
         end
         assert(select(2, Lib.Capture(git .. "init -q -b main")), "git init failed")
         commit("start", "the usual words of an ad\n")
-        run(repo, commit, function(range) return call(Leak, { f.out, range }, repo) end, git)
+        run(repo, commit, function(range, allowed) return call(Leak, { f.out, range }, repo, allowed) end, git, f)
         os.execute("rm -rf " .. Lib.Quote(f.out))
     end)
 end
@@ -375,6 +506,19 @@ test("chatlog: the leak check finds a sentence, a broken one, a name, a message,
         code, said = check("HEAD~1..HEAD")
         assertEqual(code, 1)
         assertTrue(said:find("note of", 1, true) ~= nil, said)
+    end)
+end)
+
+test("chatlog: the leak check lets through what stands in the allow list, and no comment of it", function()
+    withRepo(function(_, commit, check, _, f)
+        local allowed = f.top .. "/allow.txt"
+        commit("rules", "zebra crossing sells purple\n")
+        write(allowed, "# zebra crossing sells purple\n")
+        assertEqual((check("HEAD~1..HEAD", allowed)), 1, "a comment allows nothing")
+        write(allowed, "zebra crossing sells purple\n")
+        assertEqual((check("HEAD~1..HEAD", allowed)), 0)
+        commit("more", "zebra crossing sells purple lampshades\n")
+        assertEqual((check("HEAD~1..HEAD", allowed)), 1, "only the run that is allowed")
     end)
 end)
 

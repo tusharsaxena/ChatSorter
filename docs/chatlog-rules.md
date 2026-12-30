@@ -30,15 +30,19 @@ If a run is stopped by hand, nothing cleans up. Delete the extract yourself: `lu
 - **Never kept:** whispers, Battle.net, guild, officer, party, raid, instance, say, yell, the game's own lines, and every line whose form is not known. A line has to be a public channel's
   from the time to the text, so a whisper that quotes a channel line is dropped as well.
 - **Other numbered channels are dropped too.** The log writes a custom channel and a community the same way, and either may be a few friends. The script says how many lines and
-  players the five busiest have, without their names. Whoever knows that one of them is public names it in `channels`. A community that is called exactly
-  `General` or `Trade` cannot be told from the game's own channel.
+  players the five busiest have, without their names. Whoever knows that one of them is public names it in `channels`.
+- **One thing cannot be told apart.** The game writes a community as its name, or as its name, ` - ` and the name of its channel. So a community whose name or short name is
+  exactly `General`, `Trade`, `Trade (Services)`, `Services` or `LookingForGroup` looks like the game's own channel with a zone behind it, and is kept. If you are in one, do not run this
+  on a log that has it.
 - **Players are numbers.** A sender is `p12`, and so is that sender's name in anybody's message, whole or one part of a name of several words. A name that is a word the shipped rules
   hold anyway, such as `summon`, stays a word. A player who is named but never speaks keeps the name, and so does a guild, which is why the extract itself is
   private too.
-- What stands behind a link (it may hold a player's id), a Battle.net tag, a mail address and a Discord invite are taken out.
+- What stands behind a link (it may hold a player's id), a Battle.net tag, a mail address and the code of a Discord invite (`discord.gg/`, `discord.com/invite/`) are taken out.
 - **It prints counts only**, and for an error the place in the script, never the text.
 
-The extract goes in the folder `out`. A folder inside a git repo or beside the log is refused. The names stand there as fingerprints.
+The extract goes in the folder `out`. Give a new or an empty folder: one inside a git repo or beside the log is refused, and so is one with files in it
+that no extract was made in, since the scripts delete theirs. The names stand there as fingerprints, from which a name cannot be worked out. Somebody who has a name in mind could still
+check whether it is there, so they are private too.
 
 ## The scripts
 
@@ -57,7 +61,8 @@ time. It prints how much of each part has a tag, and how much per tag. Only the 
 the tags of now, to compare with.
 
 `--sample` writes held-out wordings for the two judges: every one whose tags changed, and others by chance. `--score` holds the rules of before and of now
-against them. A tag is **wrong** when both judges say it does not fit. Where only one says so it is counted apart. The share of wrong tags is worked out for the
+against them. A tag is **wrong** when both judges say it does not fit. Where only one says so, or each rejects another tag, it is counted apart, and only a rule that
+gave a wrong tag is named. The share of wrong tags is worked out for the
 whole held-out part, since what did not change is judged only as a sample.
 
 **`leakcheck`** reads what the commits of a range add, line by line and commit by commit, with their messages and notes. A run of four words that

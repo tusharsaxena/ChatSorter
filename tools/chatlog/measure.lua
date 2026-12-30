@@ -74,12 +74,12 @@ function Measure.Split(wordings)
     end
 end
 
---- Give every wording its tags, "a,b" in the board's order, and the ids of the rules behind them.
+--- Give every wording its tags, "a,b" in the board's order, and the rules behind them, each { id, tags }.
 function Measure.Judge(NS, wordings)
     for _, w in ipairs(wordings) do
         local has, tags, rules = {}, {}, {}
         for _, hit in ipairs(NS.Rules.Match(NS.Clean.Text(w.raw), w.channel)) do
-            rules[#rules + 1] = hit.rule.id
+            rules[#rules + 1] = hit.rule
             for _, id in ipairs(hit.rule.tags) do has[id] = true end
         end
         for _, tag in ipairs(NS.Rules.All("tags")) do
@@ -196,10 +196,13 @@ local function readLabels(folder, file, texts)
     return out, n
 end
 
--- Whether a judge finds a tag in "a,b" that does not fit.
-local function isWrong(tags, label)
-    for id in tags:gmatch("[^,]+") do if not label[id] then return true end end
-    return false
+-- The tags in "a,b" that both judges say do not fit, as a set, and whether there is one that only one of them rejects.
+local function wrongTags(tags, a, b)
+    local wrong, disputed = {}, false
+    for id in tags:gmatch("[^,]+") do
+        if not a[id] and not b[id] then wrong[id] = true elseif not a[id] or not b[id] then disputed = true end
+    end
+    return wrong, disputed
 end
 
 local function newTally() return { n = 0, tagged = 0, wrong = 0, disputed = 0, missed = 0 } end
@@ -211,8 +214,21 @@ local function count(tally, tags, a, b)
         return
     end
     tally.tagged = tally.tagged + 1
-    local one, two = isWrong(tags, a), isWrong(tags, b)
-    if one and two then tally.wrong = tally.wrong + 1 elseif one or two then tally.disputed = tally.disputed + 1 end
+    local wrong, disputed = wrongTags(tags, a, b)
+    if next(wrong) then tally.wrong = tally.wrong + 1 elseif disputed then tally.disputed = tally.disputed + 1 end
+end
+
+-- Counts, by id, every rule of a wording that gave one of its wrong tags.
+local function blame(rules, w, a, b)
+    local wrong = wrongTags(w.tags, a, b)
+    for _, rule in ipairs(w.rules) do
+        for _, tag in ipairs(rule.tags) do
+            if wrong[tag] then
+                rules[rule.id] = (rules[rule.id] or 0) + 1
+                break
+            end
+        end
+    end
 end
 
 -- The wrong share of the whole held-out part. All that changed was judged, the rest only as a sample, so each wrong one of
@@ -237,9 +253,7 @@ function Measure.Score(wordings, labelsA, labelsB)
             local a, b, kind = labelsA[w.text], labelsB[w.text], w.was == w.tags and "same" or "changed"
             if a and b then
                 count(tally[kind], w[field], a, b)
-                if field == "tags" and w.tags ~= "" and isWrong(w.tags, a) and isWrong(w.tags, b) then
-                    for _, id in ipairs(w.rules) do rules[id] = (rules[id] or 0) + 1 end
-                end
+                if field == "tags" then blame(rules, w, a, b) end
             elseif field == "tags" and kind == "changed" then
                 unjudged = unjudged + 1
             end

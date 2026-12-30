@@ -260,21 +260,31 @@ Total.
 - defaults_retail_table
 - defaults_no_cross_client_content
 
-### test_chatlog_tools.lua (14)
+### test_chatlog_tools.lua (24)
 
 - chatlog: no line but a public channel's comes out
 - chatlog: every player is a number, where they speak and where they are named
 - chatlog: a custom channel is read only when it is named
+- chatlog: a channel that is dropped is told by its players too, in every form of line
+- chatlog: a name is found beside any mark, and when it opens like an ad
+- chatlog: an invite to somebody's server is taken out, however it is written
+- chatlog: a short name cannot be read back from its fingerprint
 - chatlog: no extract goes in a repo or beside the log, and nothing is left behind there
+- chatlog: a folder that git cannot tell about is refused
+- chatlog: a folder with somebody's own files is refused, and nothing in it is touched
+- chatlog: a second run takes the place of the first in the same folder
 - chatlog: an error says where, never what was read
 - chatlog: clearing takes a run's files and leaves a stranger's
 - chatlog: neither a player nor a wording is in both parts, and the parts stay the same
 - chatlog: the shares are those of the shipped rules
+- chatlog: the addon the command loads has the rules of the client asked for
 - chatlog: the judges' word counts when both say a tag is wrong
+- chatlog: judges who reject different tags do not agree, and only the rule behind a wrong tag is named
 - chatlog: the judges get every wording that changed, and not what the rules said
 - chatlog: before, the judges' sample and the score, one after the other
 - chatlog: the leak check passes made-up lines and what the repo had already
 - chatlog: the leak check finds a sentence, a broken one, a name, a message, a note, and what a later commit took out
+- chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
 ### test_store.lua (16)
@@ -800,7 +810,7 @@ Total.
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
-| test_chatlog_tools.lua | 14 |
+| test_chatlog_tools.lua | 24 |
 | test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
@@ -832,4 +842,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **606** |
+| **Total** | **616** |

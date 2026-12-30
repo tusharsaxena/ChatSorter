@@ -26,7 +26,7 @@ local function channelKey(name, extra)
     if extra[name] or extra[bare] then return "#" .. (extra[name] and name or bare) end
     for _, row in ipairs(CHANNELS) do
         local after = name:sub(#row[1] + 1)
-        if name:sub(1, #row[1]) == row[1] and (after == "" or after:sub(1, 3) == " - " or after:sub(1, 2) == " (") then return row[2] end
+        if name:sub(1, #row[1]) == row[1] and (after == "" or after:sub(1, 3) == " - ") then return row[2] end
     end
 end
 
@@ -68,15 +68,15 @@ local function splitSender(s)
 end
 
 --- What a line of the log says: sender, channel key, text. Nothing for a line that is not a public channel's; for one from
---- a numbered channel that is not on the list, a second answer: the channel's name, which is counted and never shown.
+--- a numbered channel that is not on the list, nil, the channel's name and its sender, which are counted and never shown.
 function Extract.Line(line, extra)
     local body = line:match("^%d+/%d+[%d/]* %d+:%d+:%d+[%.%d]*%s+(.*)$")
     if not body then return nil end
     local name, rest = splitChannel(body)
     if not name then return nil end
     local key = channelKey(name, extra or {})
-    if not key then return nil, name end
     local sender, text = splitSender(rest)
+    if not key then return nil, name, sender end
     if not sender or not text:find("%S") then return nil end
     return sender, key, text
 end
@@ -99,9 +99,32 @@ local function vocabulary()
     return known
 end
 
+-- A typographic mark parts words, as the addon's own cleaning has it; a letter outside ASCII does not.
+local marks = {}
+local function maskMark(char)
+    if marks[char] == nil then marks[char] = #Lib.Words("a" .. char .. "a") > 1 and (" "):rep(#char) end
+    return marks[char]
+end
+
+local folds = {}
+local function fold(word)
+    if not folds[word] then folds[word] = table.concat(Lib.Words(word), " ") end
+    return folds[word]
+end
+
+-- The words of a text as they are written, each in the form the rules see, and where each begins and ends. "Wtsmocka" is one
+-- word here, though the rules see two.
+local function writtenWords(text)
+    local folded, from, to = {}, {}, {}
+    for a, b in text:gsub("[\194-\244][\128-\191]+", maskMark):gmatch("()[%w\128-\255]+()") do
+        folded[#folded + 1], from[#from + 1], to[#to + 1] = fold(text:sub(a, b - 1)), a, b
+    end
+    return folded, from, to
+end
+
 -- What a name may be written as: the whole of it without the realm, and each part of a name of several words.
 local function formsOf(name)
-    local words = Lib.Words((name:match("^[^%-]+")))
+    local words = writtenWords(name:match("^[^%-]+"))
     local forms = { table.concat(words, " ") }
     if #words > 1 then
         for _, word in ipairs(words) do if #word > 2 then forms[#forms + 1] = word end end
@@ -120,7 +143,7 @@ local function meet(people, name)
     local number = "p" .. people.count
     people.number[name] = number
     for i, form in ipairs(forms) do
-        people.prints[Lib.Fingerprint(form)] = true
+        people.prints[Lib.NamePrint(form)] = true
         if i == 1 and parts > 1 then
             people.phrases[form] = people.phrases[form] or number
             people.longest = math.max(people.longest or 0, parts)
@@ -142,18 +165,8 @@ local function nameAt(people, folded, i)
     return people.words[folded[i]], 1
 end
 
-local WORD = "[%w\128-\255]+"
-local folds = {}
-local function fold(word)
-    if not folds[word] then folds[word] = table.concat(Lib.Words(word), " ") end
-    return folds[word]
-end
-
 local function withoutNames(people, text)
-    local folded, from, to = {}, {}, {}
-    for a, word, b in text:gmatch("()(" .. WORD .. ")()") do
-        folded[#folded + 1], from[#from + 1], to[#to + 1] = fold(word), a, b
-    end
+    local folded, from, to = writtenWords(text)
     local out, at, i = {}, 1, 1
     while i <= #folded do
         local number, n = nameAt(people, folded, i)
@@ -168,17 +181,28 @@ local function withoutNames(people, text)
     return table.concat(out) .. text:sub(at)
 end
 
+local function anyCase(pattern)
+    return (pattern:gsub("%a", function(c) return "[" .. c .. c:upper() .. "]" end))
+end
+
+-- An invite to a Discord server, up to its code. "~" stands for spaces, which people put in to get past filters.
+local INVITES = {}
+for i, invite in ipairs({ "discord~.~gg~/~", "discord~.~com~/~invite~/~", "discordapp~.~com~/~invite~/~" }) do
+    INVITES[i] = "(" .. anyCase(invite):gsub("%.", "%%."):gsub("~", "%%s*") .. ")%S+"
+end
+
 -- Handles that lead to a person and tell a rule nothing.
 local function withoutHandles(text)
-    return (text:gsub("[^%s#]+#%d%d%d%d+", "tag"):gsub("([dD]iscord%.gg/)%S+", "%1"):gsub("[%w%._%-]+@[%w%-]+%.[%w%.]+", "mail"))
+    text = text:gsub("[^%s#]+#%d%d%d%d+", "tag"):gsub("[%w%._%-]+@[%w%-]+%.[%w%.]+", "mail")
+    for _, invite in ipairs(INVITES) do text = text:gsub(invite, "%1") end
+    return text
 end
 
 -- Lines and speakers of a channel that is not on the list, so that the caller can tell a busy one from a few friends'.
-local function noteOther(others, name, line)
+local function noteOther(others, name, sender)
     local other = others[name] or { lines = 0, players = 0, by = {} }
     others[name], other.lines = other, other.lines + 1
-    local sender = Lib.Fingerprint(line:match("%] ?|?h? ([^:]*):") or "")
-    if not other.by[sender] then other.by[sender], other.players = true, other.players + 1 end
+    if sender and not other.by[sender] then other.by[sender], other.players = true, other.players + 1 end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -197,9 +221,9 @@ function Extract.Lines(lines, extra)
             said[counts.kept] = { meet(people, sender), key, (withoutHandles(plain(text)):gsub("%c", " ")) }
         else
             counts.dropped = counts.dropped + 1
-            if key then
+            if key then      -- the channel's name, and for the text its sender
                 counts.numbered = counts.numbered + 1
-                noteOther(counts.others, key, line)
+                noteOther(counts.others, key, text)
             end
         end
     end
@@ -242,7 +266,7 @@ local function extract(log, folder, channels, say)
     local extra = {}
     for _, name in ipairs(channels or {}) do extra[name:lower()] = true end
     Lib.Clear(real)      -- nothing of an earlier run is mixed in
-    os.execute("mkdir -p " .. Lib.Quote(real) .. " && chmod 700 " .. Lib.Quote(real))
+    Lib.Claim(real)
     local rows, prints, counts = Extract.Lines(file:lines(), extra)
     file:close()
     Lib.Write(real, "extract", rows)

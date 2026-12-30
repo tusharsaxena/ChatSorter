@@ -141,7 +141,7 @@ local function findHits(pieces, log)
             if log.runs[run] then hits[#hits + 1], runs[run] = { "words", run, piece.where[i] }, true end
         end)
         eachName(piece.words, function(name, i)
-            if log.names[Lib.Fingerprint(name)] then hits[#hits + 1], names[name] = { "name", name, piece.where[i] }, true end
+            if log.names[Lib.NamePrint(name)] then hits[#hits + 1], names[name] = { "name", name, piece.where[i] }, true end
         end)
     end
     return hits, { words = runs, name = names }
@@ -154,25 +154,25 @@ local function strike(text, sought)
     eachName(words, function(name) sought.name[name] = nil end)
 end
 
-local function strikeKnown(git, base, sought)
+local function strikeKnown(git, base, sought, list)
     local before, ok = Lib.Capture(git .. "grep -h -I -e '' " .. base .. PATHS)
     if ok then for line in before:gmatch("[^\n]+") do strike(line, sought) end end
-    local allowed = io.open(ALLOWED, "rb")
+    local allowed = io.open(list or ALLOWED, "rb")
     if not allowed then return end
     for line in allowed:lines() do if line:sub(1, 1) ~= "#" then strike(line, sought) end end
     allowed:close()
 end
 
 --- The places where something of the log stands, sorted, or nil and why it cannot be told. The second answer is how many
---- commits were looked at.
-function Leak.Check(folder, repo, range)
+--- commits were looked at. `list` stands in for the allow list.
+function Leak.Check(folder, repo, range, list)
     local git = Lib.Git(repo)
     local log = readLog(folder)
     if not log then return nil, "there is no extract in that folder" end
     local pieces, base, commits = readAdded(git, range)
     if not pieces then return nil, base end
     local hits, sought = findHits(pieces, log)
-    if #hits > 0 then strikeKnown(git, base, sought) end
+    if #hits > 0 then strikeKnown(git, base, sought, list) end
     local places, seen = {}, {}
     for _, hit in ipairs(hits) do
         local place = hit[3] .. (hit[1] == "name" and " holds a player's name" or " holds words of the log")
@@ -182,9 +182,9 @@ function Leak.Check(folder, repo, range)
     return places, commits
 end
 
---- The command. `say` takes a line for the caller, `repo` is where the commits are. 0 for clean, 1 for a leak, 2 when it
+--- The command. `say` takes a line for the caller, `repo` is where the commits are, `list` another allow list. 0 for clean, 1 for a leak, 2 when it
 --- cannot be told.
-function Leak.Main(args, say, repo)
+function Leak.Main(args, say, repo, list)
     say = say or print
     local options, rest = Lib.Options(args, { staged = true })
     if not options then say(rest) return 2 end
@@ -194,7 +194,7 @@ function Leak.Main(args, say, repo)
     end
     local real, why = Lib.OutsideFolder(rest[1])
     if not real then say("refused: " .. why) return 2 end
-    local places, commits = Leak.Check(real, repo or ".", rest[2])
+    local places, commits = Leak.Check(real, repo or ".", rest[2], list)
     if not places then say("cannot check: " .. commits) return 2 end
     for _, place in ipairs(places) do say(place) end
     say(string.format("%d places with something of the log, in %s", #places, rest[2] and commits .. " commits" or "what is staged"))
