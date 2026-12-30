@@ -1,0 +1,7 @@
+Review of milestone M5 (CS-NOTIFY a56303e, CS-SET 2a405dd, CS-DEMO cd96a17), all four fixed in 59b8df7, test-first.
+1 medium, Notify.lua: a kind switched off during a demo came back with its old entries. CONFIRMED, fixed: tidy empties a kind that is off at every draw. The same gap while the addon was switched off is closed with it.
+2 medium, NotifyList.lua: a pooled line stayed disabled after it was the last "and N more". CONFIRMED, fixed: putLine enables it.
+3 low, Store.lua: This session only left the open suggestions in the saved data until the next minute. CONFIRMED, fixed: Store.ApplyKeep calls Learn.ApplyKeep.
+4 low, Notify.lua: the look for errors ran outside the 4 ms a frame. CONFIRMED, fixed: AddonLines.settle asks it and ADDON_LINES carries errors. 1000 different lines offline: 24 frames, the longest 8.4 ms, which is the last, with filing, taking out and raising.
+Refuted: none.
+Gate: Retail 524 passed 0 failed 1 skipped; Forever 524 passed 0 failed 1 skipped; luacheck 0/0 in 115 files. Perf 25 checks, 0 over, no ceiling changed.
