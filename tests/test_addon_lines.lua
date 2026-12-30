@@ -434,6 +434,7 @@ end)
 
 test("addons: an error leaves the line in chat and is reported once", function()
     local ns, h, m = fresh()
+    T.quietMoment(m)      -- done, or it would hit the planted error too
     local real = ns.Clean.Text
     ns.Clean.Text = function() error("planted") end
     h.say("MockTalker", "sample one")

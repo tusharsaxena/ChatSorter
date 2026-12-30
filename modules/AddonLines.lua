@@ -55,7 +55,7 @@ local on = false
 local waiting = {}               -- { frame, addon, text, stored, at }, in the order they came
 local commandAt = -math.huge     -- when the player last typed a command
 local counts = { filed = 0, taken = 0, dropped = 0, errors = 0 }
-local schedule                   -- below
+local stepper                    -- below
 
 -- A person's or a channel's link: this is chat, whoever wrote it into the window, a whisper that a chat addon
 -- brings back among it.
@@ -78,7 +78,7 @@ local function note(frame, text, stack)
     if isChat(text) or not text:find("%S") or not Compat.IsOpenChatFrame(frame) then return end
     if #waiting >= AddonLines.MAX_WAITING then counts.dropped = counts.dropped + 1 return end
     waiting[#waiting + 1] = { frame = frame, addon = addon, text = text, stored = storedAs(frame, text), at = GetTime() }
-    schedule()
+    stepper:Start()
 end
 
 -- After an error the line stays in chat, and the client's error display is told once a session.
@@ -190,9 +190,9 @@ end
 
 local function clock() return debugprofilestop and debugprofilestop() or 0 end
 
-local function step()
+local function step(budget)
     if not batch then batch, waiting = newBatch(waiting), {} end
-    local b, stop = batch, clock() + AddonLines.STEP_MS
+    local b, stop = batch, clock() + budget
     repeat
         local line = b.lines[b.next]
         if line then guarded(settle, b, line) end
@@ -213,21 +213,13 @@ function AddonLines.Simulate(said)
     finish(b)
 end
 
-local scheduled = false
-
-local function run()
-    scheduled = false
+-- In a fight as well, or the lines would stand in chat until its end.
+stepper = NS.NewStepper("addon lines", AddonLines.STEP_MS, function(budget)
     local t0 = Perf.on and debugprofilestop()
-    NS.World.Live(step)
+    NS.World.Live(step, budget)
     if t0 then Perf.Note("addonBatch", debugprofilestop() - t0) end
-    if batch or #waiting > 0 then schedule() end
-end
-
-function schedule()
-    if scheduled then return end
-    scheduled = true
-    NS.addon:ScheduleTimer(run, 0)
-end
+    return not batch and #waiting == 0
+end, "run")
 
 -- ---------------------------------------------------------------------------------------------
 -- ON AND OFF. A hook cannot be taken out, so while the addon is off it asks `on` and returns.
@@ -270,8 +262,9 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     on = true
 end
 
--- What still waits stays in chat. The timer goes with the stand-down's.
+-- What still waits stays in chat.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    on, scheduled, waiting, batch, commandAt = false, false, {}, nil, -math.huge
+    stepper:Cancel()
+    on, waiting, batch, commandAt = false, {}, nil, -math.huge
     Compat.OnTypedCommand(owner, nil)
 end

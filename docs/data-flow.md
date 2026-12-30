@@ -329,7 +329,7 @@ ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 
 **On the next frame** the lines that came are filed, each as a row of kind `addon` with the Addons tag, through `NS.Judge.AddonLine`. The
 rules are not asked. Then each window is gone over once, however many lines go. Filing, with the look for errors, takes about 4 ms a frame
-(`STEP_MS`); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
+(`STEP_MS`, through `NS.NewStepper`, in combat too); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
 
 **A line stays in chat** when hiding is switched off or paused, when its addon is set to *Show* (`NS.AddonLines.SetChat`, saved in the
 profile), when it is longer than what is filed (below), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
@@ -600,7 +600,7 @@ happened to. Word rules are never affected.
 
 The words in `defaults/Rules_Shared.lua` and `defaults/Rules_Forever.lua` were counted in one player's chat log of WoW Forever, public channels only, and
 filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. Of the rules for Retail alone,
-those for runs that are sold and for `lfc` come from a small Retail log; the rest are still placeholders.
+those for runs that are sold and for `lfc` come from a small Retail log. It had next to no groups, orders or goods, so the words for those are common ones, not counted ones.
 
 **How well they do.** The log had 581 different messages in 3,260 lines. Its people were split in two halves: the rules were written on one half and
 measured on the other, judged by hand. The placeholders had 58% of that half's messages tagged, 8% of these wrongly; the first real rules 80%, 1.3% of
@@ -626,8 +626,10 @@ Choices behind them:
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
   (`{craft goods}`, `{service goods}`).
-- **On Retail a sold run is not Goods.** Mythic+ and leveling runs are Boosts (`{runs}`), and a raid that is sold is Boosts and Raids & delves
-  (`{raid sales}`), also from a team that only says what it offers. `lfc`, `lfrc` and a recraft wanted are Crafting.
+- **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
+  only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
+- **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and
+  their kind are enough by themselves.
 - **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
 - **A guild's ad is Recruiting**, a guild that looks for people for one run is Groups.
 - `lf` with only the name of a thing matches nothing: nothing tells it from talk but the name.
@@ -670,7 +672,8 @@ Choices the spec left open:
 80% of the same words: the different words both hold, over the different words of the longer one. So a changed price in a line
 of five words is a repeat, and another city in a line of four is a new offer. For a long ad, both with at least 15 different words, of the same side and with the same tags, 70% is enough: its
 seller keeps most of it when they word it anew. Two long ads of one seller that differ in the raid alone are then one row, which shows the newer. The closest row wins. Only the sender's 50 latest rows
-are compared.
+are compared. A call for a group (`{looking}`) that names another role or class than the row is never a repeat: "LF1M tank" and then "LF1M healer" is news, and
+show once would have hidden it. "tank" and "tanks" are the same. A row older than ads are kept is no match either.
 
 **What an addon prints** is a repeat only when it is written the same, colors included, however far back. Once hidden, a word that is not on
 the board could be read nowhere. An addon has at most 500 rows (`MAX_ADDON_ROWS`), and its oldest makes room, so that one which prints a new line every
@@ -679,8 +682,9 @@ second does not push the players' ads off the board.
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
 give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
 
-At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
-`global.keep`; the listener calls it, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
+At most 2,000 rows are held; the one not seen for longest makes room, which is announced as well. `NS.Store.Prune(now)` takes out what is older than
+`global.keep`; the listener calls it some seconds after the login and every five minutes out of combat, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.PruneOthers(now)` does the same for
+the saved boards of other realms and factions, after the login and when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for. Beside the rows it answers how many each tag would list, and how many there would be without one.
 
 ## Learning
@@ -702,7 +706,7 @@ holds no number, price or name of its sender. A single word counts after an open
 do not push out the rest.
 
 **Looking for suggestions** (`NS.Learn.Step`) starts once a minute, out of combat, when something came or a rule or limit changed, and does about 1 ms a frame until
-it is done. It drops what a new rule matches, clears old and rare phrases, and then collects:
+it is done (`NS.NewStepper`). A fight makes it wait. It drops what a new rule matches, clears old and rare phrases, and then collects:
 
 - **The same ad:** a sender's entry said often enough within the window. The rule asks for up to three words that were there every time,
   the ones rarest among the messages held.

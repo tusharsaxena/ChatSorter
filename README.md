@@ -5,13 +5,13 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-663%2F663_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-667%2F667_passing-green)](docs/automated-tests/RESULTS.md)
 
-Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
-built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
+Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
+moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
-Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
+Version 0.1.0 is in development. It takes ads out of your chat and lists them in its
 window. What your other addons print goes there too. You can change those rules, write your own, and choose what your chat does with each kind of ad. The first time you log in it says so,
 with a button to keep ads in chat.
 
@@ -19,34 +19,28 @@ Supports Retail and WoW Forever.
 
 ## Screenshots
 
-None yet. They come once the rest of the window is built.
+None yet. They come with the first release.
 
 ## Usage
 
 ### The window
 
-Open it with `/cs toggle`, from the minimap button's menu, or with a key. You pick the key under
-**Options → Keybindings → Ka0s Chat Sorter**, or in the addon's settings under **General → Keybindings**.
-
+Open it with `/cs toggle`, from the minimap button's menu, or with a key you pick under **General → Keybindings** in the settings.
 Drag it by the title bar and size it by the corner. The marks at the top right lock it, fold it down to the title bar,
 open the settings and close it.
 
-### Finding an ad
+### Ad filters
 
 Type part of a name or a message in the search box. Click a tag at the left to see only those ads, and **All** for
-everything. Beside the search, **Offers** shows people who have something to give and **Wanted** those who are looking for it. The number
-beside each tag is how many ads you'd get by clicking it.
-
+everything. **Offers** shows people who have something to give and **Wanted** those who are looking for it.
 You can also ask for ads of the last few minutes, or of one channel. **Clear** takes it all off.
 
 Click a column header to sort, and again to turn it round. A repeated ad stays one row, and the # column counts how often
-it was said. Ads nobody has repeated for an hour are dimmed.
+it was said. New ads wait while your mouse is on the list, and a button at the bottom tells you how many there are.
 
-New ads wait while your mouse is on the list. A button at the bottom tells you how many there are.
+### Ad actions
 
-### What you can do with an ad
-
-Click one to read all of it. Links work as in chat. The buttons under it let you:
+Click an ad to read all of it, or right-click it for a menu. Links work as in chat. You can:
 
 - **Whisper** or **Invite** the player. Whisper only opens the chat box, and you write the message.
 - See the player in **Better Who**, if you have that addon.
@@ -54,9 +48,7 @@ Click one to read all of it. Links work as in chat. The buttons under it let you
 - **Test** it, which shows the rules that match it and the words that did it.
 - **Mute** the player, for this session or for good.
 
-Right-click an ad in the list for the same choices.
-
-### Choosing what stays in chat
+### Tags and your chat
 
 The **Tags** tab lists every tag. Pick what your chat does with its ads:
 
@@ -65,56 +57,41 @@ The **Tags** tab lists every tag. Pick what your chat does with its ads:
 - **Hide** takes them out of chat.
 - **Block** hides them whatever their other tags say, and the board only shows them when you click that tag.
 
-When an ad has several tags, the one that shows the most wins, unless one of them blocks. These settings go with your profile.
-
-Click a tag to change its name, color or place, or to remove it. **+ New tag** makes one of your own; then give it to a rule.
+When an ad has several tags, the one that shows the most wins, unless one of them blocks.
+Click a tag to change its name, color or place, or to remove it. **+ New tag** makes one of your own.
 
 **Other addons** lists the addons that have printed something. They all start on Hide, so what
-they print is on the board only. Pick Show for one you want in chat. Answers to a command you typed always stay there.
+they print is on the board only. Pick Show for one you want in chat.
 
-### Changing the rules
+### Your own rules
 
-The **Rules** tab lists every rule with a colored square. Click the square to switch the rule on or off; an empty square is off. Click its name to open it.
+The **Rules** tab lists every rule. Click its colored square to switch it on or off, and its name to open it.
 
 A rule reads as a sentence: *If it says any of* these words, *and any of* those, *but not* these, *then tag it*. Type a word and press Enter to add
-it, and click its cross to take it out. Nothing you change counts until you press **Save**.
+it, and click its cross to take it out. **Only offers** and **Only wanted** ask for one side. Nothing counts until you press **Save**.
+Paste a message under the rule to see whether it catches it.
 
-You can also start from chat. Right-click a player's name there and pick **Filter**. A new rule opens with a few words from that message, and the message
-in the box below to try it on. If another rule already catches it, the page names that rule.
+You can also start from chat: right-click a player's name there and pick **Filter**. A new rule opens with a few words from that message.
 
-A rule can also ask for one side. **Only offers** takes people who have something to give: a seller, a crafter looking for work, a group with room,
-a guild that recruits. **Only wanted** takes those who are looking for it.
-
-Paste a message under the rule to see whether it catches it. **What all rules say** shows which others match and what your chat would do.
-
-The rest is under **More**:
-
-- **Edit as text** and **Edit as regex**, if you'd rather type a rule or know patterns.
-- **Use a word list** adds a ready-made list, with the short names and misspellings already in it.
-- **Only in some channels**, **Alert me** and **Rename**.
-- **Reset to default** and **Put back** for the rules that came with the addon.
-- **Word lists**, to change the lists or add your own. `offers` and `wanted` hold the words that tell the two sides apart.
-- **Import rules** and **Export rules**, to share yours as one string.
+**More** has the rest: writing a rule as text or regex, ready-made word lists, single channels, alerts, and putting back the rules that came with the addon.
 
 ### Suggested rules
 
-When the same kind of message keeps coming and no rule covers it, a line at the top of the **Rules** tab offers a suggestion. Click it to see
-the words it would look for, its tag and some of the messages.
-
-**Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away until it has kept coming for a
-while. **Never** drops it for good, and the list of the same name takes that back. Nothing becomes a rule unless you say so.
+When the same kind of message keeps coming and no rule covers it, a line at the top of the **Rules** tab offers a suggestion.
+**Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away for a
+while, and **Never** drops it for good. Nothing becomes a rule unless you say so.
 
 ### Notifications
 
-Turn on **Alert** for a tag on the **Tags** tab, or **Alert me** under **More** for a rule, and Chat Sorter tells you when such an ad comes in. A message shows on your screen with
-buttons to whisper the player or open the board. The same ad won't do it again for half an hour, and in combat or an instance it waits until you're out.
+Turn on **Alert** for a tag, or **Alert me** under **More** for a rule, and a message shows on your screen when such an ad comes in, with
+buttons to whisper the player or open the board. In combat or an instance it waits until you're out.
 
 Colored dots on the minimap button count what's new: gold for ads you asked for, red for warnings, green for suggested rules, and blue for
-addon messages taken out of your chat. Click a dot, or type `/cs alerts`, for the list. Click a line in it to go there.
+addon messages. Click a dot, or type `/cs alerts`, for the list.
 
 ### Floating buttons
 
-Small buttons on your screen show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
+These show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
 
 - **The ring** has a number for the new ads and the colors of the latest ones' tags. Hold your mouse on it to read them.
 - **The ticker** shows the latest ad on one line. A click takes you to it.
@@ -122,22 +99,17 @@ Small buttons on your screen show what comes in while the window is closed. Clic
 
 Each has its own size, lock and rules for when it hides.
 
-### Muting someone
+### The mute list
 
-Press **Mute** beside an ad, or type a name on the **Muted** tab. You can also right-click a player's name in chat and pick **Mute**, which puts the name in
-the box for you. Pick **This session** or **Always**, then press **Mute** there. The same menu says **Unmute** for someone you already muted.
+Press **Mute** beside an ad, type a name on the **Muted** tab, or right-click a player's name in chat and pick **Mute**. Choose **This session** or **Always**.
+The tab shows everyone you muted and how many of their messages were stopped. **Unmute** takes one off.
 
-That tab shows everyone you muted and how many of their messages were stopped. Change how
-long it lasts there, or press **Unmute**.
-
-### Sharing rules
+### Import and export
 
 On the **Rules** tab, **More** > **Export rules** puts your own rules, tags and lists, and what you changed, in one string to copy. **Import rules** takes someone else's, and shows
 everything it will change first.
 
 ### Commands
-
-`/cs` opens the settings, and `/chatsorter` does the same. `/cs help` lists every command. The ones you'll want most:
 
 - `/cs toggle` shows or hides the window.
 - `/cs pause` leaves ads and addon messages in your chat until you type it again. They still go on the board.
@@ -149,22 +121,21 @@ If another addon uses `/cs` too, Chat Sorter takes it. That addon's other comman
 
 ### Settings
 
-Everything is under **Settings → AddOns → Ka0s Chat Sorter**.
-
-- **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin. **Ads** has buttons to the window's tabs.
-- **Chat** picks which chat is read, down to a single channel by its name. It also sets whether friends, guild and group are never hidden, when a rule is suggested, and whether the chat menu has **Filter** and **Mute**.
+- **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin.
+- **Chat** picks which chat is read, down to a single channel. The player channels you're in are listed there; untick one to leave it alone.
 - **Notifications** picks what the minimap button counts and in which colors, and turns the message and the sound on or off.
 - **Floating buttons** has a tab for each of the three, and picks which tags count.
 
-Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account, and the page says so.
+Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account.
 
-### Minimap button
+### Looks and test mode
 
-Left-click opens the settings. Right-click gives you a short menu: turn the addon on or off, lock the window,
-start test or sim mode, show the window, open your notifications, or pick your floating buttons.
+`/cs skin` opens the skin picker. The window fills with made-up ads meanwhile so you can see each skin, and **Apply** saves the one you pick.
 
-Test mode fills the window with made-up ads, with every button working. Sim mode plays a
+Test mode, in the minimap button's right-click menu, does the same without the picker. Sim mode plays a
 made-up trade channel step by step. Your own ads and rules come back when you turn it off, and nothing you changed there is kept.
+
+Settings are under **Settings → AddOns → Ka0s Chat Sorter**, and `/cs help` or `/chatsorter help` lists every command.
 
 ## How Chat Sorter works
 

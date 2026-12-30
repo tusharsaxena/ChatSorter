@@ -444,6 +444,10 @@ test("settings: the channels you are in are listed, read from the start, and one
     assertEqual(channels(iNS), "", "listed, and nothing saved")
     assertTrue(w.reads("custom"))
     assertFalse(iNS.PageRows.AddChannel("SampleRoom"), "it is listed already")
+    -- the game's channel under the name another language has for it
+    m.GetChannelList = function() return 1, "Samplehandel - Stadt", false, 5, "Sampleroom", false end
+    m.C_ChatInfo.GetChannelInfoFromIdentifier = function(name) return { zoneChannelID = name == "Sampleroom" and 0 or 2 } end
+    assertFalse(iNS.PageRows.AddChannel("Samplehandel"))
     box:__fire("OnValueChanged", false)
     assertEqual(channels(iNS), "sampleroom=false")
     assertFalse(w.reads("custom"))
@@ -460,7 +464,13 @@ test("settings: a name that is none is not added, and a name twice changes nothi
     for _, name in ipairs({ "", "   ", "7.", "#", "two words", "a|b", ("x"):rep(80) }) do
         assertFalse(iNS.PageRows.AddChannel(name), name)
     end
+    -- red under: a game channel taken for a player's, whose switch would then do nothing
+    for _, name in ipairs({ "Trade", "2. General", "LookingForGroup", "services", "LocalDefense" }) do
+        assertFalse(iNS.PageRows.AddChannel(name), name)
+    end
     assertEqual(channels(iNS), "")
+    assertTrue(iNS.PageRows.AddChannel("TradeGuildRoom"), "a name that only begins like one")
+    iNS.PageRows.SetChannel("tradeguildroom", nil)
     assertTrue(iNS.PageRows.AddChannel("Room"))
     set(iNS, "watch.channels", { room = true })
     assertFalse(iNS.PageRows.AddChannel("ROOM"))

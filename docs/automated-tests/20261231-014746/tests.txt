@@ -1,0 +1,670 @@
+  PASS  loadorder: the runner loads exactly the TOC's files and the library XML's files
+  PASS  loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+  PASS  loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+  PASS  toc: the dual-client shape (toc-file-§3): one Interface line with both numbers, no load gating
+  PASS  clients: the client is read in core/Compat.lua alone (clients-§3)
+  PASS  loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+  PASS  schema: every row resolves against the defaults tree
+  PASS  schema: a row may name every page the panel has, and no other
+  PASS  schema: every row carries a group, a label and a desc (options-ui-§13)
+  PASS  schema: the Master controls come first, with no General visibility row (options-ui-§15)
+  PASS  schema: a write through the seam lands in the profile
+  PASS  schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+  PASS  schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+  PASS  schema: Reset all settings refuses in combat on the press and on the accept, through the library
+  PASS  pages: the panel lists its pages in the design's order
+  PASS  pages: each feature page draws its tabs, in order
+  PASS  pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
+  PASS  testmode: every turn is announced once, with the new state
+  PASS  testmode: it refuses to start in combat, on one line, and stays off
+  PASS  testmode: the Master-controls row reads and writes the same mode, and stores nothing
+  PASS  locale: the TOC loads one enUS file, locales/enUS.lua
+  PASS  locale: every enUS key is written once
+  PASS  locale: the scan finds routed literals in the addon's files
+  PASS  locale: enUS carries every string routed through NS.L
+  PASS  locale: every enUS key is still read by the addon's files
+  PASS  database: the defaults stamp 0 and the runner raises it to the code's target
+  PASS  database: the runner is idempotent
+  PASS  database: the store is the addon's own; nothing names another addon's SavedVariables
+  PASS  database: a fresh profile wears the library's per-client default skin (skinning-§2)
+  PASS  bus: each message is declared once, PascalCase on the wire
+  PASS  bus: the catalog is strict, so a misspelled constant raises instead of going silent
+  PASS  bus: a subscriber on its own target receives a published message
+  PASS  slash: every entry is a positional triple
+  PASS  slash: the reserved verbs and the window's are all present, `skin` directly after `config`
+  PASS  slash: the stub's one library string is pinned to the live major
+  PASS  slash: on a library-absent load, /cs enable still lands through writeThrough
+  PASS  slash: /cs test flips test mode
+  PASS  slash: show, hide and toggle drive the window, lock and unlock the setting
+  PASS  slash_both_registered: /cs and /chatsorter both reach the dispatcher
+  PASS  slash_claim_wins_over_earlier: a pending /cs and an imported one both lose to ours at login
+  PASS  slash_claim: it is made while the addon is off too, so /cs enable reaches it
+  PASS  slash_claim: a client without the import still registers both commands
+  PASS  compat: the client key matches the kit profile this run loads
+  PASS  compat: ForClient reads a declaration for this client, and refuses an unknown one
+  PASS  compat: the combat read answers a plain boolean, and the API's absence answers no
+  PASS  compat: the guard tells a secret from a plain value
+  PASS  compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
+  PASS  compat chat: a window that cannot remove lines answers nil
+  PASS  compat chat: open windows only; not the combat log, a closed window or a whisper's
+  PASS  compat chat: the owner is the first addon that is not Blizzard's and not a library
+  PASS  compat chat: a stack through the game's chat handler says so, whoever else is on it
+  PASS  compat chat: an addon that only passes a line on is not its owner
+  PASS  compat chat: a line with a chat event never goes, and one that got a time in front does
+  PASS  compat chat: a typed command is announced, talk is not, and a hidden text raises nothing
+  PASS  compat chat: no stack, or a secret one, has no owner and raises nothing
+  PASS  compat chat: a hook costs nothing while it is not armed, and hands on the event
+  PASS  compat chat: a window that opens is told, by its docking, and a client without it says so
+  PASS  compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over
+  PASS  compat chat: the channels with the client's record of each, and no question about a hidden name
+  PASS  compat chat: the filter calls answer whether the client has them
+  PASS  compat chat: a whisper, an invite and a player's card need a name and the client's call, and say no otherwise
+  PASS  compat chat: icon signs become pictures through the client, and group signs stay as typed
+  PASS  launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+  PASS  launcher: the logo files are the ones the paths name (layout-§4)
+  PASS  launcher: left-click opens the settings panel through the same opener as /cs config
+  PASS  launcher: the menu is Enabled, Locked, Test mode, Sim mode and Show window (launcher-§2)
+  PASS  launcher: each entry runs the verb's own handler and reads its state
+  PASS  window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
+  PASS  window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
+  PASS  window: every strata and level is read from the layers table (frame-layering-§5)
+  PASS  window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
+  PASS  window: the lock mark writes `locked` through the seam, and the lock holds the drag
+  PASS  window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
+  PASS  window: a title-bar drag's end stores the drop point, and Reset position clears it
+  PASS  window: a locked window does not start a drag
+  PASS  window: test mode opens the window with the strip, and off takes both down
+  PASS  window: combat ends test mode (preview-mode)
+  PASS  window: test mode refuses to start in combat
+  PASS  window: Master scale and opacity reach the window
+  PASS  window: the sim strip docks under the title bar while a simulation is active, and hides after
+  PASS  window: the fold collapses the body and a second toggle restores it
+  PASS  window: the fold pins through NS.Compat.IsSecret, so a coordinate it rejects is never set
+  PASS  window: it opens at 1160 x 600, cut to the screen at the window's scale, and the cut is never stored
+  PASS  window: a resize keeps the larger stored size of the axis it did not move
+  PASS  window: it never gets smaller than 900 x 460, and a smaller screen lowers the grip's bounds, never the stored size
+  PASS  window: Reset position and a profile reset open at the new default size
+  PASS  keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+  PASS  keybinds: the bound button is plain and runs the window's one toggle handler
+  PASS  keybinds: a press while stood down refuses on the toggle verb's line
+  PASS  keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+  PASS  sim: the instance is the library's, its verb /cs sim
+  PASS  sim: Sim mode reads the panel and ToggleSim opens and closes it
+  PASS  sim: each refusal answers its own line, and none answers nil
+  PASS  sim: the sample people are the library's, per client
+  PASS  sim: the stand-down stops a session and closes the panel
+  PASS  sim: every listed scenario has a labeled timeline
+  PASS  sim: a session shows the window under the sim strip, refuses test mode, and stores nothing
+  PASS  sim: combat ends a running session, and the window it opened goes with it
+  PASS  sim: the seam wraps every member that is not a fact of the install
+  PASS  skin: this addon is a registered owner wearing its stored choice
+  PASS  skin: writing the skin row applies it through the owner
+  PASS  skin: the picker's preview is the test mode (skinning-§10)
+  PASS  skin: /cs skin opens the library's picker
+  PASS  skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+  PASS  perf: the perf window's title is the short brand
+  PASS  perf: no bucket is declared without a case that reaches it
+  PASS  perf: chatLine is noted for each line while a capture is on, and never while it is off
+  PASS  perf: addonLine and addonBatch are noted while a capture is on, and never while it is off
+  PASS  perf: boardDraw is noted for each draw while a capture is on, and never while it is off
+  PASS  perf: learnStep is noted for each step while a capture is on, and never while it is off
+  PASS  perf: every offline scenario is on the performance page, and every one there exists
+  PASS  perf: floatDraw is noted for a draw while a capture is on, and never while it is off
+  PASS  probe: step 1 saves the client, the chat addons, the channels and what exists, and says what is next
+  PASS  probe_missing_api_is_absent: a client with none of it still saves a whole record
+  PASS  probe: a part that raises is saved as its error, and the rest still run
+  PASS  probe_secret_never_stored: a secret becomes the word, wherever it sits
+  PASS  probe_lines_removed_newest_only: the five lines go, the older of two equal ones last, and nothing else
+  PASS  probe lines: lines another addon has put a time in front of are still found and taken out
+  PASS  probe lines: a copy in another addon's window is counted at each stage
+  PASS  probe seen: the answer lands on the newest run, before and after a reload
+  PASS  probe lines: a stage that raises is noted and the question still comes
+  PASS  probe lines: the body of a macro is not kept in a stack
+  PASS  probe_no_text_or_names: a watch keeps counts, never a text or a sender, and a whisper is only private
+  PASS  probe_watch_stops: ten minutes end it, and nothing is heard, filtered or registered after
+  PASS  probe watch: what is counted is in the store from the first line, so a reload keeps it
+  PASS  probe: turning the addon off ends every step, keeps the record and leaves nothing on
+  PASS  probe: an unknown word answers the usage line, and only the newest five runs are kept
+  PASS  probe: without LibKa0s it still saves
+  PASS  probe: a profile reset leaves the records alone
+  PASS  clean_strips_icons_colors
+  PASS  clean_link_name_kept
+  PASS  clean_punctuation_to_spaces
+  PASS  clean_glued_opening
+  PASS  clean_prices
+  PASS  clean_utf8_kept
+  PASS  clean: a message is shown without the signs that would be empty boxes
+  PASS  clean_empty
+  PASS  clean_reuses_a_table
+  PASS  regex_table
+  PASS  regex_whole_characters
+  PASS  regex_ignores_case
+  PASS  regex_bad_patterns_explained
+  PASS  regex_step_limit
+  PASS  regex_ordinary_rules_stay_under_the_limit
+  PASS  regex_knows_what_it_needs
+  PASS  regex_one_pattern_many_texts
+  PASS  regex_no_garbage
+  PASS  text_reads
+  PASS  text_round_trip
+  PASS  text_errors_explained
+  PASS  rules_any_and_none
+  PASS  rules_regex
+  PASS  rules_lists_expand
+  PASS  rules_empty_never_matches
+  PASS  rules_index_skips
+  PASS  rules_no_match_no_garbage
+  PASS  rules_step_limit_switches_off_after_three
+  PASS  rules_regex_skips
+  PASS  rules_regex_steps_per_message
+  PASS  rules_edit_survives_shipped_update
+  PASS  rules_reset_to_default
+  PASS  rules_save_refuses
+  PASS  rules_keep_nothing_they_are_handed
+  PASS  rules_removed_tag_leaves_its_rules
+  PASS  rules_saved_without_a_tag_get_it_back
+  PASS  rules_not_in_the_profile
+  PASS  rules_client_content
+  PASS  rules_shipped_rules_work
+  PASS  rules_shipped_ids_and_tags
+  PASS  side_table: items and services
+  PASS  side_table: groups
+  PASS  side_table: guilds
+  PASS  side: a class somebody looks for is wanted for a group when the ad names where it goes
+  PASS  side: who asks who sells wants something, and an ad with no opening word goes by what else it says
+  PASS  side_both_is_none
+  PASS  side: the opening words are two lists the player can change
+  PASS  side: the row has it, and a repeat takes the newest one
+  PASS  side_old_row_loads
+  PASS  side_rule_condition
+  PASS  side_text_round_trip
+  PASS  side: export and import keep a rule's side
+  PASS  side_old_string_imports
+  PASS  goods_replaces_selling_and_buying
+  PASS  side: the shipped rules file both sides of a kind under its tag
+  PASS  defaults_forever_table
+  PASS  defaults_opening_word_is_never_lost
+  PASS  defaults_retail_table
+  PASS  defaults_no_cross_client_content
+  PASS  chatlog: no line but a public channel's comes out
+  PASS  chatlog: every player is a number, where they speak and where they are named
+  PASS  chatlog: a custom channel is read only when it is named
+  PASS  chatlog: a numbered copy of a game's channel is that channel, and a name that only looks like one is not
+  PASS  chatlog: a channel that is dropped is told by its players too, in every form of line
+  PASS  chatlog: a name is found beside any mark, and when it opens like an ad
+  PASS  chatlog: an invite to somebody's server is taken out, however it is written
+  PASS  chatlog: a short name cannot be read back from its fingerprint
+  PASS  chatlog: no extract goes in a repo or beside the log, and nothing is left behind there
+  PASS  chatlog: a folder that git cannot tell about is refused
+  PASS  chatlog: a folder with somebody's own files is refused, and nothing in it is touched
+  PASS  chatlog: a second run takes the place of the first in the same folder
+  PASS  chatlog: an error says where, never what was read
+  PASS  chatlog: clearing takes a run's files and leaves a stranger's
+  PASS  chatlog: neither a player nor a wording is in both parts, and the parts stay the same
+  PASS  chatlog: the shares are those of the shipped rules
+  PASS  chatlog: the addon the command loads has the rules of the client asked for
+  PASS  chatlog: the judges' word counts when both say a tag is wrong
+  PASS  chatlog: judges who reject different tags do not agree, and only the rule behind a wrong tag is named
+  PASS  chatlog: the judges get every wording that changed, and not what the rules said
+  PASS  chatlog: before, the judges' sample and the score, one after the other
+  PASS  chatlog: the leak check passes made-up lines and what the repo had already
+  PASS  chatlog: the leak check finds a sentence, a broken one, a name, a message, a note, and what a later commit took out
+  PASS  chatlog: the leak check lets through what stands in the allow list, and no comment of it
+  PASS  chatlog: the leak check reads what is staged, and is never clean when it cannot look
+  PASS  store_merges_80_percent
+  PASS  store: a long ad worded anew is a repeat, a short one with another word is not
+  PASS  store_new_offer_new_row
+  PASS  store_compares_the_latest_of_a_sender
+  PASS  store: an addon's line repeats only what is written the same, however far back
+  PASS  store: an addon that never says the same twice pushes out its own oldest lines, not the players' ads
+  PASS  store_lines_without_a_word
+  PASS  store_prunes_one_day
+  PASS  store_this_session_only
+  PASS  store_cap_2000_oldest_first
+  PASS  store_per_realm_and_faction
+  PASS  store_change_tags_stays_with_the_row
+  PASS  store_query_filters
+  PASS  store: a query counts what each tag would show beside what it answers
+  PASS  store_mutes
+  PASS  store_drops_a_tag_on_every_realm
+  PASS  store: every change of what the board shows is announced, with the row it is about
+  PASS  store: a group call that asks for somebody else is a new row
+  PASS  store: an ad that is too old to be kept is no repeat, though nothing has taken it out yet
+  PASS  store: a row that goes for a new one is told of as well
+  PASS  judge_block_always_wins
+  PASS  judge_most_visible_wins
+  PASS  judge_no_tags_not_filed
+  PASS  judge_passes_before_it_is_wired
+  PASS  judge_secret_untouched
+  PASS  judge_friends_guild_group_self_never_hidden
+  PASS  judge_muted_not_filed_counted
+  PASS  judge_show_once_after_30_min
+  PASS  judge_show_once_needs_to_have_been_shown
+  PASS  judge_remembered_by_line
+  PASS  judge_uses_the_players_tags_for_a_row
+  PASS  judge_no_match_no_garbage
+  PASS  listen_one_line_many_frames
+  PASS  listen_channel_only_in_second_window
+  PASS  listen_no_frame_still_filed
+  PASS  listen: a line only a chat window hears of, with no event before it, is judged too
+  PASS  listen: a line the client gives no id is counted once for each time it is said
+  PASS  listen_hidden_value_untouched
+  PASS  listen_no_whisper_events
+  PASS  listen_custom_channel_by_name
+  PASS  listen: the game's own channels go by their id, else by their English name; others are left alone
+  PASS  listen_defaults_match_D5
+  PASS  listen: switching a kind of chat on or off registers or drops it
+  PASS  listen: another profile's choice of chat takes hold at once
+  PASS  listen: yourself, friends, guild and group are filed and never hidden
+  PASS  listen: an answer hidden from addons counts as a friend's
+  PASS  listen_disabled_removes_filter
+  PASS  listen: an addon that starts out disabled reads nothing
+  PASS  listen_pause_files_but_shows
+  PASS  listen: what chat showed during a pause counts as shown
+  PASS  listen: a mute holds during a pause
+  PASS  listen_error_shows_message
+  PASS  listen: old rows go at a quiet moment after the login and on a slow timer, and never in combat
+  PASS  listen: what waits for a quiet moment is done though the addon was off when it came
+  PASS  listen: a client without chat filters is still read, and the report says nothing can be hidden
+  PASS  listen: a message no rule matches makes no garbage
+  PASS  learn_same_ad_four_times
+  PASS  learn: the same ad counts only within its hour, and only from one sender
+  PASS  learn_phrase_needs_three_senders
+  PASS  learn: four messages of a kind are not enough, the fifth is, and a day later they are forgotten
+  PASS  learn: a phrase of several words is found, and the longest of equals is offered once
+  PASS  learn_ignores_matched
+  PASS  learn: what a new rule matches is dropped, with the suggestion about it
+  PASS  learn_ignores_private_chat
+  PASS  learn: a hidden line is not counted
+  PASS  learn: a line shown in several windows counts once, with or without an id
+  PASS  learn_ignores_friends_guild_group_self
+  PASS  learn_plain_talk_not_suggested
+  PASS  learn: talk repeated a few times by the same people is still talk, and is warned about
+  PASS  learn_single_word_needs_opening
+  PASS  learn_joins_spellings
+  PASS  learn: a letter changed in one word of a phrase is another spelling of the phrase
+  PASS  learn_warns_ordinary_chat
+  PASS  learn_side_of_a_suggestion
+  PASS  learn: asking for a side makes no ad of ordinary talk
+  PASS  learn: the ad of one player still goes for the phrase many use when the side took its opening word
+  PASS  learn_tag_guess
+  PASS  learn_not_now_returns_when_grown
+  PASS  learn_never_stays_away
+  PASS  learn_accept_makes_player_rule
+  PASS  learn: accepting an edited rule saves the edit, and a bad one keeps the suggestion
+  PASS  learn_caps_hold
+  PASS  learn_saves_no_names
+  PASS  learn: each word of a two-word name is a name
+  PASS  learn: a name inside a longer word takes the whole word out, and a rule for that word still ends the suggestion
+  PASS  learn: phrase counts and suggestions outlast the session, the people do not
+  PASS  learn: old suggestions go with the ads, at login and once a minute
+  PASS  learn: with ads kept for this session only, suggestions are not saved
+  PASS  learn: a changed time to keep ads holds for the open suggestions at once
+  PASS  learn: during a demo the time to keep ads is about the player's own suggestions
+  PASS  learn_off_clears
+  PASS  learn_limits_from_settings
+  PASS  learn_limit_change_applies_to_counts
+  PASS  learn: a changed limit, or one taken off the never list, starts a search although nothing new was said
+  PASS  learn: a limit changed while a search waits is used by the next one
+  PASS  learn_players_never_above_messages
+  PASS  learn: the search stops when its time is up and finds the same in small steps
+  PASS  learn: the search runs from a timer once a minute, never in combat, and stops with the addon
+  PASS  learn: a slow pattern is not blamed again when held messages are looked at again
+  PASS  addons_hidden_as_shipped
+  PASS  addons: with hiding switched off a line is traced and filed, and stays in chat
+  PASS  addons: the line goes on the next frame, never inside the hook
+  PASS  addons_player_lines_never_claimed
+  PASS  addons_game_handler_on_stack_kept
+  PASS  addons_blames_first_addon_folder
+  PASS  addons_skips_shared_libraries
+  PASS  addons_command_reply_kept_two_seconds
+  PASS  addons: a macro's slash command counts as one
+  PASS  addons_own_lines_kept
+  PASS  addons_newest_identical_only
+  PASS  addons_secret_kept
+  PASS  addons_burst_one_pass
+  PASS  addons: a burst that takes too long is filed over several frames and still goes in one pass
+  PASS  addons: past the most that may wait, a line stays in chat and is counted
+  PASS  addons_per_addon_show
+  PASS  addons: the Addons tag's own setting counts too, and without the tag nothing is filed
+  PASS  addons: a pause shows the lines and still files them
+  PASS  addons: a line printed into two windows goes from both and counts once; one printed twice counts twice
+  PASS  addons: a line another addon stamped before or after our hook is found as it is stored
+  PASS  addons: a closed window or a whisper's is never hooked, nor heard once it becomes one
+  PASS  addons_window_opened_later
+  PASS  addons: a window the client brings back from its own settings is heard as well
+  PASS  addons_window_reopened_hooked_once
+  PASS  addons: a window opened while the addon is off is hooked when it is on again
+  PASS  addons: lines that differ in one word or number each have a row, so nothing leaves chat unread
+  PASS  addons: a line too long to be filed whole stays in chat, and is filed cut short, never inside a link, a letter or a color
+  PASS  addons: an error leaves the line in chat and is reported once
+  PASS  addons: while the addon is off a line costs one question, and what waited stays
+  PASS  addons: a client that lacks the calls is left alone
+  PASS  addons: looking for errors is part of a frame's time as well
+  PASS  addons: a row looks like an error when what it shows does
+  PASS  board_all_first_and_default
+  PASS  board_one_tag_at_a_time
+  PASS  board_side_filter_and_counts
+  PASS  board_count_column_plain
+  PASS  board_search
+  PASS  board_sort
+  PASS  board_old_rows_dimmed
+  PASS  board_blocked_only_when_tag_selected
+  PASS  board_old_compact_setting
+  PASS  board: a narrow table gives up its tags, then the side, before the message
+  PASS  board_mouse_over_holds_list
+  PASS  board_addon_rows_no_whisper
+  PASS  board_better_who_only_if_api
+  PASS  board_change_tags_sticks_to_repeats
+  PASS  board: a link in the message shows its tooltip and does what it does in chat
+  PASS  board: a muted player's ads go, and a line says so
+  PASS  board: a closed or folded window draws nothing, and catches up when it opens
+  PASS  board: many messages in a moment are one draw, and scrolling makes nothing new
+  PASS  board: in a simulation nothing is sent and nobody is invited
+  PASS  edit_builder_text_same_rule
+  PASS  edit_side
+  PASS  edit_bad_text_keeps_last_good
+  PASS  edit: what was changed beside a pattern stays, and stays unsaved, when the words come back
+  PASS  edit_words_into_a_pattern
+  PASS  edit_when_words_make_no_pattern
+  PASS  edit_new_rule
+  PASS  edit_keeps_a_lost_tag
+  PASS  edit_shipped_rule_and_back
+  PASS  edit_word_lists
+  PASS  edit_suggestion_is_saved_by_its_owner
+  PASS  tester_from_board_row
+  PASS  rules_tab_says_a_rule_was_stopped
+  PASS  rules_tab_shares
+  PASS  rules_line_square_switches
+  PASS  rules_more_reaches_everything
+  PASS  rules_save_only_when_changed
+  PASS  rules_try_answers_for_this_rule
+  PASS  rules_try_a_slow_pattern
+  PASS  rules_sentence_takes_the_height_it_needs
+  PASS  rules_tab_without_the_library
+  PASS  tester_explains
+  PASS  tester_uses_the_edited_rule
+  PASS  tester_says_where_a_rule_counts
+  PASS  tester_says_when_a_pattern_took_too_long
+  PASS  share_round_trip
+  PASS  share_keeps_what_is_there
+  PASS  share_two_of_one_name
+  PASS  share_only_what_was_changed
+  PASS  share_shows_changes_first
+  PASS  share_puts_back_what_was_removed
+  PASS  share_chat_setting_of_a_tag_put_back
+  PASS  share_whatever_can_be_saved_can_be_read
+  PASS  share_more_than_a_string_holds
+  PASS  share_leaves_out_rules_of_the_other_client
+  PASS  share_bad_string_changes_nothing
+  PASS  share_checks_everything
+  PASS  share_chat_settings_optional
+  PASS  tags_setting_per_profile
+  PASS  tags_delete_cleans_up
+  PASS  tags_switching_a_held_rule
+  PASS  tags_reorder
+  PASS  tags_new_and_changed
+  PASS  addons_list_toggle
+  PASS  tags_tab_draws_by_itself
+  PASS  mute_session_and_always
+  PASS  mute_undo
+  PASS  mute_from_another_realm
+  PASS  tags_and_muted_without_the_library
+  PASS  rules_suggestion_line_only_when_any
+  PASS  suggest_card
+  PASS  suggest_add_rule
+  PASS  suggest_edit_first_not_saved
+  PASS  suggest_edit_first_without_the_new_tag
+  PASS  suggest_edit_first_outlives_the_suggestion
+  PASS  suggest_never_list_undo
+  PASS  suggest_not_now
+  PASS  suggest_empty_state
+  PASS  suggest_warns_ordinary_chat
+  PASS  suggest_holds_still_under_the_mouse
+  PASS  suggest_draws_nothing_while_closed
+  PASS  suggest_without_the_library
+  PASS  notify_counts_by_kind
+  PASS  notify: while hiding is off, an addon's error is a warning and its other lines are nothing
+  PASS  notify: what looks like an error
+  PASS  notify: a rule can have an alert, on this profile, and a blocked ad alerts only through what blocks it
+  PASS  notify: my own ads and muted players never alert
+  PASS  notify: a player who is muted is off the list
+  PASS  notify_seen_clears_dot
+  PASS  notify_four_dots
+  PASS  notify_kind_off
+  PASS  notify: a kind switched off while something else is on is empty when the player's own is back
+  PASS  notify_wanted_once_per_30_min
+  PASS  notify_toast_waits_for_combat
+  PASS  notify: the toast's words, buttons and sound
+  PASS  notify_dots_follow_hidden_button
+  PASS  notify: the button itself is not touched
+  PASS  notify_menu_and_slash_open_list
+  PASS  notify: the list, group by group, and where its lines lead
+  PASS  notify: a line that said how many more there are takes a click again when it is an entry's
+  PASS  notify: a blocked ad and one under other filters are found from the list
+  PASS  notify: the list goes at a press outside it, not at one on it
+  PASS  notify: a new suggestion raises, any other change does not, and its line opens the page
+  PASS  notify: the broker shows the total, and its tooltip the kinds
+  PASS  notify: off, nothing is raised or shown, and on again what there was is back
+  PASS  notify: another profile has its own switches
+  PASS  notify: without the library nothing shows and nothing raises
+  PASS  float: the ring and the ticker are on as it comes, and each goes by its own switch
+  PASS  float: hidden in an instance and, when asked, in combat, and shown there otherwise
+  PASS  float: none is protected, and none is made from a template that is
+  PASS  float: off, and with the addon off, nothing is on the screen and nothing waits
+  PASS  float: each new ad counts once, under each of its tags, and what is no ad does not
+  PASS  float: a muted player's ads, a tag that is taken off and a tag that does not count go out of it
+  PASS  float: what is new is seen once the board opens, by any way, and not with another tab
+  PASS  float: a burst is one draw, and with none of them on the screen there is none
+  PASS  float: an ad that is said again and is blocked now goes out of all three
+  PASS  float: an ad that is said again with other tags counts under those
+  PASS  float: a tag's new chat setting, color or name is on all three soon after
+  PASS  float: what the player picks on the open board is seen, and no more than that
+  PASS  float: another profile's tags that count and chat settings hold for what is there already
+  PASS  float: the ring has a part for each of the latest sixteen ads, a tag's side by side, and a number
+  PASS  float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
+  PASS  float: the ring lists the latest ads while the mouse is on it, in plain words
+  PASS  float: a message the client hides is never read, and breaks nothing
+  PASS  float: the ticker shows the latest ad, for as long as is set, and never a whisper
+  PASS  float: a click on the ticker opens the board on that ad, and closes the board when it is open
+  PASS  float: the stack lists the tags with something new, in the order that is set, as many as are set
+  PASS  float: a click on a tag opens the board on it, and only its ads are seen; on the head, all of them
+  PASS  float: the alert dots are the notifications', and open the list
+  PASS  float: a right click opens the minimap button's menu, from which each can be turned off
+  PASS  float: a drag is saved for the profile, from the nearest corner, and a locked one does not move
+  PASS  float: they stay on the screen, and another profile has its own
+  PASS  float: quiet for a while they fade, and an ad or the mouse brings them back
+  PASS  float: the funnel is the library's, in whole pixels and never more than it has
+  PASS  float: in every skin the funnel stands out from its ground, and follows a change of skin at once
+  PASS  float: an accent too close to the ground gives way to the text color
+  PASS  float: test mode fills them with made-up ads that count as new, says so, and leaves no trace
+  PASS  float: a demo shows them in an instance too, but not one that is off
+  PASS  float: a real ad during test mode counts on the player's own board, and moves nothing
+  PASS  float: /cs float turns one on or off, and says how they are
+  PASS  float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
+  PASS  settings_every_row_applies
+  PASS  settings: every row's default is the defaults tree's, also where the row reads for itself
+  PASS  settings: a tooltip says its default, and first of all when a setting is shared by every profile
+  PASS  settings: each page says which of its settings go with the profile and which are for the whole account
+  PASS  settings: the limits of learning stay in their ranges, on /cs set too
+  PASS  settings: there are never more players than messages, whichever is changed
+  PASS  settings: with learning off its limits are gray
+  PASS  settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
+  PASS  settings: a channel added by name does the opposite of the others, until it is switched or removed
+  PASS  settings: the channels you are in are listed, read from the start, and one can be left out
+  PASS  settings: a name that is none is not added, and a name twice changes nothing
+  PASS  settings: Defaults on the Chat page asks first, and then puts all of it back
+  PASS  settings: someone known in two ways stays in chat while either is ticked, and you always do
+  PASS  settings: what is said in guild chat follows the guild's tick
+  PASS  profile_switch_keeps_rules
+  PASS  profile_reset_keeps_rules
+  PASS  settings: /cs pause stops hiding and starts it again, and says so
+  PASS  settings: the board's footer says so while hiding is paused
+  PASS  settings: /cs learn turns learning off and clears it, and on again
+  PASS  settings: /cs mute mutes a player for good, and without a name says how
+  PASS  settings: /cs try opens the tester on a message, and without one says how
+  PASS  settings: the Ads tab's buttons lead to the window's tabs
+  PASS  settings: the suggestions' footer names a channel that is read by itself
+  PASS  context_menu_order
+  PASS  context: a client without the menu call goes without the entries
+  PASS  context_filter_opens_draft
+  PASS  context: a message no rule knows opens a rule without a tag, which says that it needs one
+  PASS  context_rule_matches_its_message
+  PASS  context: the words are the telling ones
+  PASS  context_no_names
+  PASS  context_no_names: all of the name after whisper and the like
+  PASS  context_no_names: a first name or a surname alone
+  PASS  context: a link after whisper is no name
+  PASS  context: part of a speaker's name keeps its meaning in the lists and in an item's name
+  PASS  context: a name that is not in the message is read once and no more
+  PASS  context_whisper_never_read
+  PASS  context_mute_prefills
+  PASS  context_unmute
+  PASS  context_only_in_chat
+  PASS  context_keeps_open_draft
+  PASS  context_hidden_line
+  PASS  context: a rule kept to some channels catches it only when it was said there
+  PASS  context_off
+  PASS  context: test mode ends first, as the message is from the player's own chat
+  PASS  first_run_once
+  PASS  first_run_keep_in_chat
+  PASS  first_run: closing it is an answer too
+  PASS  first_run: hidden with the whole interface it has not been answered
+  PASS  first_run: it waits for the skin picker
+  PASS  first_run: combat and an instance take it down, and it comes back
+  PASS  first_run: turning the addon off takes it down, and on again brings it back
+  PASS  first_run: a player who paused hiding before knows already
+  PASS  first_run: without the library it is a line in chat, once
+  PASS  demo: test_mode_never_saved: what is changed in test mode is gone with it, and the player's own board is back
+  PASS  demo: combat, the stand-down and Reset all settings end it the same way
+  PASS  demo: real chat goes on during test mode: hidden, filed and learned from for real, and not on the made-up board
+  PASS  demo: what another addon prints during test mode is filed for real too
+  PASS  demo: an unsaved rule and the search stay the player's, and those of test mode go with it
+  PASS  demo: a question that is still open when test mode ends is taken back
+  PASS  demo: learning switched off in test mode is switched off for real, as every setting is
+  PASS  demo: nobody made up is whispered, invited or looked up, and one line says so
+  PASS  demo: a toast of test mode says so, and a real one that comes during it does not
+  PASS  demo: a toast of test mode does not outlive it
+  PASS  demo: /cs mute in test mode says that it does not last
+  PASS  demo: the diagnostics report is about the player's own board
+  PASS  demo: test mode shows every kind of row there is
+  PASS  demo: test mode shows what the Rules tab can say
+  PASS  demo: test mode shows offers, wanted ads and some with neither
+  PASS  demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees
+  PASS  demo: the people are the library's, and without it nobody has a name
+  PASS  demo: the tab that was open is back, and a tag's name that is half typed stays in its own world
+  PASS  demo: an error in the player's own world comes through, and the demo is on again after it
+  PASS  demo: sim_uses_real_path: made-up lines go through the listener, the rules and the board
+  PASS  demo: the simulator produces a suggestion, from messages no rule matches
+  PASS  demo: sim_leaves_no_rows: however it ends, everything is as it was
+  PASS  demo: a real friend's or stranger's line during the simulation is judged as ever
+  PASS  demo: the simulator can be started again, and test mode after it
+  PASS  parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+  PASS  parity: the DebugLog stub carries the whole live surface
+  PASS  parity: the Options stub carries every helper the degraded build can reach
+  PASS  parity: the Slash stub carries every dispatcher member the addon calls
+  PASS  parity: the Launcher stub carries the whole live surface
+  PASS  parity: the Lifecycle stub carries the whole live surface
+  PASS  parity: the Bus stub carries the library's whole surface
+  PASS  parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+  PASS  parity: the Perf, Widgets and Sim stubs carry every member the addon reaches
+  PASS  parity: the degraded load completes: options, slash, launcher, window and test mode answer
+  PASS  parity: the Toast stub carries a live toast's surface
+  PASS  libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+  PASS  tests/_kit is the test kit that shipped with that release
+  PASS  the automated-test runner is recorded executable (100755)
+  PASS  disabled 1: the enabled addon registers something to stand down from
+  PASS  disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+  PASS  disabled 4: no timer is left armed
+  PASS  disabled 4b: a raising stand-down step still leaves nothing registered or armed
+  PASS  disabled 5: every frame that was on screen is hidden, and Show refuses
+  PASS  disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+  PASS  disabled 7: every live verb answers, and each feature verb refuses on one line
+  PASS  disabled 7b: under the perf hold alone every feature verb refuses on the capture line and writes nothing
+  PASS  disabled 8: the launcher's clicks and the key binding while disabled
+  PASS  disabled 9: re-enabling restores the registration set from current state
+  PASS  disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+  PASS  diagnostics: the console's title is the short brand, the report's markers the full one
+  PASS  diagnostics: the report carries this addon's sections and raises in none
+  PASS  diagnostics: stood down, the state section says so and reads nothing else
+  PASS  diagnostics: the integrations section names the client and the launcher
+  PASS  diagnostics contract: both forms run the report
+  PASS  diagnostics contract: the debug word is matched in any case
+  PASS  diagnostics contract: both markers carry the brand and the end counts the report
+  PASS  diagnostics contract: the report appends after what the console already holds
+  PASS  diagnostics contract: the report lands with logging off and turns it on for the session
+  SKIP  diagnostics contract: an addon that opts out lands the report and leaves logging off — this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it
+  PASS  diagnostics contract: with logging already on, the report writes no second enable line
+  PASS  diagnostics contract: both forms run while the addon is disabled
+  PASS  diagnostics contract: no other name runs the report
+  PASS  eol: every tracked file carries the terminator .gitattributes declares for it
+  PASS  eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+  PASS  prose: no authored file carries a British spelling from localization-§5's published list
+  PASS  prose: the gate carries localization-§5's two lists whole, and nothing of its own
+  PASS  prose self-test: the carve-out suppresses the named generated folder, and only it
+  PASS  prose self-test: a path the carve-out does not name is not covered by one that looks like it
+  PASS  prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+  PASS  prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+  PASS  prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+  PASS  prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+  PASS  prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+  PASS  prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+  PASS  prose self-test: each list is refused on the matching rule its own scan uses
+  PASS  prose self-test: the scan and the refusals read the added exclusions through one reader
+  PASS  prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+  PASS  prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+  PASS  prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
+  PASS  prose self-test: a malformed waived is a failure, not a silence
+  PASS  layoutcap: every authored file over the 1500-line cap is named in the census
+  PASS  layoutcap: no census row outlives the breach it records
+  PASS  layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+  PASS  layoutcap: the census and the exempt set agree about which paths were exempted
+  PASS  layoutcap: an empty census is written as a result rather than left standing empty
+  PASS  layoutcap self-test: the parser reads the census nested under the register, and stops there
+  PASS  layoutcap self-test: a census outside its register, or at the wrong level, is not read
+  PASS  layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+  PASS  layoutcap self-test: a census row that outlives its breach is reported
+  PASS  layoutcap self-test: an over-cap row that names no terminal state is reported
+  PASS  layoutcap self-test: the census and the exempt set are held to naming the same paths
+  PASS  layoutcap self-test: a census that states nothing is told apart from one that states none
+  PASS  layoutcap self-test: the exempt set takes folders as well as paths
+  PASS  lizard sighted: every hazard lizard loses a function over is neutralized
+  PASS  lizard sighted: fields, strings, comments and look-alike names come through unchanged
+  PASS  lizard sighted: a method definition is rewritten to its dot form with self
+  PASS  lizard sighted: no line is added or removed, CRLF included
+  PASS  lizard sighted: a multi-line loop header keeps its line count
+  PASS  lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+  PASS  lizard sighted: listedCounts reads the per-file table, once per file
+  PASS  lizard sighted: parity names every file whose counts differ, and only those
+  PASS  lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+  PASS  skin values: every host row carries its file, substring, why and a cause id or kit row category
+  PASS  skin values: no typed value outside the kit's categories and the host's rows
+  PASS  skin values: the check is falsifiable, a planted value of each shape is reported
+  PASS  skin switch: the check is falsifiable, a surface that redraws a literal is reported
+  PASS  skin switch: the check is falsifiable, a bar whose texture never moves is reported
+  PASS  skin switch: the Chat Sorter window changes
+  PASS  skin switch: the Chat Sorter window changes with the Scope ignored
+  PASS  skin switch: the Chat Sorter window in test mode changes
+  PASS  skin switch: the Chat Sorter window in test mode changes with the Scope ignored
+  PASS  skin switch: the notification list changes
+  PASS  skin switch: the notification list changes with the Scope ignored
+  PASS  skin switch: the floating ring changes
+  PASS  skin switch: the floating ring changes with the Scope ignored
+  PASS  skin switch: the ring's list changes
+  PASS  skin switch: the ring's list changes with the Scope ignored
+  PASS  skin switch: the floating ticker changes
+  PASS  skin switch: the floating ticker changes with the Scope ignored
+  PASS  skin switch: the floating tag stack changes
+  PASS  skin switch: the floating tag stack changes with the Scope ignored
+  PASS  skin switch: the debug console changes
+  PASS  skin switch: the debug console changes with the Scope ignored
+  PASS  client globals: no call of a global a client lacks
+  PASS  client globals: every allowlist row has a reason and a finding to excuse
+  PASS  client globals: the check is falsifiable, a planted bare call is flagged for both clients
+  PASS  toc paths: every core/modules/settings path a TOC comment names exists
+  PASS  toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+  PASS  foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+  PASS  foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+  PASS  foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
+667 passed, 0 failed, 1 skipped, 668 total

@@ -92,6 +92,43 @@ end
 -- FILING
 -- ---------------------------------------------------------------------------------------------
 
+-- The words of a group call and the roles and classes it can ask for, out of the shipped lists as they are now.
+local calls, asked, askedAt = {}, {}, nil
+
+local function readAsked()
+    if askedAt == NS.Rules.Revision() then return end
+    askedAt, calls, asked = NS.Rules.Revision(), { looking = true }, {}
+    for id, into in pairs({ looking = calls, role = asked, class = asked }) do
+        local list = NS.Rules.Get("lists", id)
+        for _, word in ipairs(list and list.words or {}) do into[word] = true end
+    end
+end
+
+-- The other ways to write one: "need tank" and then "need tanks" asks for the same.
+local ONE = { tanks = "tank", healer = "heal", healers = "heal", heals = "heal", pally = "paladin", lock = "warlock", sham = "shaman",
+              shammy = "shaman", rshammy = "rsham", boomkin = "moonkin" }
+
+local function asksFor(set, who)
+    for word in pairs(set) do if asked[word] and (ONE[word] or word) == who then return true end end
+    return false
+end
+
+local function lacksAsked(a, b)
+    for word in pairs(a) do
+        if asked[word] and not b[word] and not asksFor(b, ONE[word] or word) then return true end
+    end
+    return false
+end
+
+-- Whether two calls for a group ask for somebody else: "LF1M tank" and then "LF1M healer". That one word is the news.
+local function asksAnew(theirs, ours)
+    readAsked()
+    for word in pairs(ours) do
+        if calls[word] then return lacksAsked(theirs, ours) or lacksAsked(ours, theirs) end
+    end
+    return false
+end
+
 local function differentWords(row)
     local known = wordsOf[row]
     if known then return known end
@@ -109,33 +146,36 @@ local function likeness(row, raw, c, n, akin)
     local theirs = differentWords(row)
     local like = NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
     local enough = math.min(theirs.n, n) >= Store.LONG and akin(row) and Store.SAME_LONG or Store.SAME
-    return like >= enough and like or nil
+    if like < enough or asksAnew(theirs.set, c.set) then return nil end
+    return like
 end
 
 -- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
-local function closest(list, raw, c, tags)
+local function closest(list, raw, c, tags, since)
     local n, best, most = 0, nil, 0
     local side, wanted = NS.Side.Of(c), table.concat(tags, " ")
     local function akin(row) return row.side == side and (row.tagged or table.concat(row.tags, " ") == wanted) end
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
-        local like = likeness(list[i], raw, c, n, akin)
+        local like = list[i].last >= since and likeness(list[i], raw, c, n, akin)
         if like and like > most then best, most = i, like end
     end
     return best
 end
 
 -- An addon's line has to be written the same: it leaves chat, so a word that is not on the board would be nowhere.
-local function identical(list, raw)
-    for i = #list, 1, -1 do if list[i].raw == raw then return i end end
+local function identical(list, raw, since)
+    for i = #list, 1, -1 do if list[i].raw == raw and list[i].last >= since then return i end end
 end
 
--- The sender's row this message repeats. It moves to the end.
-local function findRepeat(key, msg, c, tags)
+-- The sender's row this message repeats. It moves to the end. One that is too old to be kept is none, though it may be there still.
+local function findRepeat(key, msg, c, tags, now)
     local list = bySender[key]
     if not list then return nil end
     local best
-    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c, tags) end
+    local keep = NS.World.Db().global.keep
+    local since = keep > 0 and now - keep or -math.huge
+    if msg.kind == "addon" then best = identical(list, msg.raw, since) else best = closest(list, msg.raw, c, tags, since) end
     if not best then return nil end
     local row = table.remove(list, best)
     list[#list + 1] = row
@@ -148,12 +188,17 @@ local function dropOldest()
         if not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id) then oldest = row end
     end
     drop(oldest)
+    return oldest.id
 end
 
+-- The second answer is the id of a row that had to go for it.
 local function newRow(key, msg, now)
-    local own = msg.kind == "addon" and bySender[key]
-    if own and #own >= Store.MAX_ADDON_ROWS then drop(own[1]) end
-    while count >= Store.MAX_ROWS do dropOldest() end
+    local own, went = msg.kind == "addon" and bySender[key], nil
+    if own and #own >= Store.MAX_ADDON_ROWS then
+        went = own[1].id
+        drop(own[1])
+    end
+    while count >= Store.MAX_ROWS do went = dropOldest() end
     local home = NS.World.Db().factionrealm
     home.lastRow = home.lastRow + 1
     local row = {
@@ -161,7 +206,7 @@ local function newRow(key, msg, now)
         count = 0, channels = {}, first = now, last = now,
     }
     rows[row.id] = row
-    return row
+    return row, went
 end
 
 -- What the board shows changed: one row, or with no id more than one. `isNew` only for a message that was filed.
@@ -174,9 +219,9 @@ function Store.File(msg, cleaned, tags, now)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
-    local row = findRepeat(key, msg, cleaned, tags)
-    local isNew, quiet = row == nil, row and now - row.last
-    if isNew then row = newRow(key, msg, now) end
+    local row = findRepeat(key, msg, cleaned, tags, now)
+    local isNew, quiet, went = row == nil, row and now - row.last, nil
+    if isNew then row, went = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
     row.raw, row.price, row.guid = msg.raw, cleaned.price, msg.guid or row.guid
     row.side = msg.kind ~= "addon" and NS.Side.Of(cleaned) or nil      -- an addon neither offers nor wants
@@ -184,6 +229,7 @@ function Store.File(msg, cleaned, tags, now)
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
     if isNew then link(row) end
+    if went then changed(went) end
     changed(row.id, isNew)
     return row, isNew, quiet
 end
@@ -246,12 +292,29 @@ function Store.Prune(now)
     return gone
 end
 
+--- The same for the saved rows of the other realms and factions, which nothing else reads until a character of theirs logs in.
+function Store.PruneOthers(now)
+    open()
+    local db = NS.World.Db()
+    local keep, gone = db.global.keep, 0
+    if keep == 0 then return 0 end
+    for _, board in pairs(db.sv.factionrealm or {}) do
+        if board.rows and board.rows ~= rows then
+            for id, row in pairs(board.rows) do
+                if now - (row.last or 0) > keep then board.rows[id], gone = nil, gone + 1 end
+            end
+        end
+    end
+    return gone
+end
+
 --- After the player changed how long ads are kept: what is older goes now, and with "this session only" nothing stays
 --- saved, for no realm and faction. What is on the board then stays there until the session ends. The open suggestions
 --- follow, since they hold messages too.
 --- @param now number
 function Store.ApplyKeep(now)
     local gone = Store.Prune(now)
+    Store.PruneOthers(now)
     if NS.World.Db().global.keep == 0 then
         for _, board in pairs(NS.World.Db().sv.factionrealm or {}) do
             board.rows = {}

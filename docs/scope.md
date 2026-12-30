@@ -10,7 +10,7 @@ are rules the player can change.
 The Rules tab changes the rules and their word lists, tries them on a message, and puts them in a string to keep or give away. The Tags tab sets what chat does with each tag and
 each other addon, and the Muted tab holds the players you want to hear nothing of.
 
-This version reads the public channels, say and yell, hides what its rules match (the ones for Retail alone are placeholders) and lists it on a board: searched, filtered by
+This version reads the public channels, say and yell, hides what its rules match and lists it on a board: searched, filtered by
 tag, side, channel and time, and sorted. It does the same with what other addons print, in every chat window. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
 The first login shows one message: where the ads went, and a button to keep them in chat.
 

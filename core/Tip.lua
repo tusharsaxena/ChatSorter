@@ -36,18 +36,19 @@ end
 local LINKS = { item = true, spell = true, enchant = true, quest = true, achievement = true, talent = true,
                 currency = true, keystone = true, trade = true, mount = true, glyph = true, pvptal = true, azessence = true }
 
---- Show a chat link's tooltip beside the pointer. Whether the client has one for it.
+--- Show a chat link's tooltip beside the frame it is on. Whether the client has one for it.
 --- @param frame table the frame the link is on
 --- @param link string the link's data, "item:1:..."
 --- @return boolean
 function Tip.ShowLink(frame, link)
     if not (GameTooltip and type(link) == "string" and LINKS[link:match("^(%a+):") or ""]) then return false end
-    GameTooltip:SetOwner(frame, "ANCHOR_CURSOR_RIGHT")
+    if Lib then Lib.Own(GameTooltip, frame) else GameTooltip:SetOwner(frame, "ANCHOR_TOP") end
     if not pcall(GameTooltip.SetHyperlink, GameTooltip, link) then
         GameTooltip:Hide()
         return false
     end
     GameTooltip:Show()
+    if Lib then Lib.PlaceOr(GameTooltip, frame, "body") end
     return true
 end
 

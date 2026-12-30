@@ -30,7 +30,7 @@ local beside                  -- what it was opened from; the minimap button wit
 function List.Frame() return frame end
 --- The lines on show, first to last. READ ONLY.
 function List.Lines() return shown end
-function List.IsShown() return frame ~= nil and frame:IsShown() end
+function List.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 -- ── parts ───────────────────────────────────────────────────────────────────────────────────
 
@@ -124,7 +124,7 @@ end
 
 local function onEvent(self, event)
     if event ~= "GLOBAL_MOUSE_DOWN" or self:IsMouseOver() then return end
-    self:Hide()
+    List.Hide()
 end
 
 local function build()
@@ -204,16 +204,18 @@ function List.Show(anchor)
     if List.IsShown() then return true end
     frame = frame or build()
     NS.CloseMenu()
-    beside = anchor
+    beside, said, wide = anchor, {}, nil
     place()
-    frame:Show()
+    NS.FadeShow(frame)
     NS.SafeRegisterEvent(frame, "GLOBAL_MOUSE_DOWN", nil, NS.rejectedEvents)
     List.Repaint()
     return true
 end
 
 function List.Hide()
-    if frame then frame:Hide() end
+    if not List.IsShown() then return end
+    frame:UnregisterEvent("GLOBAL_MOUSE_DOWN")      -- a press during the fade is no second one
+    NS.FadeHide(frame)
 end
 
 -- A skin switch paints the frame by itself; the discs and marks are drawn again.

@@ -51,6 +51,11 @@ commit that moves one says why.
 | `windowApplySettings` | A changed setting on the open window | 0.3 |
 | `testModeToggle` | Test mode on or off: made-up ads filed, the player's rules copied | 6 |
 | `reportDiagnostics` | The diagnostics report | 1 |
+| `simToggle` | The simulator's panel opened or closed | 2 |
+| `settingsChatOpen` | The Chat page's first opening, with two player channels | 1 |
+| `settingsChatTabs` | A click on a tab of that page | 1.4 |
+| `settingsFloatOpen` | The Floating buttons page's first opening, with a box for each tag | 0.8 |
+| `settingsFloatTabs` | A click on a tab of that page | 1.4 |
 | `rulesRebuild200` | What the first message after a change to a rule pays: the index of 200 rules built again | 12 |
 | `boardQuery2000` | A search of a full board | 1.7 |
 | `boardPrune2000` | Looking for old rows on a full board | 0.2 |
@@ -68,9 +73,11 @@ commit that moves one says why.
 | `tagsTabOpen` | The Tags tab's first opening, over a full board | 4 |
 | `tagsTabDraw2000` | The draw it does every two seconds | 2 |
 | `tagsTabMove2000` | A tag moved, and that draw | 4 |
+| `mutedTabOpen` | The Muted tab's first opening, with 200 players | 3 |
 | `mutedTabDraw200` | The Muted tab with 200 players | 0.6 |
 | `notifyOpen150` | The notification list opened with 150 entries | 1.3 |
 | `notifyDraw150` | One more entry while it is open | 0.7 |
+| `windowFold` | The window folded to its title bar, or unfolded | 1.4 |
 | `floatBurst40` | Forty ads at once with the floating ring, ticker and tag stack on the screen: each noted, then one draw | 0.8 |
 
 `shareExport200` and `shareImport200` are over 16 ms without the machine factor. Each runs once, at a button's press.
@@ -94,7 +101,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | `judge_200_regex_full` | A full line that does | 1 | 0.4 |
 | `judge_200_regex_worst` | Patterns that need nothing the full line lacks, so that it uses up `NS.Rules.PATTERN_STEPS` | 1 | 0.8 |
 | `learn_busy_channel` | Learning alone, with 500 messages and 2,000 phrases held: a busy channel's mix | 0.1 | 0.07 |
-| `learn_busy_longest` | The same for a line of full length from a new sender | 0.1 | 0.11 |
+| `learn_busy_longest` | The same for a line of full length from a new sender | 0.1 | 0.13 |
 | `addon_line_noted` | A line another addon prints, in the hook. The client's own call stack is not in it, which only an in-game capture can tell | 0.1 | 0.01 |
 
 Each limit is taken times the kit's machine factor, which is 2. The limits for judging are the owner's (spec §4): with 200 rules on, 0.2 ms for a typical message and
@@ -105,17 +112,22 @@ together. Learning's time holds 0.02 to 0.03 ms for cleaning the line, which the
 
 | Row | What it is | Limit, ms | The longest, ms |
 |---|---|---|---|
-| `learn_search_step` | One step of a whole search for suggestions | 8 | 1.6 |
-| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 32 | 4.3 |
+| `learn_search_step` | One step of a whole search for suggestions | 10 | 2.3 |
+| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 10 | 6.8 |
 
-A step ends at the next place it can stop, so it is held to four times the time it aims for (`NS.Learn.STEP_MS`, `NS.AddonLines.STEP_MS`), times the machine
-factor. A search took about 120 ms in 120 steps, the hundred lines about 6 ms in two.
+A step ends at the next place it can stop, so it runs a little past the time it aims for (`NS.Learn.STEP_MS`, `NS.AddonLines.STEP_MS`). The limit is the kit's for one step, 5 ms, times the machine
+factor. A search takes about 130 steps, the hundred lines two.
 
 ### For comparison only
 
 No limit: `settingsRead` (a setting read), `windowRender` once more with its garbage counted, `cleanMessage` (one line through `NS.Clean.Text`), `rulesNoMatch200` and
 `rulesMatch200` (a clean message against 200 rules, matched by none and by some), `regexNoMatch` (an ordinary pattern looking through a whole line for nothing)
 and `regexStepLimit` (a pattern that uses up all 5,000 steps, the most one regex can cost).
+
+### After the login
+
+Nothing slow runs in the frame of the login. Some seconds later, out of combat, `NS.WhenIdle` takes out old ads on every realm's board and builds the rules' index (`modules/Listen.lua`). A line that
+comes sooner builds the index itself, which is `rulesRebuild200`.
 
 ## Large data
 

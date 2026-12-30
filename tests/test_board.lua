@@ -140,6 +140,25 @@ test("board_side_filter_and_counts", function()
     for i = 1, 4 do sides[i] = view.list.rows[i].side.chip.text:GetText() or "" end
     assertEqual(table.concat(sides, "|"), "|Wanted|Wanted|Offer", "an ad with no side says none")
     assertEqual(view.list.rows[1].side.chip:IsShown(), false, "and has no chip")
+    -- red under: one side in the other's colors, or a chip wider than its column
+    for i, want in pairs({ [2] = { "cs.want", "cs.wantBg" }, [4] = { "cs.offer", "cs.offerBg" } }) do
+        local chip = view.list.rows[i].side.chip
+        local color, ground
+        rawset(chip.text, "SetTextColor", function(_, ...) color = table.concat({ ... }, " ") end)
+        rawset(chip.ground, "SetColorTexture", function(_, ...) ground = table.concat({ ... }, " ") end)
+        rawset(chip.text, "GetUnboundedStringWidth", function() return 30 end)
+        local side, wide = i == 4 and "offer" or "want", nil
+        rawset(chip, "SetWidth", function(_, width) wide = width end)
+        view.list.rows[i].side:SetSide(nil)
+        view.list.rows[i].side:SetSide(side)
+        assertEqual(color, table.concat({ iNS.SkinColor(want[1]) }, " ", 1, 3))
+        assertEqual(ground, table.concat({ iNS.SkinColor(want[2]) }, " ", 1, 3) .. " 1")
+        assertTrue(wide > 30 and wide < 56, "as wide as its word")
+        rawset(chip.text, "GetUnboundedStringWidth", function() return 200 end)
+        view.list.rows[i].side:SetSide(nil)
+        view.list.rows[i].side:SetSide(side)
+        assertEqual(wide, 56, "and never over the message")
+    end
     iNS.Board.Select(iNS.Store.Query({ search = "wts" })[1].id)
     assertEqual(view.detail.side.chip.text:GetText(), "Offer")
     assertEqual(view.detail.facts.side:GetText(), "", "the chip stands where the word was")
@@ -404,8 +423,11 @@ test("board: a link in the message shows its tooltip and does what it does in ch
     assertEqual(view.detail.message:GetText(), row.raw)
     local box, linked = view.detail.box, nil
     m.GameTooltip.SetHyperlink = function(_, link) linked = link end
+    local anchor
+    m.GameTooltip.SetOwner = function(_, _, how) anchor = how end
     box:GetScript("OnHyperlinkEnter")(box, "item:1::::::::60", LINK)
     assertEqual(linked, "item:1::::::::60")
+    assertEqual(anchor, "ANCHOR_NONE", "placed beside the box, not at the pointer")
     box:GetScript("OnHyperlinkLeave")(box)
     linked = nil
     box:GetScript("OnHyperlinkEnter")(box, "player:Mocka", "[Mocka]")

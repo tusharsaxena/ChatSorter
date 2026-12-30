@@ -67,10 +67,25 @@ local function list(all)
     return table.concat(out, ", ")
 end
 
--- What runs once a minute.
+-- The steps of a search, one a frame; each is a timer without a delay. How many ran.
+local function frames(m, most)
+    local ran = 0
+    while ran < (most or 1000) do
+        local due
+        for i, timer in ipairs(m.__timers) do
+            if timer.delay == 0 then due = table.remove(m.__timers, i) break end
+        end
+        if not due then return ran end
+        ran = ran + 1
+        due.fn()
+    end
+    return ran
+end
+
+-- What runs once a minute, with the search it starts; the second is without.
 local function minute(iNS, m)
     for _, timer in ipairs(m.__timers) do
-        if timer.delay == iNS.Learn.EVERY then return timer.fn end
+        if timer.delay == iNS.Learn.EVERY then return function() timer.fn() frames(m) end, timer.fn end
     end
     error("the timer is not armed")
 end
@@ -670,29 +685,18 @@ end)
 test("learn: a limit changed while a search waits is used by the next one", function()
     local ms = 0
     local iNS, w, m = fresh({ mock = function(mock) mock.debugprofilestop = function() ms = ms + 0.3 return ms end end })
-    local tick = minute(iNS, m)
-    local real = iNS.addon.ScheduleTimer
-    local waiting
-    iNS.addon.ScheduleTimer = function(_, fn) waiting = fn end
-    local function finish()
-        while waiting do
-            local fn = waiting
-            waiting = nil
-            fn()
-        end
-    end
+    local _, tick = minute(iNS, m)
     w.round({ GEMS[1], GEMS[2], GEMS[3] })
     tick()
-    assertTrue(waiting ~= nil, "it takes more than one step")
+    assertEqual(frames(m, 1), 1)
     w.combat = true
-    finish()
+    assertEqual(frames(m), 1, "it takes more than one step, and waits in a fight")
     iNS.db.global.learn.phraseMessages = 3
     w.combat = false
+    m.LibStub("LibKa0s-Stepper-1.0").__combatFrame:__fire("OnEvent", "PLAYER_REGEN_ENABLED")
+    assertTrue(frames(m) > 0, "it goes on after the fight")
     tick()
-    finish()
-    tick()
-    finish()
-    iNS.addon.ScheduleTimer = real
+    frames(m)
     assertEqual(list(iNS.Learn.Suggestions()), "moongem")
 end)
 

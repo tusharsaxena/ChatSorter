@@ -11,6 +11,7 @@ ignore:
   - DEPENDENCIES.md  # contributor toolchain (documentation-§7); README.md and LICENSE ship
   - docs             # holds docs/audits/, docs/reviews/ and docs/revendor/ too -- all dev-only
   - tests
+  - _dev             # dev-only: scratch space, should it ever exist
   - tools            # dev-only (layout-§1): the scripts for a chat log and the one that draws media/ring/; never loaded
   - .claude          # dev-only: the workflow that runs those scripts
   - media/logos/*.png   # the editable logo source (layout-§4): committed, never loadable, never shipped

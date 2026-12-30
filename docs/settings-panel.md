@@ -76,7 +76,7 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
 | Whispers | `modules/Listen.lua` `EVENTS` | never read | A rule of this addon, and the reason there is no switch | never | 2026-12-30 (the owner's spec) |
-| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words, 70% for an ad of 15 words or more; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
+| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words, 70% for an ad of 15 words or more; for an addon's message, all of it. A group call that names another role or class is never one | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
 | Show once shows again | `modules/Judge.lua` | after 30 minutes of quiet | The spec's number | A player asks | 2026-12-30 (the owner's spec) |
 | The same ad alerts again | `modules/Notify.lua` `AGAIN_S` | after 30 minutes | As above | A player asks | 2026-12-30 (builder's call) |
 | The most ads held | `modules/Store.lua` `MAX_ROWS` | 2,000 | It bounds the saved file and the cost of a search | The board is seen to run full | 2026-12-30 (the owner's spec) |

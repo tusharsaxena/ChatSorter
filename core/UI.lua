@@ -223,7 +223,7 @@ local SIDES = {
 --- it, and leaves it empty for an ad with none. The chip stands at the left of the cell, which may have any width.
 --- @param parent table
 --- @return table
-function UI.SideChip(parent)
+function UI.SideChip(parent, room)
     local cell = CreateFrame("Frame", nil, parent)
     cell:SetSize(1, SIDE_H)
     local chip = CreateFrame("Frame", nil, cell)
@@ -244,7 +244,10 @@ function UI.SideChip(parent)
         if r then chip.ground:SetColorTexture(r, g, b, 1) end
         r, g, b = NS.SkinColor(look.text)
         if r then chip.text:SetTextColor(r, g, b) end
-        chip:SetWidth(math.ceil(chip.text:GetStringWidth()) + 2 * CHIP_PAD)
+        local wide = math.ceil(chip.text:GetUnboundedStringWidth()) + 2 * CHIP_PAD
+        local fits = not room or wide <= room
+        chip.text:SetWidth(fits and 0 or room - 4)
+        chip:SetWidth(fits and wide or room)
     end
     NS.SkinPaint(cell, paint)
     function cell:SetSide(side)

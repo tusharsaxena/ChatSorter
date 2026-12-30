@@ -66,7 +66,7 @@ end
 
 local function createRow(view, row)
     row.player = NS.UI.Label(row, "heading")
-    row.side = NS.UI.SideChip(row)
+    row.side = NS.UI.SideChip(row, SIDE_W - 4)
     row.message = NS.UI.Label(row, "body")
     row.price = NS.UI.Label(row, "body", { justify = "RIGHT" })
     row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })

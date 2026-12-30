@@ -1168,37 +1168,33 @@ function Learn.Status()
     return { on = Learn.IsOn(), held = #held, phrases = phraseCount, open = #openList(), later = #home.later, never = #home.never }
 end
 
-local running = false
-
 -- The rules and limits in force, as one text to compare.
 local function lookingWith()
     local l = Learn.Limits()
     return ("%d %d %d %d %d %d"):format(NS.Rules.Revision(), l.adRepeats, l.adWithin, l.phraseMessages, l.phrasePlayers, l.phraseWithin)
 end
 
-local function run()
-    running = false
-    if Compat.InCombatLockdown() then return end      -- the next minute goes on with it
+-- One step a frame, and none in combat.
+local stepper = NS.NewStepper("learning", Learn.STEP_MS, function(budget)
     local t0 = Perf.on and debugprofilestop()
-    local done = Learn.Step(Learn.STEP_MS)
+    local done = NS.World.Live(Learn.Step, budget)
     if t0 then Perf.Note("learnStep", debugprofilestop() - t0) end
-    if done then return end
-    running = true
-    NS.addon:ScheduleTimer(function() NS.World.Live(run) end, 0)
-end
+    return done
+end)
 
 -- Once a minute: suggestions too old go, and the search starts when something came or a rule or limit changed. One that
 -- was cut short goes on, and what changed since it began is for the next.
 local function tick()
     if not Learn.IsOn() then return end
+    if Compat.InCombatLockdown() then return end
     expire(Compat.ServerTime())
-    if running or Compat.InCombatLockdown() then return end
+    if stepper:IsRunning() then return end
     if not job then
         local with = lookingWith()
         if lookedAt == serial and lookedWith == with then return end
         lookedAt, lookedWith = serial, with
     end
-    run()
+    stepper:Start()
 end
 
 -- What belongs to the player's own chat or to a demo's (core/World.lua). The timers above are the player's alone.
@@ -1206,22 +1202,20 @@ NS.World.Hold(function(to)
     local was = {
         phrases = phrases, phraseCount = phraseCount, serial = serial, saidAt = saidAt, saidBy = saidBy, once = once,
         onceOld = onceOld, live = live, held = held, bySender = bySender, sessionOpen = sessionOpen, job = job,
-        lookedAt = lookedAt, lookedWith = lookedWith, running = running,
+        lookedAt = lookedAt, lookedWith = lookedWith,
     }
-    to = to or { serial = 0, saidAt = {}, saidBy = {}, once = {}, onceOld = {}, live = {}, held = {}, bySender = {}, sessionOpen = {},
-                 running = false }
+    to = to or { serial = 0, saidAt = {}, saidBy = {}, once = {}, onceOld = {}, live = {}, held = {}, bySender = {}, sessionOpen = {} }
     phrases, phraseCount, serial, saidAt, saidBy = to.phrases, to.phraseCount, to.serial, to.saidAt, to.saidBy
     once, onceOld, live, held, bySender, sessionOpen = to.once, to.onceOld, to.live, to.held, to.bySender, to.sessionOpen
-    job, lookedAt, lookedWith, running = to.job, to.lookedAt, to.lookedWith, to.running
+    job, lookedAt, lookedWith = to.job, to.lookedAt, to.lookedWith
     return was
 end)
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
-    expire(Compat.ServerTime())
     NS.addon:ScheduleRepeatingTimer(function() NS.World.Live(tick) end, Learn.EVERY)
 end
--- The timers go with the stand-down's; what was counted stays for when the addon is on again.
+-- The timer goes with the stand-down's; what was counted stays for when the addon is on again.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    running = false
+    stepper:Cancel()
     startOver()
 end

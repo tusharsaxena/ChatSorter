@@ -357,6 +357,7 @@ test("probe: turning the addon off ends every step, keeps the record and leaves 
     local ns, m, slash = boot()
     slash("probe lines")
     slash("probe watch")
+    T.quietMoment(m)
     slash("disable")
     local g = ns.db.global.probe
     assertEqual(g.lines[1].state, "stopped")

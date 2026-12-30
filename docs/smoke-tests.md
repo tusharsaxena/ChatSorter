@@ -17,12 +17,12 @@ record each on its own `Result:` line.
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
 | PANEL-1..9 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
-| BOARD-1..10 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
 | MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
-| LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
+| LISTEN-1..6 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
@@ -242,6 +242,12 @@ ads as the number beside it said. Click All → everything is back but blocked a
 **BOARD-10. Offers and Wanted.** Client: both. Press Offers beside the search → only rows that say Offer, and the numbers at the left go down with them. Press Wanted → the
 other side. Type in the search → the numbers follow. Offer and Wanted are filled chips, green and blue, in the list and at the right, and read well, also under another skin and on the row that is picked. Both → ads
 with neither side are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-11. Tooltips at the edges.** Client: both. Put the window against the left edge of the screen, then the right, the top and the bottom. Each time point at an item link in the message at the right, at a mark in the title
+bar and at a button → every tooltip is beside or above what you point at, whole on the screen, and never under the pointer.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -468,6 +474,11 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 
 - Result (Retail):
 - Result (WoW Forever):
+
+**LISTEN-6. Talk stays, sold runs go.** Client: Retail. From another account or a friend, or typed under the rule with `/cs try`: "thanks for buying lunch" and "looking for the raid entrance" → no rule matches. "LFM +10 key, need a tank"
+→ Mythic+, shown once. "WTS heroic raid" → Boosts, and hidden.
+
+- Result (Retail):
 
 ## Addon lines
 

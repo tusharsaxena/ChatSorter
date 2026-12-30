@@ -154,12 +154,13 @@ local function onRowsChanged(_, id, isNew)
     if not tag then return end
     state.seq = state.seq + 1
     putLast(id)
-    if isNew and not NS.Board.OnScreen() then
+    local behind = NS.World.Demo() and not NS.World.Kind()      -- a real ad while the made-up ones are on show
+    if isNew and (behind or not NS.Board.OnScreen()) then
         state.new[id] = state.seq
         state.count = state.count + 1
         addTags(row, state.seq)
     end
-    if NS.World.Demo() and not NS.World.Kind() then return end      -- a real ad while the made-up ones are on show
+    if behind then return end
     if isNew then hot = tag end
     drawSoon()
 end
@@ -291,6 +292,11 @@ end
 --- The board may have come on the screen (modules/Window.lua, modules/Tabs.lua): then everything new is seen.
 function Fresh.OnBoard()
     if current().count > 0 and not seeing and NS.Board.OnScreen() then Fresh.Seen() end
+end
+
+-- An ad may have come while a demo's board was on the screen, and now the player's own is there.
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
+    if not NS.World.Demo() then Fresh.OnBoard() end
 end
 
 --- Open the board on one tag with `open(tag)`, so that only this tag's count goes.

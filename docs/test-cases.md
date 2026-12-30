@@ -290,7 +290,7 @@ Total.
 - chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
-### test_store.lua (17)
+### test_store.lua (20)
 
 - store_merges_80_percent
 - store: a long ad worded anew is a repeat, a short one with another word is not
@@ -309,6 +309,9 @@ Total.
 - store_mutes
 - store_drops_a_tag_on_every_realm
 - store: every change of what the board shows is announced, with the row it is about
+- store: a group call that asks for somebody else is a new row
+- store: an ad that is too old to be kept is no repeat, though nothing has taken it out yet
+- store: a row that goes for a new one is told of as well
 
 ### test_judge.lua (12)
 
@@ -325,7 +328,7 @@ Total.
 - judge_uses_the_players_tags_for_a_row
 - judge_no_match_no_garbage
 
-### test_listen.lua (23)
+### test_listen.lua (24)
 
 - listen_one_line_many_frames
 - listen_channel_only_in_second_window
@@ -347,7 +350,8 @@ Total.
 - listen: what chat showed during a pause counts as shown
 - listen: a mute holds during a pause
 - listen_error_shows_message
-- listen: old rows go at login and on a slow timer, and the rules' index is ready before the first line
+- listen: old rows go at a quiet moment after the login and on a slow timer, and never in combat
+- listen: what waits for a quiet moment is done though the addon was off when it came
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
@@ -861,9 +865,9 @@ Total.
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
 | test_chatlog_tools.lua | 25 |
-| test_store.lua | 17 |
+| test_store.lua | 20 |
 | test_judge.lua | 12 |
-| test_listen.lua | 23 |
+| test_listen.lua | 24 |
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 32 |
 | test_board.lua | 19 |
@@ -893,4 +897,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **663** |
+| **Total** | **667** |
