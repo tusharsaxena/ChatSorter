@@ -72,7 +72,7 @@ Six messages. `NS.MSG` is strict, so a misspelled constant raises.
   board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player. `modules/Fresh.lua` counts what is new by it
   ([data-flow.md](data-flow.md#the-floating-buttons)).
 - `NS.MSG.TAGS_CHANGED` = `Ka0s_ChatSorter_TagsChanged`, sent with a tag's id by `modules/Rules.lua` when the tag was made, saved, removed or put back, and by
-  `modules/Judge.lua` when it got another chat setting. An import sends one for each, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
+  `modules/Judge.lua` when it got another chat setting. An import sends one without an id for all its tags, and one for each chat setting, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. The Rules tab subscribes and draws later. The notifications raise one for an id, and for nil drop those that are answered.
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with

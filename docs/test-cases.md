@@ -491,7 +491,7 @@ Total.
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (16)
+### test_share.lua (21)
 
 - share_round_trip
 - share_keeps_what_is_there
@@ -505,6 +505,11 @@ Total.
 - share_chat_setting_of_a_tag_put_back
 - share_whatever_can_be_saved_can_be_read
 - share_more_than_a_string_holds
+- share_is_taken_over_as_one_change
+- share_all_or_nothing
+- rules_together
+- share_too_costly_for_one_string
+- share_a_great_many_rules
 - share_leaves_out_rules_of_the_other_client
 - share_bad_string_changes_nothing
 - share_checks_everything
@@ -883,7 +888,7 @@ Total.
 | test_board.lua | 19 |
 | test_rules_tab.lua | 22 |
 | test_tester.lua | 5 |
-| test_share.lua | 16 |
+| test_share.lua | 21 |
 | test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
@@ -907,4 +912,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **677** |
+| **Total** | **682** |

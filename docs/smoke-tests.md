@@ -19,7 +19,7 @@ record each on its own `Result:` line.
 | WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
 | BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
-| SHARE-1 | [Import](#import) | Unsaved changes to a rule that an import changes |
+| SHARE-1..2 | [Import](#import) | Unsaved changes to a rule that an import changes, and a long string |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..8 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, a name that is not saved yet, muted players |
 | MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
@@ -326,6 +326,12 @@ will change is listed and nothing has changed yet. Take it over → it is there.
 
 **SHARE-1. Unsaved changes.** Client: both. Make a rule, More, Export rules and copy the string. Change a word of that rule and save it, then add another word and do not save. More, Import rules and
 Ctrl+V → the line over the list says you have unsaved changes to 1 of these, and the rule's line says so too. Both can be read in full. Take it over and open the rule → it is as in the string, and nothing is unsaved.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SHARE-2. A long string.** Client: both. Export everything you have, with the chat settings, and take it over on a character of another account, or here after removing some of your own rules → the game does not
+stand still for more than a moment, neither when it is pasted nor when it is taken over nor at the next message, and every rule, tag and list is there. Import it once more → *You have all of this already.*
 
 - Result (Retail):
 - Result (WoW Forever):

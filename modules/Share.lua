@@ -17,8 +17,12 @@ local L = NS.L
 
 local VERSION = 1
 local HEAD = "!ChatSorter:"
--- More than anyone has, and little enough that a hostile string cannot stop the game.
-local MAX_LENGTH, MAX_ITEMS, MAX_WORDS, MAX_DEPTH = 400000, 2000, 2000, 8
+-- More than anyone has, and little enough that a hostile string cannot stop the game. A tag has a box of its own on the settings
+-- pages, so there may be fewer of those.
+local MAX_LENGTH, MAX_ITEMS, MAX_TAGS, MAX_WORDS, MAX_DEPTH = 400000, 2000, 500, 2000, 8
+-- What building the rules of one string into the index may cost, in characters of a pattern: well under half a second. A word of a
+-- list costs about one each time a rule names the list, a character class or a repeated character twenty, a group five.
+local MAX_WORK = 200000
 local KINDS = { "tags", "lists", "rules" }      -- in the order they are taken over: a rule needs its tags
 
 -- ---------------------------------------------------------------------------------------------
@@ -151,7 +155,10 @@ local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags
 local function saved(kind) return NS.World.Db().global.content[kind] end
 
 -- A rule as it is saved. One that rests because its tag was removed is on, and it names that tag still.
-local function atHome(rule) return setmetatable({ enabled = rule.held or rule.enabled, tags = NS.Rules.LastingTags(rule) }, { __index = rule }) end
+local function atHome(rule)
+    if not rule.lost then return rule end
+    return setmetatable({ enabled = rule.held or rule.enabled, tags = NS.Rules.LastingTags(rule) }, { __index = rule })
+end
 
 -- What the string says about one item in use: which part of it is the player's.
 local function entryOf(kind, item)
@@ -174,17 +181,17 @@ local function entryOf(kind, item)
 end
 
 -- The tags and lists a rule names, each handed to `need(kind, id)`.
+local NO_WORDS = {}
 local function eachNeed(rule, need)
     for _, id in ipairs(rule.tags) do need("tags", id) end
-    local cond = rule.cond
-    local rows = { cond.none or {} }
-    for _, row in ipairs(cond.any or {}) do rows[#rows + 1] = row end
-    for _, row in ipairs(rows) do
-        for _, term in ipairs(row) do
+    local function row(terms)
+        for _, term in ipairs(terms) do
             local name = NS.RuleText.ListName(term)
             if name then need("lists", name) end
         end
     end
+    row(rule.cond.none or NO_WORDS)
+    for _, terms in ipairs(rule.cond.any or NO_WORDS) do row(terms) end
 end
 
 local function chatSettings()
@@ -223,6 +230,8 @@ local function collect(withChat)
     if withChat then data.chat = chatSettings() end
     return data, n
 end
+
+local function key(text) return NS.Clean.Text(text).text end
 
 local checkAll      -- reads what a string holds, below
 
@@ -327,18 +336,84 @@ local function anEntry(kind, v)
     return out
 end
 
-checkAll = function(data)
-    if type(data) ~= "table" then return nil end
-    local out, n = {}, 0
-    for _, kind in ipairs(KINDS) do
-        out[kind] = {}
-        if type(data[kind]) ~= "table" then return nil end
-        for i, v in ipairs(data[kind]) do
-            n = n + 1
-            out[kind][i] = n <= MAX_ITEMS and anEntry(kind, v) or nil
-            if not out[kind][i] then return nil end
+-- In characters of a plain pattern (MAX_WORK). Counts a little too much rather than too little.
+local function patternWork(pattern)
+    local s = pattern:gsub("\\(.)", function(c) return c:find("[dDwWsS]") and "." or "a" end)
+    local _, groups = s:gsub("%(", "")
+    local _, classes = s:gsub("%[", "")
+    local _, repeats = s:gsub("[^.()%]][*+?{]", "")
+    return #pattern + 5 * groups + 20 * (classes + repeats)
+end
+
+-- `sizeOf(name)` answers how many words the list with this name will have.
+local function workOf(rule, sizeOf)
+    local n = rule.cond.regex and patternWork(rule.cond.regex) or 0
+    eachNeed(rule, function(kind, name) if kind == "lists" then n = n + sizeOf(name) end end)
+    return n
+end
+
+-- How many words each list will have: those of the string, and when it is being read those that are here, whichever are more.
+local function listSizes(lists, reading)
+    local sent, known, isSent = {}, {}, {}
+    for _, entry in ipairs(lists) do sent[key(entry.id)] = #(entry.words or {}) end
+    local function sizeOf(name)
+        if not known[name] then
+            local here, there = reading and NS.Rules.Get("lists", name), sent[key(name)]
+            known[name], isSent[name] = math.max(there or 0, here and #here.words or 0), there ~= nil
         end
+        return known[name]
     end
+    -- for the rules that are here: only the lists that the string has
+    return sizeOf, function(name)
+        local size = sizeOf(name)
+        return isSent[name] and size or 0
+    end
+end
+
+-- Whether the rules that are here would cost too much once the string's lists are longer.
+local function tooMuchHere(sizeOf)
+    local work = 0
+    for _, rule in ipairs(NS.Rules.All("rules")) do
+        if not rule.cond.regex then work = work + workOf(rule, sizeOf) end
+        if work > MAX_WORK then return true end
+    end
+    return false
+end
+
+-- The entries of one kind, each id once; or nil, and true when nothing is wrong but that it is too much. `hasRoom(entry)` counts one
+-- and answers whether that is still within the limits, so no more patterns are compiled than are paid for.
+local function entriesOf(kind, raw, hasRoom)
+    if type(raw) ~= "table" then return nil end
+    local out, seen = {}, {}
+    for i, v in ipairs(raw) do
+        local entry = anEntry(kind, v)
+        local id = entry and (kind == "lists" and key(entry.id) or entry.id)
+        if not entry or seen[id] or id == "" then return nil end
+        if not hasRoom(entry) then return nil, true end
+        out[i], seen[id] = entry, true
+    end
+    return out
+end
+
+-- What a string holds, checked; or nil, and true when there is only too much of it. `reading` is set for one from elsewhere, not for one
+-- that is made here.
+checkAll = function(data, reading)
+    if type(data) ~= "table" then return nil end
+    local out, n, work, sizeOf, sizeHere = {}, 0, 0, nil, nil
+    local room = {}
+    function room.tags() n = n + 1 return n <= MAX_TAGS end
+    function room.lists() n = n + 1 return n <= MAX_ITEMS end
+    function room.rules(rule)
+        n, work = n + 1, work + (rule.cond and workOf(rule, sizeOf) or 0)
+        return n <= MAX_ITEMS and work <= MAX_WORK
+    end
+    for _, kind in ipairs(KINDS) do
+        if kind == "rules" then sizeOf, sizeHere = listSizes(out.lists, reading) end
+        local entries, tooMuch = entriesOf(kind, data[kind], room[kind])
+        if not entries then return nil, tooMuch end
+        out[kind] = entries
+    end
+    if reading and #out.lists > 0 and tooMuchHere(sizeHere) then return nil, true end
     if data.chat ~= nil then
         out.chat = aList(data.chat, aChat)
         if not out.chat then return nil end
@@ -357,7 +432,9 @@ function Share.Read(s)
     local text = fromLetters(letters)
     if not text or checksum(text) ~= sum then return nil, L["A part of this string is missing. Copy all of it again."] end
     local raw, after = read(text, 1, 1)
-    local data = after == #text + 1 and checkAll(raw) or nil
+    local data, tooMuch
+    if after == #text + 1 then data, tooMuch = checkAll(raw, true) end
+    if tooMuch then return nil, L["This string holds more than Chat Sorter takes over at once, so nothing was changed."] end
     if not data then return nil, L["This string holds something Chat Sorter cannot use, so nothing was changed."] end
     return data
 end
@@ -368,8 +445,6 @@ end
 -- shipped one back before that. `unsaved` is true when the rule editor has changes to it that are not saved: they go, since
 -- saving them later would put the old rule back.
 -- ---------------------------------------------------------------------------------------------
-
-local function key(text) return NS.Clean.Text(text).text end
 
 local byName = {}      -- kind -> name as cleaned -> the items in use with it that no entry has taken yet, for one plan
 
@@ -588,23 +663,27 @@ function Share.Plan(data, withChat)
     return plan
 end
 
-local function applyStep(step, made)
-    if step.what == "removed" then return NS.Rules.Remove(step.kind, step.id) end
-    if step.kind == "chat" then return NS.Judge.SetTagChat(made[step.id] or step.id, step.chat) end
-    if step.reset then NS.Rules.Reset(step.kind, step.id) end
+-- `all` is what NS.Rules.Together hands out.
+local function applyStep(all, step, made)
+    if step.what == "removed" then return all.Remove(step.kind, step.id) end
+    if step.reset then all.Reset(step.kind, step.id) end
     if not step.item then return end
     if step.kind == "rules" then
         for i, id in ipairs(step.item.tags) do step.item.tags[i] = made[id] or id end
     end
-    local id = NS.Rules.Save(step.kind, step.item)
+    local id = all.Save(step.kind, step.item)
     if step.from then made[NEW .. step.from] = id end
 end
 
---- Take over a string's content. Answers how many things changed.
+--- Take over a string's content, all of it or, when anything goes wrong on the way, nothing. Answers how many things changed.
 function Share.Apply(data, withChat)
     local plan, made = Share.Plan(data, withChat), {}
+    NS.Rules.Together(function(all)
+        for _, step in ipairs(plan.steps) do if step.kind ~= "chat" then applyStep(all, step, made) end end
+    end)
+    -- a setting is for a tag that is there by now
     for _, step in ipairs(plan.steps) do
-        applyStep(step, made)
+        if step.kind == "chat" then NS.Judge.SetTagChat(made[step.id] or step.id, step.chat) end
         if step.unsaved then NS.Draft.DropSaved(step.kind, step.id) end
     end
     NS.Debug("Rules", "import: %d changes", #plan.steps)

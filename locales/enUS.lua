@@ -729,6 +729,7 @@ L["This rule would catch it, but it was stopped for being too slow."] = true
 L["This rule"] = true
 L["This session only"] = true
 L["This session"] = true
+L["This string holds more than Chat Sorter takes over at once, so nothing was changed."] = true
 L["This string holds something Chat Sorter cannot use, so nothing was changed."] = true
 L["This string is from a newer version of Chat Sorter. Update the addon first."] = true
 L["This string is too long to be from Chat Sorter."] = true

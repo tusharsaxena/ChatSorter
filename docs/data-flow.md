@@ -290,7 +290,9 @@ like them. Each tag's chat setting goes in when ticked, and is taken over only w
 `n12;`, `T`, `F` or `{key value ...}` with the keys in order, so the same content is the same string. The number is the format's version: a
 newer one is refused.
 
-**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile or be empty, a
+**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited: 2,000 entries, 500 of them tags, and no id twice. So is what its rules cost to build into
+the index (`MAX_WORK` in `modules/Share.lua`): 200,000 characters of patterns, where a class or a repeated character counts as twenty more, and each time a rule names a list its words count too, also for the rules
+that are here. Every field is checked, a pattern has to compile or be empty, a
 color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
 
 **A string that is given out can be read.** `NS.Rules.Save` refuses a name or a word of more than 500 bytes (`NS.Rules.MAX_TEXT`), which is what a string takes,
@@ -298,6 +300,7 @@ and `Export` puts what it gives out through the same checks first. With more in 
 
 **How it is taken over.**
 
+- All at once (`NS.Rules.Together`): every change is worked out first, and only then is any of them saved, with one index to build after it. An error on the way leaves everything as it was.
 - A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
 - A list gets the words put in and loses the words taken out; words of one's own stay.
 - The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
