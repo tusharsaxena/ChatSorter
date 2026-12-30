@@ -33,6 +33,17 @@ test("diagnostics: the report carries this addon's sections and raises in none",
     assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)
 end)
 
+test("diagnostics: docs/debug.md lists every section, in the report's order", function()
+    -- red under: a section added to modules/Diagnostics.lua and not to the page, as chat menu and floating buttons were
+    local f = assert(io.open("docs/debug.md", "rb"))
+    local page = f:read("*a"):match("The sections, in order:(.-)\n[^%- \r\n]")
+    f:close()
+    local said, written = {}, {}
+    for name in page:gmatch("\n%- %*%*([^*]+)%*%*") do said[#said + 1] = name end
+    for i, section in ipairs(NS.Diagnostics.Sections()) do written[i] = section[1] end
+    assertEqual(table.concat(said, ", "), table.concat(written, ", "))
+end)
+
 test("diagnostics: stood down, the state section says so and reads nothing else", function()
     NS.SetByPath("enabled", false)
     local text = flat(NS.DebugLog:BuildDiagnostics())

@@ -24,7 +24,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
 | `core/StepperSetup.lua` | LibKa0s-Stepper-1.0: `NS.NewStepper` (long work, one step a frame) and `NS.WhenIdle` (once, some seconds after the login) |
 | `core/ToastSetup.lua` | LibKa0s-Toast-1.0: `NS.NewToast` and its stub |
-| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep` and `boardDraw` |
+| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep`, `boardDraw` and `floatDraw` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |

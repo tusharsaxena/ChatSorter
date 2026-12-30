@@ -12,8 +12,8 @@ tags the player can change.
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
 them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
-chat before the code that depends on it is written.
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, showed how each client treats
+chat before the code that depends on it was switched on, and can be run again.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.151.0, vendored
 into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a degradation stub

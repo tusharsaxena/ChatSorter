@@ -159,7 +159,7 @@ color → the dot takes it at once. In General → Ads each button opens its tab
 - Result (WoW Forever):
 
 **PANEL-10. The box that adds a channel.** Client: both. Chat → Watched chat: the box under Channels by name has a dim Add in its right end. Type a name you are not in → an orange edge and Add lit. Click
-elsewhere, open another tab and come back → the name is still there and not in the list. Press Add → it is in the list, and the box is empty with a green edge and Added for two seconds. Type `two words` and press
+elsewhere, open another tab and come back, close the settings and open them again → the name is still there and not in the list. Press Add → it is in the list, and the box is empty with a green edge and Added for two seconds. Type another name and press Enter → the same. Type `two words` and press
 Enter → the text stays, orange, and a line says that is no channel's name. Press Escape → the box is empty. In combat, type a name and press Enter → one line says it has to wait, and the name stays.
 
 - Result (Retail):
@@ -415,7 +415,7 @@ player is listed with the realm, and Unmute there works too.
 
 **TAGS-7. A name is saved on Enter or Save.** Client: both. On the Tags tab, open a tag → its name with a check mark and Saved in the right end of the box. Type another name → the edge turns
 orange and the button says Save. Click elsewhere, open another tag and come back, close the window and open it again, turn test mode on and off → the text is still there, still orange, never on another tag, and
-the table shows the old name. Press Save → a green edge for two seconds, Saved, and the table has the new name. Type again and press Escape → the saved name is back. The text is never under the button.
+the table shows the old name. Press Save → a green edge for two seconds, Saved, and the table has the new name. Type another and press Enter → the same. Type again and press Escape → the saved name is back. The text is never under the button.
 
 - Result (Retail):
 - Result (WoW Forever):

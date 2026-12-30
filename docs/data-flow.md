@@ -7,7 +7,8 @@
   (`/cs`, `/chatsorter`) and the settings category.
 - **`OnEnable` (PLAYER_LOGIN).** The `/cs` claim ([slash-dispatch.md](slash-dispatch.md)), whether the addon is
   on or off; the launcher; then the latch: the `disabled` hold follows the stored
-  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
+  `enabled`. When it is on, chat is listened to at once. The floating buttons come in the next frame ([The floating buttons](#the-floating-buttons)); old rows are taken out and the rules' index is
+  built some seconds later, out of combat (`NS.WhenIdle`). A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
 
 ## Event subscriptions
 
@@ -67,7 +68,7 @@ first-run message's *Keep ads in chat* call it through `NS.SetByPath`. The board
 display, the rest are counted in the diagnostics report.
 
 **Rows changed.** `NS.Store` sends `ROWS_CHANGED` when what the board shows changed. It can come from inside the client's chat code,
-so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out at login and every five minutes.
+so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out some seconds after the login and every five minutes.
 
 Choices the spec left open:
 

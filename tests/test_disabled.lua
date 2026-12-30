@@ -305,7 +305,7 @@ test("disabled 8: the launcher's clicks and the key binding while disabled", fun
             end
         end
     end
-    assertEqual(checks, 9, "the five boxes, and Notifications, Pause hiding, Floating buttons and Open settings")
+    assertEqual(checks, 9, "the five boxes, and Notifications, Floating buttons, Open settings and Open skin selector")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
     -- The binding refuses on one line, toggles nothing, writes nothing.

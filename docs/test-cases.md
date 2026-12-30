@@ -8,9 +8,10 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (6)
+### test_loadorder.lua (7)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: docs/testing.md lists every suite of the addon's own
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the dual-client shape (toc-file-§3): one Interface line with both numbers, no load gating
@@ -732,10 +733,11 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (4)
+### test_diagnostics.lua (5)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
+- diagnostics: docs/debug.md lists every section, in the report's order
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the integrations section names the client and the launcher
 
@@ -851,7 +853,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 6 |
+| test_loadorder.lua | 7 |
 | test_schema.lua | 8 |
 | test_pages.lua | 3 |
 | test_testmode.lua | 3 |
@@ -894,7 +896,7 @@ Total.
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 4 |
+| test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -906,4 +908,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **676** |
+| **Total** | **678** |
