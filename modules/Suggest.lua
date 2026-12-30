@@ -97,6 +97,7 @@ local function makeCard(p, i)
     card.boxes, card.lines = {}, {}
     card.gives = UI.Label(card, "muted")
     card.gives:SetText(L["gives"])
+    card.side = UI.Label(card, "body")
     card.tag = UI.Chips(card)
     card.warning = UI.Label(card, "sem.statusWarn", { wrap = true })
     local x = PAD
@@ -151,6 +152,12 @@ local function putRule(card, s, top, width)
     for i = #s.cond.any + 1, #card.boxes do
         card.boxes[i]:Hide()
         card.boxes[i].plus:Hide()
+    end
+    local side = NS.Side.ALL[s.cond.side]
+    card.side:SetShown(side ~= nil)
+    if side then
+        card.side:SetText(side.only)
+        lead(card.side, 0)
     end
     card.tag:SetTags({ s.tag or Draft.NewTag(s.newTag) }, width)
     local chip = card.tag.shown[1]

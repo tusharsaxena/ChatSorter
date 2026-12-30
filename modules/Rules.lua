@@ -77,7 +77,7 @@ local function tidyCond(cond)
     if type(cond) ~= "table" then return { any = {}, none = {} } end
     if cond.regex then
         local none = tidyCond({ none = cond.none }).none
-        return { regex = cond.regex, none = #none > 0 and none or nil }
+        return { regex = cond.regex, none = #none > 0 and none or nil, side = NS.Side.Tidy(cond.side) }
     end
     return NS.RuleText.Parse(NS.RuleText.Format(cond))
 end
@@ -210,6 +210,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local inUse = {}
+local listed = {}      -- a list's name -> its words compiled, for InList
 
 local function mergedWords(base, diff)
     if not base or diff.own then return (tidyWords(diff.words)) end
@@ -286,7 +287,7 @@ local function use(kind)
 end
 
 local function changed(kind, id, what)
-    inUse, dirty = {}, true
+    inUse, listed, dirty = {}, {}, true
     revise()
     NS.Debug("Rules", "%s %s: %s", kind, id, what)
 end
@@ -445,7 +446,8 @@ function Rules.Reset(kind, id)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }.
+-- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }, and `none` and
+-- `side` stand beside the groups.
 -- ---------------------------------------------------------------------------------------------
 
 local function newGroup() return { words = {}, phrases = {}, count = 0 } end
@@ -474,7 +476,7 @@ local function addTerm(group, term)
     for _, word in ipairs(list.words) do addWords(group, word) end
 end
 
--- A pattern may have words to leave out beside it, because it cannot say "not" by itself.
+-- A pattern may have words to leave out and a side beside it, because it cannot say either by itself.
 local function compileRegex(cond)
     if cond.regex == "" then return nil, L["This rule has no pattern yet."] end
     local prog, err = NS.Regex.Compile(cond.regex)
@@ -482,14 +484,14 @@ local function compileRegex(cond)
     if NS.Regex.Find(prog, "") then return nil, L["This pattern can match nothing at all, so it would match every message."] end
     local none, problem = newGroup(), nil
     for _, term in ipairs(cond.none or {}) do problem = addTerm(none, term) or problem end
-    return { regex = prog, none = none }, problem
+    return { regex = prog, none = none, side = cond.side }, problem
 end
 
 --- Compile a condition for Test. Answers it, or nil when it can never match; the second answer says what is
 --- wrong, and may come with a condition that still works (one word of several is not there).
 function Rules.Compile(cond)
     if cond.regex then return compileRegex(cond) end
-    local out, problem, never = { none = newGroup() }, nil, false
+    local out, problem, never = { none = newGroup(), side = cond.side }, nil, false
     for _, terms in ipairs(cond.any or {}) do
         local group = newGroup()
         for _, term in ipairs(terms) do problem = addTerm(group, term) or problem end
@@ -524,6 +526,22 @@ local function findIn(group, c)
     end
 end
 
+--- Whether a cleaned message holds a word of the list with this name; false when there is no such list.
+function Rules.InList(name, c)
+    local group = listed[name]
+    if not group then
+        group = newGroup()
+        addTerm(group, "{" .. name .. "}")
+        listed[name] = group
+    end
+    return findIn(group, c) ~= nil
+end
+
+-- Whether a message that has the words is left out all the same: for a word it may not have, or as it is on another side.
+local function isLeftOut(compiled, c)
+    return findIn(compiled.none, c) ~= nil or compiled.side ~= nil and NS.Side.Of(c) ~= compiled.side
+end
+
 --- Whether a cleaned message meets a compiled condition: the words that made it so, one for each group, or nil. A
 --- second answer of "steps" means a pattern was given up on, after `maxSteps` (NS.Regex.MAX_STEPS by default).
 function Rules.Test(compiled, c, maxSteps)
@@ -532,13 +550,13 @@ function Rules.Test(compiled, c, maxSteps)
         local first, last, stopped = NS.Regex.Find(compiled.regex, c.text, maxSteps)
         if not first or last < first then return nil, stopped end
         -- asked last, so that NS.Regex.Spent is always about this message
-        if findIn(compiled.none, c) then return nil end
+        if isLeftOut(compiled, c) then return nil end
         return { c.text:sub(first, last) }
     end
     for _, group in ipairs(compiled) do
         if not findIn(group, c) then return nil end
     end
-    if findIn(compiled.none, c) then return nil end
+    if isLeftOut(compiled, c) then return nil end
     local why = {}
     for i, group in ipairs(compiled) do why[i] = findIn(group, c) end
     return why
@@ -696,13 +714,13 @@ end
 
 -- What belongs to the player's own rules or to a demo's (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { inUse = inUse, dirty = dirty, revision = revision, index = index, unindexed = unindexed, place = place,
+    local was = { inUse = inUse, listed = listed, dirty = dirty, revision = revision, index = index, unindexed = unindexed, place = place,
                   stops = stops, crowded = crowded }
     if to then
-        inUse, dirty, revision, index = to.inUse, to.dirty, to.revision, to.index
+        inUse, listed, dirty, revision, index = to.inUse, to.listed, to.dirty, to.revision, to.index
         unindexed, place, stops, crowded = to.unindexed, to.place, to.stops, to.crowded
     else
-        inUse, dirty, index, unindexed, place, stops, crowded = {}, true, {}, {}, {}, {}, 0
+        inUse, listed, dirty, index, unindexed, place, stops, crowded = {}, {}, true, {}, {}, {}, {}, 0
         revise()
     end
     return was

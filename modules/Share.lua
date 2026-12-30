@@ -261,15 +261,15 @@ local function texts(v) return aList(v, aText) end
 
 local function aCond(v)
     if type(v) ~= "table" then return nil end
-    local none = texts(v.none or {})
-    if not none then return nil end
+    local none, side = texts(v.none or {}), NS.Side.Tidy(v.side)
+    if not none or side ~= v.side then return nil end
     if v.regex ~= nil then
         -- an empty one is a rule that has no pattern yet, which can be saved
         if type(v.regex) ~= "string" or v.regex ~= "" and not NS.Regex.Compile(v.regex) then return nil end
-        return NS.Rules.TidyCond({ regex = v.regex, none = none })
+        return NS.Rules.TidyCond({ regex = v.regex, none = none, side = side })
     end
     local any = aList(v.any or {}, texts)
-    return any and NS.Rules.TidyCond({ any = any, none = none }) or nil
+    return any and NS.Rules.TidyCond({ any = any, none = none, side = side }) or nil
 end
 
 local CHAT = { show = true, once = true, hide = true, block = true }

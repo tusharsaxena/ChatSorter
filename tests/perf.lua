@@ -36,24 +36,26 @@ NS.addon:OnEnable()
 -- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
 -- the rows. Its first opening grew again with the Rules tab (CS-EDIT), by that tab's button, its empty page and the board's
 -- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
--- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). A figure that has to grow moves
--- its row in the same commit, and the commit says why.
+-- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). The side
+-- of an ad (CS-SIDE) added a line to the pane, three buttons to the rule editor and a word to each suggestion, and test mode
+-- files five more ads, so that every side is there. A figure that has to grow moves its row in the same commit, and the
+-- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1090700, api = 313 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1090700, api = 321 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 219300, api = 35 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 313300, api = 35 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
 local lastRule
 for i = #NS.Rules.All("rules") + 1, 200 do
-    lastRule = NS.Rules.Save("rules", { name = "Sample " .. i, tags = { "selling" }, cond = NS.RuleText.Parse(
+    lastRule = NS.Rules.Save("rules", { name = "Sample " .. i, tags = { "goods" }, cond = NS.RuleText.Parse(
         (i % 2 == 0 and "{selling} / {buying} + " or "") .. ('sample%d / "mock %d" / other%d -{class}'):format(i, i, i)) })
 end
 local lastCopy = NS.Rules.Copy("rules", lastRule)
@@ -71,7 +73,7 @@ local function say(sender, raw)
     return NS.Judge.Message({ lineID = nextLine, channel = "trade", sender = sender, raw = raw, kind = "chat" })
 end
 for i = 1, NS.Store.MAX_ROWS do say("Mock" .. i, "wts sample gem number " .. i .. " and other things for you") end
-B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tags = { selling = true } }) end,
+B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tags = { goods = true } }) end,
     { iters = 20, ceilings = { bytes = 3700, api = 0 } })
 B:frame("boardPrune2000", function() NS.Store.Prune(clock) end, { iters = 20, ceilings = { bytes = 100, api = 0 } })
 -- The board drawn anew with all of them, which is what a burst of messages costs once: every row read, put in order by
@@ -99,7 +101,7 @@ NS.Window.SetLayout("full")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
 -- 262,144 of the bytes are Lua's own table of strings, which happens to double here: the addon got a few more of them.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1487600, api = 377 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1599200, api = 414 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -125,7 +127,7 @@ for i = 1, NS.Learn.MAX_OPEN do
         caught = 20 + i, players = i, alsoCatches = i % 3, examples = { said, said, said } }
 end
 NS.Learn.Suggestions = function() return tenFound end
-B:frame("suggestOpen10", function() NS.RulesTab.SetPage("suggest") end, { iters = 1, ceilings = { bytes = 2128000, api = 831 } })
+B:frame("suggestOpen10", function() NS.RulesTab.SetPage("suggest") end, { iters = 1, ceilings = { bytes = 2155800, api = 872 } })
 B:frame("suggestDraw10", function() NS.RulesTab.Repaint() end, { iters = 20, ceilings = { bytes = 107000, api = 0 } })
 assert(NS.RulesTab.Page("suggest").cards[10]:IsShown(), "suggestDraw10 does not draw the cards it is there for")
 NS.Learn.Suggestions = realFound

@@ -25,7 +25,8 @@ local function fresh(opts)
     local S = iNS.SHIPPED
     S.shared, S.forever, S.retail = {
         tags = { { id = "ware", name = "Ware", order = 1, chat = "hide" }, { id = "ride", name = "Rides", order = 2, chat = "once" } },
-        lists = { { id = "rides", words = { "samplecart", "mock wagon" } } },
+        lists = { { id = "rides", words = { "samplecart", "mock wagon" } },
+                  { id = "offers", words = { "wts", "selling", "lfm" } }, { id = "wanted", words = { "wtb", "lfg" } } },
         rules = opts.rules or { { id = "ware", name = "Ware", when = "sampleware", tags = { "ware" } } },
     }, {}, {}
     if opts.saved then _G.ChatSorterDB = opts.saved end
@@ -283,6 +284,45 @@ test("learn_warns_ordinary_chat", function()
     assertEqual(#w.look(), 0)
     assertEqual(#w.look(), 0)
     assertTrue(iNS ~= nil)
+end)
+
+test("learn_side_of_a_suggestion", function()
+    -- all of one side: the rule asks for it, and the word that says no more goes
+    local iNS, w = fresh()
+    w.round({ "wts silver bracelet", "selling silver bracelet", "wts silver bracelet 2g", "WTS [Silver Bracelet] pst", "wts silver bracelet now" })
+    local s = w.look()[1]
+    assertEqual(iNS.RuleText.Format(s.cond), '"silver bracelet" =offer')
+    assertEqual(s.name, "Silver bracelet")
+    assertEqual(s.caught, 5, "the one that says it another way too")
+    assertEqual(s.alsoCatches, 0)
+    -- one ad again and again
+    local jNS, v = fresh()
+    for _ = 1, 4 do v.say("wtb moonbright lantern") end
+    assertEqual(jNS.RuleText.Format(v.look()[1].cond), "moonbright + lantern =wanted")
+    -- both sides, and none: no side, and nothing is taken out
+    local kNS, u = fresh()
+    u.round(GEMS)
+    assertEqual(kNS.RuleText.Format(u.look()[1].cond), "moongem")
+    local lNS, x = fresh()
+    for _ = 1, 4 do x.say("wts or wtb moonbright") end
+    assertEqual(x.look()[1].cond.side, nil)
+    assertTrue(lNS.RuleText.Format(x.look()[1].cond):find("wts") ~= nil)
+    -- "lf" alone reads as wanted, and this is room in a group: it stays
+    local mNS, y = fresh()
+    y.round({ "LF tank moonvale", "lf tank moonvale crypt", "LF tank moonvale now", "lf tank moonvale fast", "LF tank moonvale pls" })
+    local cond = y.look()[1].cond
+    assertEqual(cond.side, "offer")
+    assertTrue(mNS.Rules.Compile(cond) ~= nil)
+end)
+
+test("learn: the ad of one player still goes for the phrase many use when the side took its opening word", function()
+    local iNS, w = fresh()
+    for _ = 1, 4 do w.say("wtb moongem") end
+    local s = w.look()[1]
+    assertEqual(iNS.RuleText.Format(s.cond), "moongem =wanted")
+    w.round({ "wts big moongem 2g", "wts moongem crate 3g", "wts moongem stack 5g", "wts raw moongem", "wts moongem now" })
+    assertEqual(list(w.look()), "moongem")
+    assertEqual(w.look()[1].cond.side, nil)
 end)
 
 test("learn_tag_guess", function()

@@ -233,6 +233,22 @@ Total.
 - rules_shipped_rules_work
 - rules_shipped_ids_and_tags
 
+### test_side.lua (13)
+
+- side_table: items and services
+- side_table: groups
+- side_table: guilds
+- side_both_is_none
+- side: the opening words are two lists the player can change
+- side: the row has it, and a repeat takes the newest one
+- side_old_row_loads
+- side_rule_condition
+- side_text_round_trip
+- side: export and import keep a rule's side
+- side_old_string_imports
+- goods_replaces_selling_and_buying
+- side: the shipped rules file both sides of a kind under its tag
+
 ### test_store.lua (13)
 
 - store_merges_80_percent
@@ -289,7 +305,7 @@ Total.
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
-### test_learn.lua (40)
+### test_learn.lua (42)
 
 - learn_same_ad_four_times
 - learn: the same ad counts only within its hour, and only from one sender
@@ -308,6 +324,8 @@ Total.
 - learn_joins_spellings
 - learn: a letter changed in one word of a phrase is another spelling of the phrase
 - learn_warns_ordinary_chat
+- learn_side_of_a_suggestion
+- learn: the ad of one player still goes for the phrase many use when the side took its opening word
 - learn_tag_guess
 - learn_not_now_returns_when_grown
 - learn_never_stays_away
@@ -380,9 +398,10 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (13)
+### test_rules_tab.lua (14)
 
 - edit_builder_text_same_rule
+- edit_side
 - edit_bad_text_keeps_last_good
 - edit_words_into_a_pattern
 - edit_when_words_make_no_pattern
@@ -704,13 +723,14 @@ Total.
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
+| test_side.lua | 13 |
 | test_store.lua | 13 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
-| test_learn.lua | 40 |
+| test_learn.lua | 42 |
 | test_addon_lines.lua | 26 |
 | test_board.lua | 16 |
-| test_rules_tab.lua | 13 |
+| test_rules_tab.lua | 14 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
 | test_tags_tab.lua | 11 |
@@ -734,4 +754,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **524** |
+| **Total** | **540** |

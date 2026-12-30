@@ -161,6 +161,13 @@ function Draft.RemoveRow(d, row)
     changed(d)
 end
 
+--- Match only what is on this side, "offer" or "want", or with nil on either.
+function Draft.SetSide(d, side)
+    if side == d.item.cond.side then return end
+    d.item.cond.side = side
+    changed(d)
+end
+
 --- How many rows of words the builder shows: there is always one to begin with.
 function Draft.Rows(d) return math.max(1, #(d.item.cond.any or {})) end
 
@@ -185,7 +192,7 @@ local function readRegex(d, text)
     local cond = { regex = text }
     local works, err = NS.Rules.Compile(cond)
     if not works then return nil, err end
-    cond.none = d.item.cond.none
+    cond.none, cond.side = d.item.cond.none, d.item.cond.side
     return cond
 end
 
@@ -222,7 +229,7 @@ end
 function Draft.ToRegex(d)
     local cond, err
     if Draft.IsEmpty(d) then
-        cond = { regex = "", none = d.item.cond.none }
+        cond = { regex = "", none = d.item.cond.none, side = d.item.cond.side }
     else
         cond, err = NS.Rules.ToRegex(d.item.cond)
     end
@@ -243,7 +250,7 @@ function Draft.ToWords(d)
     elseif cond.regex ~= "" then
         return nil, L["A pattern cannot be turned back into words. Make a new rule for that."]
     else
-        setCond(d, { any = {}, none = cond.none or {} })
+        setCond(d, { any = {}, none = cond.none or {}, side = cond.side })
     end
     d.words, d.view = nil, wordView
     return true

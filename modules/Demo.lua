@@ -15,21 +15,26 @@ local ADDON = "SampleAddon"
 
 -- { text, its tags, seconds ago, where, how often }
 local SHARED = {
-    { "WTS " .. CLOTH .. " x20, 2g a stack, more in the bank", { "selling" }, 20, "trade", 3 },
-    { "WTB copper bars, paying 5g for 40", { "buying" }, MINUTE, "trade" },
+    { "WTS " .. CLOTH .. " x20, 2g a stack, more in the bank", { "goods" }, 20, "trade", 3 },
+    { "WTB copper bars, paying 5g for 40", { "goods" }, MINUTE, "trade" },
+    { "LF enchanter, my mats, tips for a quick one", { "enchanting" }, 2 * MINUTE, "trade", 2 },
+    { "Warrior looking for a guild that raids on weekends", { "recruiting" }, 11 * MINUTE, "general" },
+    { "Anyone selling or buying old maps?", { "goods" }, 14 * MINUTE, "trade" },
     { "{star} Enchanter by the bank, your mats, tips welcome {star}", { "enchanting" }, 3 * MINUTE, "trade", 12 },
     { "Tailor LFW, bags of every size", { "crafting" }, 9 * MINUTE, "trade" },
     { "<Sample Guild> is recruiting healers and raiders. Two evenings a week, no drama, a bank full of flasks, and everybody gets a place sooner or later. Ask any of our members about it.",
         { "recruiting" }, 12 * MINUTE, "general", 5 },
-    { "WTS boost runs, any level, 50g each", { "selling", "boosts" }, 16 * MINUTE, "lfg", 2 },
+    { "WTS boost runs, any level, 50g each", { "goods", "boosts" }, 16 * MINUTE, "lfg", 2 },
     { "cheap gold, fast delivery, sample gold site", { "junk" }, 18 * MINUTE, "trade", 40 },
-    { "Selling bags with 16 slots, 3g", { "selling" }, 25 * MINUTE, "#samplemarket" },
-    { "WTS herbs and ore, all of it must go", { "selling" }, 2 * HOUR, "trade", 7 },
-    { "Buying old books, any amount", { "buying" }, 26 * HOUR, "trade" },
+    { "Selling bags with 16 slots, 3g", { "goods" }, 25 * MINUTE, "#samplemarket" },
+    { "WTS herbs and ore, all of it must go", { "goods" }, 2 * HOUR, "trade", 7 },
+    { "Buying old books, any amount", { "goods" }, 26 * HOUR, "trade" },
 }
 local OWN = {
     forever = {
         { "LFM BRD, need a tank and a healer", { "groups" }, 40, "lfg", 4 },
+        { "Holy priest LFG strat or scholo", { "groups" }, 3 * MINUTE, "lfg", 2 },
+        { "WTB summon to the snow, paying 3g", { "summons", "goods" }, 4 * MINUTE, "general" },
         { "Summons to the big city, cheap, 2g", { "summons" }, 2 * MINUTE, "general", 6 },
         { "Portals to every city, 1g", { "portals" }, 5 * MINUTE, "trade", 9 },
         { "Free water and food from the mage at the bank", { "food" }, 7 * MINUTE, "say" },
@@ -37,6 +42,7 @@ local OWN = {
     },
     retail = {
         { "LFM heroic dungeon, need a healer", { "groups" }, 40, "lfg", 4 },
+        { "Tank LFG, any dungeon", { "groups" }, 3 * MINUTE, "lfg", 2 },
         { "LF 2 dps for a +10 key, 2.8k io", { "mythic" }, 2 * MINUTE, "lfg", 2 },
         { "LFM normal raid, two more healers", { "raids" }, 5 * MINUTE, "lfg", 3 },
         { "Taking crafting orders, all plate and weapons", { "orders" }, 7 * MINUTE, "services", 6 },
@@ -57,8 +63,8 @@ Demo.SAID = {
     muted = "Selling bags with 16 slots, 3g",
     addon = { { ADDON, "SampleAddon: 12 samples sorted" }, { ADDON, "SampleAddon: could not read the list of samples" } },
     unknown = {
-        "moonmoss 3g a stack by the fountain", "fresh moonmoss 3g each, still a few left", "moonmoss 4g, picked today",
-        "last call for moonmoss 3g a stack", "who needs moonmoss 2g for one", "moonmoss 3g at the gate until dawn",
+        "LF moonmoss 3g a stack by the fountain", "looking for fresh moonmoss 3g each", "LF moonmoss 4g, picked today",
+        "still looking for moonmoss 3g a stack", "LF some moonmoss 2g for one", "LF moonmoss 3g at the gate until dawn",
     },
 }
 
@@ -89,16 +95,19 @@ local function muteTwo(people, now)
     for i, stopped in ipairs({ 4, 1 }) do
         local who = people[#people - i + 1]
         if who then
-            file({ kind = "chat", channel = "trade", sender = who.fullName, raw = Demo.SAID.muted }, { "selling" }, HOUR, 1, now)
+            file({ kind = "chat", channel = "trade", sender = who.fullName, raw = Demo.SAID.muted }, { "goods" }, HOUR, 1, now)
             NS.Store.Mute(who.fullName, i == 2)
             for _ = 1, stopped do NS.Store.CountMuted(who.fullName) end
         end
     end
 end
 
+--- What learning makes of `unknown`.
+Demo.SUGGESTED = { any = { { "moonmoss" } }, none = {}, side = "want" }
+
 local function suggestion(now)
     local said = Demo.SAID.unknown
-    return { id = "s1", name = "moonmoss", cond = { any = { { "moonmoss" } }, none = {} }, caught = 6, players = 4, alsoCatches = 0,
+    return { id = "s1", name = "moonmoss", cond = Demo.SUGGESTED, caught = 6, players = 4, alsoCatches = 0,
              examples = { said[1], said[2], said[3] }, last = now }
 end
 

@@ -22,9 +22,9 @@ NS.SHIPPED.forever = {
             "thunder bluff", "tb" } },
     },
     rules = {
-        { id = "summons", name = L["Summons for sale"], when = "{summon} + {selling} / cheap -{looking}", tags = { "summons" } },
-        { id = "portals", name = L["Mage portals"], when = "{portal} -{looking} -{buying}", tags = { "portals" } },
-        { id = "food", name = L["Food and water"], when = "{food} + mage / {selling}", tags = { "food" } },
+        { id = "summons", name = L["Summons for sale or wanted"], when = '{summon} + {selling} / {buying} / lf / "looking for" / cheap', tags = { "summons" } },
+        { id = "portals", name = L["Mage portals"], when = "{portal} -lfm -lfg", tags = { "portals" } },
+        { id = "food", name = L["Food and water"], when = "{food} + mage / {selling} / {buying}", tags = { "food" } },
         { id = "lockboxes", name = L["Lockboxes opened"], when = "{lockbox}", tags = { "lockboxes" } },
     },
 }

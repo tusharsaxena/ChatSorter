@@ -31,6 +31,13 @@ local function lowerLetter(char)
     return false
 end
 
+-- The marks from U+FE00 on: the variation selectors and the full-width and half-width punctuation.
+local function isWideMark(b, c)
+    if b == 0xB8 then return true end
+    if b == 0xBC then return c <= 0x8F or c >= 0x9A and c <= 0xA0 or c >= 0xBB end
+    return b == 0xBD and c >= 0x9B and c <= 0xA5
+end
+
 -- True for typographic marks, symbols, arrows, dingbats, emoji and full-width punctuation.
 local function isMark(char)
     local a, b, c = char:byte(1, 3)
@@ -38,10 +45,7 @@ local function isMark(char)
     if a == 0xC3 then return b == 0x97 or b == 0xB7 end             -- the multiplication and division signs
     if a == 0xE2 then return b <= 0xAF end                          -- U+2000 to U+2BFF
     if a == 0xE3 then return b == 0x80 end                          -- U+3000 to U+303F
-    if a == 0xEF and c then
-        return b == 0xB8 or (b == 0xBC and (c <= 0x8F or c >= 0x9A and c <= 0xA0 or c >= 0xBB))
-            or (b == 0xBD and c >= 0x9B and c <= 0xA5)
-    end
+    if a == 0xEF and c then return isWideMark(b, c) end
     return a == 0xF0 and b == 0x9F
 end
 

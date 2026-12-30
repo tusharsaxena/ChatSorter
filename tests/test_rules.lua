@@ -316,10 +316,10 @@ end)
 test("rules_edit_survives_shipped_update", function()
     local iNS = fresh()
     local R = iNS.Rules
-    local rule = R.Copy("rules", "selling")
+    local rule = R.Copy("rules", "goods")
     rule.name = "My ads"
     R.Save("rules", rule)
-    rule = R.Copy("rules", "buying")
+    rule = R.Copy("rules", "recruiting")
     rule.cond = parse("gem")
     R.Save("rules", rule)
     rule = R.Copy("rules", "boosts")
@@ -332,13 +332,13 @@ test("rules_edit_survives_shipped_update", function()
     assertTrue(R.Remove("rules", "junk"))
     -- only what differs is saved
     local saved = iNS.db.global.content
-    assertEqual(show(saved.rules.selling), show({ name = "My ads" }))
+    assertEqual(show(saved.rules.goods), show({ name = "My ads" }))
     assertEqual(show(saved.rules.boosts), show({ enabled = false }))
     assertEqual(show(saved.lists.selling.add), show({ "gem for you" }))
 
     -- the next version ships better rules and words
     iNS = fresh(saved, function(S)
-        for _, id in ipairs({ "selling", "buying", "boosts", "junk" }) do
+        for _, id in ipairs({ "goods", "recruiting", "boosts", "junk" }) do
             shippedItem(S.shared, "rules", id).when = "better"
         end
         local words = shippedItem(S.shared, "lists", "selling").words
@@ -346,9 +346,9 @@ test("rules_edit_survives_shipped_update", function()
     end)
     R = iNS.Rules
     local function text(id) return iNS.RuleText.Format(R.Get("rules", id).cond) end
-    assertEqual(R.Get("rules", "selling").name, "My ads")
-    assertEqual(text("selling"), "better")
-    assertEqual(text("buying"), "gem")
+    assertEqual(R.Get("rules", "goods").name, "My ads")
+    assertEqual(text("goods"), "better")
+    assertEqual(text("recruiting"), "gem")
     assertEqual(text("boosts"), "better")
     assertEqual(R.Get("rules", "boosts").enabled, false)
     assertEqual(R.Get("rules", "junk"), nil)
@@ -361,23 +361,23 @@ test("rules_reset_to_default", function()
     local R, saved = iNS.Rules, iNS.db.global.content
     local before = show(R.All("rules")) .. show(R.All("tags")) .. show(R.All("lists"))
     for _, kind in ipairs({ "rules", "tags" }) do
-        local item = R.Copy(kind, "selling")
+        local item = R.Copy(kind, "goods")
         item.name = "Changed"
         R.Save(kind, item)
-        assertEqual(R.Get(kind, "selling").changed, true)
+        assertEqual(R.Get(kind, "goods").changed, true)
     end
     R.Save("lists", { id = "selling", words = {} })
     R.Remove("rules", "junk")
     R.Remove("tags", "junk")
     assertEqual(R.Removed("rules")[1].id, "junk")
     for _, kind in ipairs({ "rules", "tags", "lists" }) do
-        assertTrue(R.Reset(kind, "selling"), kind)
+        assertTrue(R.Reset(kind, kind == "lists" and "selling" or "goods"), kind)
         if kind ~= "lists" then assertTrue(R.Reset(kind, "junk"), kind) end
         assertEqual(show(saved[kind]), "{}", kind)
     end
     assertEqual(show(R.All("rules")) .. show(R.All("tags")) .. show(R.All("lists")), before)
     -- saving something back to what is shipped is no difference either
-    local rule = R.Copy("rules", "selling")
+    local rule = R.Copy("rules", "goods")
     rule.enabled = false
     R.Save("rules", rule)
     rule.enabled = true
@@ -407,7 +407,7 @@ test("rules_keep_nothing_they_are_handed", function()
     local iNS = fresh()
     local rule = { name = "Mine", cond = parse("herb"), tags = { "junk" }, channels = { "trade" } }
     local id = iNS.Rules.Save("rules", rule)
-    rule.cond.any[1][1], rule.tags[1], rule.channels[1] = "gem", "selling", "general"
+    rule.cond.any[1][1], rule.tags[1], rule.channels[1] = "gem", "goods", "general"
     local copy = iNS.Rules.Copy("rules", id)
     copy.cond.any[1][1] = "gem"
     local kept = iNS.Rules.Get("rules", id)
@@ -436,7 +436,7 @@ test("rules_saved_without_a_tag_get_it_back", function()
     -- red under: a save while a tag is gone that saves the shorter list of tags
     local iNS = fresh()
     local R, saved = iNS.Rules, iNS.db.global.content
-    local own = R.Save("rules", { name = "Mine", cond = parse("herb"), tags = { "junk", "selling" } })
+    local own = R.Save("rules", { name = "Mine", cond = parse("herb"), tags = { "junk", "goods" } })
     R.Remove("tags", "junk")
     for _, id in ipairs({ "junk", own }) do
         local rule = R.Copy("rules", id)
@@ -452,19 +452,19 @@ test("rules_saved_without_a_tag_get_it_back", function()
     R.Save("rules", late)
     local tags = R.Copy("rules", own).tags
     table.sort(tags)
-    assertEqual(show(tags), show({ "junk", "selling" }))
+    assertEqual(show(tags), show({ "goods", "junk" }))
     -- other tags chosen meanwhile stand beside it, and a tag the player takes off stays off
     R.Remove("tags", "junk")
     local rule = R.Copy("rules", own)
-    rule.tags = { "buying" }
+    rule.tags = { "boosts" }
     R.Save("rules", rule)
     R.Reset("tags", "junk")
     rule = R.Copy("rules", own)
     table.sort(rule.tags)
-    assertEqual(show(rule.tags), show({ "buying", "junk" }))
-    rule.tags = { "buying" }
+    assertEqual(show(rule.tags), show({ "boosts", "junk" }))
+    rule.tags = { "boosts" }
     R.Save("rules", rule)
-    assertEqual(show(R.Get("rules", own).tags), show({ "buying" }))
+    assertEqual(show(R.Get("rules", own).tags), show({ "boosts" }))
 end)
 
 test("rules_not_in_the_profile", function()
@@ -477,7 +477,7 @@ end)
 test("rules_client_content", function()
     local R = NS.Rules
     local want = {
-        shared = { "Selling", "Buying", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Addons" },
+        shared = { "Goods", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Addons" },
         forever = { "Summons", "Portals", "Food & water", "Lockboxes" },
         retail = { "Mythic+", "Raids & delves", "Crafting orders" },
     }
@@ -508,7 +508,7 @@ test("rules_shipped_rules_work", function()
         for _, id in ipairs(rule.tags) do used[id] = true end
     end
     for _, tag in ipairs(R.All("tags")) do assertEqual(used[tag.id] == true, tag.id ~= "addons", tag.name) end
-    for _, id in ipairs({ "selling", "dungeon", "class", "profession", "city" }) do
+    for _, id in ipairs({ "selling", "buying", "offers", "wanted", "dungeon", "class", "profession", "city" }) do
         assertTrue(#R.Get("lists", id).words > 0, "{" .. id .. "}")
     end
 end)

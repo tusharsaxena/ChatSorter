@@ -56,7 +56,7 @@ holds and who said them, the rows and open suggestions when `keep` is `0`, and e
 | `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |
 | `learn.phraseMessages`, `learn.phrasePlayers`, `learn.phraseWithin` | `5`, `3`, `86400` | the same phrase: messages, different players, seconds. Every limit's range is `NS.Learn.LIMITS` |
 | `learned.phrases` | empty | `[phrase] = { time, ... }`, at most 2,000 phrases with 50 times each, none older than 7 days; `modules/Learn.lua` alone writes `learned` |
-| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, tag, caught, players, alsoCatches, examples, last }`; `players` is a number. No sender's name is in them |
+| `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, ad, tag, caught, players, alsoCatches, examples, last }`; `players` is a number, and `ad` is true for one about a single player's ad. No sender's name is in them |
 | `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
 | `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
 | `mutes` | empty | players muted for good, `[key] = { name, realm, stopped }`; `modules/Store.lua` alone writes it |
@@ -76,13 +76,15 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `{ own = true, ... }` | the player's own item, whole. Rules and tags are numbered `p1`, `p2`; a list goes by its name |
 
 - A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
-  or `{ regex = pattern }`, which may have a `none` too. A shipped rule is written as text (`when`) or as `regex`.
+  or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`) or as `regex`.
 - A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
   or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
   profile (`tags`, above) and `NS.Judge.TagChat` answers it.
 - The change is kept per field on purpose: switching a shipped rule off, or renaming it, does not stop its words from
   improving. Once the player edits the words themselves, an update leaves them alone.
-- A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`.
+- A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`. Before the first release the tags and
+  rules `selling` and `buying` became `goods`. What was saved for them is passed over, and an ad that had them gets its tag when it is said again.
+- The lists `offers` and `wanted` hold the opening words of the two sides ([data-flow.md](data-flow.md#offer-or-wanted)).
 - A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
   returns if the tag is put back, even when the rule was edited in between: the item in use holds such tags in `lost`, and `Save`
   keeps them. Such a rule with none left is also off in use, with `held` set, and still saved as being on. The order of a rule's tags means nothing.
@@ -94,6 +96,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
 | `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
+| `side` | `offer` or `want` as it was said last; nothing when its words show neither or both, on an addon's row, and on a row saved before there were sides |
 | `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty when the only one was removed |
 | `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |

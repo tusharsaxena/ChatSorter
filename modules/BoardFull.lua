@@ -191,9 +191,9 @@ end
 
 -- ── the ad at the right ─────────────────────────────────────────────────────────────────────
 
-local FACTS = { { "price", L["Price"] }, { "seen", L["Seen in"] }, { "times", L["Repeats"] }, { "last", L["Last seen"] } }
+local FACTS = { { "side", L["Side"] }, { "price", L["Price"] }, { "seen", L["Seen in"] }, { "times", L["Repeats"] }, { "last", L["Last seen"] } }
 local BOX_PAD, FACT_H = 8, 17
-local BELOW_BOX = 190      -- what the pane needs under the message, at least
+local BELOW_BOX = 208      -- what the pane needs under the message, at least
 
 local function chosen() return NS.Store.Get(Board.Picked().row) end
 
@@ -301,6 +301,7 @@ local function paintDetail(view)
     d.message:SetText(NS.Compat.ChatIcons(row.raw))
     fitMessage(d)
     d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
+    d.facts.side:SetText(row.side == "offer" and L["Offer"] or row.side and L["Wanted"] or L["not clear"])
     d.facts.price:SetText(row.price or L["not given"])
     d.facts.seen:SetText(Board.SeenIn(row))
     d.facts.times:SetText(row.count == 1 and L["1 time"] or L["%d times"]:format(row.count))

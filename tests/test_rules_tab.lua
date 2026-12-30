@@ -101,6 +101,31 @@ test("edit_builder_text_same_rule", function()
     assertFalse(p.save:IsEnabled(), "nothing left to save")
 end)
 
+test("edit_side", function()
+    local iNS = fresh()
+    local p, tab = editor(iNS), iNS.RulesTab
+    click(p.side.buttons.want)
+    assertTrue(tab.Current().dirty)
+    assertEqual(cond(iNS, "summons"), "{selling} / cheap + {summon} -lf", "not before it is saved")
+    -- the text says it, and can change it
+    click(p.views.buttons.text)
+    assertFalse(p.side:IsShown())
+    assertEqual(p.textArea.box:GetText(), "{selling} / cheap + {summon} -lf =wanted")
+    typeIn(p.textArea.box, "cheap + {summon} =offer")
+    -- a pattern keeps it beside it, and so do the words made from it again
+    click(p.views.buttons.regex)
+    assertTrue(p.side:IsShown())
+    typeIn(p.regexArea.box, "cheap.*summon")
+    assertEqual(tab.Current().item.cond.side, "offer")
+    click(p.side.buttons.want)
+    click(p.side.buttons.either)
+    assertEqual(tab.Current().item.cond.side, nil)
+    click(p.side.buttons.offer)
+    click(p.save)
+    assertEqual(iNS.Rules.Get("rules", "summons").cond.side, "offer")
+    assertEqual(iNS.Rules.Get("rules", "summons").cond.regex, "cheap.*summon")
+end)
+
 test("edit_bad_text_keeps_last_good", function()
     local iNS = fresh()
     local p, tab = editor(iNS), iNS.RulesTab

@@ -155,6 +155,7 @@ function Store.File(msg, cleaned, tags, now)
     if isNew then row = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
     row.raw, row.price, row.guid = msg.raw, cleaned.price, msg.guid or row.guid
+    row.side = msg.kind ~= "addon" and NS.Side.Of(cleaned) or nil      -- an addon neither offers nor wants
     if not row.tagged then row.tags = tags end
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end

@@ -19,6 +19,7 @@ record each on its own `Result:` line.
 | WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
 | BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
+| SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
@@ -284,6 +285,26 @@ will change is listed and nothing has changed yet. Take it over → it is there.
 - Result (Retail):
 - Result (WoW Forever):
 
+## Offer or wanted
+
+**SIDE-1. The side of an ad.** Client: both. In a busy city click ten ads on the board that begin with WTS, WTB, LFM, LFG or LF → **Side** at the right says Offer for one that has
+something to give, a group with room among them, Wanted for one that looks for it, and not clear when the words show neither. Note any that is wrong.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SIDE-2. A rule for one side.** Client: both. Open the Goods rule on the Rules tab and press Only wanted → Text ends in `=wanted`. Save → the next WTB leaves chat and
+a new WTS stays. Press Offer or wanted and Save → both leave chat again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SIDE-3. The opening words.** Client: both. Under Word lists open `offers` and `wanted` → each says what its words do. The three buttons in the
+builder and those sentences fit, also with the window as small as it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Suggestions
 
 **SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → Suggestions at the top has a number, or its page says there is nothing yet. Each card
@@ -311,7 +332,7 @@ the rule is in the list and the card is gone.
 ## Tags and Muted tabs
 
 **TAGS-1. The table.** Client: both. Open the Tags tab, also with the window as small as it goes → each tag with its color, four settings, its alert and its number, nothing over anything
-else. Set Selling to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there.
+else. Set Goods to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there.
 
 - Result (Retail):
 - Result (WoW Forever):

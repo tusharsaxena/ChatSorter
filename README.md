@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-524%2F524_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-540%2F540_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -43,7 +43,7 @@ New ads wait while your mouse is on the list, so nothing moves away under a clic
 
 ### What you can do with an ad
 
-Click one to read all of it. Links in it work as they do in chat. The buttons under it let you:
+Click one to read all of it, and to see whether it is an offer or wanted. Links in it work as they do in chat. The buttons under it let you:
 
 - **Whisper** or **Invite** the player. Whisper only opens the chat box, and you write the message.
 - See the player in **Better Who**, if you have that addon.
@@ -75,6 +75,9 @@ pick. Your choice counts once hiding them is switched on.
 The **Rules** tab lists every rule. Click one to open it. A rule matches when a message has one word from each row, and none of the words under
 *but none of*. Type a word and press Enter to add it, or use **+ list** for a ready-made list with the short names and misspellings
 already in it. Then pick the tags it gives.
+
+A rule can also ask for one side. **Only offers** takes people who have something to give: a seller, a crafter looking for work, a group with room,
+a guild that recruits. **Only wanted** takes those who are looking for it. The words that tell them apart are in the lists `offers` and `wanted`.
 
 **Text** shows the same rule as one line you can type. **Regex** is for patterns, if you know them. Nothing you change counts until you press
 **Save**. A shipped rule can always be put back to how it came.
@@ -144,7 +147,7 @@ made-up trade channel step by step. Your own ads and rules come back when you tu
 
 It reads trade, services, group finder, general and player-made channels, plus say and yell, and compares each
 message with a list of rules. A rule gives a message one
-or more tags, like Summons or Gold selling, and the tags decide whether it stays in your chat.
+or more tags, like Summons or Goods, and the tags decide whether it stays in your chat.
 
 It also keeps a copy of what your other addons print. Those lines stay in your chat for now.
 

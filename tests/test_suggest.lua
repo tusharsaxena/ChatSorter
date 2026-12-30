@@ -28,7 +28,7 @@ local function fresh(opts)
     S.shared, S.forever, S.retail = {
         newTag = S.newTag,
         tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" } },
-        lists = { { id = "selling", words = { "wts", "selling" } } },
+        lists = { { id = "selling", words = { "wts", "selling" } }, { id = "offers", words = { "wts" } }, { id = "wanted", words = { "wtb" } } },
         rules = { { id = "ware", name = "Ware", when = opts.rule or "sampleware", tags = { "ware" } } },
     }, {}, {}
     iNS.addon:OnInitialize()
@@ -91,7 +91,7 @@ test("suggest_count_shown", function()
 end)
 
 test("suggest_card", function()
-    local iNS = fresh({ heard = GEMS })
+    local iNS, w = fresh({ heard = GEMS })
     local p = page(iNS)
     local card = p.cards[1]
     assertEqual(shown(p), "Moongem")
@@ -103,6 +103,16 @@ test("suggest_card", function()
     local left, right = iNS.Window.Frame().foot.left:GetText(), iNS.Window.Frame().foot.right:GetText()
     assertTrue(left:find("^Learning from: ") ~= nil and left:find("Trade", 1, true) ~= nil, left)
     assertEqual(right, "Learning: on")
+    -- one that is about a side says so between its words and the tag
+    assertFalse(card.side:IsShown())
+    w.hear({ "wts mooncake", "wts mooncake 2g", "wts mooncake pst", "wts mooncake now", "wts mooncake stack" })
+    iNS.RulesTab.Repaint()
+    for _, other in ipairs(p.cards) do
+        if other:IsShown() and other.name:GetText() == "Mooncake" then card = other end
+    end
+    assertEqual(card.boxes[1].text:GetText(), "mooncake")
+    assertTrue(card.side:IsShown())
+    assertEqual(card.side:GetText(), "only offers")
     -- once more on the button, and the rule is back
     click(entry(iNS))
     assertFalse(p.frame:IsShown())

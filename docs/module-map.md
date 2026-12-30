@@ -36,6 +36,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/RuleRegex.lua` | `NS.Rules.ToRegex`: a rule of words written as a pattern; pure |
+| `modules/Side.lua` | `NS.Side.Of`: whether an ad offers something or wants it; pure |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting, and which tags and rules alert |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |

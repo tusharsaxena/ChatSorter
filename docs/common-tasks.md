@@ -29,6 +29,12 @@
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - `test_rules` checks that every rule works on its client and names a tag that client has.
 
+## Change how the side of an ad is read
+
+- An opening word goes in the list `offers` or `wanted` in `defaults/Rules_Shared.lua`. What comes after `lf`, `looking for` and `need` is in the
+  word sets of `modules/Side.lua`.
+- Add the line it is about to the tables in `tests/test_side.lua`, with a made-up name.
+
 ## Switch hiding of addon lines on
 
 - Read the owner's probe records first: every probe from P-REMOVE to P-TAINT in `docs/retail-probes.md` and `docs/forever-probes.md`.

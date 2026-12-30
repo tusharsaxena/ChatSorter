@@ -106,6 +106,17 @@ local function putArea(area, s, d)
     s.gap(4)
 end
 
+-- What stands for a rule that asks for neither side.
+local EITHER = "either"
+
+local function putSide(p, s, d)
+    s.put(p.sideLabel, 0)
+    p.sideLabel:SetPoint("TOPLEFT", p.body, "TOPLEFT", 0, -s.y - 5)
+    p.side:Set(d.item.cond.side or EITHER)
+    s.put(p.side, UI.BUTTON_H, CAPTION_W)
+    s.gap(6)
+end
+
 local VIEWS = {}
 
 function VIEWS.builder(p, s, d)
@@ -113,6 +124,7 @@ function VIEWS.builder(p, s, d)
     s.gap(5)
     for i = 1, Draft.Rows(d) do putWords(p, s, i, d, i == 1 and CAPTIONS.first or CAPTIONS.more) end
     putWords(p, s, "none", d, CAPTIONS.none)
+    putSide(p, s, d)
     s.put(p.addRow, UI.BUTTON_H)
 end
 
@@ -120,7 +132,7 @@ function VIEWS.text(p, s, d)
     s.text(p.label, L["The same rule as text"])
     s.gap(5)
     putArea(p.textArea, s, d)
-    s.text(p.hint, L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together."])
+    s.text(p.hint, L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
 end
 
 function VIEWS.regex(p, s, d)
@@ -128,6 +140,7 @@ function VIEWS.regex(p, s, d)
     s.gap(5)
     putArea(p.regexArea, s, d)
     putWords(p, s, "none", d, CAPTIONS.none)
+    putSide(p, s, d)
     s.text(p.hint, L["It looks at the message in small letters, without punctuation. Works with ( | ) [ ] ? * + \\b \\d and more. A pattern that takes too long is stopped and marked."])
 end
 
@@ -192,10 +205,21 @@ local function usedBy(id)
     return out
 end
 
+-- What a list is for besides the rules, when it holds the opening words of a side.
+local OPENS = {
+    [NS.Side.ALL.offer.list] = L["An ad with one of these words offers something, unless it has one of the wanted words too."],
+    [NS.Side.ALL.want.list] = L["An ad with one of these words wants something, unless it has one of the offers words too."],
+}
+
 local function putGives(p, s, d)
     s.gap(12)
     if d.kind == "lists" then
         local rules = d.new and {} or usedBy(d.item.id)
+        if not d.new and OPENS[d.item.id] then
+            s.text(p.label2, OPENS[d.item.id])
+            if #rules == 0 then return end
+            s.gap(5)
+        end
         return s.text(p.hint, #rules == 0 and L["No rule uses this list yet."] or L["Used by: %s"]:format(table.concat(rules, ", ")))
     end
     s.text(p.tagsLabel, L["Give it these tags"])
@@ -256,13 +280,20 @@ local function buildBody(p, f)
     p.textArea = UI.Area(body, { onType = typed, hint = L["{selling} / cheap + {summon} -lf"] })
     p.regexArea = UI.Area(body, { onType = typed, hint = L["\\b(wts|selling)\\b.*summon"] })
     NS.Skin.Font(p.regexArea.box, "mono")
+    p.sideLabel, p.label2 = UI.Label(body, "muted"), UI.Label(body, "muted", { wrap = true })
+    p.sideLabel:SetText(L["and it is"])
+    p.side = UI.Choice(body, {
+        { EITHER, L["Offer or wanted"], L["Both sides, and messages that show neither."] },
+        { "offer", L["Only offers"], L["Only who has something to give: selling, a crafter looking for work, a group with room, a guild that recruits."] },
+        { "want", L["Only wanted"], L["Only who is looking for it: buying, looking for a crafter, a group or a guild."] },
+    }, 112, function(side) Tab.Do(function(d) Draft.SetSide(d, side ~= EITHER and side or nil) return true end) end)
     p.addRow = UI.Button(body, 110, L["+ and any of"], function() Tab.Do(function(d) Draft.AddRow(d) return true end) end,
         { tip = L["Another row of words. The message has to have one of each row."] })
     p.tagButton = UI.Button(body, 88, L["Tags"], tagMenu, { tip = L["Pick the tags this rule gives."] })
     p.tags = UI.Chips(body, { wrap = true, tip = L["Click to take it off."],
         onPick = function(id) Tab.Do(function(d) Draft.FlipTag(d, id) return true end) end })
     p.where = UI.Button(body, 200, "", channelMenu, { tip = L["The channels this rule looks at."] })
-    p.parts = { p.label, p.hint, p.problem, p.tagsLabel, p.whereLabel, p.textArea, p.regexArea, p.addRow, p.tagButton, p.tags, p.where }
+    p.parts = { p.label, p.label2, p.sideLabel, p.side, p.hint, p.problem, p.tagsLabel, p.whereLabel, p.textArea, p.regexArea, p.addRow, p.tagButton, p.tags, p.where }
 end
 
 -- ── the head ────────────────────────────────────────────────────────────────────────────────

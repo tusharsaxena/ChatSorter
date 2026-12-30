@@ -114,7 +114,7 @@ end
 -- ── the scenarios ───────────────────────────────────────────────────────────────────────────
 
 local STEPS = {
-    { "ads", L["Three ads in the trade channel"], L["The rules know them, so they leave chat and go on the board."] },
+    { "ads", L["Three ads in the trade channel"], L["The rules know them, so they leave chat and go on the board. Click one there: each is marked as an offer or as wanted."] },
     { "again", L["The first ad, twice more"], L["The same ad stays one line on the board, with how often it was said."] },
     { "group", L["A dungeon group, said twice"], L["The Groups tag is set to Show once: chat shows it the first time only."] },
     { "friend", L["A friend sells something"], L["A friend's ad goes on the board, and stays in chat too."] },
@@ -122,8 +122,8 @@ local STEPS = {
     { "wanted", L["An ad you asked for"], L["The bell of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] },
     { "addon", L["Two messages from an addon"], L["They go under the Addons tag. The one that looks like an error is a warning."] },
     { "mute", L["A player is muted"], L["What they say after that is hidden and does not go on the board."] },
-    { "unknown", L["Something no rule knows"], L["Several players keep offering the same thing. Chat shows all of it, and learning counts it."] },
-    { "suggest", L["A rule is suggested"], L["Learning looks at what it counted and suggests a rule. Try its buttons: nothing here is kept."] },
+    { "unknown", L["Something no rule knows"], L["Several players keep asking for the same thing. Chat shows all of it, and learning counts it."] },
+    { "suggest", L["A rule is suggested"], L["Learning looks at what it counted and suggests a rule, for wanted ads only, as nobody offered any. Try its buttons: nothing here is kept."] },
 }
 
 SC.names[#SC.names + 1] = "chat"

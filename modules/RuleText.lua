@@ -1,9 +1,9 @@
 local _, NS = ...
--- modules/RuleText.lua — a rule's words as one line of text, and back: `{selling} / cheap + {summon} -lf`. Pure:
+-- modules/RuleText.lua — a rule's words as one line of text, and back: `{selling} / cheap + {summon} -lf =offer`. Pure:
 -- no client call and no frame. The grammar: docs/data-flow.md, "Rules".
 --
--- A condition is { any = { { term, ... }, ... }, none = { term, ... } }: at least one term of every group, and none
--- of the last list. A term is a word, a phrase, or the name of a ready-made list in braces. Text that is typed wrong
+-- A condition is { any = { { term, ... }, ... }, none = { term, ... }, side }: at least one term of every group, none
+-- of the last list, and the message on that side ("offer" or "want", nil for either; modules/Side.lua). A term is a word, a phrase, or the name of a ready-made list in braces. Text that is typed wrong
 -- is an error with its place; words that can never match are modules/Rules.lua's to report.
 local RuleText = {}
 NS.RuleText = RuleText
@@ -14,6 +14,11 @@ local L = NS.L
 function RuleText.ListName(term)
     return term:match("^{%s*([^{}]-)%s*}$")
 end
+
+-- What a side is called in the text.
+local SIDE_WORDS = { offer = "offer", want = "wanted" }
+local SIDE_OF = {}
+for side, word in pairs(SIDE_WORDS) do SIDE_OF[word] = side end
 
 local function isBlank(term)
     return type(term) ~= "string" or not term:find("%S")
@@ -60,11 +65,11 @@ local function readTerm(s, i)
 end
 
 -- What may follow what. `last` is what was read before: nil at the start, "term" for a word to find, "none" for one
--- to leave out, or the sign itself. Each answers what was read, or nil and an error.
+-- to leave out, "side", or the sign itself. Each answers what was read, or nil and an error.
 local sign = {}
 
 sign["+"] = function(s, i, last)
-    if last ~= "term" and last ~= "none" then
+    if last ~= "term" and last ~= "none" and last ~= "side" then
         return nil, L["The %s at character %d has no word in front of it."]:format("+", place(s, i))
     end
     return "+", i + 1
@@ -96,10 +101,21 @@ sign["-"] = function(s, i, last, cond)
     return "none", after
 end
 
+sign["="] = function(s, i, last, cond)
+    if last == "/" then
+        return nil, L["The = at character %d follows a /. What side it is goes at the end."]:format(place(s, i))
+    end
+    if cond.side then return nil, L["The = at character %d is a second one. A rule asks for one side."]:format(place(s, i)) end
+    local word, after = s:match("^=%s*(%a+)()", i)
+    cond.side = word and SIDE_OF[word:lower()]
+    if not cond.side then return nil, L["The = at character %d needs offer or wanted after it."]:format(place(s, i)) end
+    return "side", after
+end
+
 local function readWord(s, i, last, cond)
     local term, after = readTerm(s, i)
     if not term then return nil, after end
-    if last == "term" or last == "none" then
+    if last == "term" or last == "none" or last == "side" then
         return nil, L["Put / or + in front of %s at character %d. A phrase needs quotes around all of it."]
             :format(s:sub(i, after - 1), place(s, i))
     end
@@ -132,7 +148,7 @@ local function writeTerm(term)
     local list = RuleText.ListName(term)
     if list and list ~= "" then return "{" .. list .. "}" end
     local bare, after = term:match(BARE)
-    if bare and after > #term and term:sub(1, 1) ~= "-" then return term end
+    if bare and after > #term and not term:find("^[-=]") then return term end
     return '"' .. term:gsub('"', '""') .. '"'
 end
 
@@ -155,5 +171,7 @@ function RuleText.Format(cond)
     end
     local out = table.concat(groups, " + ")
     for _, term in ipairs(writeAll(cond.none)) do out = out .. (out == "" and "-" or " -") .. term end
+    local side = SIDE_WORDS[cond.side]
+    if side then out = out .. (out == "" and "=" or " =") .. side end
     return out
 end

@@ -3,7 +3,7 @@ local _, NS = ...
 -- there. Pure: no client call and no frame. There is no way back.
 --
 -- A pattern reads from left to right, so it has to name every order in which the rows of words may come. That is why it
--- is done for three rows at the most. The words to leave out stay beside the pattern, since a pattern has no "not".
+-- is done for three rows at the most. The words to leave out and the side stay beside the pattern, since it cannot say them.
 --
 -- LOAD ORDER. After modules/Rules.lua, which it adds to at FILE SCOPE.
 
@@ -106,7 +106,7 @@ function Rules.ToRegex(cond)
         return nil, L["%s is in two rows. A pattern would ask for it twice, so take it out of one of them first."]:format(word)
     end
     for i, terms in ipairs(rows) do rows[i] = anyOf(terms) end
-    local out = Rules.TidyCond({ regex = anyOrder(rows), none = cond.none })
+    local out = Rules.TidyCond({ regex = anyOrder(rows), none = cond.none, side = cond.side })
     works, problem = Rules.Compile(out)
     if not works then return nil, problem end
     return out

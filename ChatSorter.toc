@@ -104,6 +104,8 @@ modules\RuleText.lua
 modules\Rules.lua
 # LOAD-BEARING: adds NS.Rules.ToRegex at FILE SCOPE.
 modules\RuleRegex.lua
+# LOAD-BEARING: NS.Side, whether an ad offers or wants; modules\RuleEditor.lua reads its list names at FILE SCOPE.
+modules\Side.lua
 # Conventional: NS.Store, the rows of the board and the mute list; reads the store at CALL time.
 modules\Store.lua
 # Conventional: NS.Judge, one message in and a verdict out; its client questions come through a seam.

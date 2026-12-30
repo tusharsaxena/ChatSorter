@@ -63,6 +63,8 @@ local function matchLine(match)
     for i, word in ipairs(match.why) do why[i] = L["\226\128\156%s\226\128\157"]:format(word) end
     local text = L["%s matches because of %s"]:format(match.rule.name ~= "" and match.rule.name or L["This rule"],
         table.concat(why, L[" and "]))
+    local side = NS.Side.ALL[match.rule.cond.side]
+    if side then text = text .. " (" .. side.only .. ")" end
     local where = match.rule.channels
     if where and #where > 0 then text = text .. " " .. L["(only in %s)"]:format(NS.Board.ChannelNames(where)) end
     if match.off then text = text .. " " .. (match.rule.enabled == false and L["(the rule is off)"] or L["(the rule has no tag)"]) end

@@ -89,9 +89,11 @@ local function isName(word, name)
     return false
 end
 
+local function isOpening(word) return OPENING[word] or word:find("^lf%dm?$") ~= nil end
+
 local function classOf(words, i, price, name)
     local word = words[i]
-    if OPENING[word] or word:find("^lf%dm?$") then return "opening" end
+    if isOpening(word) then return "opening" end
     if isName(word, name) then return "name" end
     if word:find("^%d") then
         if price and (word:find("^%d[%d%.]*k?[gks]$") or word:find("^%d+g%d+s$")) then return "price" end
@@ -420,7 +422,7 @@ local function cleanPhrases(now)
 end
 
 -- 2. What a condition would catch, among the messages held. A message looks like an ad when it has an opening word or a
--- price, when its sender said it as often as the limits ask of "the same ad", or when someone else said nearly the same at
+-- price, when the condition asks for a side, which no ordinary chat has, when its sender said it as often as the limits ask of "the same ad", or when someone else said nearly the same at
 -- some length. The rest is ordinary chat, a remark made two or three times too.
 
 local TWIN_WORDS, MAX_TWINS = 5, 60
@@ -446,6 +448,10 @@ local function isRepeated(entry, limits)
     return entry.repeated
 end
 
+local function isAd(entry, cond, found, limits)
+    return entry.sign or cond.side ~= nil or isRepeated(entry, limits) or hasTwin(entry, found)
+end
+
 -- { ads = entries, caught, players (how many said those), alsoCatches, last }
 local function weigh(cond, entries, limits)
     local found, who, out = {}, {}, { ads = {}, caught = 0, players = 0, alsoCatches = 0, last = 0 }
@@ -454,7 +460,7 @@ local function weigh(cond, entries, limits)
         pause()
     end
     for _, entry in ipairs(found) do
-        if entry.sign or isRepeated(entry, limits) or hasTwin(entry, found) then
+        if isAd(entry, cond, found, limits) then
             out.ads[#out.ads + 1] = entry
             out.caught, out.last = out.caught + entry.n, math.max(out.last, entry.last)
             if not who[entry.guid] then who[entry.guid], out.players = true, out.players + 1 end
@@ -737,7 +743,53 @@ local function guessTag(cond, ads)
     return best
 end
 
--- 6. Which ones are offered.
+-- 6. The side: when all the ads a candidate is about are on one, its rule asks for that side, and an opening word that says no
+-- more than the side goes. "wts moongem" becomes "moongem", offers only, which finds "selling moongem" too.
+
+local function sideOf(ads)
+    local side = ads[1] and NS.Side.Of(ads[1])
+    for _, entry in ipairs(ads) do
+        if NS.Side.Of(entry) ~= side then return nil end
+        pause()
+    end
+    return side
+end
+
+local function saysSide(word, side)
+    return isOpening(word) and NS.Side.Of({ words = { word }, set = { [word] = true }, text = word }) == side
+end
+
+-- A word or phrase without the opening word at its start, or nil when nothing else is in it.
+local function withoutOpening(term, side)
+    local first, rest = term:match("^([^ ]+) ?(.*)$")
+    if not saysSide(first, side) then return term end
+    return rest ~= "" and rest or nil
+end
+
+local function condForSide(cond, side)
+    local out = { any = {}, none = {}, side = side }
+    for _, group in ipairs(cond.any) do
+        local terms, has = {}, {}
+        for _, term in ipairs(group) do
+            term = withoutOpening(term, side)
+            if term and not has[term] then terms[#terms + 1], has[term] = term, true end
+        end
+        if #terms > 0 then out.any[#out.any + 1] = terms end
+    end
+    return out
+end
+
+-- What a candidate would catch, its side settled.
+local function settle(candidate, entries, limits)
+    local w = weigh(candidate.cond, entries, limits)
+    local side = sideOf(w.ads)
+    if not side then return w end
+    candidate.cond = condForSide(candidate.cond, side)
+    if candidate.words > 0 then candidate.name = candidate.cond.any[1][1]:gsub("^%l", string.upper) end
+    return weigh(candidate.cond, entries, limits)
+end
+
+-- 7. Which ones are offered.
 
 local function holdsName(text, name)
     for word in pairs(NS.Clean.Text(text).set) do
@@ -869,7 +921,7 @@ end
 -- The ad of one player goes when a phrase that many use takes it in.
 local function absorb(cond, entries)
     for _, s in ipairs(snapshot(openList())) do
-        if #s.cond.any > 1 and isWithin(s, cond, entries) then removeFrom(openList(), s) end
+        if (s.ad or #s.cond.any > 1) and isWithin(s, cond, entries) then removeFrom(openList(), s) end
     end
 end
 
@@ -878,7 +930,7 @@ local function offer(candidate, entries)
     if isTaken(w.ads) or not makeRoom(candidate.caught - w.alsoCatches) then return end
     if candidate.words > 0 then absorb(candidate.cond, entries) end
     local s = {
-        id = newId(), name = candidate.name, cond = candidate.cond, tag = guessTag(candidate.cond, w.ads),
+        id = newId(), name = candidate.name, cond = candidate.cond, ad = candidate.words == 0 or nil, tag = guessTag(candidate.cond, w.ads),
         caught = candidate.caught, players = w.players, alsoCatches = w.alsoCatches, examples = examplesOf(w.ads), last = w.last,
     }
     table.insert(openList(), s)
@@ -903,7 +955,7 @@ local function look()
     addAds(candidates, entries, limits, now)
     addPhrases(candidates, limits, now)
     for _, candidate in ipairs(candidates) do
-        local w = weigh(candidate.cond, entries, limits)
+        local w = settle(candidate, entries, limits)
         candidate.weight = w
         -- what was counted before the last login is no longer held
         candidate.caught = math.max(w.caught, (candidate.counted or 0) - w.alsoCatches)

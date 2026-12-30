@@ -124,7 +124,7 @@ changed.
 **Words into a pattern.** The *Regex* view of a rule of words turns it into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
 order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
-tanaris* share *summon*), or past 500 characters. The *but none of* row stays beside the pattern, which has no way to say "not", and is asked after the pattern. Until it is saved the
+tanaris* share *summon*), or past 500 characters. The *but none of* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, on the same tab under a switch of its own. A list goes by its name, so only a new one can be given a name, and one
@@ -206,7 +206,7 @@ only left out. A name that is typed is muted for good.
 `NS.Share.Export(withChat)` puts the player's rules, tags and lists in one string; `Read` checks one, `Plan` says what it would change and
 `Apply` changes it.
 
-**What is in it.** What the player made, changed or removed. The tags and lists their rules use go along, and are only taken where the other side has none
+**What is in it.** What the player made, changed or removed, a rule's side with its words. A string from before there were sides is read as asking for neither. The tags and lists their rules use go along, and are only taken where the other side has none
 like them. Each tag's chat setting goes in when ticked, and is taken over only when that is ticked too. Which channels are watched is never in it.
 
 **The string** is `!ChatSorter:1!`, a checksum (Adler-32), `!` and base64, so chat and web pages leave it alone. Inside, a value is `s5:words`,
@@ -350,6 +350,37 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
 
 `into` is an earlier answer to fill again, so a busy channel builds no new tables.
 
+## Offer or wanted
+
+`NS.Side.Of(cleaned)` (`modules/Side.lua`) says what an ad does: `"offer"` for one that has something to give, `"want"` for one that looks for
+it, or nil. `NS.Store.File` asks it for each ad of a player and keeps the answer in the row, a rule may ask for a side, and learning proposes one.
+
+| Kind | Offer | Wanted |
+|---|---|---|
+| Items and services | `wts`, `selling`, `for sale`, a tailor `lfw` | `wtb`, `buying`, `lf enchanter` |
+| Groups | `lfm`, `lf1m`, `lf tank`, `need a healer` | `lfg`, `tank looking for a group` |
+| Guilds | `recruiting`, `lf raiders` | `looking for a guild` |
+
+**The opening words** are two of the shipped lists, `{offers}` and `{wanted}`, which the player can change. English only.
+
+**What follows `lf` or `looking for`** is read by the module itself, up to three words on, small words such as `a` or `good` aside. The first word that says it counts:
+
+- a role, `more`, `members`, `people`, `raiders`, `work` or `customers` is an offer, unless `here`, `available` or `ready` comes after it: that is
+  the tank who speaks;
+- a number up to four, or one with a role or an `m` on it, is an offer. A larger one is not, and neither is one before `stacks` or `key`;
+- a group, a guild, a crafter, a port, a summon or a boost is wanted, whatever comes after it.
+
+With none of them it is wanted, because whoever looks for something wants it. `need` counts only for people: `need a healer`, not `need 2 moongems`.
+
+Words for both sides, or for neither, give no side. It is never guessed from the tag or the price, so `Portals to every city, 2g` has none.
+
+Choices the contract left open:
+
+- A class after `lf` alone is wanted, as for a mage with water. `lf mage` for a dungeon reads the same, since the words do not tell the two apart.
+- What another addon prints has no side.
+- The pane beside the board shows the side of the ad that is looked at.
+- The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). Only *Boosts for sale* asks for offers.
+
 ## Regex conditions
 
 `NS.Regex.Compile(pattern)` answers a compiled pattern, or nil and a sentence saying what is wrong and where.
@@ -391,8 +422,8 @@ shared empty table, so it costs no memory.
 
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
 message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with
-channels counts only there, but without a channel to go by, as in the tester, it counts everywhere. A regex may have *none of* terms too; they
-are asked after the pattern has matched.
+channels counts only there, but without a channel to go by, as in the tester, it counts everywhere. A rule may ask for [a side](#offer-or-wanted) (`cond.side`);
+an ad with none then does not match. A regex may have *none of* terms and a side too; they are asked after the pattern has matched.
 
 **What never matches.** A rule with no words, only words to leave out, or a group whose terms all come to nothing (an
 empty or missing list, only punctuation). A regex that can match nothing at all is refused, since it would match every
@@ -405,6 +436,8 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
 - Two terms need a sign between them, so `dire maul` without quotes is an error, never a guess.
 - A phrase, and anything holding a sign, goes in quotes; `""` inside quotes is one quote. `{name}` is a list.
 - Words to leave out may stand anywhere, and `+ -lf` means the same as `-lf`. `a / -b` is an error.
+- `=offer` or `=wanted` asks for that side. It may stand anywhere, once, and is written at the end. Without it either side matches. A word that begins with
+  `=` needs quotes.
 - `Parse` answers an error with the character it is at. It checks the writing only; an unknown list is `Problem`'s to report.
 - `Format` leaves out the builder's empty rows. A regex condition has no text form.
 
@@ -461,7 +494,7 @@ of five words is a repeat, and another city in a line of four is a new offer. Th
 are compared, so an addon that prints hundreds of different lines stays cheap.
 
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
-give now, unless the player changed them (`NS.Store.SetTags`).
+give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
 
 At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
@@ -498,6 +531,10 @@ it is done. It drops what a new rule matches, clears old and rare phrases, and t
 sender said it as often as the limits ask of the same ad, or someone else said nearly the same in five words or more. The others are ordinary chat, and their
 number is `alsoCatches`. With more ordinary messages than ads, or no ad at all, nothing is offered, and an open suggestion is taken back.
 So a question that many people ask, even two or three times each, is not suggested.
+
+**The side.** When all the ads a suggestion would catch are [offers, or all wanted](#offer-or-wanted), its rule asks for that side, and an opening word that says no
+more than that is taken out: `wts moongem` becomes `moongem =offer`, which finds `selling moongem` too. An ad on a side is never ordinary chat, so such a
+suggestion has no warning. `lf` stays in `lf tank`, since alone it would read as wanted.
 
 **Which ones are offered.** The strongest first, by ads less ordinary messages, then the longer phrase. One is left out when at least half
 of its ads are caught by a suggestion that is open or was put away. At most ten are open; a stronger one takes the place of the weakest.
@@ -555,7 +592,7 @@ the window under the test strip, and closes it again at the end if it was the on
 stand-down, *Reset all settings* or a second toggle ends it. Each change is sent as `TEST_MODE_CHANGED`. It cannot start in combat or
 while a simulation runs. The first-run skin picker turns it on as its preview.
 
-`modules/Demo.lua` fills it: an ad for every shipped tag of the client, one said many times, one that is blocked, a few older than an hour, a long one, one with an item's
+`modules/Demo.lua` fills it: an ad for every shipped tag of the client, offers, wanted ones and some that show neither, one said many times, one that is blocked, a few older than an hour, a long one, one with an item's
 link and one with raid signs, one from a channel players made, an addon's lines, two muted players, a suggestion, and a notification of each kind.
 
 ## The simulator
