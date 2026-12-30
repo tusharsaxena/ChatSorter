@@ -176,6 +176,7 @@ toggle`, and opens in combat too.
 
 **WIN-2. Move, size and fold.** Client: both. Drag it by the title bar, size it by the corner, minimize it to its
 title bar and expand it, then `/reload` and open it → place, size and fold are as they were.
+Hold the title bar, move the window and press its key binding, let go, and open it again → it stands where it was let go and does not follow the mouse.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -193,6 +194,7 @@ Stand in a city with trade chat on and wait for a dozen ads.
 **BOARD-1. The board.** Client: both. All and the tags are at the left with how many ads each has, the ads in the middle with player,
 side, message, tags, price, how often it was said under #, and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
 Make the window narrow → the tags leave the table, then the side, and nothing overlaps.
+Give an ad a tag with a name of 28 letters → the name ends in dots inside its place, in the table and at the right.
 
 - Result (Retail):
 - Result (WoW Forever):

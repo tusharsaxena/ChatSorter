@@ -69,7 +69,11 @@ test("sim: every listed scenario has a labeled timeline", function()
     for _, name in ipairs(SC.names) do
         local steps = SC.defs[name].timeline(SC.defs[name], {})
         assertTrue(#steps >= 1, name .. " has a step")
-        for _, s in ipairs(steps) do assertTrue(type(s.label) == "string" and s.label ~= "", name .. ": a labeled step") end
+        for _, s in ipairs(steps) do
+            assertTrue(type(s.label) == "string" and s.label ~= "", name .. ": a labeled step")
+            -- the Tags tab has a column Alert, and no bell anywhere
+            assertFalse(table.concat(s.tip, " "):lower():find("%f[%a]bell%f[%A]") ~= nil, s.label)
+        end
     end
 end)
 

@@ -108,7 +108,7 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode and Show window (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_window.lua (19)
+### test_window.lua (20)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
@@ -117,6 +117,7 @@ Total.
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: hidden in the middle of a drag or a resize, it lets go and keeps its place
 - window: a locked window does not start a drag
 - window: test mode opens the window with the strip, and off takes both down
 - window: combat ends test mode (preview-mode)
@@ -436,11 +437,12 @@ Total.
 - addons: looking for errors is part of a frame's time as well
 - addons: a row looks like an error when what it shows does
 
-### test_board.lua (19)
+### test_board.lua (20)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
 - board_side_filter_and_counts
+- board: a tag's chip is never wider than its place
 - board_count_column_plain
 - board_search
 - board_sort
@@ -867,7 +869,7 @@ Total.
 | test_compat.lua | 4 |
 | test_compat_chat.lua | 16 |
 | test_launcher.lua | 5 |
-| test_window.lua | 19 |
+| test_window.lua | 20 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
@@ -884,7 +886,7 @@ Total.
 | test_listen.lua | 24 |
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 32 |
-| test_board.lua | 19 |
+| test_board.lua | 20 |
 | test_rules_tab.lua | 27 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
@@ -911,4 +913,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **681** |
+| **Total** | **683** |

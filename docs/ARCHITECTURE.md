@@ -42,7 +42,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 | Path | Owner | Written by |
 |---|---|---|
-| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
+| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize, also one the window is hidden in the middle of), `W.ResetPosition` |
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `float.ring.point`, `float.ticker.point`, `float.stack.point` | `modules/Float.lua` | `save` (a drag), `Float.ResetPosition` (the Reset position button on each one's tab, `/cs float reset`) |
