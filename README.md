@@ -23,22 +23,24 @@ None yet. They come with the first release.
 
 ## Usage
 
-### The window
+### Getting started
 
-Open it with `/cs toggle`, from the minimap button's menu, or with a key you pick under **General → Keybindings** in the settings.
+There's nothing to set up. The first time you log in you can pick a look, or close the picker to leave it as it is. Then a message says
+that ads now go to the board. **Open board** takes you there, and **Keep ads in chat** leaves your chat as it was.
+You can change your mind later: `/cs pause` leaves ads and addon messages in your chat until you type it again. They still go on the board.
+
+Open the window with `/cs toggle`, from the minimap button's menu, or with a key you pick under **General → Keybindings** in the settings.
 Drag it by the title bar and size it by the corner. The marks at the top right lock it, fold it down to the title bar,
 open the settings and close it.
 
-### Ad filters
+### The board
 
-Type part of a name or a message in the search box. Click a tag at the left to see only those ads, and **All** for
-everything. **Offers** shows people who have something to give and **Wanted** those who are looking for it.
-You can also ask for ads of the last few minutes, or of one channel. **Clear** takes it all off.
+This is where the ads are. Click a tag at the left to see only its ads, and **All** for everything. **Offers** shows people who have
+something to give and **Wanted** those who are looking for it. Type part of a name or a message in the search box, or ask for ads of the last few
+minutes, or of one channel. **Clear** takes it all off.
 
 Click a column header to sort, and again to turn it round. A repeated ad stays one row, and the # column counts how often
 it was said. New ads wait while your mouse is on the list, and a button at the bottom tells you how many there are.
-
-### Ad actions
 
 Click an ad to read all of it, or right-click it for a menu. Links work as in chat. You can:
 
@@ -48,7 +50,7 @@ Click an ad to read all of it, or right-click it for a menu. Links work as in ch
 - **Test** it, which shows the rules that match it and the words that did it.
 - **Mute** the player, for this session or for good.
 
-### Tags and your chat
+### Tags and muted players
 
 The **Tags** tab lists every tag. Pick what your chat does with its ads:
 
@@ -63,25 +65,28 @@ Click a tag to change its name, color or place, or to remove it. **+ New tag** m
 **Other addons** lists the addons that have printed something. They all start on Hide, so what
 they print is on the board only. Pick Show for one you want in chat.
 
+To mute a player, press **Mute** beside an ad, type the name on the **Muted** tab, right-click it in chat and pick **Mute**, or type `/cs mute` and the name,
+which is for good. On the tab you choose **This session** or **Always**, and see everyone you muted and how many of their messages were stopped. **Unmute** takes one off.
+
 ### Your own rules
 
 The **Rules** tab lists every rule. Click its colored square to switch it on or off, and its name to open it.
 
 A rule reads as a sentence: *If it says any of* these words, *and any of* those, *but not* these, *then tag it*. Type a word and press Enter to add
 it, and click its cross to take it out. **Only offers** and **Only wanted** ask for one side. Nothing counts until you press **Save**.
-Paste a message under the rule to see whether it catches it.
+Paste a message under the rule to see whether it catches it, or type `/cs try` and a message to see which rules match.
 
 You can also start from chat: right-click a player's name there and pick **Filter**. A new rule opens with a few words from that message.
 
-**More** has the rest: writing a rule as text or regex, ready-made word lists, single channels, alerts, and putting back the rules that came with the addon.
+When the same kind of message keeps coming and no rule covers it, a line at the top of the tab offers a suggestion.
+**Add rule** takes it as it is, and **Edit first** lets you change it. **Not now** puts it away for a
+while, and **Never** drops it for good. `/cs learn` turns suggestions off or on.
 
-### Suggested rules
+**More** has rules as text or regex, ready-made word lists, single channels, alerts, and putting back the rules that came with the addon.
+**Export rules** there puts your own rules, tags and lists, and what you changed, in one string to copy. **Import rules** takes someone else's, and
+shows everything it will change first.
 
-When the same kind of message keeps coming and no rule covers it, a line at the top of the **Rules** tab offers a suggestion.
-**Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away for a
-while, and **Never** drops it for good. Nothing becomes a rule unless you say so.
-
-### Notifications
+### Alerts and floating buttons
 
 Turn on **Alert** for a tag, or **Alert me** under **More** for a rule, and a message shows on your screen when such an ad comes in, with
 buttons to whisper the player or open the board. In combat or an instance it waits until you're out.
@@ -89,37 +94,14 @@ buttons to whisper the player or open the board. In combat or an instance it wai
 Colored dots on the minimap button count what's new: gold for ads you asked for, red for warnings, green for suggested rules, and blue for
 addon messages. Click a dot, or type `/cs alerts`, for the list.
 
-### Floating buttons
-
-These show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
+The floating buttons show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
+Each has its own size, lock and rules for when it hides.
 
 - **The ring** has a number for the new ads and the colors of the latest ones' tags. Hold your mouse on it to read them.
 - **The ticker** shows the latest ad on one line. A click takes you to it.
 - **The tag stack** lists the tags that have new ads. It's off until you type `/cs float stack`.
 
-Each has its own size, lock and rules for when it hides.
-
-### The mute list
-
-Press **Mute** beside an ad, type a name on the **Muted** tab, or right-click a player's name in chat and pick **Mute**. Choose **This session** or **Always**.
-The tab shows everyone you muted and how many of their messages were stopped. **Unmute** takes one off.
-
-### Import and export
-
-On the **Rules** tab, **More** > **Export rules** puts your own rules, tags and lists, and what you changed, in one string to copy. **Import rules** takes someone else's, and shows
-everything it will change first.
-
-### Commands
-
-- `/cs toggle` shows or hides the window.
-- `/cs pause` leaves ads and addon messages in your chat until you type it again. They still go on the board.
-- `/cs mute` and a name mutes that player for good.
-- `/cs try` and a message shows which rules match it.
-- `/cs learn` turns suggested rules off or on.
-
-If another addon uses `/cs` too, Chat Sorter takes it. That addon's other commands keep working.
-
-### Settings
+### Settings and commands
 
 - **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin.
 - **Chat** picks which chat is read, down to a single channel. The player channels you're in are listed there; untick one to leave it alone.
@@ -127,6 +109,8 @@ If another addon uses `/cs` too, Chat Sorter takes it. That addon's other comman
 - **Floating buttons** has a tab for each of the three, and picks which tags count.
 
 Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account.
+
+If another addon uses `/cs` too, Chat Sorter takes it. That addon's other commands keep working, and `/chatsorter` does the same as `/cs`.
 
 ### Looks and test mode
 
