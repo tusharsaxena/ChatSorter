@@ -138,6 +138,7 @@ function NS.Diagnostics.Sections()
         { "learning", own(learning) },
         { "notifications", own(notifications) },
         { "floating buttons", own(floating) },
+        { "timing", NS.DebugLog.TimingSection },      -- how long the window's opening, a tab and the fold took
         { "rejected", rejected },
     }
 end

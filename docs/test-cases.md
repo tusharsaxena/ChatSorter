@@ -29,11 +29,12 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_pages.lua (3)
+### test_pages.lua (4)
 
 - pages: the panel lists its pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
+- pages: the fonts of the pickers and of the skin picker wait for a quiet moment after the login
 
 ### test_testmode.lua (3)
 
@@ -733,11 +734,12 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (5)
+### test_diagnostics.lua (6)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: docs/debug.md lists every section, in the report's order
+- diagnostics: the window's opening, a tab and the fold are timed, and the report says how long they took
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the integrations section names the client and the launcher
 
@@ -855,7 +857,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 7 |
 | test_schema.lua | 8 |
-| test_pages.lua | 3 |
+| test_pages.lua | 4 |
 | test_testmode.lua | 3 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -896,7 +898,7 @@ Total.
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 5 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -908,4 +910,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **678** |
+| **Total** | **680** |

@@ -53,18 +53,20 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The floating buttons are built in the
--- frame after the login since CSR-FIX CS-B03, which has a row. A figure that has to grow moves its row in the same commit, and the
+-- frame after the login since CSR-FIX CS-B03, which has a row. CS-B12 times the window's opening, a tab and the fold for the debug
+-- console, a table and three reads of the clock and the heap each time, which moved windowReopen, windowFold, mutedTabOpen and, by its
+-- new section, reportDiagnostics. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
-B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3500, api = 2 } })
+B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 4800, api = 5 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3100, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 921300, api = 130 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
 -- Floating buttons with a box for each tag. Each page's first opening, then a click on each of its tabs.
@@ -202,13 +204,13 @@ B:frame("tagsTabMove2000", function()
 end, { iters = 20, ceilings = { bytes = 175800, api = 17 } })
 assert(tagList:Stats().built > 8, "tagsTabDraw2000 does not draw the rows it is there for")
 for i = 1, 200 do NS.Store.Mute("Mocknoise" .. i) end
-B:frame("mutedTabOpen", function() NS.Tabs.Select("muted") end, { iters = 1, ceilings = { bytes = 273700, api = 69 } })
+B:frame("mutedTabOpen", function() NS.Tabs.Select("muted") end, { iters = 1, ceilings = { bytes = 275500, api = 72 } })
 local muteList = NS.Window.Frame().panes.muted.list
 muteList.frame:__setGeom(640, 450)
 muteList:Resize()
 B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
 for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
-B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 23300, api = 3 } })
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 24700, api = 6 } })
 NS.Window.Hide()
 -- The notification list with as many of three kinds as are held: its first opening, and what one more costs while it is open.
 for i, row in ipairs(NS.Store.Query()) do
@@ -229,6 +231,7 @@ NS.Notify.Clear()
 NS.SetByPath("float.stack.on", true)
 local prune = NS.Store.Prune
 NS.Store.Prune = function() end      -- the timers run too, and by the machine's clock every ad here is old
+for _ = 1, 40 do mocks.__fireTimers() end      -- the library's fonts, which load in steps after the login, are done
 local burst = {}
 for i, row in ipairs(NS.Store.Query()) do
     if i > 40 then break end
@@ -237,7 +240,7 @@ end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 11500, api = 20 } })
+end, { iters = 20, ceilings = { bytes = 9100, api = 14 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)

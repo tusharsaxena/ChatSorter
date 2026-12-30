@@ -30,7 +30,7 @@ record each on its own `Result:` line.
 | FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
-| DIAG-1 | [Diagnostics](#diagnostics) | The report |
+| DIAG-1..2 | [Diagnostics](#diagnostics) | The report, how long the window takes |
 | DEGRADED-1 | [Degraded](#degraded) | An install without LibKa0s |
 | LOC-1 | [Non-English client](#non-english-client) | What a deDE or frFR client changes |
 
@@ -753,6 +753,12 @@ both change at once. Untick Ignore settings panel → the settings pages wear it
 
 **DIAG-1. The report.** Client: both. `/cs diagnostics` → the debug console opens on a report between a start and
 an end marker, with the right client on its `client=` line, and Copy holds all of it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**DIAG-2. How long the window takes.** Client: both. `/reload`, `/cs debug on`, wait ten seconds, then open the window, click each tab and fold and unfold it → the console has a `[TIMING]` line for each:
+`window (first)`, `tab rules (first)` and so on, and `fold`. Note the numbers of the first ones, and any line that says it is over the budget. `/cs diagnostics` has them again under timing.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -451,12 +451,14 @@ function W.Show()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if W.IsShown() then return true end
+    local clock = NS.DebugLog:OpenTimer("window", "open")
     if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
     if NS.State.debug then NS.Debug("UI", "window shown (folded=%s)", W.IsFolded()) end
     W.Render()
     NS.Fresh.OnBoard()
+    clock:Done()
     return true
 end
 
@@ -492,8 +494,11 @@ end
 --- @return boolean
 function W.ToggleFold()
     if not (frame and frame.fold) then return false end
+    local clock = NS.DebugLog:OpenTimer("fold", "transition")
     pinTopLeft(frame)
-    return frame.fold:Toggle()
+    local down = frame.fold:Toggle()
+    clock:Done()
+    return down
 end
 
 --- Whether the window is folded to its title bar now.

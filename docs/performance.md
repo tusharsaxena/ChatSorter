@@ -128,8 +128,14 @@ and `regexStepLimit` (a pattern that uses up all 5,000 steps, the most one regex
 ### After the login
 
 Nothing slow runs in the frame of the login. The floating buttons are built in the next one, which is `floatFirstBuild`, and drawn a frame after each loading screen and each fight, once
-([data-flow.md](data-flow.md#the-floating-buttons)). Some seconds later, out of combat, `NS.WhenIdle` takes out old ads on every realm's board and builds the rules' index (`modules/Listen.lua`). A line that
+([data-flow.md](data-flow.md#the-floating-buttons)). The library loads the fonts of the pickers and of the skin picker in small steps some seconds after the login, once a session for every addon
+(`fontPreload` and `skinPickerWarm` in `settings/OptionsSetup.lua`). Some seconds later, out of combat, `NS.WhenIdle` takes out old ads on every realm's board and builds the rules' index (`modules/Listen.lua`). A line that
 comes sooner builds the index itself, which is `rulesRebuild200`.
+
+## Timed in the game
+
+The window's opening, a tab that is opened and the fold are timed each time (`NS.DebugLog:OpenTimer`). With `/cs debug on` each writes a `[TIMING]` line, which says so when it is over the
+owner's budget of 50 ms for an opening or 16 ms for the others. The diagnostics report has the first, last and longest time of each.
 
 ## Large data
 
