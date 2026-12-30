@@ -398,12 +398,13 @@ end
 
 -- ── Step 3: /cs probe watch ────────────────────────────────────────────────────────────────────
 
--- What a line's event is saved as. A whisper's says only that it was private, and a word that is not an
--- event's name is not kept: another addon can pass anything there.
+-- What a line's event is saved as. A whisper's says only that it was private, and a word that is not a
+-- chat event's name is not kept: another addon can pass anything there, a name in capitals too. The game's own
+-- lines carry a CHAT_MSG_ event or none.
 local function eventWord(event)
     if Compat.IsSecret(event) then return "secret" end
     if event == nil then return "none" end
-    if type(event) ~= "string" or not event:find("^[%u%d_]+$") then return "other" end
+    if type(event) ~= "string" or not event:find("^CHAT_MSG_[%u%d_]+$") then return "other" end
     if event:find("WHISPER", 1, true) or event:find("_BN_", 1, true) then return "private" end
     return event
 end

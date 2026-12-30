@@ -7,6 +7,25 @@ test("schema: every row resolves against the defaults tree", function()
     assertEqual(NS.ValidateSchema(), 0)
 end)
 
+test("schema: a row may name every page the panel has, and no other", function()
+    local row = NS.FindSchemaRow("scale")
+    local own = row.page
+    local function errorsOn(page)
+        row.page = page
+        local ok, count = pcall(NS.ValidateSchema)
+        row.page = own
+        assertTrue(ok, tostring(count))
+        return count
+    end
+    local pages = { "general", "profiles" }
+    for _, page in ipairs(NS.FEATURE_PAGES) do pages[#pages + 1] = page.key end
+    for _, page in ipairs(pages) do assertEqual(errorsOn(page), 0, page .. " is a page") end
+    -- red under: a page list left over from another addon, which hides a setting no page draws
+    for _, page in ipairs({ "lines", "summary", "stats", "comparison", "upgrade", "mock" }) do
+        assertEqual(errorsOn(page), 1, page .. " is not a page")
+    end
+end)
+
 test("schema: every row carries a group, a label and a desc (options-ui-§13)", function()
     for _, row in ipairs(NS.Schema) do
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
