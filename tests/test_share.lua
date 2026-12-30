@@ -103,6 +103,31 @@ test("share_two_of_one_name", function()
     assertEqual(said(b, s), "")
 end)
 
+-- red under: a draft with changes outliving the import that changes its rule, so that Save puts the old one back
+test("share_drops_the_drafts_it_changes", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("stone"), tags = { "ware" } })
+    local item = a.Rules.Copy("lists", "summon")
+    item.words[#item.words + 1] = "sumon"
+    a.Rules.Save("lists", item)
+    local id = b.Rules.Save("rules", { name = "Sample rule", cond = b.RuleText.Parse("moss"), tags = { "ware" } })
+    local D = b.Draft
+    D.AddWord(D.Open("rules", id), 1, "fern")
+    D.AddWord(D.Open("rules", "gems"), 1, "fern")
+    D.AddWord(D.Open("lists", "summon"), 1, "fern")
+    local new = D.New("rules", { name = "Sample rule" })
+    -- it is said before, and only of those that are changed
+    assertEqual(said(b, a.Share.Export()), "List summon: adds sumon (your unsaved changes to it are lost)\n"
+        .. "Rule Sample rule: words (your unsaved changes to it are lost)")
+    assertTrue(D.IsChanged("rules", id), "looking drops nothing")
+    take(b, a.Share.Export())
+    assertEqual(b.RuleText.Format(D.Open("rules", id).item.cond), "stone")
+    assertFalse(D.IsChanged("rules", id))
+    assertFalse(D.IsChanged("lists", "summon"))
+    assertTrue(D.IsChanged("rules", "gems"), "the others stay")
+    assertEqual(D.Get(new.key), new)
+end)
+
 -- red under: a shipped rule being found first by that name, so that each import makes one more
 test("share_own_rule_named_like_a_shipped_one", function()
     local a, b = fresh(), fresh()

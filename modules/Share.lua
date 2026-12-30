@@ -365,7 +365,8 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- WHAT WOULD CHANGE. Every entry of a string becomes a step { kind, what, name, more, id, item, reset } or none:
 -- `what` is "new", "changed", "back", "removed" or "chat"; `item` is what to save, and `reset` puts a removed
--- shipped one back before that.
+-- shipped one back before that. `unsaved` is true when the rule editor has changes to it that are not saved: they go, since
+-- saving them later would put the old rule back.
 -- ---------------------------------------------------------------------------------------------
 
 local function key(text) return NS.Clean.Text(text).text end
@@ -556,7 +557,10 @@ function Share.Plan(data, withChat)
     local plan, map = { steps = {}, others = 0 }, {}
     byName = {}
     local function add(step)
-        if step and step.what then plan.steps[#plan.steps + 1] = step end
+        if step and step.what then
+            plan.steps[#plan.steps + 1] = step
+            step.unsaved = step.id ~= nil and NS.Draft.IsChanged(step.kind, step.id) or nil
+        end
         return step
     end
     local takeOver = {}
@@ -599,7 +603,10 @@ end
 --- Take over a string's content. Answers how many things changed.
 function Share.Apply(data, withChat)
     local plan, made = Share.Plan(data, withChat), {}
-    for _, step in ipairs(plan.steps) do applyStep(step, made) end
+    for _, step in ipairs(plan.steps) do
+        applyStep(step, made)
+        if step.unsaved then NS.Draft.DropSaved(step.kind, step.id) end
+    end
     NS.Debug("Rules", "import: %d changes", #plan.steps)
     return #plan.steps
 end
@@ -625,5 +632,5 @@ function Share.StepText(step)
         return text .. ": " .. L["%s instead of %s"]:format(Share.CHAT_NAMES[step.chat], Share.CHAT_NAMES[step.now])
     end
     if step.more and step.more ~= "" then text = text .. ": " .. step.more end
-    return text
+    return step.unsaved and text .. " " .. L["(your unsaved changes to it are lost)"] or text
 end

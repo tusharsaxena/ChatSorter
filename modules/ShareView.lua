@@ -100,6 +100,12 @@ local function takeOver(p)
     Tab.Repaint()
 end
 
+local function unsavedIn(list)
+    local n = 0
+    for _, step in ipairs(list) do if step.unsaved then n = n + 1 end end
+    return n
+end
+
 -- What stands over the list of changes, and its color.
 local function headline(others)
     if done then return done, "sem.good" end
@@ -107,7 +113,9 @@ local function headline(others)
     if not data then return "", "muted" end
     local text = #steps == 0 and L["You have all of this already."] or L["This will change:"]
     if others > 0 then text = text .. " " .. L["Left out, because this client does not have them: %d rules."]:format(others) end
-    return text, "body"
+    local unsaved = unsavedIn(steps)
+    if unsaved == 0 then return text, "body" end
+    return text .. " " .. L["You have unsaved changes to %d of these, and they are lost."]:format(unsaved), "sem.warn"
 end
 
 local function paintImport(p)

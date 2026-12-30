@@ -307,6 +307,7 @@ and `Export` puts what it gives out through the same checks first. With more in 
   which works again when the tag is put back. The player's own tag that was removed is gone for good and is not in the string.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
+- A rule or a list it changes loses its draft, since saving that later would put the old one back. The page says of how many, and the list of which, before the button is pressed.
 
 ## Addon lines
 
