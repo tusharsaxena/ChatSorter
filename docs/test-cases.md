@@ -17,9 +17,10 @@ Total.
 - clients: the client is read in core/Compat.lua alone (clients-§3)
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 
-### test_schema.lua (7)
+### test_schema.lua (8)
 
 - schema: every row resolves against the defaults tree
+- schema: a row may name every page the panel has, and no other
 - schema: every row carries a group, a label and a desc (options-ui-§13)
 - schema: the Master controls come first, with no General visibility row (options-ui-§15)
 - schema: a write through the seam lands in the profile
@@ -319,7 +320,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 6 |
-| test_schema.lua | 7 |
+| test_schema.lua | 8 |
 | test_pages.lua | 4 |
 | test_testmode.lua | 3 |
 | test_locale.lua | 5 |
@@ -350,4 +351,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **212** |
+| **Total** | **213** |
