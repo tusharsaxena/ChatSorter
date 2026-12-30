@@ -560,6 +560,9 @@ that starts with `.*` is tried once a line, so ordinary patterns stay well below
 **What a match needs.** Compiling also notes the plain text a pattern cannot match without: `\b(wts|selling)\b.*\bport` needs
 `port`, and `wts` or `selling`. `NS.Regex.MayMatch(prog, text)` answers false when some of it is missing, at a small part of the
 cost of `Find`. It never turns away a text that has a match. The text has to be in lower case, as the cleaner leaves it.
+Of a choice only one need of each way is kept, the longest, so `(want to buy|want to sell)` turns away more than `want to (buy|sell)`.
+
+**Compiled once.** `Compile` keeps what it made until memory is wanted, so a change to one rule does not compile every pattern again.
 
 The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
 

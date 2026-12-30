@@ -62,10 +62,10 @@ NS.SHIPPED.forever = {
         { id = "lockboxes", name = L["Lockboxes opened"], when = '{lockbox} + open / opens / opening / unlock / unlocks / unlocking / pick / picks / picking / service / "any lockpick" / "any lockpicker" / "any lockpickers" / "can someone" / "can anyone" / {selling} / {buying} / {looking} / {calls} -found -rogues -{talk}', tags = { "lockboxes" } },
         { id = "goods", name = L["Things for sale or wanted"], when = "{trade words} -{summon} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost}", tags = { "goods" } },
         { id = "goods_spoken", name = L["Things for sale, in plain words"], when = "selling / buying -{summon} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -gold -prices -low -high -everything -{talk}", tags = { "goods" } },
-        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*want to (buy|sell)\b|\b(looking to (buy|sell)|for sale)\b]],
+        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*(want to buy|want to sell)\b|\b(looking to buy|looking to sell|for sale)\b]],
             when = '-{summon} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
         -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
-        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want|looking) to (buy|sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
+        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want to buy|want to sell|looking to buy|looking to sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
             when = "-{summon} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -{price talk}", tags = { "goods" } },
         { id = "goods_service", name = L["Runes and potions with a service's name"], when = "{service goods} + {trade words}", tags = { "goods" } },
         { id = "goods_service_spoken", name = L["Runes and potions, in plain words"], when = "{service goods} + selling / buying / {trade phrases} -{talk}", tags = { "goods" } },

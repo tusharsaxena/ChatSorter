@@ -32,10 +32,10 @@ NS.SHIPPED.retail = {
     rules = {
         { id = "goods", name = L["Things for sale or wanted"], when = '{trade words} -{boost} -{runs} -{raid runs} -"saved heroic"', tags = { "goods" } },
         { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk}', tags = { "goods" } },
-        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*want to (buy|sell)\b|\b(looking to (buy|sell)|for sale)\b]],
+        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*(want to buy|want to sell)\b|\b(looking to buy|looking to sell|for sale)\b]],
             when = '-{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
         -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
-        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want|looking) to (buy|sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
+        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want to buy|want to sell|looking to buy|looking to sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
             when = '-{boost} -{runs} -{raid runs} -"saved heroic" -{price talk}', tags = { "goods" } },
         -- "lf" and "lfm" are an ad whatever else is said; "looking for" is plain talk as well
         { id = "groups", name = L["Dungeon groups"], when = "{dungeon} + lf / {group calls} -{selling}", tags = { "groups" } },

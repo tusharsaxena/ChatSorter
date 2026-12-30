@@ -524,7 +524,8 @@ local function findIn(group, c)
         end
     end
     for _, phrase in ipairs(group.phrases) do
-        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) then return phrase.text end
+        local words = phrase.words
+        if c.set[words[1]] and c.set[words[#words]] and hasPhrase(c.text, phrase.text) then return phrase.text end
     end
 end
 

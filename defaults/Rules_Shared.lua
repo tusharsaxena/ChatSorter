@@ -12,10 +12,11 @@ local ICON = "Interface\\Icons\\"
 NS.SHIPPED = NS.SHIPPED or {}
 -- What a tag the player makes starts with.
 NS.SHIPPED.newTag = { color = "a9b4c2", chat = "hide" }
--- The pattern for a service offered or wanted in plain words with a price: "I want to buy a boost, 50g". `words` is the service.
+-- The pattern for a service offered or wanted in plain words with a price: "I want to buy a boost, 50g". `words` is the service. The
+-- phrases are spelled out, so that a text without one is turned away by a plain search (docs/data-flow.md, "Regex conditions").
 function NS.SHIPPED.priced(words)
     local price = [[.*\b\d+\.?\d* ?(g|k|gold)\b]]
-    return ([[\b(want|looking) to (buy|sell)\b.*\b(%s)\b]]):format(words) .. price .. ([[|\b(%s)\b.*\bfor sale\b]]):format(words) .. price
+    return ([[\b(want to buy|want to sell|looking to buy|looking to sell)\b.*\b(%s)\b]]):format(words) .. price .. ([[|\b(%s)\b.*\bfor sale\b]]):format(words) .. price
 end
 local priced = NS.SHIPPED.priced
 NS.SHIPPED.shared = {
