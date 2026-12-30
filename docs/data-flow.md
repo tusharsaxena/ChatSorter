@@ -302,6 +302,8 @@ and `Export` puts what it gives out through the same checks first. With more in 
 - The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
   An own rule is only looked for among the player's own, so a shipped one with its name is not in the way.
 - An own tag with the name of a shipped one becomes that tag and keeps its look here.
+- A rule that is off only because its tag was removed is written as it is saved: on, and with that tag. A shipped tag that was removed on either side stays with the rule,
+  which works again when the tag is put back. The player's own tag that was removed is gone for good and is not in the string.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
 

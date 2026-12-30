@@ -150,8 +150,12 @@ local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags
 
 local function saved(kind) return NS.World.Db().global.content[kind] end
 
+-- A rule as it is saved. One that rests because its tag was removed is on, and it names that tag still.
+local function atHome(rule) return setmetatable({ enabled = rule.held or rule.enabled, tags = NS.Rules.LastingTags(rule) }, { __index = rule }) end
+
 -- What the string says about one item in use: which part of it is the player's.
 local function entryOf(kind, item)
+    if kind == "rules" then item = atHome(item) end
     local entry = { id = item.id, shipped = item.shipped }
     local diff = saved(kind)[item.id]
     if kind == "lists" then
@@ -452,13 +456,18 @@ local function toChange(kind, item, gone)
     return out
 end
 
+-- What goes with a field of a rule that is resting: it is on or off, or has its tags, as the string says.
+local GOES_WITH = { enabled = "held", tags = "lost" }
+
 local function planItem(kind, entry, plan)
     local item, gone = here(kind, entry)
     if not item then return planNew(kind, entry, plan) end
     local out, more = toChange(kind, item, gone), {}
+    local now = kind == "rules" and atHome(out) or out
     for _, field in ipairs(partsOf(kind, entry, item)) do
-        if not sameField(field, out[field], entry[field]) then
+        if not sameField(field, now[field], entry[field]) then
             out[field] = entry[field]
+            if GOES_WITH[field] then out[GOES_WITH[field]] = nil end
             more[#more + 1] = FIELD_NAMES[field]
         end
     end
@@ -507,12 +516,13 @@ local function planGone(kind, entry)
     return { kind = kind, what = "removed", name = item.name or item.id, id = item.id }
 end
 
--- The rules of a string name tags by the ids of where it was made. NEW marks one that has no id here yet.
+-- The rules of a string name tags by the ids of where it was made. NEW marks one that has no id here yet. A shipped tag that is
+-- removed there has no entry of its own: a rule keeps it here too, and gets it once it is put back.
 local NEW = "new:"
 local function translate(ids, map)
     local out = {}
     for _, id in ipairs(ids) do
-        if map[id] then out[#out + 1] = map[id] end
+        out[#out + 1] = map[id] or NS.Rules.Shipped("tags", id) and id or nil
     end
     return out
 end

@@ -162,6 +162,41 @@ test("share_puts_back_what_was_removed", function()
     assertEqual(state(b), state(a))
 end)
 
+-- red under: a rule that rests because its tag was removed being given away as switched off and without a tag
+test("share_rule_whose_tag_was_removed", function()
+    local a, b = fresh(), fresh()
+    local own = a.Rules.Save("tags", { name = "Sample tag" })
+    local id = a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "gem" } })
+    local two = a.Rules.Save("rules", { name = "Sample two", cond = a.RuleText.Parse("two"), tags = { "gem", own } })
+    a.Rules.Save("rules", { name = "Sample off", cond = a.RuleText.Parse("off"), tags = { "gem" }, enabled = false })
+    a.Rules.Remove("tags", "gem")
+    a.Rules.Remove("tags", own)
+    local s = a.Share.Export()
+    take(b, s)
+    assertEqual(said(b, s), "")
+    assertEqual(said(a, s), "", "nor does it change anything where it came from")
+    local rules = b.Rules.All("rules")
+    assertEqual(tostring(rules[3].enabled) .. tostring(rules[3].held), "falsetrue", "it rests here too")
+    -- and works again with its tag, on both sides
+    for _, iNS in ipairs({ a, b }) do
+        iNS.Rules.Reset("tags", "gem")
+        local got = {}
+        for i = 3, 5 do
+            local rule = iNS.Rules.All("rules")[i]
+            got[i - 2] = tostring(rule.enabled) .. " " .. table.concat(rule.tags, ",")
+        end
+        assertEqual(table.concat(got, "; "), "true gem; true gem; false gem")
+    end
+    -- a resting rule here takes over that it was switched off, and another tag
+    b.Rules.Remove("tags", "gem")
+    a.Rules.Save("rules", { id = id, name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "gem" }, enabled = false })
+    a.Rules.Save("rules", { id = two, name = "Sample two", cond = a.RuleText.Parse("two"), tags = { "ware" } })
+    assertEqual(said(b, a.Share.Export()), "Puts back the tag Gem\nRule Sample rule: on or off\nRule Sample two: tags")
+    take(b, a.Share.Export())
+    assertEqual(tostring(b.Rules.All("rules")[3].enabled) .. " " .. b.Rules.All("rules")[4].tags[1], "false ware")
+    assertEqual(#b.Rules.All("rules")[4].tags, 1)
+end)
+
 -- red under: a tag that comes back being taken for a new one, which has no name yet and another setting
 test("share_chat_setting_of_a_tag_put_back", function()
     local function strings(chat)

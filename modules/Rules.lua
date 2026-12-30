@@ -94,6 +94,15 @@ local function allTags(item)
     return out
 end
 
+--- The tags a rule keeps for good: those in use, and those that are removed and can be put back.
+function Rules.LastingTags(rule)
+    local out = {}
+    for _, id in ipairs(allTags(rule)) do
+        if Rules.Get("tags", id) or Rules.Shipped("tags", id) then out[#out + 1] = id end
+    end
+    return out
+end
+
 local tidy = {}
 
 function tidy.rules(item)
@@ -139,10 +148,12 @@ local function readShipped()
     end
 end
 
-local function shippedItem(kind, id)
+--- A shipped item as it came, also one the player changed or removed; nil when there is none with this id. READ ONLY.
+function Rules.Shipped(kind, id)
     if not shipped then readShipped() end
     return shipped[kind].byId[id]
 end
+local shippedItem = Rules.Shipped
 
 -- ---------------------------------------------------------------------------------------------
 -- WHAT IS SAVED, per id: only the fields that differ from what is shipped, where `false` stands for a field taken

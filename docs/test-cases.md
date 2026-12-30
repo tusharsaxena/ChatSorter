@@ -489,7 +489,7 @@ Total.
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (14)
+### test_share.lua (15)
 
 - share_round_trip
 - share_keeps_what_is_there
@@ -498,6 +498,7 @@ Total.
 - share_only_what_was_changed
 - share_shows_changes_first
 - share_puts_back_what_was_removed
+- share_rule_whose_tag_was_removed
 - share_chat_setting_of_a_tag_put_back
 - share_whatever_can_be_saved_can_be_read
 - share_more_than_a_string_holds
@@ -879,7 +880,7 @@ Total.
 | test_board.lua | 19 |
 | test_rules_tab.lua | 21 |
 | test_tester.lua | 4 |
-| test_share.lua | 14 |
+| test_share.lua | 15 |
 | test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
@@ -903,4 +904,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **673** |
+| **Total** | **674** |
