@@ -354,6 +354,10 @@ local function expire(now)
     if gone then announce() end
 end
 
+--- After the player changed how long ads are kept (NS.Store.ApplyKeep): open suggestions that are older go, and with "this
+--- session only" none stays saved.
+Learn.ApplyKeep = expire
+
 -- ---------------------------------------------------------------------------------------------
 -- LOOKING FOR SUGGESTIONS. All of this runs in a coroutine that Step resumes; `pause` is where it may stop, so nothing
 -- may be walked with pairs over a table that See writes to.

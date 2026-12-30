@@ -506,6 +506,33 @@ test("learn: with ads kept for this session only, suggestions are not saved", fu
     assertEqual(#iNS.db.global.learned.open, 1)
 end)
 
+test("learn: a changed time to keep ads holds for the open suggestions at once", function()
+    local iNS, w = fresh()
+    w.round(GEMS)
+    w.look()
+    assertEqual(#iNS.db.global.learned.open, 1)
+    -- red under: messages of other players that stay in the file until the next minute's look
+    iNS.SetByPath("global.keep", 0)
+    assertEqual(#iNS.db.global.learned.open, 0, "nothing is saved")
+    assertEqual(iNS.Learn.Status().open, 1, "it is still there")
+    iNS.SetByPath("global.keep", 86400)
+    w.at = w.at + 2 * 3600
+    iNS.SetByPath("global.keep", 3600)
+    assertEqual(iNS.Learn.Status().open, 0, "older than ads are kept now")
+end)
+
+test("learn: during a demo the time to keep ads is about the player's own suggestions", function()
+    local iNS, w = fresh()
+    w.round(GEMS)
+    w.look()
+    iNS.World.Enter("test")
+    iNS.SetByPath("global.keep", 0)
+    assertEqual(#iNS.db.global.learned.open, 0)
+    iNS.World.Leave()
+    assertEqual(#iNS.Learn.Suggestions(), 1)
+    assertEqual(#iNS.db.global.learned.open, 0)
+end)
+
 test("learn_off_clears", function()
     local iNS, w = fresh()
     w.round(GEMS)

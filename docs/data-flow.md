@@ -250,7 +250,7 @@ traced to their addon and filed, and stay in chat. Setting it to `true` is all i
 8. It is blank, or the window has been closed or became a whisper's since it was hooked.
 
 **On the next frame** the lines that came are filed, each as a row of kind `addon` with the Addons tag, through `NS.Judge.AddonLine`. The
-rules are not asked. Then each window is gone over once, however many lines go. Filing takes about 4 ms a frame
+rules are not asked. Then each window is gone over once, however many lines go. Filing, with the look for errors, takes about 4 ms a frame
 (`STEP_MS`); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
 
 **A line stays in chat** when hiding is switched off or paused, when its addon is set to *Show* (`NS.AddonLines.SetChat`, saved in the
@@ -287,7 +287,8 @@ Choices the spec left open:
 | Suggestions | green | a new suggestion (`SUGGESTIONS_CHANGED` with an id) |
 
 **Raising** (`NS.Notify.Raise`) may happen inside the client's chat code. It notes the line and starts a timer of a fifth of a second, and everything that
-came until it fires is one draw. The same thing again is the same line. At most 50 of a kind are held (`MOST`), for the session.
+came until it fires is one draw. The same thing again is the same line. At most 50 of a kind are held (`MOST`), for the session. A kind that is
+switched off is emptied at the next draw, so also when it was switched off during a demo or while the addon was off.
 
 **An ad the player asked for.** The judge says so in its verdict (`alert`, `alertRule`), once a message, and `modules/Listen.lua` hands it on. It counts while hiding is
 paused, never for the player's own ads or a muted player's, and once every 30 minutes for the same row. A blocked ad counts only
@@ -308,7 +309,7 @@ five at most, and one whose ad is gone by then is passed over. The dot does not 
 Choices the spec left open:
 
 - An error is told by words (`error`, `failed`, `could not` and a few more, and Lua's own messages), with *no errors*, *0 errors* and *without errors* taken out first
-  (`NS.Notify.LooksLikeError`). Such a line is a warning only, not an addon message as well.
+  (`NS.Notify.LooksLikeError`), by the line its row shows. Such a line is a warning only, not an addon message as well.
 - Addon messages count each message, the others each line: the same error ten times is one.
 - An alert's own color is its tag's, for a rule its first tag's. It is on the toast's title and the mark beside the line; the dot keeps the kind's.
 - The sound is off to begin with. With the toast switched off it plays by itself, and in combat or an instance not at all.
@@ -511,6 +512,7 @@ half. Without a word in common a new tag is proposed, with the suggestion's name
 - `NS.Learn.Dismiss(id)` is *Not now*: it comes back once it has been said again as often as the limits ask, counted from the answer.
 - `NS.Learn.Dismiss(id, true)` is *Never*. `NS.Learn.Never()` lists them and `NS.Learn.Allow(id)` takes one off.
 - Open suggestions go when their last ad is older than ads are kept. With ads kept for this session only they are not saved.
+  A change of that setting holds for them at once (`NS.Learn.ApplyKeep`, which `NS.Store.ApplyKeep` calls).
 
 **The limits** are the five settings in `global.learn`, read at every search, so a change holds for what was already counted.
 `NS.Learn.Limits()` keeps each within `NS.Learn.LIMITS` and never lets the players exceed the messages. `NS.Learn.SetOn(false)` turns learning

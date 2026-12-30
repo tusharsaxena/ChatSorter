@@ -289,7 +289,7 @@ Total.
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
-### test_learn.lua (38)
+### test_learn.lua (40)
 
 - learn_same_ad_four_times
 - learn: the same ad counts only within its hour, and only from one sender
@@ -320,6 +320,8 @@ Total.
 - learn: phrase counts and suggestions outlast the session, the people do not
 - learn: old suggestions go with the ads, at login and once a minute
 - learn: with ads kept for this session only, suggestions are not saved
+- learn: a changed time to keep ads holds for the open suggestions at once
+- learn: during a demo the time to keep ads is about the player's own suggestions
 - learn_off_clears
 - learn_limits_from_settings
 - learn_limit_change_applies_to_counts
@@ -330,7 +332,7 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
-### test_addon_lines.lua (24)
+### test_addon_lines.lua (26)
 
 - addons: as shipped, hiding is off: a line is traced and filed, and stays in chat
 - addons: with hiding on, the line goes on the next frame and is on the board
@@ -356,6 +358,8 @@ Total.
 - addons: an error leaves the line in chat and is reported once
 - addons: while the addon is off a line costs one question, and what waited stays
 - addons: a client that lacks the calls is left alone
+- addons: looking for errors is part of a frame's time as well
+- addons: a row looks like an error when what it shows does
 
 ### test_board.lua (16)
 
@@ -445,7 +449,7 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_notify.lua (23)
+### test_notify.lua (25)
 
 - notify_counts_by_kind
 - notify: while hiding is off, an addon's error is a warning and its other lines are nothing
@@ -456,6 +460,7 @@ Total.
 - notify_seen_clears_dot
 - notify_four_dots
 - notify_kind_off
+- notify: a kind switched off while something else is on is empty when the player's own is back
 - notify_wanted_once_per_30_min
 - notify_toast_waits_for_combat
 - notify: the toast's words, buttons and sound
@@ -463,6 +468,7 @@ Total.
 - notify: the button itself is not touched
 - notify_menu_and_slash_open_list
 - notify: the list, group by group, and where its lines lead
+- notify: a line that said how many more there are takes a click again when it is an entry's
 - notify: a blocked ad and one under other filters are found from the list
 - notify: the list goes at a press outside it, not at one on it
 - notify: a new suggestion raises, any other change does not, and its line opens the page
@@ -701,15 +707,15 @@ Total.
 | test_store.lua | 13 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
-| test_learn.lua | 38 |
-| test_addon_lines.lua | 24 |
+| test_learn.lua | 40 |
+| test_addon_lines.lua | 26 |
 | test_board.lua | 16 |
 | test_rules_tab.lua | 13 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
 | test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
-| test_notify.lua | 23 |
+| test_notify.lua | 25 |
 | test_settings.lua | 22 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 22 |
@@ -728,4 +734,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **518** |
+| **Total** | **524** |

@@ -67,6 +67,7 @@ end
 
 local function click(b, button)
     assertTrue(b:IsShown(), "it can be seen")
+    assertTrue(b:IsEnabled() ~= false, "and takes a click")
     b:GetScript("OnClick")(b, button or "LeftButton")
 end
 local function counts(iNS)
@@ -255,6 +256,21 @@ test("notify_kind_off", function()
     assertTrue(iNS.Notify.Raise("warning", { key = "a", text = "Sample" }), "the others go on")
 end)
 
+test("notify: a kind switched off while something else is on is empty when the player's own is back", function()
+    for _, how in ipairs({ "test", "sim", "off" }) do
+        local iNS, w = fresh()
+        iNS.Notify.Raise("addon", { key = "a", addon = "MockTalker", n = 7 })
+        iNS.Notify.Raise("warning", { key = "b", text = "Sample" })
+        w.tick()
+        if how == "off" then iNS.SetByPath("enabled", false) else iNS.World.Enter(how) end
+        iNS.SetByPath("notify.addon", false)
+        if how == "off" then iNS.SetByPath("enabled", true) else iNS.World.Leave() end
+        w.tick()
+        assertEqual(counts(iNS), "1 0 0 0", how)
+        assertEqual(dots(iNS), "warning=1", how)
+    end
+end)
+
 test("notify_wanted_once_per_30_min", function()
     local iNS, w = fresh()
     iNS.Judge.SetTagAlert("ware", true)
@@ -436,6 +452,23 @@ test("notify: the list, group by group, and where its lines lead", function()
     click(iNS.NotifyList.Frame().clear)
     assertEqual(#iNS.NotifyList.Lines(), 0)
     assertEqual(iNS.Notify.Total(), 0)
+end)
+
+test("notify: a line that said how many more there are takes a click again when it is an entry's", function()
+    local iNS, w = fresh()
+    for i = 1, 14 do iNS.Notify.Raise("warning", { key = "w" .. i, text = "Sample " .. i }) end
+    w.tick()
+    iNS.NotifyList.Show()
+    click(lineWith(iNS, "10 more"))
+    assertFalse(lineWith(iNS, "2 more"):IsEnabled(), "there is no more to show than that")
+    -- the group shrinks while the list is open
+    iNS.Notify.Clear()
+    for i = 1, 13 do iNS.Notify.Raise("warning", { key = "w" .. i, text = "Sample " .. i }) end
+    w.tick()
+    assertEqual(#iNS.NotifyList.Lines(), 13)
+    for _, line in ipairs(iNS.NotifyList.Lines()) do assertTrue(line:IsEnabled(), line.text:GetText()) end
+    click(iNS.NotifyList.Lines()[13])
+    assertFalse(iNS.NotifyList.IsShown())
 end)
 
 test("notify: a blocked ad and one under other filters are found from the list", function()

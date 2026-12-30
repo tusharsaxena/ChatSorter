@@ -97,6 +97,7 @@ local function putLine(entry, words, y)
     local line = lines[i] or makeLine()
     lines[i], shown[i] = line, line
     line.entry, line.more = entry, nil
+    line:SetEnabled(true)       -- it may have been the line putGroup switched off
     line.text:SetText(words)
     line.mark:SetShown(entry ~= nil)
     if entry then line.mark:SetColorTexture(NS.Notify.ColorOf(entry)) end

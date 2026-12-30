@@ -222,7 +222,8 @@ function Store.Prune(now)
 end
 
 --- After the player changed how long ads are kept: what is older goes now, and with "this session only" nothing stays
---- saved, for no realm and faction. What is on the board then stays there until the session ends.
+--- saved, for no realm and faction. What is on the board then stays there until the session ends. The open suggestions
+--- follow, since they hold messages too.
 --- @param now number
 function Store.ApplyKeep(now)
     local gone = Store.Prune(now)
@@ -231,6 +232,7 @@ function Store.ApplyKeep(now)
             board.rows = {}
         end
     end
+    NS.Learn.ApplyKeep(now)
     if gone == 0 then changed() end
 end
 

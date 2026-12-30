@@ -140,10 +140,10 @@ NS.World.Hold(function(to)
     return was
 end)
 
-local batch                      -- the lines at hand: { lines, next, times, verdicts, wants, rows, seen, taken, out }
+local batch                      -- the lines at hand: { lines, next, times, verdicts, wants, rows, seen, errors, taken, out }
 
 local function newBatch(lines)
-    return { lines = lines, next = 1, times = {}, verdicts = {}, wants = {}, rows = {}, seen = {}, taken = 0, out = {} }
+    return { lines = lines, next = 1, times = {}, verdicts = {}, wants = {}, rows = {}, seen = {}, errors = {}, taken = 0, out = {} }
 end
 
 local function addVerdict(b, verdict)
@@ -153,6 +153,7 @@ local function addVerdict(b, verdict)
         b.seen[verdict.row] = true
         b.rows[#b.rows + 1] = verdict.row
     end
+    b.errors[verdict.row] = NS.Notify.LooksLikeError(msg.raw) or nil     -- the row shows this line now
     if verdict.hidden then
         b.taken = b.taken + 1
         b.out[verdict.row] = (b.out[verdict.row] or 0) + 1
@@ -180,7 +181,7 @@ end
 local function finish(b)
     for frame, wants in pairs(b.wants) do guarded(Compat.RemoveNewestLines, frame, wants) end
     counts.taken = counts.taken + b.taken
-    if #b.rows > 0 then NS.bus:SendMessage(NS.MSG.ADDON_LINES, { taken = b.taken, rows = b.rows, lines = b.out }) end
+    if #b.rows > 0 then NS.bus:SendMessage(NS.MSG.ADDON_LINES, { taken = b.taken, rows = b.rows, lines = b.out, errors = b.errors }) end
 end
 
 local function clock() return debugprofilestop and debugprofilestop() or 0 end

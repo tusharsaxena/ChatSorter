@@ -91,7 +91,10 @@ local function isGone(entry, open)
     return entry.rule ~= nil and NS.Rules.Get("rules", entry.rule) == nil
 end
 
+-- A kind that is off holds nothing. It is asked here, at every draw, since it may have been switched off while a demo or
+-- the addon's own switch kept what it held out of reach.
 local function tidy(kind)
+    if not Notify.IsOn(kind) then held[kind] = {} return end
     local open = {}
     if kind == "suggestion" and next(held.suggestion) then
         for _, s in ipairs(NS.Learn.Suggestions()) do open[s.id] = true end
@@ -162,9 +165,6 @@ end
 --- Go by the switches and colors as they are now. Called after one of them or the profile changed.
 function Notify.Sync()
     if NS.IsStoodDown() then return end
-    for _, kind in ipairs(Notify.KINDS) do
-        if not Notify.IsOn(kind) then held[kind] = {} end
-    end
     if not Notify.IsOn("wanted") then toasts = {} end
     NS.NotifyToast.Sync()
     draw()
@@ -243,7 +243,8 @@ local ERRORS = { "%f[%a]errors?%f[%A]", "%f[%a]failed%f[%A]", "%f[%a]failures?%f
 local FINE = { "%f[%w]no errors?%f[%A]", "%f[%w]0 errors?%f[%A]", "without errors?%f[%A]", "without any errors?%f[%A]",
                "%f[%w]0 failed%f[%A]", "%f[%w]no failures?%f[%A]", "%f[%w]0 failures?%f[%A]" }
 
---- Whether a line an addon printed looks like an error. It reads English words and Lua's own.
+--- Whether a line an addon printed looks like an error. It reads English words and Lua's own. modules/AddonLines.lua asks it
+--- within a frame's time, since a batch may be long.
 function Notify.LooksLikeError(raw)
     local text = raw:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|r", ""):lower()
     for _, words in ipairs(FINE) do text = text:gsub(words, " ") end
@@ -257,7 +258,7 @@ end
 local function onAddonLines(_, batch)
     for _, id in ipairs(batch.rows) do
         local row, taken = NS.Store.Get(id), batch.lines[id]
-        if row and Notify.LooksLikeError(row.raw) then
+        if row and batch.errors[id] then
             Notify.Raise("warning", { row = id })
         elseif row and taken then
             Notify.Raise("addon", { key = row.addon, addon = row.addon, n = taken })

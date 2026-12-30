@@ -55,7 +55,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 | `profile.rules` | `modules/Judge.lua` | `Judge.SetRuleAlert`, `Judge.ForgetRule` |
 | `profile.addons` | `modules/AddonLines.lua` | `AddonLines.SetChat` |
 | `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`, `Store.ApplyKeep`; no profile reset touches them |
-| `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`; no profile reset touches them |
+| `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`, `Learn.ApplyKeep`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
 
@@ -73,8 +73,8 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. The Rules tab subscribes and draws later. The notifications raise one for an id, and for nil drop those that are answered.
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
-  `{ taken, rows, lines }`: how many went out of chat, the ids of the rows they were filed under, and for each row with lines that went
-  out how many. The notifications subscribe.
+  `{ taken, rows, lines, errors }`: how many went out of chat, the ids of the rows they were filed under, for each row with lines that went
+  out how many, and which rows look like an error. The notifications subscribe.
 
 ## Slash Commands
 

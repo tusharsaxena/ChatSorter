@@ -373,3 +373,35 @@ test("addons: a client that lacks the calls is left alone", function()
     ns.SetByPath("enabled", false)
     assertEqual(#m.__errors, 0)
 end)
+
+test("addons: looking for errors is part of a frame's time as well", function()
+    local ms = 0
+    local ns, h = fresh({ mock = function(m) m.debugprofilestop = function() return ms end end })
+    local looks, most = 0, 0
+    local look = ns.Notify.LooksLikeError
+    ns.Notify.LooksLikeError = function(raw)
+        looks, ms = looks + 1, ms + ns.AddonLines.STEP_MS
+        return look(raw)
+    end
+    for i = 1, 3 do h.say("Mock" .. string.char(64 + i), i == 2 and "could not load" or "report ready") end
+    for _ = 1, 4 do
+        looks = 0
+        h.frame()
+        most = math.max(most, looks)
+    end
+    assertEqual(most, 1, "one line used up the frame, so the others waited")
+    assertEqual(ns.Notify.Count("warning"), 1)
+    assertEqual(ns.Notify.Count("addon"), 2)
+end)
+
+test("addons: a row looks like an error when what it shows does", function()
+    local ns, h = fresh()
+    h.say("MockTalker", "sample scan of all the items done: 3 errors")
+    h.say("MockTalker", "sample scan of all the items done: 0 errors")
+    h.frame()
+    assertEqual(ns.Store.Count(), 1, "one row")
+    assertEqual(ns.Notify.Count("warning"), 0)
+    h.say("MockTalker", "sample scan of all the items done: 4 errors")
+    h.frame()
+    assertEqual(ns.Notify.Count("warning"), 1)
+end)
