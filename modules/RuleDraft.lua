@@ -106,6 +106,9 @@ end
 --- Forget a draft and its changes.
 function Draft.Drop(d) drafts[d.key] = nil end
 
+--- The same for what a saved rule or list has of them, when it is changed from elsewhere: saving it later would undo that.
+function Draft.DropSaved(kind, id) drafts[kind .. ":" .. id] = nil end
+
 -- ── changing one ────────────────────────────────────────────────────────────────────────────
 
 --- Note that the item was changed, for a field that is set directly (name, tags, channels).

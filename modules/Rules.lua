@@ -3,7 +3,7 @@ local _, NS = ...
 -- changes on top, and which rules a cleaned message matches. No frame and no client call. How the changes are
 -- stored and what matching means: docs/schema.md, "Rules, tags and lists", and docs/data-flow.md, "Rules".
 --
--- THE ONE WRITER of `global.content` (architecture-§5): Save, Remove and Reset below.
+-- THE ONE WRITER of `global.content` (architecture-§5): Save, Remove, Reset and Together below.
 local Rules = {}
 NS.Rules = Rules
 
@@ -94,6 +94,15 @@ local function allTags(item)
     return out
 end
 
+--- The tags a rule keeps for good: those in use, and those that are removed and can be put back.
+function Rules.LastingTags(rule)
+    local out = {}
+    for _, id in ipairs(allTags(rule)) do
+        if Rules.Get("tags", id) or Rules.Shipped("tags", id) then out[#out + 1] = id end
+    end
+    return out
+end
+
 local tidy = {}
 
 function tidy.rules(item)
@@ -140,10 +149,12 @@ local function readShipped()
     end
 end
 
-local function shippedItem(kind, id)
+--- A shipped item as it came, also one the player changed or removed; nil when there is none with this id. READ ONLY.
+function Rules.Shipped(kind, id)
     if not shipped then readShipped() end
     return shipped[kind].byId[id]
 end
+local shippedItem = Rules.Shipped
 
 -- ---------------------------------------------------------------------------------------------
 -- WHAT IS SAVED, per id: only the fields that differ from what is shipped, where `false` stands for a field taken
@@ -287,9 +298,13 @@ local function use(kind)
     return inUse[kind]
 end
 
-local function changed(kind, id, what)
+local function renew()
     inUse, listed, dirty = {}, {}, true
     revise()
+end
+
+local function changed(kind, id, what)
+    renew()
     NS.Debug("Rules", "%s %s: %s", kind, id, what)
     if kind == "tags" then NS.bus:SendMessage(NS.MSG.TAGS_CHANGED, id) end
 end
@@ -324,12 +339,6 @@ function Rules.Removed(kind)
     return out
 end
 
-local function newId()
-    local content = NS.World.Db().global.content
-    content.lastId = content.lastId + 1      -- never used twice: a saved row may still name an old one
-    return "p" .. content.lastId
-end
-
 local function anyTooLong(texts)
     for _, text in ipairs(texts or {}) do if type(text) == "string" and #text > Rules.MAX_TEXT then return true end end
     return false
@@ -342,37 +351,54 @@ local function isTooLong(item)
     return anyTooLong(cond.none) or anyTooLong(item.words) or anyTooLong({ item.name or item.id })
 end
 
-local function saveList(item)
+local function listToSave(item, now)
     local id = listId(item.id)
-    if id == "" then return nil, L["Give it a name first."] end
-    local base, old = shippedItem("lists", id), saved("lists")[id]
-    if base and not (old and old.own) then
-        saved("lists")[id] = listDifference(base, item.words)
-    else
-        saved("lists")[id] = { own = true, words = tidyWords(item.words) }
-    end
-    changed("lists", id, "saved")
-    return id
+    if id == "" then return false, L["Give it a name first."] end
+    local base, old = shippedItem("lists", id), now("lists", id)
+    if base and not (old and old.own) then return id, listDifference(base, item.words) end
+    return id, { own = true, words = tidyWords(item.words) }
 end
+
+-- What saving an item comes to, without doing it: its id, nil for a new one, and what to keep under it, nil when it is as shipped;
+-- or false and a sentence for the player. `now(kind, id)` answers what is kept for an item so far.
+local function toSave(kind, item, now)
+    if isTooLong(item) then return false, L["A name or a word in it is too long. Make it shorter first."] end
+    if kind == "lists" then return listToSave(item, now) end
+    if type(item.name) ~= "string" or not item.name:find("%S") then return false, L["Give it a name first."] end
+    local id = item.id
+    local base = shippedItem(kind, id)
+    if id and not base and not now(kind, id) then return false, L["It is not there any more."] end
+    local kept = tidy[kind](item)
+    if base then return id, difference(kind, base, kept) end
+    kept.own = true
+    return id, kept
+end
+
+local function savedNow(kind, id) return saved(kind)[id] end
 
 --- Save a whole item, new or edited, and answer its id; or nil and a sentence for the player. An item without an id
 --- is a new one. A list is new when its name is. What is handed over is copied, never kept.
 function Rules.Save(kind, item)
-    if isTooLong(item) then return nil, L["A name or a word in it is too long. Make it shorter first."] end
-    if kind == "lists" then return saveList(item) end
-    if type(item.name) ~= "string" or not item.name:find("%S") then return nil, L["Give it a name first."] end
-    local id = item.id
-    local base, old = shippedItem(kind, id), saved(kind)[id]
-    if id and not base and not old then return nil, L["It is not there any more."] end
-    local kept = tidy[kind](item)
-    if base then
-        kept = difference(kind, base, kept)
-    else
-        id, kept.own = id or newId(), true
+    local id, kept = toSave(kind, item, savedNow)
+    if id == false then return nil, kept end
+    if not id then
+        local content = NS.World.Db().global.content
+        content.lastId = content.lastId + 1      -- never used twice: a saved row may still name an old one
+        id = "p" .. content.lastId
     end
     saved(kind)[id] = kept
     changed(kind, id, "saved")
     return id
+end
+
+-- What goes with an item that was removed.
+local function forget(kind, item)
+    if kind == "tags" then
+        NS.Store.DropTag(item.id)
+        if not item.shipped then NS.Judge.ForgetTag(item.id) end
+    elseif kind == "rules" and not item.shipped then
+        NS.Judge.ForgetRule(item.id)
+    end
 end
 
 --- Remove an item. A shipped one can be put back with Reset. The ads on the board lose a tag for good. Whether there was one.
@@ -381,12 +407,7 @@ function Rules.Remove(kind, id)
     if not item then return false end
     saved(kind)[item.id] = item.shipped and { deleted = true } or nil
     changed(kind, item.id, "removed")
-    if kind == "tags" then
-        NS.Store.DropTag(item.id)
-        if not item.shipped then NS.Judge.ForgetTag(item.id) end
-    elseif kind == "rules" and not item.shipped then
-        NS.Judge.ForgetRule(item.id)
-    end
+    forget(kind, item)
     return true
 end
 
@@ -445,6 +466,70 @@ function Rules.Reset(kind, id)
     saved(kind)[id] = nil
     changed(kind, id, "reset")
     return true
+end
+
+--- Make many changes as one, such as an import: all of them or none, with one index to build after it. `fn(all)` asks for them
+--- with all.Save(kind, item), all.Remove(kind, id) and all.Reset(kind, id), which do and answer what the calls above do. Nothing is
+--- changed before `fn` is through, so an error in it, or the client stopping it, leaves everything as it was; Get and All go on
+--- answering what was there before.
+function Rules.Together(fn)
+    local content, all = NS.World.Db().global.content, {}
+    local lastId, lastOrder = content.lastId, nil
+    local changes, latest, gone = {}, { rules = {}, tags = {}, lists = {} }, {}
+    local function put(kind, id, kept)
+        local change = latest[kind][id]
+        if not change then
+            change = { kind = kind, id = id }
+            changes[#changes + 1], latest[kind][id] = change, change
+        end
+        change.kept = kept
+    end
+    local function now(kind, id)
+        local change = latest[kind][id]
+        if change then return change.kept end
+        return savedNow(kind, id)
+    end
+    -- a new tag goes after the last one, those of this call among them
+    local function place(item)
+        lastOrder = lastOrder or orderAfterLast() - 1
+        if not item.order then
+            item = copy(item)
+            item.order = lastOrder + 1
+        end
+        lastOrder = math.max(lastOrder, item.order)
+        return item
+    end
+    function all.Save(kind, item)
+        if kind == "tags" then item = place(item) end
+        local id, kept = toSave(kind, item, now)
+        if id == false then return nil, kept end
+        if not id then
+            lastId = lastId + 1
+            id = "p" .. lastId
+        end
+        put(kind, id, kept)
+        return id
+    end
+    function all.Remove(kind, id)
+        local item = Rules.Get(kind, id)
+        if not item then return false end
+        put(kind, item.id, item.shipped and { deleted = true } or nil)
+        gone[#gone + 1] = { kind = kind, item = item }
+        return true
+    end
+    function all.Reset(kind, id)
+        if not shippedItem(kind, id) or not now(kind, id) then return false end
+        put(kind, id, nil)
+        return true
+    end
+    fn(all)
+    if #changes == 0 then return end
+    for _, change in ipairs(changes) do content[change.kind][change.id] = change.kept end
+    content.lastId = lastId
+    renew()
+    NS.Debug("Rules", "%d changes at once", #changes)
+    for _, one in ipairs(gone) do forget(one.kind, one.item) end
+    if next(latest.tags) then NS.bus:SendMessage(NS.MSG.TAGS_CHANGED) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -559,7 +644,8 @@ function Rules.Test(compiled, c, maxSteps)
         if not first or last < first then return nil, stopped end
         -- asked last, so that NS.Regex.Spent is always about this message
         if isLeftOut(compiled, c) then return nil end
-        return { c.text:sub(first, last) }
+        local found = c.text:sub(first, last)
+        return { found:match("^ ?(.*[^ ])") or found }      -- a pattern may ask for the spaces around a word
     end
     for _, group in ipairs(compiled) do
         if not findIn(group, c) then return nil end
@@ -759,6 +845,13 @@ function Rules.Match(c, channel, again)
     return hits or NONE, partly
 end
 
+--- Whether a rule, saved or not, gives a tag that is there. A draft may name one that was removed since.
+function Rules.GivesTag(rule)
+    if rule.newTag then return true end
+    for _, id in ipairs(rule.tags) do if Rules.Get("tags", id) then return true end end
+    return false
+end
+
 --- Why a rule finds nothing, or less than it says; nil when all is well. Whether it is switched on is not a problem.
 function Rules.Problem(id)
     local rule = Rules.Get("rules", id)
@@ -770,6 +863,6 @@ function Rules.ProblemOf(rule)
     if isTooSlow(rule) then
         return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
     end
-    if #rule.tags == 0 and not rule.newTag then return L["This rule has no tag, so what it finds would go nowhere."] end
+    if not Rules.GivesTag(rule) then return L["This rule has no tag, so what it finds would go nowhere."] end
     return (select(2, Rules.Compile(rule.cond)))
 end

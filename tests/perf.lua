@@ -185,7 +185,14 @@ NS.Learn.Suggestions = realFound
 NS.RulesTab.SetPage("suggest")
 local shared
 B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1402600, api = 0 } })
-B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1741000, api = 0 } })
+B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1835500, api = 0 } })
+-- What taking such a string over comes to: 200 rules saved as one change, and the index built after it.
+B:frame("shareApply200", function()
+    NS.Rules.Together(function(all)
+        for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
+    end)
+    NS.Rules.Match(quiet)
+end, { iters = 5, ceilings = { bytes = 2898000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
 B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 505700, api = 150 } })

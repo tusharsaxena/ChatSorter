@@ -461,13 +461,14 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (21)
+### test_rules_tab.lua (22)
 
 - edit_builder_text_same_rule
 - edit_side
 - edit_bad_text_keeps_last_good
 - edit: what was changed beside a pattern stays, and stays unsaved, when the words come back
 - edit_words_into_a_pattern
+- edit_numbers_into_a_pattern
 - edit_when_words_make_no_pattern
 - edit_new_rule
 - edit_keeps_a_lost_tag
@@ -485,24 +486,33 @@ Total.
 - rules_sentence_takes_the_height_it_needs
 - rules_tab_without_the_library
 
-### test_tester.lua (4)
+### test_tester.lua (5)
 
 - tester_explains
 - tester_uses_the_edited_rule
+- tester_draft_whose_tag_was_removed
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (13)
+### test_share.lua (21)
 
 - share_round_trip
 - share_keeps_what_is_there
 - share_two_of_one_name
+- share_drops_the_drafts_it_changes
+- share_own_rule_named_like_a_shipped_one
 - share_only_what_was_changed
 - share_shows_changes_first
 - share_puts_back_what_was_removed
+- share_rule_whose_tag_was_removed
 - share_chat_setting_of_a_tag_put_back
 - share_whatever_can_be_saved_can_be_read
 - share_more_than_a_string_holds
+- share_is_taken_over_as_one_change
+- share_all_or_nothing
+- rules_together
+- share_too_costly_for_one_string
+- share_a_great_many_rules
 - share_leaves_out_rules_of_the_other_client
 - share_bad_string_changes_nothing
 - share_checks_everything
@@ -879,9 +889,9 @@ Total.
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 33 |
 | test_board.lua | 19 |
-| test_rules_tab.lua | 21 |
-| test_tester.lua | 4 |
-| test_share.lua | 13 |
+| test_rules_tab.lua | 22 |
+| test_tester.lua | 5 |
+| test_share.lua | 21 |
 | test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
@@ -905,4 +915,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **675** |
+| **Total** | **685** |

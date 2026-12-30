@@ -142,7 +142,8 @@ keeps the last condition that could be read, and Save waits. The text is there a
 changed.
 
 **Words into a pattern.** *Edit as regex* turns a rule of words into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
-order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
+order they can come in, since a pattern reads from left to right. Words stand between `\b`; when one begins or ends with a digit the pattern names the spaces around
+them instead, `(^| )5k( |$)`, because `\b` would find `5k` in `1.5k`. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
 tanaris* share *summon*), or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
@@ -152,7 +153,7 @@ with a name that is taken is refused.
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
-rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
+rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing; a tag that was removed while the draft was open does not count. No channel is
 looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
 prints has its tag from no rule, so there is no *Test* on it.
@@ -289,7 +290,9 @@ like them. Each tag's chat setting goes in when ticked, and is taken over only w
 `n12;`, `T`, `F` or `{key value ...}` with the keys in order, so the same content is the same string. The number is the format's version: a
 newer one is refused.
 
-**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile or be empty, a
+**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited: 2,000 entries, 500 of them tags, and no id twice. So is what its rules cost to build into
+the index (`MAX_WORK` in `modules/Share.lua`): 200,000 characters of patterns, where a class or a repeated character counts as twenty more, and each time a rule names a list its words count too, also for the rules
+that are here. Every field is checked, a pattern has to compile or be empty, a
 color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
 
 **A string that is given out can be read.** `NS.Rules.Save` refuses a name or a word of more than 500 bytes (`NS.Rules.MAX_TEXT`), which is what a string takes,
@@ -297,12 +300,17 @@ and `Export` puts what it gives out through the same checks first. With more in 
 
 **How it is taken over.**
 
+- All at once (`NS.Rules.Together`): every change is worked out first, and only then is any of them saved, with one index to build after it. An error on the way leaves everything as it was.
 - A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
 - A list gets the words put in and loses the words taken out; words of one's own stay.
 - The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
+  An own rule is only looked for among the player's own, so a shipped one with its name is not in the way.
 - An own tag with the name of a shipped one becomes that tag and keeps its look here.
+- A rule that is off only because its tag was removed is written as it is saved: on, and with that tag. A shipped tag that was removed on either side stays with the rule,
+  which works again when the tag is put back. The player's own tag that was removed is gone for good and is not in the string.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
+- A rule or a list it changes loses its draft, since saving that later would put the old one back. The page says of how many, and the list of which, before the button is pressed.
 
 ## Addon lines
 

@@ -73,7 +73,7 @@ holds and who said them, the rows and open suggestions when `keep` is `0`, and e
 ## Rules, tags and lists
 
 What ships is data in `defaults/Rules_*.lua`: one shared file and one per client. The store holds only what the player
-changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset` are the only writers.
+changed, so an update can improve the rest. `NS.Rules.Save`, `Remove`, `Reset` and `Together`, which is many of those as one change, are the only writers.
 
 | Saved under an id | Means |
 |---|---|
