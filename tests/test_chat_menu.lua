@@ -279,6 +279,7 @@ test("context: a name that is not in the message is read once and no more", func
     -- red under: each of the up to 512 latest speakers cleaned three times and looked up in every list
     local iNS, w = fresh()
     w.say("WTS moongem")
+    collectgarbage("stop")      -- it may drop a term that modules/Rules.lua has read, which is then read again
     iNS.RuleFrom.Message("WTS moongem", named("Mocka"))      -- what is read only once is behind us
     local real, reads = iNS.Clean.Text, 0
     iNS.Clean.Text = function(...) reads = reads + 1 return real(...) end
@@ -288,6 +289,7 @@ test("context: a name that is not in the message is read once and no more", func
     reads = 0
     iNS.RuleFrom.Message("WTS moongem", named("Mocka"))
     iNS.Clean.Text = real
+    collectgarbage("restart")
     assertEqual(reads - before, 26)
 end)
 
