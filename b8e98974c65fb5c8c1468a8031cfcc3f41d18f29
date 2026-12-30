@@ -1,0 +1,8 @@
+Review of milestone M3 (CS-LISTEN 919d84e, CS-LEARN 2d08917, CS-ADDONS 0c90a02), all fixed in b8e9897, test-first.
+1 high, Learn.lua: a Forever sender's two words were not seen as a name, so they were saved. CONFIRMED, fixed: every word of the name is a name, in phrases, conditions and examples. New two-word test.
+2 medium, Learn.lua: talk said twice counted as an ad. CONFIRMED, fixed: repetition counts only once it reaches the "same ad" limits; an entry that reached them stays an ad.
+3 medium, test_learn.lua: plain-talk case checked round 1 only. CONFIRMED, fixed: every round is checked; it failed before fix 2.
+4 low, Learn.lua: name cut out of the middle of words, and the garbled example kept a covered suggestion open. CONFIRMED, fixed: whole words go, and coverage is judged on the ads still held, then on the examples.
+5 low, Learn.lua: a changed limit or Learn.Allow started no search. CONFIRMED, fixed: the minute tick compares the limits too; Allow, Dismiss, Accept and stand-down ask for a new search.
+Refuted: none.
+Gate: Retail 366 passed 0 failed 1 skipped; Forever 366 passed 0 failed 1 skipped; luacheck 0/0 in 78 files. Perf: learning cost unchanged.
