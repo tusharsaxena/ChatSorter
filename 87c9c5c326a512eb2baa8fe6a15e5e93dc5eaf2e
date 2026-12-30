@@ -1,0 +1,8 @@
+Review of milestone R4F (CS-FLOAT): 5 findings, 5 confirmed, 0 refuted, all fixed in 87c9c5c.
+1 medium, Fresh.lua: an ad said again that is blocked now stayed counted and shown. Confirmed, fixed: a known row whose tags changed or stopped counting is counted anew, and every reader goes through that. Also fixes an ad said again with other tags.
+2 medium, Fresh.lua: tag changes not followed. Confirmed, fixed: new message TAGS_CHANGED from Rules (tags) and Judge.SetTagChat; Fresh counts and draws anew.
+3 medium, Board.lua: ads seen by another pick on the open board stayed new. Confirmed, fixed: Fresh.SeenRows marks what the pick lists, no more.
+4 low, ChatSorter.lua: a profile change did not recount. Confirmed, fixed: reloadProfile calls Fresh.Recount.
+5 low, test_float.lua: the parent assertion compared the ring with itself. Confirmed, fixed: compares with the instance's UIParent.
+Gate: Retail 635 passed, 0 failed, 1 skipped; Forever 635 passed, 0 failed, 1 skipped; luacheck 0 warnings, 0 errors in 128 files.
+Perf: 27 budget checks, 0 over. learn_busy_longest (0.2 ms) is over or under by chance, before this commit too.
