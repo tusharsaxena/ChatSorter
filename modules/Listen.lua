@@ -52,6 +52,12 @@ local function copyKey(name)
     end
 end
 
+--- Whether a name, in lower case, is that of a channel of the game's own, which has a switch of its own.
+function Listen.IsGameChannel(name)
+    for _, row in ipairs(NAMES) do if name == row[1] then return true end end
+    return false
+end
+
 local customKeys = {}      -- name -> key, so a busy channel builds none twice
 
 local function channelKey(zoneID, name)
@@ -317,14 +323,27 @@ function Listen.Status()
     return { events = events, filters = filters, errors = errors }
 end
 
-local function prune() NS.World.Live(NS.Store.Prune, Compat.ServerTime()) end
+-- It walks every row, so not in a fight: the next time takes them.
+local function prune()
+    if not Compat.InCombatLockdown() then NS.World.Live(NS.Store.Prune, Compat.ServerTime()) end
+end
 
--- Everything slow about the first line is done here, outside chat: the rows are read in and the rules' index built.
+-- What would be slow in the frame of the login, or about the first line: old ads go, on every realm's board, and the
+-- rules' index is built. A line that comes sooner does its part of this by itself.
+local function warm()
+    NS.World.Live(function()
+        local now = Compat.ServerTime()
+        NS.Store.Prune(now)
+        NS.Store.PruneOthers(now)
+        NS.Learn.ApplyKeep(now)
+        NS.Rules.Match(NS.Clean.Text(""))
+    end)
+end
+
 -- Listening comes last, so should any of it raise, chat is left alone. The timer goes with the stand-down's.
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
-    prune()
+    NS.WhenIdle("warm", warm)
     NS.addon:ScheduleRepeatingTimer(prune, Listen.PRUNE_EVERY)
-    NS.Rules.Match(NS.Clean.Text(""))
     NS.Judge.SetSeam(seam)
     Listen.Sync()
 end

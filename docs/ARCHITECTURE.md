@@ -54,7 +54,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 | `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat`, `Judge.SetTagAlert`, `Judge.ForgetTag` |
 | `profile.rules` | `modules/Judge.lua` | `Judge.SetRuleAlert`, `Judge.ForgetRule` |
 | `profile.addons` | `modules/AddonLines.lua` | `AddonLines.SetChat` |
-| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`, `Store.ApplyKeep`; no profile reset touches them |
+| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`, `Store.PruneOthers`, `Store.ApplyKeep`; no profile reset touches them |
 | `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`, `Learn.ApplyKeep`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
@@ -161,13 +161,13 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
   another language such a channel is not read. The probe's records will settle it.
 - Whether an ad offers or wants is read from English words. An ad with no opening word
   goes by a few phrases, so many a list of enchants shows no side.
-- The rules that ship for Retail alone are placeholders with made-up words, until they come from a Retail chat log (CS-LOGS). The shared
+- Of the rules that ship for Retail alone, those for sold runs and `lfc` come from a small Retail chat log. The words of the others (groups, orders, plain goods) are common ones, not counted ones. The shared
   ones and those for WoW Forever come from a Forever log ([data-flow.md](data-flow.md#the-shipped-rules)). The gold site rule does not: that
   log had no such ad.
 - The made-up ads of test mode and the simulator are English in every language, as the shipped rules are.
 - While test mode or a simulation is on, the dots and the list show its notifications. Real ones are counted, and are there when it ends.
-- What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
-  ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
+- What the clients do with a removed line and a call stack was tried with `/cs probe` on both clients on 2026-12-30, and hiding what addons print was switched on
+  after it. The owner's results are not written down yet ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 - An addon loaded on demand after the login that registers `/cs` takes it for that session. `/chatsorter`
   still works.
 
@@ -196,7 +196,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
+| `forever-probes.md` | Present | The in-game check of what WoW Forever does with chat, and its steps |
 | `message-bus.md` | Not applicable | Six messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
@@ -222,17 +222,20 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`, `docs/test-sim/<date>/`,
-`docs/settings-rework/<date>/`, `docs/superpowers/` and `docs/investigations/`. None exists yet. The spec
+`docs/settings-rework/<date>/`, `docs/superpowers/` and `docs/investigations/`. The spec
 and the plan this addon is built from are kept outside the repo, in the collection's planning workspace.
 
 ## Documented deviations
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
-| The roster (`standards/ADDONS.md` in WowAddonStandards lists every addon of the collection) | Chat Sorter has no row | The owner's ruling: the addon is not added to the roster until they say so | 2026-12-30 | The owner asks for the row |
+| clients-§2 (the roster, `standards/ADDONS.md` in WowAddonStandards, lists every addon of the collection) | Chat Sorter has no row | The owner's ruling: the addon is not added to the roster until they say so | 2026-12-30 | The owner asks for the row |
 | slash-commands-§2 (a slash must not collide with an existing well-known addon's) | Chat Sorter takes `/cs` even when another addon registered it, as CombatStatus does (`NS.ClaimSlash`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_claim_wins_over_earlier`). The other addon's own long command is untouched, and `/chatsorter` always reaches this one | The owner's ruling: `/cs` stays, and Chat Sorter should win it | 2026-12-30 | SLASH-2 fails in the game (then `/chatsorter` only), or the owner picks another command |
 | launcher-§2 (the library alone handles clicks on the launcher) and launcher-§1 (a launcher shows no live text) | Up to four count dots on the minimap button's rim take a click and open the notification list, and the broker object, still of type `launcher`, carries the number of new notifications as its `text` (`modules/NotifyDots.lua`, `modules/Notify.lua`). The button's own left and right click are the library's and unchanged | The owner approved the dots, that they can be clicked and the broker's number with the spec (§8, D14); the same list opens from `/cs alerts` and the menu | 2026-12-30 | A second addon wants dots: they move to LibKa0s. Or LibKa0s-Launcher gets a badge of its own |
-| standalone-windows (a display is moved in the addon's unlocked state, with its handle and strip) | The floating ring, ticker and tag stack are dragged as they are, each with a lock of its own (`float.<which>.lock`), and General's Lock frame is about the window alone (`modules/Float.lua`) | The approved design has them picked up like the minimap button and a lock for each. A handle on a 56 pixel button would cover it | 2026-12-30 (builder's call) | A player drags one by mistake, or the owner wants one lock for everything |
+| standalone-windows (a display is moved in the addon's unlocked state, with its handle and strip) | The floating ring, ticker and tag stack are dragged as they are, each with a lock of its own (`float.<which>.lock`), and General's Lock frame is about the window alone (`modules/Float.lua`) | The approved design has them picked up like the minimap button and a lock for each. A handle on a 56 pixel button would cover it | 2026-12-30 (builder's call; the owner has the design and has used the buttons) | A player drags one by mistake, or the owner wants one lock for everything |
+| options-ui-§15 (General visibility among the Master controls) | The row is left out (`settings/General.lua`) | The window opens only when the player asks. The floating ring, ticker and tag stack, which show by themselves, each have an On switch and *Hide in combat* and *Hide in an instance* of their own, and one choice for all three would say the same thing twice | 2026-12-31 (builder's call) | A second display that shows by itself |
+| savedvariables-§6 (history kept 90 days) | An ad stays one day after it was last seen, and the player may choose up to seven days, or this session only (`global.keep`) | The owner's ruling of 2026-12-30: "1 day by default". An ad is out of date within hours | 2026-12-30 | Players ask to look further back |
+| performance-§9 (offline times are printed, never judged) | Fourteen rows of `tests/perf.lua` that time one message fail the run when they are over ([performance.md](performance.md#what-one-message-costs)) | Judging runs for every line of a busy channel, and the time it may take is in the approved spec (§4). The file is outside the green gate, and each limit is taken times the kit's machine factor | 2026-12-31 (builder's call) | A row is over on a machine that is only slow |
 
 ### Files over the 1500-line cap
 

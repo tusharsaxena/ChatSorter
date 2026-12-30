@@ -592,6 +592,14 @@ test("float: a drag is saved for the profile, from the nearest corner, and a loc
     set(iNS, "ring.lock", false)
     drag()
     assertEqual(moved, 1)
+    -- red under: a redraw that puts it back in its place under the pointer, or a drag that never ends when it is hidden
+    ring:GetScript("OnDragStart")(ring)
+    ring.__at = nil
+    iNS.Float.Sync()
+    assertEqual(ring.__at, nil, "a redraw leaves it to the pointer")
+    ring:GetScript("OnHide")(ring)
+    assertEqual(ring.moving, nil, "hidden, it is let go")
+    moved = 1
     assertEqual(table.concat(iNS.db.profile.float.ring.point, " "), "TOPRIGHT -100 -100")
     assertEqual(ring.__at[1] .. " " .. ring.__at[3] .. " " .. ring.__at[4] .. " " .. ring.__at[5], "TOPLEFT TOPRIGHT -100 -100")
     -- twice as large, the corner stays where it is
@@ -767,6 +775,13 @@ test("float: a real ad during test mode counts on the player's own board, and mo
     assertEqual(iNS.Fresh.Count(), count)
     iNS.ToggleTestMode()
     assertEqual(iNS.Fresh.Count(), 1)
+    -- red under: the demo's board, open, taken for the player's own
+    iNS.ToggleTestMode()
+    iNS.Window.Show()
+    w.say("sampleware and more, 9g", "Mockb")
+    iNS.Window.Hide()
+    iNS.ToggleTestMode()
+    assertEqual(iNS.Fresh.Count(), 2)
 end)
 
 -- ── the command ─────────────────────────────────────────────────────────────────────────────

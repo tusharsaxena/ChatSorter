@@ -74,13 +74,22 @@ local function enableAddon(opts)
     return iNS, env, m
 end
 
+--- The quiet moment after the login has come: what the library's idle queue holds runs now (performance-§13).
+local function quietMoment(m)
+    local S = m.LibStub("LibKa0s-Stepper-1.0", true)
+    if not (S and S.__idleFrame) then return end
+    S.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
+    if S.__idle.timer then S.__idle.timer:Cancel() end
+    while #S.__idle.order > 0 do S.__onIdleTimer() end
+end
+
 _G.CS_TEST = Kit.expose{
     NS = NS, mocks = mocks, Loader = Loader,
     kit = Kit,
     loadedAddonFiles = ADDON_FILES,
     loadedLibFiles   = LIB_FILES,
     -- the fresh-instance factories
-    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon,
+    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, quietMoment = quietMoment,
     -- the client profile this run loads (clients-§6): both run, one per invocation.
     forever = os.getenv("KA0S_KIT_CLIENT") == "forever",
     root = ".",

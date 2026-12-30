@@ -54,6 +54,7 @@ local function bringUp()
     local skinLib = M.LibStub("LibKa0s-Skin-1.0", true)
     local retry = skinLib and skinLib.__euiEventFrame
     if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    T.quietMoment(M)      -- the same for the library's queue of what waits for one after the login
     enable()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()
@@ -116,13 +117,13 @@ end)
 
 test("disabled 5: every frame that was on screen is hidden, and Show refuses", function()
     bringUp()
-    local before = shownTop()
     showEverything()
-    local F_on = {}
-    for f in pairs(shownTop()) do if not before[f] then F_on[f] = true end end
-    assertTrue(NS.Window.IsShown(), "precondition: the window is up")
-    assertTrue(count(F_on) >= 1, "precondition: every addon surface is up")
+    local F_on = { [NS.Window.Frame()] = true }
+    for _, key in ipairs(NS.Float.KEYS) do F_on[NS.Float.Frame(key)] = true end
+    assertEqual(count(F_on), 4, "the window, the ring, the ticker and the stack")
+    for f in pairs(F_on) do assertTrue(shownTop()[f], "precondition: every addon surface is up") end
     disable()
+    -- red under: no hide of the floating buttons in modules/Float.lua's stand-down step
     for f in pairs(F_on) do
         assertFalse(f.__shown, tostring(f.GetName and f:GetName() or f) .. " survived the stand-down")
     end
@@ -295,16 +296,16 @@ test("disabled 8: the launcher's clicks and the key binding while disabled", fun
     assertEqual(opened, 0, "right-click opens the menu, not the panel")
     local checks = 0
     for _, e in ipairs(root.rows) do
-        if e.kind == "checkbox" then
+        if e.kind ~= "title" then
             checks = checks + 1
-            if e.label == "Enabled" then
+            if e.label == "Enabled" or e.label == "Open settings" then
                 assertTrue(e.enabled, "Enabled is clickable while disabled: " .. e.label)
             else
                 assertFalse(e.enabled, "grayed while disabled: " .. e.label)
             end
         end
     end
-    assertEqual(checks, 5, "the menu lists Enabled, Locked, Test mode, Sim mode and Show window")
+    assertEqual(checks, 9, "the five boxes, and Notifications, Pause hiding, Floating buttons and Open settings")
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
     -- The binding refuses on one line, toggles nothing, writes nothing.

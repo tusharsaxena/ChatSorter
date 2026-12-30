@@ -488,7 +488,8 @@ test("rules_client_content", function()
         byName[tag.name] = tag
         assertTrue(tag.color:match("^%x%x%x%x%x%x$") and tag.icon ~= nil, tag.name .. " has a color and an icon")
         assertTrue(tag.order > order, tag.name .. " has a place of its own")
-        assertEqual(tag.chat, tag.name == "Groups" and "once" or tag.name == "Junk" and "block" or "hide", tag.name)
+        local group = tag.name == "Groups" or tag.name == "Mythic+" or tag.name == "Raids & delves"
+        assertEqual(tag.chat, group and "once" or tag.name == "Junk" and "block" or "hide", tag.name)
         order = tag.order
     end
     assertEqual(#R.All("tags"), #want.shared + #mine)

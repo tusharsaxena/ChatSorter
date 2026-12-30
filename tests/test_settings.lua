@@ -460,7 +460,13 @@ test("settings: a name that is none is not added, and a name twice changes nothi
     for _, name in ipairs({ "", "   ", "7.", "#", "two words", "a|b", ("x"):rep(80) }) do
         assertFalse(iNS.PageRows.AddChannel(name), name)
     end
+    -- red under: a game channel taken for a player's, whose switch would then do nothing
+    for _, name in ipairs({ "Trade", "2. General", "LookingForGroup", "services" }) do
+        assertFalse(iNS.PageRows.AddChannel(name), name)
+    end
     assertEqual(channels(iNS), "")
+    assertTrue(iNS.PageRows.AddChannel("TradeGuildRoom"), "a name that only begins like one")
+    iNS.PageRows.SetChannel("tradeguildroom", nil)
     assertTrue(iNS.PageRows.AddChannel("Room"))
     set(iNS, "watch.channels", { room = true })
     assertFalse(iNS.PageRows.AddChannel("ROOM"))

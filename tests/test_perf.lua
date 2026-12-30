@@ -37,7 +37,7 @@ test("perf: addonLine and addonBatch are noted while a capture is on, and never 
     local iNS, _, m = T.enableAddon{ mock = dofile("tests/chat_client.lua").install }
     m.__stack = "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>"
     local seen = {}
-    iNS.Perf.Note = function(key) seen[#seen + 1] = key end
+    iNS.Perf.Note = function(key) if key:sub(1, 5) == "addon" then seen[#seen + 1] = key end end
     m.DEFAULT_CHAT_FRAME:AddMessage("sample line one")
     m.__fireTimers()
     assertEqual(#seen, 0)
@@ -68,11 +68,18 @@ test("perf: learnStep is noted for each step while a capture is on, and never wh
     local seen, tick = 0, nil
     iNS.Perf.Note = function(key) if key == "learnStep" then seen = seen + 1 end end
     for _, timer in ipairs(m.__timers) do if timer.delay == iNS.Learn.EVERY then tick = timer.fn end end
+    local function frame()
+        local due = {}
+        for _, timer in ipairs(m.__timers) do if timer.delay == 0 then due[#due + 1] = timer end end
+        for _, timer in ipairs(due) do timer.delay = nil timer.fn() end
+    end
     tick()
+    frame()
     assertEqual(seen, 0)
     m.__fire("CHAT_MSG_SAY", "good morning", "Mocka", "", "", "", "", 0, 0, "", 0, 5, "Player-1-0000000A")
     iNS.Perf.on = true
     tick()
+    frame()      -- the search's first step
     iNS.Perf.on = false
     assertEqual(seen, 1)
 end)

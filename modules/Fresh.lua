@@ -154,12 +154,13 @@ local function onRowsChanged(_, id, isNew)
     if not tag then return end
     state.seq = state.seq + 1
     putLast(id)
-    if isNew and not NS.Board.OnScreen() then
+    local behind = NS.World.Demo() and not NS.World.Kind()      -- a real ad while the made-up ones are on show
+    if isNew and (behind or not NS.Board.OnScreen()) then
         state.new[id] = state.seq
         state.count = state.count + 1
         addTags(row, state.seq)
     end
-    if NS.World.Demo() and not NS.World.Kind() then return end      -- a real ad while the made-up ones are on show
+    if behind then return end
     if isNew then hot = tag end
     drawSoon()
 end

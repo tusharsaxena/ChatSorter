@@ -347,7 +347,7 @@ test("listen_error_shows_message", function()
     assertTrue(m ~= nil)
 end)
 
-test("listen: old rows go at login and on a slow timer, and the rules' index is ready before the first line", function()
+test("listen: old rows go at a quiet moment after the login and on a slow timer, and never in combat", function()
     local matched = 0
     local iNS, chat, m = fresh({ before = function(iNS)
         local c = iNS.Clean.Text("sampleware for you")
@@ -355,8 +355,13 @@ test("listen: old rows go at login and on a slow timer, and the rules' index is 
         local real = iNS.Rules.Match
         iNS.Rules.Match = function(...) matched = matched + 1 return real(...) end
     end })
+    assertEqual(matched, 0, "nothing slow in the frame of the login")
+    iNS.db.sv.factionrealm["Horde - Elsewhere"] = { rows = { [1] = { id = 1, last = 1 }, [2] = { id = 2, last = chat.at } } }
+    T.quietMoment(m)
     assertEqual(#iNS.Store.Query(), 0, "a row from long ago is gone")
-    assertEqual(matched, 1)
+    local there = iNS.db.sv.factionrealm["Horde - Elsewhere"].rows
+    assertTrue(there[1] == nil and there[2] ~= nil, "on another realm's board as well")
+    assertEqual(matched, 1, "and the rules' index is built")
     chat.say("sampleware for you")
     chat.at = chat.at + iNS.db.global.keep + 1
     local run
@@ -364,6 +369,10 @@ test("listen: old rows go at login and on a slow timer, and the rules' index is 
         if timer.delay == iNS.Listen.PRUNE_EVERY then run = timer.fn end
     end
     assertTrue(run ~= nil, "the timer is armed")
+    m.InCombatLockdown = function() return true end
+    run()
+    assertEqual(#iNS.Store.Query(), 1, "not in a fight")
+    m.InCombatLockdown = function() return false end
     run()
     assertEqual(#iNS.Store.Query(), 0, "and takes out what is a day old")
 end)

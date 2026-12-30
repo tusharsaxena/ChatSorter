@@ -28,6 +28,10 @@ mocks.ChatFrameUtil = { AddMessageEventFilter = function(_, fn) chatFilter = fn 
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
 NS.addon:OnEnable()
+-- the quiet moment some seconds after the login has come: the rules' index is built (modules/Listen.lua)
+local idle = mocks.LibStub("LibKa0s-Stepper-1.0")
+idle.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
+while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 
 -- THE FRAME BUDGETS (performance-§13): what can take a frame here is the window's first opening, a reopening,
 -- a repaint, a settings change on the open window, test mode's start and end and the diagnostics report.
@@ -46,19 +50,45 @@ NS.addon:OnEnable()
 -- "wts" (CS-VFY-M6F), moved the first two of these again on Forever. CS-PERF
 -- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
--- diagnostics report has a section on them. A figure that has to grow moves its row in the same commit, and the
+-- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
+-- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1145300, api = 349 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3100, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 894700, api = 130 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 921300, api = 130 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
+-- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
+-- Floating buttons with a box for each tag. Each page's first opening, then a click on each of its tabs.
+B:transition("simToggle", function() NS.ToggleSim() end, { iters = 20, ceilings = { bytes = 658300, api = 173 } })
+if NS.IsSimMode() then NS.ToggleSim() end
+mocks.GetChannelList = function() return 5, "Sampleroom", false, 6, "Mockroom", false end
+local function openPage(key)
+    local page = NS.Helpers.__panelFor(key)
+    page.panel:Show()
+    page.panel:__fire("OnShow")
+    return page
+end
+local function clickTabs(page)
+    local n = #page.__tabLayout.buttons
+    return function()
+        page.clicked = (page.clicked or 0) % n + 1
+        page.__tabLayout.buttons[page.clicked]:__fire("OnClick")
+    end, n
+end
+B:frame("settingsChatOpen", function() openPage("chat") end, { iters = 1, ceilings = { bytes = 611400, api = 9 } })
+local clickChat, chatTabs = clickTabs(openPage("chat"))
+B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
+B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 431900, api = 8 } })
+local clickFloat, floatTabs = clickTabs(openPage("floating"))
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 394100, api = 2 } })
+assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
 local lastRule
@@ -158,7 +188,7 @@ B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1741000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
-B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 472400, api = 150 } })
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 505700, api = 150 } })
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
@@ -170,12 +200,13 @@ B:frame("tagsTabMove2000", function()
 end, { iters = 20, ceilings = { bytes = 175800, api = 17 } })
 assert(tagList:Stats().built > 8, "tagsTabDraw2000 does not draw the rows it is there for")
 for i = 1, 200 do NS.Store.Mute("Mocknoise" .. i) end
-NS.Tabs.Select("muted")
+B:frame("mutedTabOpen", function() NS.Tabs.Select("muted") end, { iters = 1, ceilings = { bytes = 273700, api = 69 } })
 local muteList = NS.Window.Frame().panes.muted.list
 muteList.frame:__setGeom(640, 450)
 muteList:Resize()
 B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
 for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 23300, api = 3 } })
 NS.Window.Hide()
 -- The notification list with as many of three kinds as are held: its first opening, and what one more costs while it is open.
 for i, row in ipairs(NS.Store.Query()) do
@@ -204,7 +235,7 @@ end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 12600, api = 15 } })
+end, { iters = 20, ceilings = { bytes = 11500, api = 20 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)
@@ -320,20 +351,13 @@ rows[#rows + 1] = judged("learn_busy_longest", 500, 0.1, function()
 end)
 rows[#rows + 1] = judged("learn_busy_channel", 5000, 0.1, function() seen = seen + 1 learnOne(seen) end)
 -- A whole search over that, in the steps it takes in the game. One step may run a little past its time, to the next
--- place it can stop, so the longest is held to four times it.
+-- place it can stop; the longest is held to the kit's budget for a step.
 mocks.debugprofilestop = function() return os.clock() * 1000 end
-local steps, longest, total = 0, 0, 0
-local finished
-repeat
-    local t0 = os.clock()
-    finished = NS.Learn.Step(NS.Learn.STEP_MS)
-    local ms = (os.clock() - t0) * 1000
-    steps, longest, total = steps + 1, math.max(longest, ms), total + ms
-until finished
-rows[#rows + 1] = { name = "learn_search_step", iters = steps, ms = longest, api = 0, bytes = 0, limit = 4 * NS.Learn.STEP_MS * PB.FACTOR }
+local SB = PB.new{}
+SB:stepped("learn_search_step", function() return NS.Learn.Step(NS.Learn.STEP_MS) end)
 
 -- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
--- STEP_MS. Each step may run past that by one line and the last one also empties the window, so four times it holds.
+-- STEP_MS. Each step may run past that by one line and the last one also empties the window.
 local LineChat = dofile("tests/chat_client.lua")
 local am, aNS = buildMocks(), {}
 LineChat.install(am)
@@ -356,15 +380,12 @@ aNS.AddonLines.MAX_WAITING = 5000
 local noted = judged("addon_line_noted", 2000, 0.1, printLine)
 repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
 for _ = 1, 100 do printLine() end
-local burstSteps, burstLongest, burstTotal = 0, 0, 0
-repeat
-    local t0 = os.clock()
+SB:stepped("addon_burst_100_step", function()
     am.__fireTimers()
-    local ms = (os.clock() - t0) * 1000
-    burstSteps, burstLongest, burstTotal = burstSteps + 1, math.max(burstLongest, ms), burstTotal + ms
-until #am.DEFAULT_CHAT_FRAME.store == 0
+    return #am.DEFAULT_CHAT_FRAME.store == 0
+end)
+budgetsOver = budgetsOver + SB:finish(true)
 rows[#rows + 1] = noted
-rows[#rows + 1] = { name = "addon_burst_100_step", iters = burstSteps, ms = burstLongest, api = 0, bytes = 0, limit = 4 * aNS.AddonLines.STEP_MS * PB.FACTOR }
 
 -- THE SHIPPED RULES ALONE, as a new player has them, and the listener's own seam, which asks the client who is speaking. Each line
 -- is new and goes all the way: the event, the filter of three windows, the judge, the board and learning. `busy_channel` is
@@ -415,8 +436,7 @@ for _, r in ipairs(rows) do
         r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
 end
 print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
-print(("one search for suggestions: %.0f ms in %d steps, the longest %.1f ms, %d found"):format(total, steps, longest, #NS.Learn.Suggestions()))
-print(("a hundred addon lines at once: %.1f ms in %d steps, the longest %.1f ms"):format(burstTotal, burstSteps, burstLongest))
+print(("the search for suggestions found %d"):format(#NS.Learn.Suggestions()))
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
 

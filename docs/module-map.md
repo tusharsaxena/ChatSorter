@@ -22,6 +22,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/UI.lua` | `NS.UI`: the buttons, labels, list rows and tags the window is built from |
 | `core/UIEdit.lua` | More of `NS.UI`: the edit boxes, the word strips, one of several buttons, and the pane that scrolls |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
+| `core/StepperSetup.lua` | LibKa0s-Stepper-1.0: `NS.NewStepper` (long work, one step a frame) and `NS.WhenIdle` (once, some seconds after the login) |
 | `core/ToastSetup.lua` | LibKa0s-Toast-1.0: `NS.NewToast` and its stub |
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep` and `boardDraw` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
@@ -30,7 +31,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/World.lua` | `NS.World`: the player's own board, rules and learning, and the made-up ones of test mode and the simulator beside them |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
-| `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; the Retail ones are placeholders for now ([data-flow.md](data-flow.md#the-shipped-rules)) |
+| `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; where their words come from ([data-flow.md](data-flow.md#the-shipped-rules)) |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |

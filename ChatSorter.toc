@@ -70,6 +70,7 @@ core\UI.lua
 core\UIEdit.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
+core\StepperSetup.lua
 # LOAD-BEARING: NS.NewToast, called at FILE SCOPE by modules\NotifyToast.lua.
 core\ToastSetup.lua
 # LOAD-BEARING: NS.Perf, a file-scope upvalue in any module that brackets a hot path.

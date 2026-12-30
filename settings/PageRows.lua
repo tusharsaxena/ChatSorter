@@ -101,7 +101,7 @@ PR.ads = {
     { path = "global.keep", page = "general", group = PR.ADS, subgroup = KEEPING, default = G.keep,
         type = "number", widget = "Dropdown", label = L["Keep ads for"],
         values = times(0, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 3 * DAY, 7 * DAY),
-        desc = tip(L["How long an ad stays on the board after it was last seen. With a shorter time older ads go at once; with This session only nothing is saved when you log out. Reset all settings leaves this alone."],
+        desc = tip(L["How long an ad stays on the board after it was last seen. With a shorter time older ads go at once; with This session only no ad is saved when you log out. Learning mode still keeps the phrases it counts, without names. Reset all settings leaves this alone."],
             timeText(G.keep), nil, true),
         onChange = function() NS.World.Live(NS.Store.ApplyKeep, NS.Compat.ServerTime()) end },
 }
@@ -218,6 +218,7 @@ end
 function PR.AddChannel(text)
     local name = channelName(text)
     if not name then return false, L["That is no channel's name."] end
+    if NS.Listen.IsGameChannel(name) then return false, L["That is one of the game's channels. It has a switch of its own above."] end
     local channels = NS.Listen.Channels()
     if channels[name] ~= nil then return false, L["That channel is in the list already."] end
     for _, joined in ipairs(NS.Listen.Joined()) do      -- listed with a box to untick
