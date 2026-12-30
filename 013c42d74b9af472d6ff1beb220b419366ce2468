@@ -1,5 +1,0 @@
-Review of M1 (CS-SCAF, CS-PROBE), recorded on 013c42d.
-1. modules/Probe.lua eventWord (low): CONFIRMED, fixed in 013c42d. Only CHAT_MSG_ names are kept, the rest is 'other'. In the client source of both clients the only AddMessage calls that pass an event are the CHAT_MSG handler and its history copy. Test: probe_no_text_or_names.
-2. settings/Schema.lua VALID_PAGES (low): CONFIRMED, fixed in 013c42d. The list is general, chat, notifications, window, profiles. Test: schema: a row may name every page the panel has, and no other.
-Refuted: none.
-Gate: Retail 213 passed, 0 failed, 1 skipped; Forever 213 passed, 0 failed, 1 skipped; luacheck 0/0 in 58 files; largest authored .lua 539 lines.
