@@ -173,12 +173,9 @@ function Store.SetTags(id, tags)
     return true
 end
 
---- Take a tag that was removed off every row. One that is left without a tag stays, and gets the rules' tags when it is
---- said again.
-function Store.DropTag(id)
-    open()
+local function dropTagFrom(list, id)
     local any = false
-    for _, row in pairs(rows) do
+    for _, row in pairs(list) do
         local left, has = {}, false
         for _, tag in ipairs(row.tags) do
             if tag == id then has = true else left[#left + 1] = tag end
@@ -188,7 +185,17 @@ function Store.DropTag(id)
             if #left == 0 then row.tagged = nil end
         end
     end
-    if any then changed() end
+    return any
+end
+
+--- Take a tag that was removed off every row, also those of other realms and factions, since the tags are for the whole
+--- account. A row that is left without a tag stays, and gets the rules' tags when it is said again.
+function Store.DropTag(id)
+    open()
+    for _, home in pairs(NS.db.sv.factionrealm or {}) do
+        if home.rows and home.rows ~= rows then dropTagFrom(home.rows, id) end
+    end
+    if dropTagFrom(rows, id) then changed() end
 end
 
 --- Note whether chat has shown a row since it was last quiet. Whether there is such a row.
@@ -344,32 +351,49 @@ function Store.CountMuted(sender)
     if mute then mute.stopped = mute.stopped + 1 end
 end
 
---- Mute a player for good, or with `brief` for this session; the later choice holds. False when that is no name.
-function Store.Mute(name, brief)
-    local key = personKey(name)
+-- `who` is a name, or the key of a mute from Store.Mutes: a name alone would mean someone of this realm.
+local function keyOf(who)
+    return (NS.db.global.mutes[who] or muted[who]) and who or personKey(who)
+end
+
+--- Mute a player, by name or by the key of their mute, for good, or with `brief` for this session; the later choice
+--- holds. False when that is no name.
+function Store.Mute(who, brief)
+    local key = keyOf(who)
     if key == "" then return false end
-    local old = muteOf(name)
-    local mute = { name = old and old.name or name:match("^%s*(.-)%s*$"), stopped = old and old.stopped or 0 }
+    local mute = NS.db.global.mutes[key] or muted[key]
+    if not mute then
+        local name = who:match("^%s*(.-)%s*$")
+        mute = { name = name, realm = not name:find("-", 1, true) and NS.db.keys.realm or nil, stopped = 0 }
+    end
     NS.db.global.mutes[key] = not brief and mute or nil
     muted[key] = brief and mute or nil
     changed()
     return true
 end
 
---- Whether there was one to take off.
-function Store.Unmute(name)
-    if not muteOf(name) then return false end
-    local key = personKey(name)
+--- Unmute a player, by name or by the key of their mute. Whether there was one to take off.
+function Store.Unmute(who)
+    local key = keyOf(who)
+    if not (NS.db.global.mutes[key] or muted[key]) then return false end
     NS.db.global.mutes[key], muted[key] = nil, nil
     changed()
     return true
 end
 
---- The mute list by name: { { name, stopped, session } }.
+-- A mute's name, with the realm when it was given without one on another realm.
+local function nameOf(mute)
+    if not mute.realm or mute.realm == NS.db.keys.realm then return mute.name end
+    return mute.name .. "-" .. mute.realm
+end
+
+--- The mute list by name: { { key, name, stopped, session } }. `key` is for Mute and Unmute.
 function Store.Mutes()
     local out = {}
     for brief, list in pairs({ [true] = muted, [false] = NS.db.global.mutes }) do
-        for _, mute in pairs(list) do out[#out + 1] = { name = mute.name, stopped = mute.stopped, session = brief } end
+        for key, mute in pairs(list) do
+            out[#out + 1] = { key = key, name = nameOf(mute), stopped = mute.stopped, session = brief }
+        end
     end
     table.sort(out, function(a, b) return a.name < b.name end)
     return out

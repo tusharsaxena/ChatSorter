@@ -33,13 +33,17 @@ local function paintRow(row)
 end
 
 local function createRow(row)
-    row.undo = UI.Button(row, UNDO_W, L["Unmute"], function() Tab.Unmute(row.who) end,
+    row.undo = UI.Button(row, UNDO_W, L["Unmute"], function() Tab.Unmute(row.key, row.who) end,
         { tip = L["Their ads are listed again, also those of today."] })
     row.undo:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
     row.stopped = UI.Label(row, "muted", { justify = "RIGHT" })
     row.stopped:SetPoint("RIGHT", row.undo, "LEFT", -GAP * 2, 0)
     row.stopped:SetWidth(STOPPED_W)
-    row.long = UI.Choice(row, HOW_LONG, LONG_W, function(key) Tab.Mute(row.who, key == "session") end)
+    row.long = UI.Choice(row, HOW_LONG, LONG_W, function(long)
+        Store.Mute(row.key, long == "session")
+        note = nil
+        Tab.Repaint()
+    end)
     row.long:SetPoint("RIGHT", row.stopped, "LEFT", -GAP, 0)
     row.name = UI.Label(row, "heading")
     row.name:SetPoint("LEFT", row, "LEFT", PAD, 0)
@@ -49,7 +53,7 @@ end
 
 local function bindRow(row, index)
     local mute = mutes[index]
-    row.who, row.index = mute and mute.name, index
+    row.key, row.who, row.index = mute and mute.key, mute and mute.name, index
     if not mute then return end
     row.name:SetText(mute.name)
     row.long:Set(mute.session and "session" or "always")
@@ -71,15 +75,16 @@ end
 
 -- ── what the player does ────────────────────────────────────────────────────────────────────
 
---- Mute a player for good, or with `brief` for this session. One that is muted already is muted for as long as is asked now.
-function Tab.Mute(name, brief)
+--- Mute a player by the name that was typed, for good.
+function Tab.Mute(name)
     name = name:gsub("|", " ")
-    note = not Store.Mute(name, brief) and L["That is no player's name."] or nil
+    note = not Store.Mute(name) and L["That is no player's name."] or nil
     Tab.Repaint()
 end
 
-function Tab.Unmute(name)
-    if Store.Unmute(name) then note = L["%s is not muted any more."]:format(name) end
+--- Unmute one of the list, by the mute's key; `name` is for saying so.
+function Tab.Unmute(key, name)
+    if Store.Unmute(key) then note = L["%s is not muted any more."]:format(name) end
     Tab.Repaint()
 end
 

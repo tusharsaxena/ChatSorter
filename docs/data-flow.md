@@ -117,8 +117,8 @@ changed.
 
 **Words into a pattern.** The *Regex* view of a rule of words turns it into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
 order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
-more rows, with a word that stands in two rows (a message that says it once has both rows met, and a pattern would want it twice), or past 500
-characters. The *but none of* row stays beside the pattern, which has no way to say "not", and is asked after the pattern. Until it is saved the
+more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
+tanaris* share *summon*), or past 500 characters. The *but none of* row stays beside the pattern, which has no way to say "not", and is asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, on the same tab under a switch of its own. A list goes by its name, so only a new one can be given a name, and one
@@ -189,7 +189,8 @@ moment. While `NS.Constants.HIDE_ADDON_LINES` is off it says that their messages
 ## The Muted tab
 
 `modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch
-in a row changes how long a mute lasts and keeps its count. *Unmute* works at once and brings the player's ads back to the board, since they were
+in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
+and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
 only left out. A name that is typed is muted for good.
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
@@ -207,8 +208,11 @@ like them. Each tag's chat setting goes in when ticked, and is taken over only w
 `n12;`, `T`, `F` or `{key value ...}` with the keys in order, so the same content is the same string. The number is the format's version: a
 newer one is refused.
 
-**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile, a
+**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile or be empty, a
 color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
+
+**A string that is given out can be read.** `NS.Rules.Save` refuses a name or a word of more than 500 bytes (`NS.Rules.MAX_TEXT`), which is what a string takes,
+and `Export` puts what it gives out through the same checks first. With more in it than the limits allow it answers nil and a sentence, which the page shows.
 
 **How it is taken over.**
 

@@ -234,7 +234,7 @@ Total.
 - rules_shipped_rules_work
 - rules_shipped_ids_and_tags
 
-### test_store.lua (12)
+### test_store.lua (13)
 
 - store_merges_80_percent
 - store_new_offer_new_row
@@ -247,6 +247,7 @@ Total.
 - store_change_tags_stays_with_the_row
 - store_query_filters
 - store_mutes
+- store_drops_a_tag_on_every_realm
 - store: every change of what the board shows is announced, with the row it is about
 
 ### test_judge.lua (12)
@@ -399,7 +400,7 @@ Total.
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (10)
+### test_share.lua (13)
 
 - share_round_trip
 - share_keeps_what_is_there
@@ -407,12 +408,15 @@ Total.
 - share_only_what_was_changed
 - share_shows_changes_first
 - share_puts_back_what_was_removed
+- share_chat_setting_of_a_tag_put_back
+- share_whatever_can_be_saved_can_be_read
+- share_more_than_a_string_holds
 - share_leaves_out_rules_of_the_other_client
 - share_bad_string_changes_nothing
 - share_checks_everything
 - share_chat_settings_optional
 
-### test_tags_tab.lua (10)
+### test_tags_tab.lua (11)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
@@ -423,6 +427,7 @@ Total.
 - tags_tab_draws_by_itself
 - mute_session_and_always
 - mute_undo
+- mute_from_another_realm
 - tags_and_muted_without_the_library
 
 ### test_suggest.lua (13)
@@ -603,7 +608,7 @@ Total.
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
-| test_store.lua | 12 |
+| test_store.lua | 13 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
 | test_learn.lua | 38 |
@@ -611,8 +616,8 @@ Total.
 | test_board.lua | 16 |
 | test_rules_tab.lua | 13 |
 | test_tester.lua | 4 |
-| test_share.lua | 10 |
-| test_tags_tab.lua | 10 |
+| test_share.lua | 13 |
+| test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
@@ -629,4 +634,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **435** |
+| **Total** | **440** |

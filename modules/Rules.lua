@@ -13,6 +13,8 @@ local L = NS.L
 Rules.MAX_STOPS = 3
 --- How many steps all patterns together may take on one message (NS.Regex.Spent), so that judging keeps its budget.
 Rules.PATTERN_STEPS = 8000
+--- How many bytes a name, a word or a phrase may have. An export string takes no more, so no more is saved.
+Rules.MAX_TEXT = 500
 
 local dirty = true    -- something changed, so the index has to be built again
 local revision = 0    -- one more for each change
@@ -318,6 +320,18 @@ local function newId()
     return "p" .. content.lastId
 end
 
+local function anyTooLong(texts)
+    for _, text in ipairs(texts or {}) do if type(text) == "string" and #text > Rules.MAX_TEXT then return true end end
+    return false
+end
+
+-- Whether a name or a word of an item is longer than MAX_TEXT.
+local function isTooLong(item)
+    local cond = item.cond or {}
+    for _, row in ipairs(cond.any or {}) do if anyTooLong(row) then return true end end
+    return anyTooLong(cond.none) or anyTooLong(item.words) or anyTooLong({ item.name or item.id })
+end
+
 local function saveList(item)
     local id = listId(item.id)
     if id == "" then return nil, L["Give it a name first."] end
@@ -334,6 +348,7 @@ end
 --- Save a whole item, new or edited, and answer its id; or nil and a sentence for the player. An item without an id
 --- is a new one. A list is new when its name is. What is handed over is copied, never kept.
 function Rules.Save(kind, item)
+    if isTooLong(item) then return nil, L["A name or a word in it is too long. Make it shorter first."] end
     if kind == "lists" then return saveList(item) end
     if type(item.name) ~= "string" or not item.name:find("%S") then return nil, L["Give it a name first."] end
     local id = item.id

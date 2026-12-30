@@ -53,7 +53,7 @@ holds and who said them, and the rows and open suggestions when `keep` is `0`. N
 | `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, tag, caught, players, alsoCatches, examples, last }`; `players` is a number. No sender's name is in them |
 | `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
 | `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
-| `mutes` | empty | players muted for good, `[key] = { name, stopped }`; `modules/Store.lua` alone writes it |
+| `mutes` | empty | players muted for good, `[key] = { name, realm, stopped }`; `modules/Store.lua` alone writes it |
 | `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
 
 ## Rules, tags and lists
@@ -94,7 +94,8 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 
 - `text` is saved so that a search and a comparison after a login do not clean 2,000 lines again.
 - Switching `keep` to `0` moves the rows out of the saved file, and back again when it changes back.
-- A mute goes by the same `key`, so a bare name means the player's own realm. A mute for this session is never saved.
+- A mute goes by the same `key`, so a bare name means the player's own realm. `realm` is that realm, kept when the name was given without one, so that
+  the list says on another realm who is meant. A mute for this session is never saved.
 - On WoW Forever AceDB's realm is the ruleset (`PvE`, `PvP`), since names there are unique in a region.
 
 ## Migrations

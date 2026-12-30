@@ -129,7 +129,7 @@ assert(NS.RulesTab.Page("suggest").cards[10]:IsShown(), "suggestDraw10 does not 
 NS.Learn.Suggestions = realFound
 NS.RulesTab.SetPage("suggest")
 local shared
-B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1298600, api = 0 } })
+B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1692000, api = 0 } })
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1830000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.

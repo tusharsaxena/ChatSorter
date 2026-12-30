@@ -166,6 +166,10 @@ test("edit_when_words_make_no_pattern", function()
     end
     assertTrue(why("a + b + c + d"):find("4 rows") ~= nil)
     assertTrue(why("port / summon + {summon}"):find("summon is in two rows") ~= nil)
+    -- two phrases that share a word at their ends are both found in "wts summon tanaris"
+    assertTrue(why('"wts summon" + "summon tanaris"'):find("summon is in two rows") ~= nil)
+    assertTrue(why('"b c d" / x + y + "a b c"'):find("b c is in two rows") ~= nil)
+    assertTrue(iNS.Rules.ToRegex(iNS.RuleText.Parse('"wts summon" + "summons tanaris" + "a wt"')) ~= nil, "whole words only")
     assertTrue(why("-lf") ~= nil)
     assertTrue(why("{nolist}") ~= nil)
     local long = {}
@@ -329,6 +333,13 @@ test("rules_tab_shares", function()
     tab.Repaint()
     local s = tab.Page("export").area.box:GetText()
     assertTrue(s:find("^!ChatSorter:1!") ~= nil)
+    -- more than a string can hold: it says so in the string's place
+    local many = {}
+    for i = 1, 2001 do many[i] = "word" .. i end
+    iNS.Rules.Save("lists", { id = "sample", words = many })
+    tab.Repaint()
+    assertFalse(tab.Page("export").area:IsShown())
+    assertTrue(tab.Page("export").none:GetText():find("more rules") ~= nil)
 
     local other, mock = fresh()
     click(pane(other).import)

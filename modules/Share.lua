@@ -18,7 +18,7 @@ local L = NS.L
 local VERSION = 1
 local HEAD = "!ChatSorter:"
 -- More than anyone has, and little enough that a hostile string cannot stop the game.
-local MAX_LENGTH, MAX_ITEMS, MAX_WORDS, MAX_TEXT, MAX_DEPTH = 400000, 2000, 2000, 500, 8
+local MAX_LENGTH, MAX_ITEMS, MAX_WORDS, MAX_DEPTH = 400000, 2000, 2000, 8
 local KINDS = { "tags", "lists", "rules" }      -- in the order they are taken over: a rule needs its tags
 
 -- ---------------------------------------------------------------------------------------------
@@ -220,25 +220,30 @@ local function collect(withChat)
     return data, n
 end
 
+local checkAll      -- reads what a string holds, below
+
 --- The player's rules, tags and lists as a string, with each tag's chat setting too when `withChat` is set. Nil when
---- there is nothing of the player's in it.
+--- there is nothing of the player's in it; nil and a sentence when it is more than Read takes, since a string kept as a
+--- backup has to work.
 function Share.Export(withChat)
     local data, n = collect(withChat)
     if n == 0 and not withChat then return nil end
     local out = {}
     write(data, out)
     local text = table.concat(out)
-    return HEAD .. VERSION .. "!" .. checksum(text) .. "!" .. toLetters(text)
+    local s = HEAD .. VERSION .. "!" .. checksum(text) .. "!" .. toLetters(text)
+    if #s > MAX_LENGTH or not checkAll(data) then return nil, L["You have more rules, tags or words than one string can hold, so nothing can be exported."] end
+    return s
 end
 
 -- ---------------------------------------------------------------------------------------------
 -- READING A STRING. Each checker answers a clean value, or nil for one that is not what it should be.
 -- ---------------------------------------------------------------------------------------------
 
--- Text that goes on the screen, so what could begin a code of the client's is taken out.
+-- Text that goes on the screen, so what could begin a code of the client's is taken out, and so are tabs and the like.
 local function aText(v)
-    if type(v) ~= "string" or #v > MAX_TEXT or v:find("[%z\1-\31]") then return nil end
-    v = v:gsub("|", " ")
+    if type(v) ~= "string" or #v > NS.Rules.MAX_TEXT then return nil end
+    v = v:gsub("[%z\1-\31|]", " ")
     return v:find("%S") and v or nil
 end
 
@@ -259,7 +264,8 @@ local function aCond(v)
     local none = texts(v.none or {})
     if not none then return nil end
     if v.regex ~= nil then
-        if type(v.regex) ~= "string" or not NS.Regex.Compile(v.regex) then return nil end
+        -- an empty one is a rule that has no pattern yet, which can be saved
+        if type(v.regex) ~= "string" or v.regex ~= "" and not NS.Regex.Compile(v.regex) then return nil end
         return NS.Rules.TidyCond({ regex = v.regex, none = none })
     end
     local any = aList(v.any or {}, texts)
@@ -317,7 +323,7 @@ local function anEntry(kind, v)
     return out
 end
 
-local function check(data)
+checkAll = function(data)
     if type(data) ~= "table" then return nil end
     local out, n = {}, 0
     for _, kind in ipairs(KINDS) do
@@ -347,7 +353,7 @@ function Share.Read(s)
     local text = fromLetters(letters)
     if not text or checksum(text) ~= sum then return nil, L["A part of this string is missing. Copy all of it again."] end
     local raw, after = read(text, 1, 1)
-    local data = after == #text + 1 and check(raw) or nil
+    local data = after == #text + 1 and checkAll(raw) or nil
     if not data then return nil, L["This string holds something Chat Sorter cannot use, so nothing was changed."] end
     return data
 end
@@ -515,8 +521,9 @@ end
 local function planChat(data, map, plan)
     for _, row in ipairs(data.chat) do
         local id = map[row.id] or (NS.Rules.Get("tags", row.id) and row.id)
-        local tag = id and NS.Rules.Get("tags", id)
-        local now = tag and NS.Judge.TagChat(id) or NS.SHIPPED.newTag.chat
+        -- a removed one that this string puts back has its name and its setting still
+        local tag = id and (NS.Rules.Get("tags", id) or removed("tags", id))
+        local now = tag and NS.Judge.ChatOf(tag) or NS.SHIPPED.newTag.chat
         if id and now ~= row.chat then
             plan.steps[#plan.steps + 1] = { kind = "chat", what = "chat", id = id, chat = row.chat, now = now,
                                             name = tag and tag.name or map["name:" .. id] }

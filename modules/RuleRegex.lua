@@ -34,12 +34,27 @@ end
 
 local function holds(text, phrase) return (" " .. text .. " "):find(" " .. phrase .. " ", 1, true) ~= nil end
 
--- A word that two rows share. One mention of it meets both rows of words, and a pattern would want it twice.
+-- The words that end one phrase and begin the other, or nil: "summon" of "wts summon" and "summon tanaris".
+local function link(first, second)
+    for from in first:gmatch(" ()") do
+        local last = first:sub(from)
+        if (second .. " "):sub(1, #last + 1) == last .. " " then return last end
+    end
+end
+
+-- The words that two phrases can have in common in a message.
+local function common(x, y)
+    if holds(x, y) then return y end
+    if holds(y, x) then return x end
+    return link(x, y) or link(y, x)
+end
+
+-- What two rows share. One mention of it meets both rows of words, and a pattern would want it twice.
 local function shared(a, b)
     for _, x in ipairs(a) do
         for _, y in ipairs(b) do
-            if holds(x, y) then return y end
-            if holds(y, x) then return x end
+            local words = common(x, y)
+            if words then return words end
         end
     end
 end

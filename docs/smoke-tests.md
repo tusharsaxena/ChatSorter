@@ -288,7 +288,8 @@ still on Show.
 - Result (WoW Forever):
 
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
-name and press Enter → it is there with Always. Unmute → their ads are back on the board.
+name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
+player is listed with the realm, and Unmute there works too.
 
 - Result (Retail):
 - Result (WoW Forever):

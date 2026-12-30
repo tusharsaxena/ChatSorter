@@ -29,7 +29,8 @@ local withChat = false
 
 local function paintExport(p)
     UI.SetOn(p.chat, withChat)
-    local s = NS.Share.Export(withChat)
+    local s, why = NS.Share.Export(withChat)
+    p.none:SetText(why or L["You have not made or changed anything yet, so there is nothing to export."])
     p.area.box:Fill(s or "")
     p.area:SetShown(s ~= nil)
     p.none:SetShown(s == nil)
@@ -50,7 +51,6 @@ local function buildExport(parent)
     p.none = UI.Label(f, "muted", { wrap = true })
     p.none:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -104)
     p.none:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -104)
-    p.none:SetText(L["You have not made or changed anything yet, so there is nothing to export."])
     return p
 end
 

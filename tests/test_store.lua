@@ -240,6 +240,21 @@ test("store_mutes", function()
     assertEqual(shown(iNS), "wts gem")
 end)
 
+-- Tags are one set for the account, the rows are not.
+test("store_drops_a_tag_on_every_realm", function()
+    local iNS, file = fresh(nil, { mock = function(m) m.__faction = "Horde" end })
+    local row, both = file("Mocka", "wts gem"), file("Mockb", "enchanter here")
+    iNS.Store.SetTags(row.id, { "p1" })
+    iNS.Store.SetTags(both.id, { "p1", "selling" })
+    local there = fresh(iNS.db.sv)
+    assertEqual(there.Store.Count(), 0, "another faction has a board of its own")
+    there.Store.DropTag("p1")
+    local again, say = fresh(there.db.sv, { mock = function(m) m.__faction = "Horde" end })
+    assertEqual(#again.Store.Get(row.id).tags, 0)
+    assertEqual(table.concat(again.Store.Get(both.id).tags, " "), "selling")
+    assertEqual(table.concat(say("Mocka", "wts gem").tags, " "), "selling", "it takes the rules' tags again")
+end)
+
 test("store: every change of what the board shows is announced, with the row it is about", function()
     local iNS, file = fresh()
     local heard = {}

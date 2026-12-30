@@ -34,12 +34,17 @@ end
 -- D9: any "block" hides it, otherwise the most visible setting wins.
 local RANK = { hide = 1, once = 2, show = 3, block = 4 }
 
---- A tag's chat setting on this profile: "show", "once", "hide" or "block"; nil for a tag that is not there.
+--- The chat setting on this profile of a tag as NS.Rules hands it out, also of one that was removed and may come back:
+--- "show", "once", "hide" or "block".
+function Judge.ChatOf(tag)
+    local mine = NS.db.profile.tags[tag.id]
+    return mine and mine.chat or tag.chat
+end
+
+--- A tag's chat setting on this profile; nil for a tag that is not there.
 function Judge.TagChat(id)
     local tag = NS.Rules.Get("tags", id)
-    if not tag then return nil end
-    local mine = NS.db.profile.tags[id]
-    return mine and mine.chat or tag.chat
+    return tag and Judge.ChatOf(tag)
 end
 
 -- Keep one part of what is saved for a tag, or with nil nothing of it.

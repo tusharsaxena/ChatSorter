@@ -143,6 +143,77 @@ test("share_puts_back_what_was_removed", function()
     assertEqual(state(b), state(a))
 end)
 
+-- red under: a tag that comes back being taken for a new one, which has no name yet and another setting
+test("share_chat_setting_of_a_tag_put_back", function()
+    local function strings(chat)
+        local a = fresh()
+        a.Judge.SetTagChat("gem", chat)
+        a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "gem" } })
+        return a.Share.Export(true)
+    end
+    local function without()
+        local b = fresh(function(S) S.shared.tags[2].chat = "block" end)
+        b.Rules.Remove("tags", "gem")
+        return b
+    end
+    local b = without()
+    assertEqual(said(b, strings("once"), true),
+        "Puts back the tag Gem\nNew rule: Sample rule\nIn chat, Gem: Show once instead of Block")
+    take(b, strings("once"), true)
+    assertEqual(b.Judge.TagChat("gem"), "once")
+    -- "hide" is where a new tag starts, but not this one
+    b = without()
+    take(b, strings("hide"), true)
+    assertEqual(b.Judge.TagChat("gem"), "hide")
+    -- the receiver's own setting for it outlasts the removal, so that is what it is compared with
+    b = fresh()
+    b.Judge.SetTagChat("gem", "show")
+    b.Rules.Remove("tags", "gem")
+    assertEqual(said(b, strings("show"), true), "Puts back the tag Gem\nNew rule: Sample rule")
+end)
+
+-- red under: a rule that can be saved but makes the whole string unreadable
+test("share_whatever_can_be_saved_can_be_read", function()
+    local a, b = fresh(), fresh()
+    local d = a.Draft.New("rules", { name = "Sample", tags = { "ware" } })
+    assertTrue(a.Draft.ToRegex(d))
+    assertTrue(a.Draft.Save(d) ~= nil, "a rule without a pattern yet")
+    a.Rules.Save("rules", { name = "Sam\tple two", cond = { any = { { "one\ttwo" } } }, tags = { "ware" } })
+    local long = ("x"):rep(500)
+    assertTrue(a.Rules.Save("rules", { name = long, cond = { any = { { long } }, none = { long } }, tags = { "ware" } }) ~= nil)
+    assertTrue(a.Rules.Save("lists", { id = "sample", words = { long } }) ~= nil)
+    take(b, a.Share.Export())
+    assertEqual(#b.Rules.All("rules"), 5)
+    assertEqual(said(b, a.Share.Export()), "")
+    -- what is longer cannot be saved, and it says why
+    local longer, before = long .. "x", state(a)
+    for why, item in pairs({
+        name = { name = longer, cond = { any = {} }, tags = {} },
+        word = { name = "Sample", cond = { any = { { "a" }, { longer } } }, tags = {} },
+        none = { name = "Sample", cond = { regex = "a", none = { longer } }, tags = {} },
+    }) do
+        local id, err = a.Rules.Save("rules", item)
+        assertEqual(id, nil, why)
+        assertTrue(err:find("too long") ~= nil, why)
+    end
+    assertEqual(a.Rules.Save("tags", { name = longer }), nil)
+    assertEqual(a.Rules.Save("lists", { id = longer, words = {} }), nil)
+    assertEqual(a.Rules.Save("lists", { id = "other", words = { longer } }), nil)
+    assertEqual(state(a), before)
+end)
+
+test("share_more_than_a_string_holds", function()
+    local a = fresh()
+    local words = {}
+    for i = 1, 2001 do words[i] = "word" .. i end
+    a.Rules.Save("lists", { id = "sample", words = words })
+    local s, why = a.Share.Export()
+    assertEqual(s, nil, "no string that could not be taken back")
+    assertTrue(why:find("more") ~= nil)
+    local none, nothing = fresh().Share.Export()
+    assertTrue(none == nil and nothing == nil, "that is another matter")
+end)
+
 test("share_leaves_out_rules_of_the_other_client", function()
     local a, b = fresh(), fresh(function(S) S.shared.rules[2] = nil end)
     local item = a.Rules.Copy("rules", "gems")

@@ -333,6 +333,38 @@ test("mute_undo", function()
     assertTrue(p.none:IsShown())
 end)
 
+-- The list is one for all characters, so a mute has to be undone and changed from another realm too.
+test("mute_from_another_realm", function()
+    local iNS = fresh("muted")
+    local p, S = pane(iNS, "muted"), iNS.Store
+    local home = iNS.db.keys.realm
+    S.Mute("Mocka")
+    S.Mute("Mockb")
+    S.CountMuted("Mocka")
+    -- as after a login elsewhere: no name was seen there yet
+    iNS.db.keys.realm = "Mock Coast"
+    for i = 1, 1000 do S.IsMuted("Mockfiller" .. i) end
+    iNS.MutedTab.Repaint()
+    local list = rows(p.list)
+    assertEqual(list[1].name:GetText(), "Mocka-" .. home, "it says which one is meant")
+    click(list[1].long.buttons.session)
+    assertEqual(#S.Mutes(), 2, "the same player, not one more")
+    assertTrue(S.Mutes()[1].session)
+    assertEqual(S.Mutes()[1].stopped, 1)
+    assertFalse(S.IsMuted("Mocka"), "a player of this realm is someone else")
+    click(list[1].undo)
+    assertTrue(p.note:GetText():find("Mocka-" .. home, 1, true) ~= nil)
+    assertEqual(#S.Mutes(), 1)
+    assertFalse(S.IsMuted("Mocka-" .. home))
+    -- one more of the name, of this realm, is told apart and undone alone
+    S.Mute("Mockb")
+    iNS.MutedTab.Repaint()
+    assertEqual(list[1].name:GetText() .. " " .. list[2].name:GetText(), "Mockb Mockb-" .. home)
+    click(list[2].undo)
+    assertTrue(S.IsMuted("Mockb"))
+    assertFalse(S.IsMuted("Mockb-" .. home))
+end)
+
 test("tags_and_muted_without_the_library", function()
     local ns = dofile("tests/degraded_env.lua")()
     ns.addon:OnInitialize()
