@@ -1,0 +1,8 @@
+Review of milestone R2 (CS-SIDE, CS-BOARD2, CS-RULES2, CS-WINDOWS), findings verified by CS-VFY-R2. All six confirmed by reading the code and by tests that failed first; none refuted. All fixed in 8bfd8fb.
+1 high, AddonLines/Store: different lines of one addon merged at 80% and only the last was kept, with hiding on. Fixed: an addon's line merges only when written the same (whole list searched); at most 500 rows an addon (Store.MAX_ADDON_ROWS).
+2 medium, Learn: a condition with a side counted all it caught as ads, so alsoCatches was always 0. Fixed: a message needs an opening word, a price, a word of the side's list at its start, repeats or a twin; the original words stay when the side version would catch more ordinary talk.
+3 medium, RuleDraft: ToWords marked the draft unchanged and dropped a side or words to leave out. Fixed: both are carried back, and the draft stays dirty when anything beside the pattern changed.
+4 low, AddonLines: a line over 300 bytes left chat and was filed cut. Fixed: it stays in chat, its row marked as shown.
+5 low, Side: looking for guild/group members read as wanted. Fixed: a group or guild right before members, recruits, players, people or raiders is an offer.
+6 low, Rules_Shared: Boost runs without a side matched nothing. Fixed: new shipped rule boost_runs. CS-LOGS replaces the placeholder words.
+Gate: Retail 564 passed, 0 failed, 1 skipped; Forever 564 passed, 0 failed, 1 skipped; luacheck 0/0; perf no row over budget; no authored file over 1500 lines.
