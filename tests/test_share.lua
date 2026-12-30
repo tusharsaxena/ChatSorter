@@ -483,6 +483,17 @@ test("share_checks_everything", function()
     }) do
         assertEqual(a.Share.Read(s), nil, why)
     end
+    -- the same thing twice, which no string of ours has
+    local real = a.Rules.All
+    a.Rules.All = function(kind)
+        local out = {}
+        for i, item in ipairs(real(kind)) do out[i] = item end
+        if kind == "rules" then out[#out + 1] = out[#out] end
+        return out
+    end
+    assertEqual(a.Share.Export(), nil)
+    a.Rules.All = real
+    assertTrue(a.Share.Export() ~= nil)
     -- a name can hold no code of the client's
     local data = a.Share.Read(spoiled("tags", "p1", function(t) t.name = "|Hsample|h" end))
     assertEqual(data.tags[1].name, " Hsample h")

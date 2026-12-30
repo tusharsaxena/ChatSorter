@@ -47,7 +47,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `float.ring.point`, `float.ticker.point`, `float.stack.point` | `modules/Float.lua` | `save` (a drag), `Float.ResetPosition` (the Reset position button on each one's tab, `/cs float reset`) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
-| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
+| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`, and `Rules.Together` for an import; no profile reset touches it |
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` (the Pause hiding row, `/cs pause`, the first-run message) |
 | `profile.watch["#name"]` | `modules/Listen.lua` | `Listen.SetChannels` (the `watch.channels` row) |
 | `global.welcomed` | `modules/FirstRun.lua` | an answer to the first-run message; no reset touches it |
