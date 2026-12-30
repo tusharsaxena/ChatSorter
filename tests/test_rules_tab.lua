@@ -253,6 +253,29 @@ test("edit_words_into_a_pattern", function()
     assertTrue(p.problem:GetText():find("cannot be turned back") ~= nil)
 end)
 
+-- red under: \b on both sides of a number, which finds 5k in 1.5k
+test("edit_numbers_into_a_pattern", function()
+    local iNS = fresh()
+    local function both(text, line)
+        local asWords, c = iNS.RuleText.Parse(text), iNS.Clean.Text(line)
+        local as = assert(iNS.Rules.ToRegex(asWords))
+        local a, b = iNS.Rules.Test(iNS.Rules.Compile(asWords), c), iNS.Rules.Test(iNS.Rules.Compile(as), c)
+        assertEqual(b ~= nil, a ~= nil, text .. " in " .. line)
+        return b
+    end
+    assertEqual(both("5k", "wts 1.5k"), nil)
+    assertEqual(both("5k", "wts 5k")[1], "5k", "the tester shows the word without its spaces")
+    assertEqual(both("wts + 10", "wts 2.10"), nil)
+    -- every rule of these finds the same in every line of these words, as words and as a pattern
+    local said, found = { "5k", "1.5k", "10", "2.10", "wts" }, 0
+    local rules = { "5k", "5k / 10", "wts + 10", "10 + 5k", "1.5k", '"wts 10" + 5k', '"10 5k" / 2.10 + wts', "wts + 5k + 10", "wts" }
+    for i = 0, 5 ^ 3 - 1 do
+        local line = said[i % 5 + 1] .. " " .. said[math.floor(i / 5) % 5 + 1] .. " " .. said[math.floor(i / 25) + 1]
+        for _, text in ipairs(rules) do if both(text, line) then found = found + 1 end end
+    end
+    assertTrue(found > 100)
+end)
+
 test("edit_when_words_make_no_pattern", function()
     local iNS = fresh()
     local function why(text)

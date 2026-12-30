@@ -458,13 +458,14 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (21)
+### test_rules_tab.lua (22)
 
 - edit_builder_text_same_rule
 - edit_side
 - edit_bad_text_keeps_last_good
 - edit: what was changed beside a pattern stays, and stays unsaved, when the words come back
 - edit_words_into_a_pattern
+- edit_numbers_into_a_pattern
 - edit_when_words_make_no_pattern
 - edit_new_rule
 - edit_keeps_a_lost_tag
@@ -879,7 +880,7 @@ Total.
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 32 |
 | test_board.lua | 19 |
-| test_rules_tab.lua | 21 |
+| test_rules_tab.lua | 22 |
 | test_tester.lua | 5 |
 | test_share.lua | 15 |
 | test_tags_tab.lua | 14 |
@@ -905,4 +906,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **675** |
+| **Total** | **676** |

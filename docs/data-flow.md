@@ -142,7 +142,8 @@ keeps the last condition that could be read, and Save waits. The text is there a
 changed.
 
 **Words into a pattern.** *Edit as regex* turns a rule of words into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
-order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
+order they can come in, since a pattern reads from left to right. Words stand between `\b`; when one begins or ends with a digit the pattern names the spaces around
+them instead, `(^| )5k( |$)`, because `\b` would find `5k` in `1.5k`. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
 tanaris* share *summon*), or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.

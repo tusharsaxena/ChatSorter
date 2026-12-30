@@ -68,22 +68,34 @@ local function sharedByAny(rows)
     end
 end
 
--- One row as a pattern of whole words. A dot, in 1.5k, is the only mark a cleaned word can hold.
-local function anyOf(terms)
+-- How whole words are asked for: at both sides of a row, between two rows, and at the ends of it all. A \b takes the dot of 1.5k for the end
+-- of a word, so once a term begins or ends with a digit the pattern names the spaces instead: a cleaned text has one between
+-- two words and none at its ends. The plain one is easier to go on from, so it is used wherever it is right.
+local PLAIN = { word = "\\b", gap = ".*", first = "", last = "" }
+local SPACED = { word = "", gap = "( .*)? ", first = "(^| )", last = "( |$)" }
+
+local function edgesFor(rows)
+    for _, terms in ipairs(rows) do
+        for _, term in ipairs(terms) do if term:find("^%d") or term:find("%d$") then return SPACED end end
+    end
+    return PLAIN
+end
+
+-- One row as a pattern. A dot, in 1.5k, is the only mark a cleaned word can hold.
+local function anyOf(terms, edges)
     local out = {}
     for i, term in ipairs(terms) do out[i] = term:gsub("%.", "\\.") end
-    if #out == 1 then return "\\b" .. out[1] .. "\\b" end
-    return "\\b(" .. table.concat(out, "|") .. ")\\b"
+    return edges.word .. (#out == 1 and out[1] or "(" .. table.concat(out, "|") .. ")") .. edges.word
 end
 
 -- The rows after one another, in every order.
-local function anyOrder(rows)
+local function anyOrder(rows, edges)
     if #rows == 1 then return rows[1] end
     local ways = {}
     for i, first in ipairs(rows) do
         local rest = {}
         for k, row in ipairs(rows) do if k ~= i then rest[#rest + 1] = row end end
-        ways[i] = first .. ".*" .. anyOrder(rest)
+        ways[i] = first .. edges.gap .. anyOrder(rest, edges)
     end
     return "(" .. table.concat(ways, "|") .. ")"
 end
@@ -105,8 +117,9 @@ function Rules.ToRegex(cond)
     if word then
         return nil, L["%s is in two rows. A pattern would ask for it twice, so take it out of one of them first."]:format(word)
     end
-    for i, terms in ipairs(rows) do rows[i] = anyOf(terms) end
-    local out = Rules.TidyCond({ regex = anyOrder(rows), none = cond.none, side = cond.side })
+    local edges = edgesFor(rows)
+    for i, terms in ipairs(rows) do rows[i] = anyOf(terms, edges) end
+    local out = Rules.TidyCond({ regex = edges.first .. anyOrder(rows, edges) .. edges.last, none = cond.none, side = cond.side })
     works, problem = Rules.Compile(out)
     if not works then return nil, problem end
     return out

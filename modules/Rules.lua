@@ -568,7 +568,8 @@ function Rules.Test(compiled, c, maxSteps)
         if not first or last < first then return nil, stopped end
         -- asked last, so that NS.Regex.Spent is always about this message
         if isLeftOut(compiled, c) then return nil end
-        return { c.text:sub(first, last) }
+        local found = c.text:sub(first, last)
+        return { found:match("^ ?(.*[^ ])") or found }      -- a pattern may ask for the spaces around a word
     end
     for _, group in ipairs(compiled) do
         if not findIn(group, c) then return nil end
