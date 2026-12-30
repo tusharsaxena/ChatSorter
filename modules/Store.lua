@@ -69,7 +69,7 @@ end
 
 -- Asked before every use, because the setting, a new session or a wiped store can change which table it is.
 local function open()
-    local saved, brief = NS.db.factionrealm.rows, NS.db.global.keep == 0
+    local saved, brief = NS.World.Db().factionrealm.rows, NS.World.Db().global.keep == 0
     local home, other = brief and session or saved, brief and saved or session
     if rows == home then return end
     for id, row in pairs(other) do home[id], other[id] = row, nil end
@@ -130,7 +130,7 @@ end
 
 local function newRow(key, msg, now)
     while count >= Store.MAX_ROWS do dropOldest() end
-    local home = NS.db.factionrealm
+    local home = NS.World.Db().factionrealm
     home.lastRow = home.lastRow + 1
     local row = {
         id = home.lastRow, key = key, sender = msg.sender, kind = msg.kind, addon = msg.addon,
@@ -192,7 +192,7 @@ end
 --- account. A row that is left without a tag stays, and gets the rules' tags when it is said again.
 function Store.DropTag(id)
     open()
-    for _, home in pairs(NS.db.sv.factionrealm or {}) do
+    for _, home in pairs(NS.World.Db().sv.factionrealm or {}) do
         if home.rows and home.rows ~= rows then dropTagFrom(home.rows, id) end
     end
     if dropTagFrom(rows, id) then changed() end
@@ -209,7 +209,7 @@ end
 --- Take out the rows not seen for as long as ads are kept, and answer how many went.
 function Store.Prune(now)
     open()
-    local keep, gone = NS.db.global.keep, 0
+    local keep, gone = NS.World.Db().global.keep, 0
     if keep == 0 then return 0 end
     for _, row in pairs(rows) do
         if now - row.last > keep then
@@ -226,8 +226,8 @@ end
 --- @param now number
 function Store.ApplyKeep(now)
     local gone = Store.Prune(now)
-    if NS.db.global.keep == 0 then
-        for _, board in pairs(NS.db.sv.factionrealm or {}) do
+    if NS.World.Db().global.keep == 0 then
+        for _, board in pairs(NS.World.Db().sv.factionrealm or {}) do
             board.rows = {}
         end
     end
@@ -235,6 +235,14 @@ function Store.ApplyKeep(now)
 end
 
 local muted = {}        -- this session's mutes, below
+
+-- What belongs to the player's own board or to a demo's (core/World.lua).
+NS.World.Hold(function(to)
+    local was = { session = session, rows = rows, bySender = bySender, count = count, muted = muted }
+    to = to or { session = {}, bySender = {}, count = 0, muted = {} }
+    session, rows, bySender, count, muted = to.session, to.rows, to.bySender, to.count, to.muted
+    return was
+end)
 
 -- ---------------------------------------------------------------------------------------------
 -- READING. A row is READ ONLY.
@@ -293,7 +301,7 @@ end
 --- under the tags that block it, since no other one brings it out.
 function Store.TagCounts()
     open()
-    local blocked, always, out = blockedTags(), NS.db.global.mutes, {}
+    local blocked, always, out = blockedTags(), NS.World.Db().global.mutes, {}
     for _, row in pairs(rows) do
         if not (muted[row.key] or always[row.key]) then
             local free = tagsAllow(row, nil, blocked)
@@ -334,7 +342,7 @@ function Store.Query(filter)
     filter = filter or {}
     local wanted = filter.tags and next(filter.tags) and filter.tags or nil
     local needle = filter.search and NS.Clean.Text(filter.search).text or ""
-    local blocked, always, out = blockedTags(), NS.db.global.mutes, {}
+    local blocked, always, out = blockedTags(), NS.World.Db().global.mutes, {}
     for _, row in pairs(rows) do
         if tagsAllow(row, wanted, blocked) and passes(row, filter, needle) and not (muted[row.key] or always[row.key]) then
             out[#out + 1] = row
@@ -349,7 +357,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local function muteOf(sender)
-    local always = NS.db.global.mutes
+    local always = NS.World.Db().global.mutes
     if next(always) == nil and next(muted) == nil then return nil end
     local key = personKey(sender)
     return always[key] or muted[key]
@@ -366,7 +374,7 @@ end
 
 -- `who` is a name, or the key of a mute from Store.Mutes: a name alone would mean someone of this realm.
 local function keyOf(who)
-    return (NS.db.global.mutes[who] or muted[who]) and who or personKey(who)
+    return (NS.World.Db().global.mutes[who] or muted[who]) and who or personKey(who)
 end
 
 --- Mute a player, by name or by the key of their mute, for good, or with `brief` for this session; the later choice
@@ -374,12 +382,12 @@ end
 function Store.Mute(who, brief)
     local key = keyOf(who)
     if key == "" then return false end
-    local mute = NS.db.global.mutes[key] or muted[key]
+    local mute = NS.World.Db().global.mutes[key] or muted[key]
     if not mute then
         local name = who:match("^%s*(.-)%s*$")
         mute = { name = name, realm = not name:find("-", 1, true) and NS.db.keys.realm or nil, stopped = 0 }
     end
-    NS.db.global.mutes[key] = not brief and mute or nil
+    NS.World.Db().global.mutes[key] = not brief and mute or nil
     muted[key] = brief and mute or nil
     changed()
     return true
@@ -388,8 +396,8 @@ end
 --- Unmute a player, by name or by the key of their mute. Whether there was one to take off.
 function Store.Unmute(who)
     local key = keyOf(who)
-    if not (NS.db.global.mutes[key] or muted[key]) then return false end
-    NS.db.global.mutes[key], muted[key] = nil, nil
+    if not (NS.World.Db().global.mutes[key] or muted[key]) then return false end
+    NS.World.Db().global.mutes[key], muted[key] = nil, nil
     changed()
     return true
 end
@@ -403,7 +411,7 @@ end
 --- The mute list by name: { { key, name, stopped, session } }. `key` is for Mute and Unmute.
 function Store.Mutes()
     local out = {}
-    for brief, list in pairs({ [true] = muted, [false] = NS.db.global.mutes }) do
+    for brief, list in pairs({ [true] = muted, [false] = NS.World.Db().global.mutes }) do
         for key, mute in pairs(list) do
             out[#out + 1] = { key = key, name = nameOf(mute), stopped = mute.stopped, session = brief }
         end

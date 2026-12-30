@@ -14,6 +14,11 @@ local BUTTON_W, BUTTON_GAP = 100, 6
 
 local combat = false    -- kept from the events: at PLAYER_REGEN_DISABLED the client's own answer is still no
 
+local function whisper(id)
+    local row = NS.Store.Get(id)
+    if row then NS.Board.Whisper(row) end
+end
+
 local function build(f)
     f.icon = f:CreateTexture(nil, "ARTWORK")
     f.icon:SetTexture(NS.Constants.LOGO_ICON_PATH)
@@ -27,14 +32,17 @@ local function build(f)
     f.line:SetPoint("RIGHT", f, "RIGHT", -PAD, 0)
     f.line:SetMaxLines(2)
     f.whisper = NS.UI.Button(f, BUTTON_W, L["Whisper"], function()
-        local row = NS.Store.Get(f.row)
+        local id, mark = f.row, f.mark
         Toast.instance:Dismiss()
-        if row then NS.Board.Whisper(row) end
+        NS.World.At(mark, whisper, id)
     end, { primary = true })
     f.whisper:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", TEXT_X, PAD)
     f.open = NS.UI.Button(f, BUTTON_W, L["Open board"], function()
-        local id = f.row
+        local id, mark = f.row, f.mark
         Toast.instance:Dismiss()
+        if not mark and NS.World.Demo() then
+            return NS.Print(L["That ad is on your own board, which is back when test mode or the simulation ends."])
+        end
         NS.Notify.Open({ row = id })
     end)
     f.open:SetPoint("LEFT", f.whisper, "RIGHT", BUTTON_GAP, 0)
@@ -42,24 +50,31 @@ local function build(f)
     Toast.instance:Attach(f.open)
 end
 
+-- A made-up ad says so in its own words, since the strip on the window is not beside it.
+local TAGGED = { test = L["TEST: %s"], sim = L["SIM: %s"] }
+
 -- The name of what the player asked for.
 local function titleOf(entry)
     local item = entry.rule and NS.Rules.Get("rules", entry.rule) or entry.tag and NS.Rules.Get("tags", entry.tag)
-    return item and item.name or NS.Notify.NAMES.wanted
+    local name, demo = item and item.name or NS.Notify.NAMES.wanted, NS.World.Kind()
+    return demo and TAGGED[demo]:format(name) or name
 end
 
 -- One toast. False when its ad is gone or its player was muted while it waited, so that the next one comes.
-local function draw(f, entry)
+local function fill(f, entry)
     local row = entry.row and NS.Store.Get(entry.row)
     if not row or NS.Store.IsMuted(row.sender) then return false end
     if not f.title then build(f) end
-    f.row = row.id
+    f.row, f.mark = row.id, entry.mark
     f.title:SetText(titleOf(entry))
     f.title:SetTextColor(NS.Notify.ColorOf(entry))
     f.line:SetText(NS.Notify.Words(entry))
     local words = math.ceil(f.title:GetStringHeight() + 4 + f.line:GetStringHeight())
     return WIDTH, PAD + math.max(ICON, words) + 8 + NS.UI.BUTTON_H + PAD
 end
+
+-- In the world the ad is from; false when that was a demo that is over (core/World.lua).
+local function draw(f, entry) return NS.World.At(entry.mark, fill, f, entry) end
 
 local function soundKit() return SOUNDKIT and SOUNDKIT.TELL_MESSAGE end
 
@@ -83,10 +98,16 @@ function Toast.Offer(entry)
     local notify = NS.db.profile.notify
     if notify.toast then
         Toast.Sync()
-        Toast.instance:Show(entry, { key = entry.key })
+        Toast.instance:Show(entry, { key = entry.mark and "demo " .. tostring(entry.key) or entry.key })
     elseif notify.sound and not Toast.IsHeld() and PlaySound and soundKit() then
         PlaySound(soundKit(), "Master")
     end
+end
+
+-- A made-up ad's toast goes with its demo; those that wait are passed over in draw.
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
+    local entry = Toast.instance:Current()
+    if entry and entry.mark and entry.mark ~= NS.World.Mark() then Toast.instance:Dismiss() end
 end
 
 NS.addon.OnNotifyPlace = function(_, event)

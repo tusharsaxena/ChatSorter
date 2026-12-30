@@ -148,7 +148,7 @@ end
 
 local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags = { "name", "color", "icon", "order" } }
 
-local function saved(kind) return NS.db.global.content[kind] end
+local function saved(kind) return NS.World.Db().global.content[kind] end
 
 -- What the string says about one item in use: which part of it is the player's.
 local function entryOf(kind, item)

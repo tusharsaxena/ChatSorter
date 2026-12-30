@@ -27,12 +27,12 @@ AddonLines.MAX_WAITING = 1000
 -- ---------------------------------------------------------------------------------------------
 
 --- What chat does with an addon's lines on this profile: "hide", which the Addons tag can still soften, or "show".
-function AddonLines.Chat(addon) return NS.db.profile.addons[addon] or "hide" end
+function AddonLines.Chat(addon) return NS.World.Db().profile.addons[addon] or "hide" end
 
 --- Set it. False for anything but "show" and "hide".
 function AddonLines.SetChat(addon, chat)
     if type(addon) ~= "string" or (chat ~= "show" and chat ~= "hide") then return false end
-    NS.db.profile.addons[addon] = chat == "show" and chat or nil
+    NS.World.Db().profile.addons[addon] = chat == "show" and chat or nil
     NS.Debug("Addon", "%s: chat = %s", addon, chat)
     return true
 end
@@ -40,7 +40,7 @@ end
 --- Every addon with a row on the board or a setting of its own, by name: { { name, chat, rows } }.
 function AddonLines.List()
     local rows, out = NS.Store.Addons(), {}
-    for name in pairs(NS.db.profile.addons) do rows[name] = rows[name] or 0 end
+    for name in pairs(NS.World.Db().profile.addons) do rows[name] = rows[name] or 0 end
     for name, n in pairs(rows) do out[#out + 1] = { name = name, chat = AddonLines.Chat(name), rows = n } end
     table.sort(out, function(a, b) return a.name < b.name end)
     return out
@@ -133,11 +133,16 @@ local function judge(line)
     return NS.Judge.AddonLine(msg, keep)
 end
 
+-- A demo's lines are not counted among the player's (core/World.lua).
+NS.World.Hold(function(to)
+    local was = counts
+    counts = to or { filed = 0, taken = 0, dropped = 0, errors = 0 }
+    return was
+end)
+
 local batch                      -- the lines at hand: { lines, next, times, verdicts, wants, rows, seen, taken, out }
 
-local function newBatch()
-    local lines = waiting
-    waiting = {}
+local function newBatch(lines)
     return { lines = lines, next = 1, times = {}, verdicts = {}, wants = {}, rows = {}, seen = {}, taken = 0, out = {} }
 end
 
@@ -181,7 +186,7 @@ end
 local function clock() return debugprofilestop and debugprofilestop() or 0 end
 
 local function step()
-    batch = batch or newBatch()
+    if not batch then batch, waiting = newBatch(waiting), {} end
     local b, stop = batch, clock() + AddonLines.STEP_MS
     repeat
         local line = b.lines[b.next]
@@ -193,12 +198,22 @@ local function step()
     finish(b)
 end
 
+--- For the simulator (modules/SimScenario.lua): file lines as if these addons had printed them, and tell of it. `said` is
+--- { { addon, text } }. They stand in no window, so there is nothing to take out.
+function AddonLines.Simulate(said)
+    local b, nowhere = newBatch({}), {}
+    for _, line in ipairs(said) do
+        settle(b, { frame = nowhere, addon = line[1], text = line[2], at = -math.huge })
+    end
+    finish(b)
+end
+
 local scheduled = false
 
 local function run()
     scheduled = false
     local t0 = Perf.on and debugprofilestop()
-    step()
+    NS.World.Live(step)
     if t0 then Perf.Note("addonBatch", debugprofilestop() - t0) end
     if batch or #waiting > 0 then schedule() end
 end

@@ -1,5 +1,5 @@
 -- tests/test_sim.lua — the in-game simulator's host (preview-mode, *The in-game simulator*):
--- the Sim mode pair, the refusals and the sample people. The one scenario opens the empty window.
+-- the Sim mode pair, the refusals and the sample people. What the scenarios do is tests/test_demo.lua's.
 local T = _G.CS_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
@@ -65,7 +65,7 @@ end
 
 test("sim: every listed scenario has a labeled timeline", function()
     local SC = NS.SimHost.SCENARIOS
-    assertEqual(table.concat(SC.names, ","), "empty")
+    assertEqual(table.concat(SC.names, ","), "chat,empty")
     for _, name in ipairs(SC.names) do
         local steps = SC.defs[name].timeline(SC.defs[name], {})
         assertTrue(#steps >= 1, name .. " has a step")

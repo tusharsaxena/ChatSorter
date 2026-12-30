@@ -18,6 +18,7 @@ local X = 8
 -- ── the color ───────────────────────────────────────────────────────────────────────────────
 
 local tried, timer           -- { id, color } waiting to be saved
+local made                   -- the pane, once built
 
 local function saveColor(id, color)
     local tag = NS.Rules.Copy("tags", id)
@@ -44,10 +45,13 @@ local function pickColor()
     if not tag or gone then return end
     local id, before = tag.id, tag.color
     local r, g, b = UI.TagColor(tag)
+    local turn = NS.World.Turn()      -- the picker may outlive the world its tag is of
     local there = NS.Compat.PickColor(r, g, b, function(r2, g2, b2)
+        if NS.World.Turn() ~= turn then return end
         tried = { id = id, color = ("%02x%02x%02x"):format(byte(r2), byte(g2), byte(b2)) }
         if not timer then timer = NS.addon:ScheduleTimer(onTimer, COLOR_S) end
     end, function()
+        if NS.World.Turn() ~= turn then return end
         stopTimer()
         saveColor(id, before)
     end)
@@ -176,6 +180,7 @@ local function build(parent)
     p.gone:SetText(L["You removed this tag. It came with the addon, so it can be put back. The rules that gave it will give it again."])
     p.back = UI.Button(f, 100, L["Put it back"], putBack, { primary = true })
     p.back:SetPoint("TOPLEFT", p.gone, "BOTTOMLEFT", 0, -10)
+    made = p
     return p
 end
 
@@ -219,5 +224,16 @@ local function paint(p)
 end
 
 Tab.PANE = { build = build, paint = paint, commit = commit }
+
+-- What was typed or tried a moment ago belongs to the world that goes; the name of the tag there is not carried over.
+NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = function()
+    if timer then
+        stopTimer()
+        saveColor(tried.id, tried.color)
+    end
+    if not made then return end
+    commit(made)
+    made.nameId = nil
+end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = stopTimer

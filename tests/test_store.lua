@@ -161,6 +161,7 @@ test("store_per_realm_and_faction", function()
     assertTrue(fileAgain("Mockb", "wts gem").id > id, "an id is not used twice")
     -- a profile reset leaves them
     again.db:ResetProfile()
+    again.HideSkinPicker()      -- asked for again, over the made-up board of test mode
     assertEqual(#again.Store.Query(), 2)
 end)
 

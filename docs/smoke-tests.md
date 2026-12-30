@@ -23,7 +23,7 @@ record each on its own `Result:` line.
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
-| STATE-1..3 | [State](#state) | Off and on again, test mode, sim mode and combat |
+| STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
@@ -421,9 +421,29 @@ and the Test mode checkbox is unticked afterwards. In combat, `/cs test` → "Te
 - Result (Retail):
 - Result (WoW Forever):
 
-**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The window** → the window
-shows under the cyan sim strip. Stop it → the strip goes, and the window too if the simulation opened it. Start it
+**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The empty window** → the window
+shows under the cyan sim strip with no ads. Stop it → the strip goes, and the window too if the simulation opened it. Start it
 again and enter combat → it stops.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-4. Test mode's ads.** Client: both. With some ads of your own on the board and an unsaved new rule on the Rules tab, `/cs test` → the board shows made-up ads, and a toast that
+begins with `TEST:`. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
+on an ad each print one line that the player is made up, and nothing opens. `/cs test` again → your own ads, tags, mutes and the unsaved rule are as they were, also after a `/reload`.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-5. Real chat during test mode.** Client: both. In a city, with test mode on, watch trade for a few minutes → real ads still leave chat and do not show on the
+made-up board. Turn test mode off → they are on your board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-6. The busy trade channel.** Client: both. `/cs sim`, start **A busy trade channel** and let it run → ten steps, each with how many lines were said and how many
+hidden; the ads come onto the board, the *An ad you asked for* step shows a toast that begins with `SIM:`, and the last one opens the Suggestions page with one card.
+None of the ads appears in your chat window; only the simulator's own step lines do. Stop it → your own board and rules are back.
 
 - Result (Retail):
 - Result (WoW Forever):

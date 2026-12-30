@@ -60,6 +60,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
 | `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
 | `test_first_run` | the first-run message: once, its two buttons, closing it, its waits, no library |
+| `test_demo` | test mode and the simulator beside the player's own board: nothing saved, real chat goes on, nobody made up is acted on, the scenario through the real path |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

@@ -21,7 +21,7 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
-reopening, a repaint and a settings change on it, test mode's start and end, the diagnostics report, and the rules'
+reopening, a repaint and a settings change on it, test mode's start and end (`testModeToggle`: about 1.5 ms each, for filing the made-up ads and copying the player's rules), the diagnostics report, and the rules'
 index built again with 200 rules on (`rulesRebuild200`, what the first message after a change to a rule pays).
 `boardQuery2000` and `boardPrune2000` search and prune a full board. `boardDraw2000` draws one sorted by price, which is what a burst of
 messages costs the open window, at most twice a second; it took about 8 ms. `boardScroll` and `boardScrollCompact` scroll it by

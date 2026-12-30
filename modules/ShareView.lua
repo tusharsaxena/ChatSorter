@@ -59,12 +59,28 @@ end
 local pasted, data, problem, done = "", nil, nil, nil
 local takeChat = false
 local steps, timer = {}, nil
+local pasteBox
 
 local function readNow()
     timer = nil
     data, problem = nil, nil
     if pasted:find("%S") then data, problem = NS.Share.Read(pasted) end
     Tab.Repaint()
+end
+
+NS.World.HoldPage(function(to)
+    local was = { pasted = pasted, data = data, problem = problem, done = done }
+    to = to or { pasted = "" }
+    pasted, data, problem, done = to.pasted, to.data, to.problem, to.done
+    return was
+end)
+NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = function()
+    if not timer then return end
+    NS.addon:CancelTimer(timer)
+    readNow()
+end
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
+    if pasteBox then pasteBox:Fill(pasted) end
 end
 
 local function onPaste(text)
@@ -113,6 +129,7 @@ local function buildImport(parent)
     local p = makePage(parent, L["Import"], L["Paste a string from Chat Sorter here. Nothing changes until you have seen what it does and pressed the button."])
     local f = p.frame
     p.area = UI.Area(f, { raw = true, onType = onPaste, hint = L["Paste it here with Ctrl+V."] })
+    pasteBox = p.area.box
     p.area:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -66)
     p.area:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -66)
     p.area:SetHeight(80)

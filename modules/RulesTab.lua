@@ -36,6 +36,13 @@ local pages = {}
 local rows = {}
 local pane, timer
 
+NS.World.HoldPage(function(to)
+    local was = { kind = kind, page = page, open = open, message = message, note = note }
+    to = to or { kind = "rules", page = "edit", open = {}, message = "" }
+    kind, page, open, message, note = to.kind, to.page, to.open, to.message, to.note
+    return was
+end)
+
 -- ── what is listed ──────────────────────────────────────────────────────────────────────────
 
 local problems, problemsAt = {}, nil      -- id -> a sentence or false, for one revision

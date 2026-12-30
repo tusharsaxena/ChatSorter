@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-496%2F496_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-518%2F518_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -136,6 +136,9 @@ Most settings go with your profile. How long ads are kept and the learning setti
 
 Left-click opens the settings. Right-click gives you a short menu: turn the addon on or off, lock the window,
 start test or sim mode, show the window, or open your notifications.
+
+Test mode fills the window with made-up ads, so you can try every button before the real ones come in. Sim mode plays a
+made-up trade channel step by step. Your own ads and rules come back when you turn it off, and nothing you changed there is kept.
 
 ## How Chat Sorter works
 

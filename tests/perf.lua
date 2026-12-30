@@ -45,7 +45,8 @@ B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, {
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 6400, api = 4 } })
+-- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 219300, api = 35 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
@@ -97,7 +98,8 @@ assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does n
 NS.Window.SetLayout("full")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1221400, api = 377 } })
+-- 262,144 of the bytes are Lua's own table of strings, which happens to double here: the addon got a few more of them.
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1487600, api = 377 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)

@@ -23,6 +23,14 @@ Judge.REMEMBERED = 512
 local seam
 local lines, verdicts = {}, {}      -- the remembered lines, each in the slot its id gives
 
+-- A demo's lines have numbers of their own (core/World.lua).
+NS.World.Hold(function(to)
+    local was = { lines = lines, verdicts = verdicts }
+    to = to or { lines = {}, verdicts = {} }
+    lines, verdicts = to.lines, to.verdicts
+    return was
+end)
+
 function Judge.SetSeam(to)
     seam, lines, verdicts = to, {}, {}
 end
@@ -37,7 +45,7 @@ local RANK = { hide = 1, once = 2, show = 3, block = 4 }
 --- The chat setting on this profile of a tag as NS.Rules hands it out, also of one that was removed and may come back:
 --- "show", "once", "hide" or "block".
 function Judge.ChatOf(tag)
-    local mine = NS.db.profile.tags[tag.id]
+    local mine = NS.World.Db().profile.tags[tag.id]
     return mine and mine.chat or tag.chat
 end
 
@@ -49,9 +57,9 @@ end
 
 -- Keep one part of what is saved for a tag, or with nil nothing of it.
 local function savePart(id, part, value)
-    local mine = NS.db.profile.tags[id] or {}
+    local mine = NS.World.Db().profile.tags[id] or {}
     mine[part] = value
-    NS.db.profile.tags[id] = next(mine) ~= nil and mine or nil
+    NS.World.Db().profile.tags[id] = next(mine) ~= nil and mine or nil
 end
 
 --- Set it. Only what differs from the tag's own start is saved. False for a tag or a setting that is not there.
@@ -65,7 +73,7 @@ end
 
 --- Whether the player wants to be told of ads with this tag, on this profile.
 function Judge.TagAlert(id)
-    local mine = NS.db.profile.tags[id]
+    local mine = NS.World.Db().profile.tags[id]
     return mine ~= nil and mine.alert == true
 end
 
@@ -79,28 +87,28 @@ end
 
 --- Forget what every profile has saved for a tag that will never come back.
 function Judge.ForgetTag(id)
-    for _, profile in pairs(NS.db.sv.profiles or {}) do
+    for _, profile in pairs(NS.World.Db().sv.profiles or {}) do
         if profile.tags then profile.tags[id] = nil end
     end
 end
 
 --- Whether the player wants to be told of ads this rule matches, on this profile.
 function Judge.RuleAlert(id)
-    local mine = NS.db.profile.rules[id]
+    local mine = NS.World.Db().profile.rules[id]
     return mine ~= nil and mine.alert == true
 end
 
 --- Set it. False for a rule that is not there.
 function Judge.SetRuleAlert(id, on)
     if not NS.Rules.Get("rules", id) then return false end
-    NS.db.profile.rules[id] = on and { alert = true } or nil
+    NS.World.Db().profile.rules[id] = on and { alert = true } or nil
     NS.Debug("Judge", "rule %s: alert = %s", id, on)
     return true
 end
 
 --- Forget what every profile has saved for a rule that will never come back.
 function Judge.ForgetRule(id)
-    for _, profile in pairs(NS.db.sv.profiles or {}) do
+    for _, profile in pairs(NS.World.Db().sv.profiles or {}) do
         if profile.rules then profile.rules[id] = nil end
     end
 end

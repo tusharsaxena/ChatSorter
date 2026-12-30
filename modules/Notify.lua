@@ -27,12 +27,20 @@ Notify.DRAW_S = 0.2     -- how long what was raised waits, so that a burst is on
 Notify.MOST = 50        -- how many of a kind are held; the oldest goes first
 
 -- kind -> key -> { kind, key, seq, new, n, row, rule, tag, suggestion, addon, text, color }. `new` is how much of it the
--- player has not seen, `n` how much there was in all.
+-- player has not seen, `n` how much there was in all. `mark` is the demo it is from, nil for a real one.
 local held = { warning = {}, wanted = {}, addon = {}, suggestion = {} }
 local seq = 0
 local alerted, alertedCount = {}, 0      -- a wanted entry's key -> when it was raised
 local toasts = {}                        -- the wanted entries of this moment
 local timer
+
+-- Each world has its own (core/World.lua). `toasts` is for both: a real ad that comes during a demo still shows.
+NS.World.Hold(function(to)
+    local was = { held = held, alerted = alerted, alertedCount = alertedCount }
+    to = to or { held = { warning = {}, wanted = {}, addon = {}, suggestion = {} }, alerted = {}, alertedCount = 0 }
+    held, alerted, alertedCount = to.held, to.alerted, to.alertedCount
+    return was
+end)
 
 -- ---------------------------------------------------------------------------------------------
 -- THE SWITCHES
@@ -135,6 +143,8 @@ local function drawSoon()
     if not timer then timer = NS.addon:ScheduleTimer(onTimer, Notify.DRAW_S) end
 end
 
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = draw
+
 --- The player has seen a kind: its dot goes. Its lines stay in the list.
 function Notify.Seen(kind)
     if Notify.Count(kind) == 0 then return end
@@ -199,7 +209,7 @@ local function note(kind, key, what)
         entry.new = what.n and entry.new + n or 1
         entry.n = entry.n + n
     else
-        entry = { kind = kind, key = key, new = n, n = n }
+        entry = { kind = kind, key = key, new = n, n = n, mark = NS.World.Mark() }
         held[kind][key] = entry
     end
     for _, field in ipairs(FIELDS) do entry[field] = what[field] end

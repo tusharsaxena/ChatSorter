@@ -508,6 +508,31 @@ Total.
 - first_run: a player who paused hiding before knows already
 - first_run: without the library it is a line in chat, once
 
+### test_demo.lua (22)
+
+- demo: test_mode_never_saved: what is changed in test mode is gone with it, and the player's own board is back
+- demo: combat, the stand-down and Reset all settings end it the same way
+- demo: real chat goes on during test mode: hidden, filed and learned from for real, and not on the made-up board
+- demo: what another addon prints during test mode is filed for real too
+- demo: an unsaved rule and the search stay the player's, and those of test mode go with it
+- demo: a question that is still open when test mode ends is taken back
+- demo: learning switched off in test mode is switched off for real, as every setting is
+- demo: nobody made up is whispered, invited or looked up, and one line says so
+- demo: a toast of test mode says so, and a real one that comes during it does not
+- demo: a toast of test mode does not outlive it
+- demo: /cs mute in test mode says that it does not last
+- demo: the diagnostics report is about the player's own board
+- demo: test mode shows every kind of row there is
+- demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees
+- demo: the people are the library's, and without it nobody has a name
+- demo: the tab that was open is back, and a tag's name that is half typed stays in its own world
+- demo: an error in the player's own world comes through, and the demo is on again after it
+- demo: sim_uses_real_path: made-up lines go through the listener, the rules and the board
+- demo: the simulator produces a suggestion, from messages no rule matches
+- demo: sim_leaves_no_rows: however it ends, everything is as it was
+- demo: a real friend's or stranger's line during the simulation is judged as ever
+- demo: the simulator can be started again, and test mode after it
+
 ### test_surface_parity.lua (11)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -687,6 +712,7 @@ Total.
 | test_notify.lua | 23 |
 | test_settings.lua | 22 |
 | test_first_run.lua | 9 |
+| test_demo.lua | 22 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -702,4 +728,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **496** |
+| **Total** | **518** |

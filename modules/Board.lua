@@ -34,7 +34,10 @@ Board.OLD_ALPHA = 0.5
 
 local HOUR, DAY = 3600, 86400
 
-local picked = { tags = {}, search = "", since = nil, channel = nil, sort = "age", desc = true, row = nil }
+local function nothingPicked()
+    return { tags = {}, search = "", since = nil, channel = nil, sort = "age", desc = true, row = nil }
+end
+local picked = nothingPicked()
 
 local views = {}                       -- layout -> its view, once built
 local items, onShow = {}, {}           -- the rows listed, and the same as a set
@@ -411,17 +414,29 @@ end
 -- WHAT CAN BE DONE WITH A ROW
 -- ---------------------------------------------------------------------------------------------
 
+-- Whether the row is one of test mode's or a simulation's, and the line that says why nothing is done with its player.
+local function isMadeUp(row)
+    if not NS.World.Kind() then return false end
+    NS.Print(L["%s is made up, so there is nobody to whisper, invite or look up."]:format(lookOf(row).name))
+    return true
+end
+
 local function tell(what, row, done)
     NS.Debug("UI", "board: %s for row %d, done=%s", what, row.id, done)
     if not done then NS.Print(L["The game did not take that."]) end
 end
 
 --- Begin a whisper to the row's player: the chat box opens, and nothing is sent.
-function Board.Whisper(row) tell("whisper", row, Compat.SendTell(row.sender)) end
+function Board.Whisper(row)
+    if not isMadeUp(row) then tell("whisper", row, Compat.SendTell(row.sender)) end
+end
 
-function Board.Invite(row) tell("invite", row, Compat.InviteByName(row.sender)) end
+function Board.Invite(row)
+    if not isMadeUp(row) then tell("invite", row, Compat.InviteByName(row.sender)) end
+end
 
 function Board.OpenCard(row)
+    if isMadeUp(row) then return end
     if not Compat.OpenPlayerCard(row.sender) then
         NS.Print(L["Better Who could not show %s. It may be turned off."]:format(lookOf(row).name))
     end
@@ -640,6 +655,20 @@ NS.Tabs.Register("board", {
     paint = paintTab,
     footer = footer,
 })
+
+-- What is picked and listed goes with the world (core/World.lua). What was typed a moment ago belongs to the one before.
+NS.World.HoldPage(function(to)
+    local was = { picked = picked, items = items, onShow = onShow, counts = counts, waiting = waiting, held = held }
+    to = to or { picked = nothingPicked(), items = {}, onShow = {}, counts = {}, waiting = 0, held = false }
+    picked, items, onShow, counts, waiting, held = to.picked, to.items, to.onShow, to.counts, to.waiting, to.held
+    return was
+end)
+NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = function()
+    for _, view in pairs(views) do if view.search then NS.Widgets.SearchFlush(view.search) end end
+end
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
+    for _, view in pairs(views) do if view.list then view.list:SetOffset(0) end end
+end
 
 Board.__ev = NS.NewBusTarget()
 if Board.__ev then Board.__ev:RegisterMessage(NS.MSG.ROWS_CHANGED, onRowsChanged) end

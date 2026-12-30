@@ -26,6 +26,12 @@ local mutes = {}
 local note                 -- why the last press did nothing, or what it did
 local pane
 
+NS.World.HoldPage(function(to)
+    local was = { note = note }
+    note = to and to.note
+    return was
+end)
+
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
 
 local function paintRow(row)

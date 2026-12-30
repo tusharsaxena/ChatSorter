@@ -17,7 +17,13 @@ Rules.PATTERN_STEPS = 8000
 Rules.MAX_TEXT = 500
 
 local dirty = true    -- something changed, so the index has to be built again
-local revision = 0    -- one more for each change
+local revision = 0    -- another one after each change
+local lastRevision = 0      -- the last one given out: a demo's are never the player's (core/World.lua)
+
+local function revise()
+    lastRevision = lastRevision + 1
+    revision = lastRevision
+end
 
 -- ---------------------------------------------------------------------------------------------
 -- COMPARING AND COPYING
@@ -144,7 +150,7 @@ end
 -- words put in and taken out.
 -- ---------------------------------------------------------------------------------------------
 
-local function saved(kind) return NS.db.global.content[kind] end
+local function saved(kind) return NS.World.Db().global.content[kind] end
 
 -- Tags count as the same in any order.
 local function asSet(ids)
@@ -280,7 +286,8 @@ local function use(kind)
 end
 
 local function changed(kind, id, what)
-    inUse, dirty, revision = {}, true, revision + 1
+    inUse, dirty = {}, true
+    revise()
     NS.Debug("Rules", "%s %s: %s", kind, id, what)
 end
 
@@ -315,7 +322,7 @@ function Rules.Removed(kind)
 end
 
 local function newId()
-    local content = NS.db.global.content
+    local content = NS.World.Db().global.content
     content.lastId = content.lastId + 1      -- never used twice: a saved row may still name an old one
     return "p" .. content.lastId
 end
@@ -686,6 +693,20 @@ local function tryPatterns(c, channel, hits, again)
     end
     return hits, partly
 end
+
+-- What belongs to the player's own rules or to a demo's (core/World.lua).
+NS.World.Hold(function(to)
+    local was = { inUse = inUse, dirty = dirty, revision = revision, index = index, unindexed = unindexed, place = place,
+                  stops = stops, crowded = crowded }
+    if to then
+        inUse, dirty, revision, index = to.inUse, to.dirty, to.revision, to.index
+        unindexed, place, stops, crowded = to.unindexed, to.place, to.stops, to.crowded
+    else
+        inUse, dirty, index, unindexed, place, stops, crowded = {}, true, {}, {}, {}, {}, 0
+        revise()
+    end
+    return was
+end)
 
 --- Every rule that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
 --- did it. `channel` is where it was said; without one the rules' own channels are not looked at. READ ONLY: a

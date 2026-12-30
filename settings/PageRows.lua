@@ -80,7 +80,7 @@ PR.ads = {
         values = times(0, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 3 * DAY, 7 * DAY),
         desc = tip(L["How long an ad stays on the board after it was last seen. With a shorter time older ads go at once; with This session only nothing is saved when you log out. Reset all settings leaves this alone."],
             timeText(G.keep), nil, true),
-        onChange = function() NS.Store.ApplyKeep(NS.Compat.ServerTime()) end },
+        onChange = function() NS.World.Live(NS.Store.ApplyKeep, NS.Compat.ServerTime()) end },
 }
 
 --- Under each of the two headings, whose the setting is.

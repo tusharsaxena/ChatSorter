@@ -41,7 +41,8 @@ local function runMute(name)
     if name == "" then
         NS.Print(L["Type a player's name after it: `/cs mute <name>`"])
     elseif NS.MutedTab.Mute(name) then
-        NS.Print(L["%s is muted."]:format((name:gsub("|", " "))))
+        NS.Print((NS.World.Demo() and L["%s is muted until test mode or the simulation ends."] or L["%s is muted."])
+            :format((name:gsub("|", " "))))
     else
         NS.Print(L["That is no player's name."])
     end

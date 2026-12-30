@@ -29,6 +29,13 @@ local tags, addons = {}, {}  -- what is listed: { tag, removed }, and NS.AddonLi
 local counts = {}
 local pane
 
+NS.World.HoldPage(function(to)
+    local was = { kind = kind, open = open, note = note }
+    to = to or { kind = "tags" }
+    kind, open, note = to.kind, to.open, to.note
+    return was
+end)
+
 -- The four settings a tag can have, and the two an addon can.
 local TAG_CHAT = {
     { "show", L["Show"], L["Chat shows these ads as always, and the board lists them too."] },

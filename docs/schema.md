@@ -40,7 +40,7 @@ AceDB's `factionrealm` part: the people a character can reach. No profile switch
 ## Session-only state
 
 `NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the notifications and when each ad last alerted, the addon lines that wait for the next frame, the messages learning
-holds and who said them, and the rows and open suggestions when `keep` is `0`. Never saved.
+holds and who said them, the rows and open suggestions when `keep` is `0`, and everything of a demo ([data-flow.md](data-flow.md#two-worlds)). Never saved.
 
 ## Global
 

@@ -27,6 +27,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
+| `core/World.lua` | `NS.World`: the player's own board, rules and learning, and the made-up ones of test mode and the simulator beside them |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; placeholders for now |
@@ -60,7 +61,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
-| `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
+| `modules/Demo.lua` | `NS.Demo`: test mode's made-up ads, and the lines the simulator says |
+| `modules/SimScenario.lua` | the simulator's two scenarios and what their steps do |
+| `modules/Sim.lua` | `NS.Sim`: the simulator's host |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
 | `settings/Schema.lua` | The schema instance and the one write seam |

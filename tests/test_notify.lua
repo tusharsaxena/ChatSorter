@@ -550,6 +550,7 @@ test("notify: another profile has its own switches", function()
     iNS.Notify.Raise("addon", { key = "a", addon = "MockTalker", n = 7 })
     w.tick()
     iNS.db:SetProfile("Second")
+    iNS.HideSkinPicker()
     iNS.db.profile.notify.addon = false
     iNS.Notify.Sync()
     assertEqual(dots(iNS), "")

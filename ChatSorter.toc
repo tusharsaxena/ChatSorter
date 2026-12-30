@@ -79,6 +79,8 @@ core\DebugLogSetup.lua
 # LOAD-BEARING: NewAddon(NS, ...) and the NS.Print reclaim at FILE SCOPE, so it follows core\CoreSetup.lua.
 core\ChatSorter.lua
 core\Database.lua
+# LOAD-BEARING: NS.World, which every module that keeps something of the player's registers with at FILE SCOPE.
+core\World.lua
 # Conventional: builds the launcher object at load; Register() runs from OnEnable.
 core\LauncherSetup.lua
 
@@ -145,6 +147,10 @@ modules\FirstRun.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua
+# LOAD-BEARING: NS.Demo, whose lines modules\SimScenario.lua reads at FILE SCOPE; reads NS.SAMPLE_CLIENT.
+modules\Demo.lua
+# LOAD-BEARING: fills NS.SimHost.SCENARIOS, which modules\Sim.lua hands the library at FILE SCOPE.
+modules\SimScenario.lua
 # LOAD-BEARING: after core\SimSetup.lua (NS.SimSeam); builds NS.Sim at FILE SCOPE.
 modules\Sim.lua
 # LOAD-BEARING: `/cs probe`; adds its step to NS.STAND_DOWN (core\ChatSorter.lua) at FILE SCOPE.

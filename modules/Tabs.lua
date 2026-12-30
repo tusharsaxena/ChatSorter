@@ -23,6 +23,13 @@ local active = HOME
 local host           -- the window once built
 local timer
 
+-- A demo begins on the board, and leaves the player on the tab they were on (core/World.lua).
+NS.World.HoldPage(function(to)
+    local was = active
+    active = to or HOME
+    return was
+end)
+
 --- @param key string one of ORDER
 --- @param spec table { label, tip, build = fn(pane) once before the first paint, paint = fn(pane) at each paint of the
 ---   window, footer = fn() -> left, right, every = seconds }

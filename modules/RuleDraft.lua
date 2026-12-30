@@ -18,6 +18,14 @@ local drafts = {}      -- key -> draft
 local lastNew = 0
 local wordView = "builder"      -- how rules of words were last looked at
 
+-- A draft is about the rules of one world (core/World.lua).
+NS.World.HoldPage(function(to)
+    local was = { drafts = drafts, lastNew = lastNew }
+    to = to or { drafts = {}, lastNew = 0 }
+    drafts, lastNew = to.drafts, to.lastNew
+    return was
+end)
+
 local function emptyCond() return { any = {}, none = {} } end
 
 local function viewOf(item) return item.cond and (item.cond.regex and "regex" or wordView) or nil end

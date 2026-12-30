@@ -26,7 +26,7 @@ stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFra
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended first, so that the rest is about the player's own board, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -520,16 +520,59 @@ off and clears all but the *Never* list, which is the player's. The Chat page's 
 words, and each of them counts. So does a longer word that holds one of four letters or more: a player named Port never adds to `portal`. Another player's name in a
 message cannot be told from any other word.
 
+## Two worlds
+
+Test mode and the simulator show ads that are made up, on a board where every button works. What is done there is not kept, and the
+player's own board is untouched. `core/World.lua` does this for both.
+
+**What a demo has of its own:** the rows, the mutes, the rules, tags and lists, the tags' chat settings and alerts, the addons' chat
+settings, what learning holds and suggests, the notifications, and what is picked, open or half written in the window. The modules
+that keep these read their saved data through `NS.World.Db()`, which is `NS.db` or, during a demo, a table with the same parts that no
+SavedVariable knows. Their session tables they hand over with `NS.World.Hold`, and a page's with `HoldPage`, as one function that puts one
+set in and answers the other. A demo ends by putting the player's sets back; the rest is dropped.
+
+**What a demo starts from.** Test mode copies the player's rules, tags and their settings, so the made-up ads look as theirs would. A
+simulation starts from what is shipped, so that its steps come out the same for everyone. Both watch every public channel and are not
+paused, whatever the player's settings.
+
+**Real chat goes on.** A line from the client, what another addon prints, and the timers that prune rows and look for suggestions run through
+`NS.World.Live`: the player's sets are put in, the work is done with the client's own answers, and the demo's come back. So a real ad is hidden by
+the player's own rules, filed and saved, and is on the board when the demo ends. If the player asked to be told about it, its toast shows
+during the demo too.
+
+**Settings are settings.** What is on the settings pages, how the window stands, and `/cs` commands that change a setting are kept, during a demo as well. Turning
+learning off clears the player's own learning, not the demo's. `/cs mute` during a demo mutes in the demo, and says that it does not last.
+
+Before one world gives way to the other, what was just typed (a tag's name, a color, the search) is taken in where it belongs, and menus and open
+questions are closed (`BEFORE_TURN`). After it everything on the screen is drawn again (`AFTER_TURN`). The diagnostics report is always about the player's own.
+
 ## Test mode
 
 `NS.ToggleTestMode` is the one handler behind `/cs test`, the launcher entry and the settings checkbox. It opens
 the window under the test strip, and closes it again at the end if it was the one that opened it. Combat, the
-stand-down or a second toggle ends it. Each change is sent as `TEST_MODE_CHANGED`. It cannot start in combat or
-while a simulation runs. There are no sample messages yet.
+stand-down, *Reset all settings* or a second toggle ends it. Each change is sent as `TEST_MODE_CHANGED`. It cannot start in combat or
+while a simulation runs. The first-run skin picker turns it on as its preview.
+
+`modules/Demo.lua` fills it: an ad for every shipped tag of the client, one said many times, one that is blocked, a few older than an hour, a long one, one with an item's
+link and one with raid signs, one from a channel players made, an addon's lines, two muted players, a suggestion, and a notification of each kind.
 
 ## The simulator
 
-`modules/Sim.lua` hosts LibKa0s-Sim-1.0 (`/cs sim`, the launcher's Sim mode, the settings checkbox). It has one
-scenario, `empty`: the window opens under the sim strip. A start is refused while the addon is off, in test
-mode, in combat, in an instance and in a group. Nothing is saved, and nothing can be sent: this version sends
-nothing at all, and the first member that does joins the guarded set in `core/SimSetup.lua`.
+`modules/Sim.lua` hosts LibKa0s-Sim-1.0 (`/cs sim`, the launcher's Sim mode, the settings checkbox). A start is refused while the addon is off, in test
+mode, in combat, in an instance and in a group. `modules/SimScenario.lua` has the scenarios:
+
+- `chat`, *A busy trade channel*: three ads, one of them again, a group said twice, a friend's ad, a gold site, an ad with an alert, an addon's
+  two lines, a muted player, and then six messages no rule knows, from which learning suggests a rule.
+- `empty`, *The empty window*: the window with nothing on the board yet.
+
+A step invents the line and its sender, never what comes of it. `NS.Sim:Fire` hands it to `NS.Listen.Simulate`, which takes it in as the client's own are, by
+the event and then by the filter, and everything after that is the real thing. Each step says in the sim panel how many lines there were and how many chat would hide.
+An addon's lines go through `NS.AddonLines.Simulate`. `Compat.KnownSender` has a provider that knows the made-up players: one is a friend.
+
+Choices the plan left open:
+
+- The made-up messages are data, as a line in chat is, so they are not translated: the shipped rules look for English words.
+- The people are LibKa0s-Sim-1.0's. Without the library test mode shows the ads without a name, and there is no simulator.
+- Whisper, Invite and Better Who on a made-up ad only print a line that the player is made up (`modules/Board.lua`). `core/SimSetup.lua`'s guarded members stand behind that in a simulation.
+- A toast for a made-up ad begins with `TEST:` or `SIM:`, and goes when the demo does. *Open board* on a real ad's toast during a demo says that the board is back when the demo ends.
+- A simulation never folds, unfolds or resizes the window, since that would be saved. It opens the suggestions page only in the full window.

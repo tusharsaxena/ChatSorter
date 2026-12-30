@@ -21,6 +21,13 @@ local view = "open"
 local never = {}          -- what the never view lists, newest first
 local editing = {}        -- a suggestion's id -> the key of its draft
 
+NS.World.HoldPage(function(to)
+    local was = { view = view, editing = editing }
+    to = to or { view = "open", editing = {} }
+    view, editing = to.view, to.editing
+    return was
+end)
+
 -- The draft of a suggestion that is being edited, or nil.
 local function draftKey(id)
     local key = editing[id]

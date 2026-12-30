@@ -56,9 +56,9 @@ local function channelKey(zoneID, name)
     return key
 end
 
-local function watches(key)
+-- `watch` is the player's settings, or a demo's (core/World.lua).
+local function watches(key, watch)
     if not key then return false end
-    local watch = NS.db.profile.watch
     if watch[key] ~= nil then return watch[key] == true end
     return key:sub(1, 1) == "#" and watch.custom == true
 end
@@ -67,7 +67,7 @@ local CHANNELS = { "general", "trade", "services", "lfg", "custom" }
 
 local function wantsChannels()
     for _, key in ipairs(CHANNELS) do
-        if watches(key) then return true end
+        if watches(key, NS.db.profile.watch) then return true end
     end
     for key, on in pairs(NS.db.profile.watch) do
         if on == true and key:sub(1, 1) == "#" then return true end
@@ -82,10 +82,10 @@ end
 local BY_PLACE = { guild = "guild", party = "group", raid = "group" }
 
 local seam = {
-    watched = function(msg) return watches(msg.channel) end,
+    watched = function(msg) return watches(msg.channel, NS.World.Db().profile.watch) end,
     known = function(msg)
         if msg.channel == "system" then return nil end      -- the game's own line: nobody said it
-        local counts = NS.db.profile.neverHide
+        local counts = NS.World.Db().profile.neverHide
         local who = Compat.KnownSender(msg.guid, counts)
         if who then return who end
         local place = BY_PLACE[msg.channel]
@@ -129,7 +129,7 @@ end
 -- not about ads, so it holds.
 local function hides(verdict)
     if not verdict.hidden then return false end
-    if verdict.muted or not Listen.IsPaused() then return true end
+    if verdict.muted or NS.World.Db().profile.paused ~= true then return true end
     NS.Store.SetShown(verdict.row, true)
     return false
 end
@@ -158,10 +158,9 @@ local function take(event, ...)
     return hides(verdict)
 end
 
--- The one way in for the event and for the filter. After an error the line stays in chat, in every window, and the
--- client's error display is told once a session, not for every line of a busy channel.
-local function heard(event, ...)
-    if not on[event] then return false end
+-- Take a line in. After an error the line stays in chat, in every window, and the client's error display is told once a
+-- session, not for every line of a busy channel.
+local function hear(event, ...)
     local t0 = Perf.on and debugprofilestop()
     local ok, hidden = pcall(take, event, ...)
     if t0 then Perf.Note("chatLine", debugprofilestop() - t0) end
@@ -172,7 +171,29 @@ local function heard(event, ...)
     return false
 end
 
+-- The one way in for the event and for the filter. A line of the client's is the player's own, also during a demo.
+local function heard(event, ...)
+    if not on[event] then return false end
+    return NS.World.Live(hear, event, ...)
+end
+
 local function filter(_, event, ...) return heard(event, ...) end
+
+--- For the simulator (modules/Sim.lua): a made-up line, taken in as the client's own are, by the event and then by the
+--- filter. Whether chat would hide it; nil for an event that is no chat.
+function Listen.Simulate(event, ...)
+    if not EVENTS[event] then return nil end
+    hear(event, ...)
+    return hear(event, ...)
+end
+
+-- A demo's lines have numbers of their own (core/World.lua).
+NS.World.Hold(function(to)
+    local was = { errors = errors, failed = failed }
+    to = to or { errors = 0 }
+    errors, failed = to.errors, to.failed
+    return was
+end)
 
 local ears = {}                  -- this module's own event target
 LibStub("AceEvent-3.0"):Embed(ears)
@@ -185,7 +206,7 @@ ears.OnChat = function(_, event, ...) heard(event, ...) end
 local function wants(event)
     if NS.IsStoodDown() then return false end
     if event == "CHAT_MSG_CHANNEL" then return wantsChannels() end
-    return watches(EVENTS[event])
+    return watches(EVENTS[event], NS.db.profile.watch)
 end
 
 --- Read the kinds of chat that are watched now and no other. Called after `watch` or the profile changed, and by the
@@ -242,7 +263,7 @@ function Listen.Status()
     return { events = events, filters = filters, errors = errors }
 end
 
-local function prune() NS.Store.Prune(Compat.ServerTime()) end
+local function prune() NS.World.Live(NS.Store.Prune, Compat.ServerTime()) end
 
 -- Everything slow about the first line is done here, outside chat: the rows are read in and the rules' index built.
 -- Listening comes last, so should any of it raise, chat is left alone. The timer goes with the stand-down's.

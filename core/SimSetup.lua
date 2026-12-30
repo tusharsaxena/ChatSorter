@@ -131,6 +131,12 @@ function NS.SampleCharacters()
   return {}
 end
 
+--- `n` more of them, Sim.SampleCrowd: the same ones each time, or {}.
+function NS.SampleCrowd(n)
+  if Sim and type(Sim.SampleCrowd) == "function" then return Sim.SampleCrowd(NS.SAMPLE_CLIENT, n) end
+  return {}
+end
+
 -- ── the seam ──────────────────────────────────────────────────────────────────────────────────
 
 if Sim then

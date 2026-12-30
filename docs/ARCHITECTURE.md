@@ -25,7 +25,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the first-run message, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -151,8 +151,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
-- Test mode opens the window under its strip, and the simulator has one scenario, which does the same. Neither has sample ads yet, so the
-  board under the strip is the real one, and a mute or a tag changed there is kept (CS-DEMO).
+- The made-up ads of test mode and the simulator are English in every language, as the shipped rules are.
+- While test mode or a simulation is on, the dots and the list show its notifications. Real ones are counted, and are there when it ends.
 - What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
   ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 - An addon loaded on demand after the login that registers `/cs` takes it for that session. `/chatsorter`

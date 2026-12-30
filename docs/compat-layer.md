@@ -47,7 +47,7 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
 the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`, `IsCommandStack`). A new member goes in a
-family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that). While a simulation runs, `SendTell`, `InviteByName` and `OpenPlayerCard` only say so in chat.
+family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that). While a simulation runs, `SendTell`, `InviteByName` and `OpenPlayerCard` only say so in chat, and `KnownSender` answers for the made-up players from `modules/SimScenario.lua`.
 
 The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands; the board the calls behind its clicks; the Tags tab `PickColor`. The rest is the in-game probe's alone. What they assume of each client is in
 [retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

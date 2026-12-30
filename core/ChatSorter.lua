@@ -71,13 +71,23 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
--- On, the window shows under the test strip; off, it goes back to how the player left it. Nothing is
--- stored. There are no sample messages yet: the strip says so.
+-- On, the window shows made-up ads (modules/Demo.lua) under the test strip; off, it goes back to how the player
+-- left it, with their own board. Nothing is stored: core/World.lua.
 -- ---------------------------------------------------------------------------------------------
 
 function NS.IsTestMode() return NS.State.testMode == true end
 
 local openedForTest = false   -- test mode put the window up, so turning it off takes it down
+
+-- The window goes first, so that nobody sees the board change while it fades.
+local function leaveTestMode()
+    NS.State.testMode = false
+    if openedForTest then
+        openedForTest = false
+        NS.Window.Hide()
+    end
+    NS.World.Leave()
+end
 
 local function announceTestMode(on)
     NS.bus:SendMessage(NS.MSG.TEST_MODE_CHANGED, on)
@@ -101,14 +111,15 @@ function NS.ToggleTestMode()
         NS.Debug("Test", "start refused (a simulation runs)")
         return false
     end
-    NS.State.testMode = not NS.IsTestMode()
-    NS.Debug("Test", "test mode %s", NS.State.testMode and "on" or "off")
-    if NS.State.testMode then
+    local on = not NS.IsTestMode()
+    NS.Debug("Test", "test mode %s", on and "on" or "off")
+    if on then
+        NS.State.testMode = true
+        NS.World.Enter("test", NS.Demo.Fill)
         openedForTest = not NS.Window.IsShown()
         if openedForTest then NS.Window.Show() end
-    elseif openedForTest then
-        openedForTest = false
-        NS.Window.Hide()
+    else
+        leaveTestMode()
     end
     announceTestMode(NS.State.testMode)
     return NS.State.testMode
@@ -119,12 +130,8 @@ function addon:OnEnterCombat()
     local sim = NS.Sim
     if sim and sim:IsActive() then sim:Stop("combat") end
     if not NS.IsTestMode() then return end
-    NS.State.testMode = false
     NS.Debug("Test", "test mode ended by combat")
-    if openedForTest then
-        openedForTest = false
-        NS.Window.Hide()
-    end
+    leaveTestMode()
     announceTestMode(false)
 end
 
@@ -146,12 +153,13 @@ end
 --- Disabled means not running: frames hidden, every event and message unregistered, every timer
 --- canceled. The latch logs the edge; nothing here logs one of its own.
 function NS.StandDown()
-    local wasTest = NS.IsTestMode()
-    NS.State.testMode, openedForTest = false, false
-    if wasTest then announceTestMode(false) end
+    if NS.IsTestMode() then
+        leaveTestMode()
+        announceTestMode(false)
+    end
+    NS.SimStandDown()      -- before the steps, which take down the player's own
     local first = runAll(NS.STAND_DOWN)
     NS.Window.StandDown()
-    NS.SimStandDown()
     NS.HideSkinPicker()
     addon:UnregisterAllEvents()
     addon:CancelAllTimers()

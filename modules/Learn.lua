@@ -37,16 +37,19 @@ local MAX_CANDIDATES = 40    -- how many phrases are looked at closely in one go
 local MAX_SPELLINGS = 4
 local EXAMPLES = 3
 
-local function learned() return NS.db.global.learned end
+local function learned() return NS.World.Db().global.learned end
 
---- Whether learning is on.
+--- Whether learning is on: the player's setting, also during a demo.
 function Learn.IsOn() return NS.db.global.learn.on ~= false end
+
+-- Whether it is on here: a demo learns whatever the setting says (core/World.lua).
+local function isOn() return NS.World.Db().global.learn.on ~= false end
 
 --- The five limits in force: the settings, each kept within its range, and never more players than messages.
 function Learn.Limits()
     local out = {}
     for key, range in pairs(LIMITS) do
-        local value = tonumber(NS.db.global.learn[key]) or NS.defaults.global.learn[key]
+        local value = tonumber(NS.World.Db().global.learn[key]) or NS.defaults.global.learn[key]
         out[key] = math.max(range[1], math.min(range[2], value))
     end
     out.phrasePlayers = math.min(out.phrasePlayers, out.phraseMessages)
@@ -308,7 +311,7 @@ end
 --- Count a message no rule matched. `cleaned` may be used again by the caller. Only public chat by someone the player
 --- does not know is counted.
 function Learn.See(msg, cleaned)
-    if not Learn.IsOn() or msg.kind ~= "chat" or not isPublic(msg.channel) or #cleaned.words == 0 then return end
+    if not isOn() or msg.kind ~= "chat" or not isPublic(msg.channel) or #cleaned.words == 0 then return end
     if Compat.KnownSender(msg.guid) then return end      -- no guid is "unsure", so there is one from here on
     local now = Compat.ServerTime()
     local name = nameOf(msg.sender)
@@ -324,7 +327,7 @@ end
 local sessionOpen = {}
 
 local function openList()
-    local saved, brief = learned().open, NS.db.global.keep == 0
+    local saved, brief = learned().open, NS.World.Db().global.keep == 0
     local home, other = brief and sessionOpen or saved, brief and saved or sessionOpen
     while #other > 0 do home[#home + 1] = table.remove(other, 1) end
     return home
@@ -340,7 +343,7 @@ local function strongestFirst(a, b)
 end
 
 local function expire(now)
-    local keep, open, gone = NS.db.global.keep, openList(), false
+    local keep, open, gone = NS.World.Db().global.keep, openList(), false
     if keep == 0 then return end
     for i = #open, 1, -1 do
         if now - open[i].last > keep then
@@ -915,7 +918,7 @@ local function startOver() job, lookedAt = nil, nil end
 --- Look for suggestions for about `budgetMs` milliseconds, going on where the last step stopped. True when done; the
 --- next step then starts over.
 function Learn.Step(budgetMs)
-    if not Learn.IsOn() then return true end
+    if not isOn() then return true end
     deadline = debugprofilestop() + budgetMs
     job = job or coroutine.create(look)
     local ok, err = coroutine.resume(job)
@@ -965,7 +968,7 @@ end
 
 -- Files the messages held that a new rule matches, as if it had been there. Chat has shown them all.
 local function fileHeld(id)
-    local rule, keep, now = NS.Rules.Get("rules", id), NS.db.global.keep, Compat.ServerTime()
+    local rule, keep, now = NS.Rules.Get("rules", id), NS.World.Db().global.keep, Compat.ServerTime()
     for _, entry in ipairs(snapshot(held)) do
         local mine = false
         for _, hit in ipairs(NS.Rules.Match(entry, entry.channel, true)) do mine = mine or hit.rule.id == id end
@@ -1048,11 +1051,11 @@ function Learn.Clear()
     announce()
 end
 
---- Turn learning on or off. Off also forgets what it holds.
+--- Turn learning on or off. Off also forgets what it holds; a demo keeps its own.
 function Learn.SetOn(on)
     NS.db.global.learn.on = on and true or false
     NS.Debug("Learn", "learning %s", on and "on" or "off")
-    if not on then Learn.Clear() end
+    if not on then NS.World.Live(Learn.Clear) end
 end
 
 --- For the diagnostics report: counts only.
@@ -1078,7 +1081,7 @@ local function run()
     if t0 then Perf.Note("learnStep", debugprofilestop() - t0) end
     if done then return end
     running = true
-    NS.addon:ScheduleTimer(run, 0)
+    NS.addon:ScheduleTimer(function() NS.World.Live(run) end, 0)
 end
 
 -- Once a minute: suggestions too old go, and the search starts when something came or a rule or limit changed. One that
@@ -1095,9 +1098,24 @@ local function tick()
     run()
 end
 
+-- What belongs to the player's own chat or to a demo's (core/World.lua). The timers above are the player's alone.
+NS.World.Hold(function(to)
+    local was = {
+        phrases = phrases, phraseCount = phraseCount, serial = serial, saidAt = saidAt, saidBy = saidBy, once = once,
+        onceOld = onceOld, live = live, held = held, bySender = bySender, sessionOpen = sessionOpen, job = job,
+        lookedAt = lookedAt, lookedWith = lookedWith, running = running,
+    }
+    to = to or { serial = 0, saidAt = {}, saidBy = {}, once = {}, onceOld = {}, live = {}, held = {}, bySender = {}, sessionOpen = {},
+                 running = false }
+    phrases, phraseCount, serial, saidAt, saidBy = to.phrases, to.phraseCount, to.serial, to.saidAt, to.saidBy
+    once, onceOld, live, held, bySender, sessionOpen = to.once, to.onceOld, to.live, to.held, to.bySender, to.sessionOpen
+    job, lookedAt, lookedWith, running = to.job, to.lookedAt, to.lookedWith, to.running
+    return was
+end)
+
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     expire(Compat.ServerTime())
-    NS.addon:ScheduleRepeatingTimer(tick, Learn.EVERY)
+    NS.addon:ScheduleRepeatingTimer(function() NS.World.Live(tick) end, Learn.EVERY)
 end
 -- The timers go with the stand-down's; what was counted stays for when the addon is on again.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()

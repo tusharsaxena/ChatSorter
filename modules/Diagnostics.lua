@@ -101,6 +101,11 @@ local function integrations(out)
     out:add(TAG, "launcher: registered=%s shown=%s", Lc:IsRegistered(), Lc:IsShown())
 end
 
+-- A section about the player's own rules, board and chat, also while test mode or a simulation shows others.
+local function own(fn)
+    return function(out) NS.World.Live(fn, out) end
+end
+
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).
 function NS.Diagnostics.Sections()
     return {
@@ -109,12 +114,12 @@ function NS.Diagnostics.Sections()
         { "state", state },
         { "integrations", integrations },
         { "skin", skin },
-        { "rules", rules },
-        { "board", board },
-        { "listening", listening },
-        { "addon lines", addonLines },
-        { "learning", learning },
-        { "notifications", notifications },
+        { "rules", own(rules) },
+        { "board", own(board) },
+        { "listening", own(listening) },
+        { "addon lines", own(addonLines) },
+        { "learning", own(learning) },
+        { "notifications", own(notifications) },
         { "rejected", rejected },
     }
 end

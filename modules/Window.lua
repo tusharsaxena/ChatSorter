@@ -265,9 +265,9 @@ local function addStrips(f, bar)
     end
     f.placeTop = placeTop
     placeTop(0)
-    f.strip = buildStrip(f, bar, "test", L["Test mode: there are no sample messages in this version. Nothing is saved."],
+    f.strip = buildStrip(f, bar, "test", L["Test mode: these ads are made up. What you change here is not kept."],
         L["Right-click to end test mode."], placeTop)
-    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: the window shows a simulated session. Nothing is saved."],
+    f.simStrip = buildStrip(f, bar, "sim", L["Sim mode: a made-up chat with the rules as they ship. Nothing is saved."],
         L["Right-click to end the simulation, play its next step or start it over."], placeTop)
 end
 
@@ -565,6 +565,9 @@ if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() W.R
 -- record takes it down with the addon and replays it on the stand-up (core/Bus.lua).
 W.__ev = NS.NewBusTarget()
 if W.__ev then W.__ev:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() W.Render() end) end
+
+-- Other ads, rules and tags are on (core/World.lua).
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function() W.Render() end
 
 -- ---------------------------------------------------------------------------------------------
 -- The key binding (see the header), filed under its permanent name.

@@ -4,11 +4,10 @@ local addonName, NS = ...
 -- (core/SimSetup.lua) to one session with Sim:New and publishes it as NS.Sim. Everything that is
 -- Chat Sorter's own lives on NS.SimHost, never on the library's instance.
 --
--- THE SCENARIOS. One, `empty`: it opens the window under the sim strip and changes nothing else, because
--- this version reads no chat. Host.SCENARIOS is read at call time (Sim minor 2), so a later file adds to it.
+-- THE SCENARIOS and the play of their steps are modules/SimScenario.lua's (Host.SCENARIOS, Host.Play).
 --
--- SAVED DATA (H4). A session writes nothing: it opens the window, and the stop closes it again when the
--- session opened it.
+-- SAVED DATA (H4). A session writes nothing: its ads, rules, mutes and suggestions are in a world of their own
+-- (core/World.lua), which is dropped at the stop. The window is closed again when the session opened it.
 --
 -- THE THREE SURFACES (H7): the `sim` verb (settings/Slash.lua), the launcher's Sim mode entry and the
 -- Master controls Sim mode checkbox, all through core/SimSetup.lua's one pair.
@@ -23,17 +22,6 @@ NS.SimHost = NS.SimHost or {}
 local Host = NS.SimHost
 local L = NS.L
 
-local SC = Host.SCENARIOS or { names = {}, defs = {} }
-Host.SCENARIOS = SC
-SC.names[#SC.names + 1] = "empty"
-SC.defs.empty = {
-    label = L["The window"],
-    timeline = function()
-        return { { kind = "show", op = "show", label = L["Show the window"],
-            tip = { L["Opens the Chat Sorter window under the sim strip."] } } }
-    end,
-}
-
 --- The start's refusal line, or nil to allow it (H1).
 --- @return string|nil
 function Host.Refusal()
@@ -46,25 +34,27 @@ function Host.Refusal()
     return nil
 end
 
---- A session's preparation (the seam is already on): the window shown, then ready at once.
+--- A session's preparation (the seam is already on): a world of its own, the window shown, then ready at once.
 --- @param session table
 function Host.Prepare(session, _, _, ready)
+    NS.World.Enter("sim")
     session.csOpened = not NS.Window.IsShown()
     NS.Window.Show()
     ready()
 end
 
---- One step's play. `show` puts the window up again when the player closed it. Answers the step's detail.
-function Host.Play()
-    NS.Window.Show()
-end
-
 --- Fire `event` at exactly the handlers the client's registration calls (H3): the NS.FEATURE_EVENTS rows
 --- for it, in row order, each under pcall; an event the client rejected at registration runs nothing.
---- Answers how many handlers ran.
+--- Answers how many handlers ran. A line of chat goes to the listener, and `csHidden` on the session then says
+--- whether chat hides it.
 --- @param event string
 --- @return number
 function Host.Deliver(event, ...)
+    local hidden = NS.Listen.Simulate(event, ...)
+    if hidden ~= nil then
+        NS.Sim:Session().csHidden = hidden
+        return 1
+    end
     for _, rejected in ipairs(NS.rejectedEvents or {}) do
         if rejected == event then return 0 end
     end
@@ -81,10 +71,11 @@ function Host.Deliver(event, ...)
     return n
 end
 
---- The stop (the seam is off): the window goes back to how the player left it.
+--- The stop (the seam is off): the window goes back to how the player left it, with their own board.
 --- @param session table|nil
 function Host.Cleanup(session)
     if session and session.csOpened then NS.Window.Hide() end
+    if NS.World.Demo() == "sim" then NS.World.Leave() end
 end
 
 --- The window the panel docks beside: the Chat Sorter window while it is shown, else nil (it floats).
@@ -99,6 +90,9 @@ function Host.RepaintSettings()
     local H = NS.Helpers
     if H and H.RefreshScalars then H.RefreshScalars() end
 end
+
+-- How long the run waits after a step, in seconds: long enough to read what it did.
+local STEP_S = 3
 
 -- The stop lines for the host's own reasons.
 local STOP_TEXT = {
@@ -120,7 +114,8 @@ if Lib then
         slash = "/cs sim",
         deliver = function(event, ...) return Host.Deliver(event, ...) end,
         isStoodDown = function() return NS.IsStoodDown() end,
-        scenarios = SC,
+        scenarios = Host.SCENARIOS,
+        stepDelay = STEP_S,
         prepare = function(...) return Host.Prepare(...) end,
         play = function(...) return Host.Play(...) end,
         refusal = function(opts) return Host.Refusal(opts) end,
