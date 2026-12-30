@@ -13,9 +13,9 @@ record each on its own `Result:` line.
 
 | ID range | Theme | What it covers |
 |---|---|---|
-| INSTALL-1..2 | [Install](#install) | Load, reload, the logo, the first-run skin picker |
-| SLASH-1..4 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe` |
-| PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
+| INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
+| SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
+| PANEL-1..9 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
 | BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
@@ -42,6 +42,20 @@ date, with the shield logo. The minimap button shows the same shield.
 
 **INSTALL-2. The first-run skin picker.** Client: both. On a profile that never ran the addon, log in → the skin
 picker opens, with the window behind it. Close it and `/reload` → it does not open again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-3. The first message.** Client: both. After closing the skin picker of INSTALL-2 → a message a little above the middle of the screen says
+ads now go to the board, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
+board** → it goes and the board opens. `/reload` → it does not come again, on another character either.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-4. Keep ads in chat.** Client: both. On a second account, or with `ChatSorterDB` moved away, enter combat while the message is up → it goes,
+and comes back after. Press **Keep ads in chat** → chat shows ads again, one line says how to change it, Pause hiding is ticked in the settings, and ads still
+come in on the board.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -74,18 +88,25 @@ appears.
 - Result (Retail):
 - Result (WoW Forever):
 
+**SLASH-5. The commands for ads.** Client: both. `/cs pause` → ads show in chat and the board's footer says hiding is paused; again → they are hidden.
+`/cs mute` and a name → that player is on the Muted tab. `/cs try` and a message with a linked item → the Rules tab opens with that message, and the link as you put it
+in. `/cs learn` twice → off, then on.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Settings panel
 
 **PANEL-1. The five pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
-Notifications, Window, Profiles, in that order. Open each of the middle three → one sentence about the page, and
-one saying there is nothing to set yet.
+Notifications, Window, Profiles, in that order. Open each of the middle three and every tab → no text cut off or on top of
+another, and the first line says whether the settings go with your profile or are account-wide.
 
 - Result (Retail):
 - Result (WoW Forever):
 
 **PANEL-2. Master controls.** Client: both. General → Master controls has Enable, Master scale, Master opacity,
 Lock frame, Minimap button, Test mode, Sim mode, Debug console, Reset position and Reset all settings, and no
-General visibility. The tabs are Master controls, Window, Skin and Keybindings.
+General visibility. The tabs are Master controls, Ads, Window, Skin and Keybindings.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -99,6 +120,36 @@ reads 1 again and the window is back to its size.
 **PANEL-4. The key binding.** Client: both. General → Keybindings: set a key for Toggle Chat Sorter window, press
 it → the window opens; press it again → it closes. Options → Keybindings lists it under **Ka0s Chat Sorter**. `/cs
 disable`, press the key → one line saying the addon is off.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-5. Watched chat.** Client: both. Chat → Watched chat: untick Trade → an ad said there shows in chat and is not on the board; tick it → it is
+again. The same for Say.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-6. A channel by name.** Client: both. In a channel you made, with an ad said in it: type its name under Channels by name and press Enter → it is listed,
+not ticked, and its ads stay in chat. Tick it → they go to the board. Remove it → it goes by Player channels. Type `two words` → a line says that is no channel's name.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-7. Never hidden.** Client: both. With a friend or guild member saying an ad in trade: it shows in chat. Untick Friends or Guild members → the next one
+is hidden. Your own ad always shows.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-8. Keeping ads.** Client: both. General → Ads: set Keep ads for to 1 hour → ads older than that leave the board at once and its footer says so. Set This
+session only, `/reload` → the board is empty.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-9. Notifications and Window.** Client: both. Untick Show things you want → its color, the message and the sound are gray and no gold dot comes. Pick another
+color → the dot takes it at once. Window → Window size changes the open window and follows the size mark; each button opens its tab. Chat → Defaults asks before it does anything.
 
 - Result (Retail):
 - Result (WoW Forever):

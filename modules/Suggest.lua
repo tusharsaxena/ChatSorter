@@ -307,6 +307,9 @@ local SOURCES = { "trade", "services", "lfg", "general", "say", "yell" }
 local function footer()
     local watch, keys = NS.db.profile.watch, {}
     for _, key in ipairs(SOURCES) do if watch[key] then keys[#keys + 1] = key end end
+    for key, on in pairs(watch) do
+        if on and not watch.custom and key:sub(1, 1) == "#" then keys[#keys + 1] = key end
+    end
     local from = NS.Board.ChannelNames(keys)
     if watch.custom then from = from .. (from ~= "" and ", " or "") .. L["player channels"] end
     return from ~= "" and L["Learning from: %s"]:format(from) or L["No public chat is watched, so there is nothing to learn from."],

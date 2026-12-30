@@ -7,7 +7,8 @@ local _, NS = ...
 -- WHISPERS ARE NOT IN THIS FILE: EVENTS is every chat event there is a way in for, and no setting adds one.
 -- AN ERROR IN HERE LEAVES THE LINE IN CHAT (heard, below).
 --
--- THE ONE WRITER of `profile.paused` (architecture-§5): SetPaused.
+-- THE ONE WRITER of `profile.paused` (SetPaused) and of the channels by name in `profile.watch` (SetChannels)
+-- (architecture-§5). The switches of the Chat page (settings/PageRows.lua) write the rest of `watch` and `neverHide`.
 local Listen = {}
 NS.Listen = Listen
 
@@ -84,7 +85,11 @@ local seam = {
     watched = function(msg) return watches(msg.channel) end,
     known = function(msg)
         if msg.channel == "system" then return nil end      -- the game's own line: nobody said it
-        return Compat.KnownSender(msg.guid) or BY_PLACE[msg.channel]
+        local counts = NS.db.profile.neverHide
+        local who = Compat.KnownSender(msg.guid, counts)
+        if who then return who end
+        local place = BY_PLACE[msg.channel]
+        return place and counts[place] ~= false and place or nil
     end,
     now = function() return Compat.ServerTime() end,
 }
@@ -208,6 +213,25 @@ function Listen.IsPaused() return NS.db.profile.paused == true end
 function Listen.SetPaused(paused)
     NS.db.profile.paused = paused and true or false
     NS.Debug("Listen", "hiding %s", paused and "paused" or "on")
+end
+
+--- The channels that are set by name: name (lower case) -> whether it is read. Every other channel a player made goes by
+--- `watch.custom`. A copy.
+--- @return table
+function Listen.Channels()
+    local out = {}
+    for key, read in pairs(NS.db.profile.watch) do
+        if key:sub(1, 1) == "#" then out[key:sub(2)] = read == true end
+    end
+    return out
+end
+
+--- Set all of them at once, as Channels answers them.
+--- @param channels table
+function Listen.SetChannels(channels)
+    local watch = NS.db.profile.watch
+    for key in pairs(Listen.Channels()) do watch["#" .. key] = nil end
+    for name, read in pairs(channels) do watch["#" .. tostring(name):lower()] = read == true end
 end
 
 --- For the diagnostics report: the events read, whether the client took the filters, and how many lines raised.

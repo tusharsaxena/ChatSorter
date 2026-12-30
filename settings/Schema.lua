@@ -193,6 +193,8 @@ local function shownValue(_, value)
     return parts[1] and table.concat(parts, ", ") or "none"
 end
 
+NS.ShownValue = shownValue
+
 local S = SchemaLib:New({
     rows = NS.Schema,
     -- The composed Master-controls rows the host verbs write (options-ui-§1, route (a)).

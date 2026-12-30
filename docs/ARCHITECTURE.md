@@ -25,34 +25,36 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the first-run message, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, each tag's and addon's chat setting, which tags and rules alert, and the notifications' switches and colors), the board's rows per realm and
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, who is never hidden, each tag's and addon's chat setting, which tags and rules alert, and the notifications' switches and colors), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
-list, how long ads are kept, and learning mode's limits, counts and suggestions). Every write goes through
+list, how long ads are kept, whether the first-run message was answered, and learning mode's limits, counts and suggestions). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
 migration: [schema.md](schema.md).
 
-State no control sets, with its one owner (architecture-§5):
+State that one module writes (architecture-§5). A settings row over one of these calls the same function:
 
 | Path | Owner | Written by |
 |---|---|---|
 | `window.point`, `window.compact.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
 | `window.size`, `window.compact.size` | `modules/Window.lua` | `saveSize` (a resize) |
-| `window.layout` | `modules/Window.lua` | `W.SetLayout` (the title bar's size mark) |
+| `window.layout` | `modules/Window.lua` | `W.SetLayout` (the title bar's size mark, the Window size row) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
-| `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` |
+| `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` (the Pause hiding row, `/cs pause`, the first-run message) |
+| `profile.watch["#name"]` | `modules/Listen.lua` | `Listen.SetChannels` (the `watch.channels` row) |
+| `global.welcomed` | `modules/FirstRun.lua` | an answer to the first-run message; no reset touches it |
 | `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat`, `Judge.SetTagAlert`, `Judge.ForgetTag` |
 | `profile.rules` | `modules/Judge.lua` | `Judge.SetRuleAlert`, `Judge.ForgetRule` |
 | `profile.addons` | `modules/AddonLines.lua` | `AddonLines.SetChat` |
-| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
+| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`, `Store.ApplyKeep`; no profile reset touches them |
 | `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
@@ -76,14 +78,14 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
-`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-three verbs. `/cs` is taken from any
+`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-seven verbs. `/cs` is taken from any
 addon that registered it first, by the owner's ruling (*Documented deviations*). Verbs, and how the claim
 works: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
 `PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The same list has `PLAYER_REGEN_ENABLED`,
-`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts wait. `GLOBAL_MOUSE_DOWN` is heard only while the
+`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait. `GLOBAL_MOUSE_DOWN` is heard only while the
 notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all
@@ -129,7 +131,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 ## Known Limitations
 
 - The Rules, Tags and Muted tabs are in the full window only; the small one shows the board.
-- What the notifications tell of, their colors, the toast and its sound have no control yet (CS-SET). The toast cannot be moved.
+- The toast cannot be moved, and its sound cannot be chosen.
+- The first-run message is once for the account, and what it sets is the profile's: a profile made later hides ads from the start.
 - Whether an addon's line is an error is told from English words and Lua's own messages.
 - An addon that collects minimap buttons moves the dots with the button. Where it draws the button in another size or shape they may sit off its rim.
 - While addon lines stay in chat, the blue dot has nothing to count. An addon's error is a warning all the same.
@@ -139,7 +142,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - A rule of words becomes a pattern only up to three rows, and a pattern never becomes words again.
 - The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
-- Which chat is watched, the pause and learning mode's switch and limits have no control yet (CS-SET).
+- A channel by name is typed in; there is no list of the channels you are in to pick from.
 - What other addons print is filed but not taken out of chat until the probe's records are in (`NS.Constants.HIDE_ADDON_LINES`).
 - An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
   has started is missed.
@@ -148,7 +151,6 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
-- Chat, Notifications and Window are settings pages with a sentence and no settings.
 - Test mode opens the window under its strip, and the simulator has one scenario, which does the same. Neither has sample ads yet, so the
   board under the strip is the real one, and a mute or a tag changed there is kept (CS-DEMO).
 - What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
@@ -177,7 +179,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `debug.md` | Present | The diagnostics dump is a debug surface (debug-logging-§14) |
 | `midnight-quirks.md` | Present | Clients includes Retail; holds the vendored Retail catalog |
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (23 on 2026-12-30) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (27 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `compat-layer.md` | Present | The compat family holds more than three function members (34 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |

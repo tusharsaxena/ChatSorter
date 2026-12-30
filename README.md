@@ -5,14 +5,15 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-466%2F466_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-496%2F496_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
 Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
-window. You can change those rules, write your own, and choose what your chat does with each kind of ad.
+window. You can change those rules, write your own, and choose what your chat does with each kind of ad. The first time you log in it says so,
+with a button to keep ads in chat.
 
 Supports Retail and WoW Forever.
 
@@ -110,16 +111,26 @@ everything it will change before you press the button.
 
 ### Commands
 
-`/cs` opens the settings, and `/chatsorter` does the same. `/cs help` lists every command.
+`/cs` opens the settings, and `/chatsorter` does the same. `/cs help` lists every command. The ones you'll want most:
+
+- `/cs toggle` shows or hides the window.
+- `/cs pause` leaves ads in your chat until you type it again. They still go on the board.
+- `/cs mute` and a name mutes that player for good.
+- `/cs try` and a message shows which rules match it.
+- `/cs learn` turns suggested rules off or on.
 
 If another addon uses `/cs` too, Chat Sorter takes it. That addon's other commands keep working.
 
 ### Settings
 
-Everything is under **Settings → AddOns → Ka0s Chat Sorter**. The General page works now: turn the addon off,
-size or fade the window, hide the minimap button, or pick a skin.
+Everything is under **Settings → AddOns → Ka0s Chat Sorter**.
 
-Chat, Notifications and Window are there so you can see where things are going. They have nothing to set yet.
+- **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin.
+- **Chat** picks which chat is read, down to a single channel by its name. It also sets whether friends, guild and group are never hidden, and when a rule is suggested.
+- **Notifications** picks what the minimap button counts and in which colors, and turns the message and the sound on or off.
+- **Window** has the window's size, and buttons to its tabs.
+
+Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account, and the page says so.
 
 ### Minimap button
 
@@ -134,7 +145,7 @@ or more tags, like Summons or Gold selling, and the tags decide whether it stays
 
 It also keeps a copy of what your other addons print. Those lines stay in your chat for now.
 
-Your own messages always stay in your chat, and so do those from friends, your guild and your group. If something goes
+Your own messages always stay in your chat, and so do those from friends, your guild and your group unless you say otherwise. If something goes
 wrong while a message is being checked, it stays too.
 
 Whispers are left alone. Chat Sorter never reads them, and there's no setting that makes it.
@@ -143,9 +154,9 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 
 | Question | Answer |
 | -------- | ------ |
-| Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen. |
+| Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen, unless you change that under **General → Ads**. |
 | Where are the gold sellers? | Blocked ads only show when you click their tag. |
-| How do I get the ads back in my chat? | Type `/cs disable`. |
+| How do I get the ads back in my chat? | Type `/cs pause`. They still go on the board. Type it again to hide them. |
 | Why did my rule stop working? | If it says *stopped*, its pattern was too slow. Make it simpler and save it. If you removed its only tag, give it another one. |
 | Will it read my whispers? | No, never. |
 | I use CombatStatus. What happens to `/cs`? | It opens Chat Sorter. Use `/combatstatus` for CombatStatus. |
@@ -179,7 +190,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; suggested rules; tags with a chat setting each, and a mute list; settings, commands, minimap button and skins |
+| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; suggested rules; tags with a chat setting each, and a mute list; notifications; settings, commands, minimap button and skins |
 
 ## Credits
 

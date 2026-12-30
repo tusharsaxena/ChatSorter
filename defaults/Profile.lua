@@ -46,6 +46,8 @@ NS.defaults = {
             trade = true, services = true, lfg = true, general = true, custom = true, say = true, yell = true,
             guild = false, party = false, raid = false, system = false,
         },
+        -- Whose ads are never hidden (modules/Listen.lua). The player's own messages never are, and that is no setting.
+        neverHide = { friend = true, guild = true, group = true },
         paused = false,     -- hiding is paused: ads are still filed, and chat shows them (modules/Listen.lua, the one writer)
     },
     -- The board of one realm and faction, the people this character can reach (modules/Store.lua, the one writer).
@@ -58,6 +60,7 @@ NS.defaults = {
         -- writer). `lastId` numbers the player's own rules and tags.
         content = { rules = {}, tags = {}, lists = {}, lastId = 0 },
         keep = 86400,                  -- how long an ad stays after it was last seen, in seconds; 0 = this session only
+        welcomed = false,              -- the first-run message was answered (modules/FirstRun.lua, the one writer)
         -- Learning mode (modules/Learn.lua): the switch and its limits, times in seconds. What each may be is
         -- Learn.LIMITS.
         learn = { on = true, adRepeats = 4, adWithin = 3600, phraseMessages = 5, phrasePlayers = 3, phraseWithin = 86400 },

@@ -617,7 +617,7 @@ local function footer()
     for _, row in ipairs(items) do said = said + row.count end
     local ads = #items == 1 and L["1 ad"] or L["%d ads"]:format(#items)
     local merged = said == 1 and L["1 message merged"] or L["%d messages merged"]:format(said)
-    return ads .. " \194\183 " .. merged, keptText()
+    return ads .. " \194\183 " .. merged, NS.Listen.IsPaused() and L["Hiding is paused"] or keptText()
 end
 
 -- Show the size the window is in, made at its first time, and draw it.

@@ -112,6 +112,9 @@ for _, row in ipairs(masterRows) do
 end
 NS.RegisterSchemaRows(masterRows)
 
+-- The Ads tab, the addon's own (options-ui-§24's order: after Master controls, before Window).
+NS.RegisterSchemaRows(NS.PageRows.ads)
+
 -- ---------------------------------------------------------------------------------------------
 -- The Window tab (options-ui-§24: after Master controls, before Skin and Keybindings): the library's
 -- fade rows over `general.*` (defaults/Profile.lua), the sliders disabled while the fade is off, and Tool
@@ -169,7 +172,7 @@ NS.RegisterSchemaRows({
       desc = L["Whether the first-run skin picker was closed on this profile."] },
 })
 
-local TABS = { tabs = {
+local TABS = { afterSubgroup = NS.PageRows.adsNotes, tabs = {
     H.AppearanceTab({ owner = addonName, get = NS.SkinChoice, set = NS.WriteSkinChoice }),
     H.KeybindingsTab({ bindings = NS.BINDINGS }),
 } }

@@ -10,7 +10,7 @@
 | `enabled` | `true` | the Enable row, `/cs enable` and `/cs disable`, the launcher's Enabled entry |
 | `scale`, `alpha` | `1`, `1` | the Master scale and Master opacity rows |
 | `locked` | `false` | the Lock frame row, `/cs lock` and `/cs unlock`, the title bar's lock, the launcher's Locked entry |
-| `window.layout` | `full` | `modules/Window.lua`: the title bar's size mark; `full` or `compact` |
+| `window.layout` | `full` | `modules/Window.lua`: the title bar's size mark and the Window page; `full` or `compact` |
 | `window.point` | none (centered) | `modules/Window.lua`: a drag or a resize of the full window; Reset position clears it |
 | `window.size` | none (1160 by 600) | `modules/Window.lua`: a resize of the full window; never under 900 by 460 |
 | `window.compact.point`, `window.compact.size` | none (centered, 430 by 560) | the same for the small window; never under 340 by 360 |
@@ -18,11 +18,12 @@
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's tool-window size |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
-| `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); `["#name"]` sets one custom channel. No control sets it yet (CS-SET) |
-| `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on |
+| `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); the Chat page sets it. `["#name"]` sets one channel by itself: `modules/Listen.lua` (`Listen.SetChannels`), the row `watch.channels` |
+| `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
+| `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
 | `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. The Rules tab's *Alert* button sets it |
-| `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. No control sets it or the rest of `notify` yet (CS-SET); whoever writes it calls `NS.Notify.Sync()` |
+| `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. The Notifications page sets it and the rest of `notify`, with `NS.Notify.Sync()` as the reaction |
 | `notify.warningColor`, `.wantedColor`, `.addonColor`, `.suggestionColor` | red, gold, blue, green | each kind's color, `{ r, g, b, a }` |
 | `notify.toast`, `notify.sound` | `true`, `false` | whether an ad the player asked for shows a message on the screen, and plays a sound |
 | `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
@@ -49,8 +50,9 @@ holds and who said them, and the rows and open suggestions when `keep` is `0`. N
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
 | `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
-| `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. No control sets it yet (CS-SET) |
-| `learn.on` | `true` | learning mode; `NS.Learn.SetOn` also clears what it holds. No control sets it or its limits yet (CS-SET) |
+| `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. General > Ads sets it, and `NS.Store.ApplyKeep` follows |
+| `welcomed` | `false` | the first-run message was answered; `modules/FirstRun.lua` alone writes it |
+| `learn.on` | `true` | learning mode; `NS.Learn.SetOn` also clears what it holds. The Chat page and `/cs learn` set it; the page sets the limits |
 | `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |
 | `learn.phraseMessages`, `learn.phrasePlayers`, `learn.phraseWithin` | `5`, `3`, `86400` | the same phrase: messages, different players, seconds. Every limit's range is `NS.Learn.LIMITS` |
 | `learned.phrases` | empty | `[phrase] = { time, ... }`, at most 2,000 phrases with 50 times each, none older than 7 days; `modules/Learn.lua` alone writes `learned` |
@@ -97,7 +99,8 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
 
 - `text` is saved so that a search and a comparison after a login do not clean 2,000 lines again.
-- Switching `keep` to `0` moves the rows out of the saved file, and back again when it changes back.
+- Switching `keep` to `0` moves the rows out of the saved file, and back again when it changes back. The saved rows of other realms and factions
+  are deleted then, or they would stay in the file until such a character logs in.
 - A mute goes by the same `key`, so a bare name means the player's own realm. `realm` is that realm, kept when the name was given without one, so that
   the list says on another realm who is meant. A mute for this session is never saved.
 - On WoW Forever AceDB's realm is the ruleset (`PvE`, `PvP`), since names there are unique in a region.

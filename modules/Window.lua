@@ -21,7 +21,7 @@ local addonName, NS = ...
 --
 -- GEOMETRY (architecture-§5's named owner): `window.point`, `window.size`, the same two in `window.compact`,
 -- `window.layout` and `window.minimized` are written here alone, by a drag, a resize, the size mark and the minimize
--- mark; no control sets them. The size
+-- mark. The Window page's Window size goes through W.SetLayout too; no control sets the others. The size
 -- the window opens at is the stored one (else the default), never under the least one
 -- (C.WINDOW's MIN_W and MIN_H for that layout), cut to the screen at the window's scale; a screen too small for the least
 -- size wins, and lowers the resize grip's bounds with it (fitBounds). The cut is never stored, so a
@@ -526,6 +526,7 @@ function W.SetLayout(layout)
     geometry().layout = layout
     NS.Debug("UI", "window size %s", layout)
     W.ApplySettings()
+    NS.Helpers.RefreshScalars()      -- the Window page shows it too
 end
 
 --- The size mark's click.

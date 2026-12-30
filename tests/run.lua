@@ -25,6 +25,7 @@ NS.addon:OnInitialize()
 -- The first-run skin picker turns test mode on; the suites that want it open it themselves.
 NS.db.profile.skin.pickerSeen = true
 NS.HideSkinPicker()
+NS.db.global.welcomed = true       -- nor the first-run message (tests/test_first_run.lua has it)
 
 -- The live halves the surface-parity cases compare each degradation stub against.
 Kit.setSurfaceSource{
@@ -68,6 +69,7 @@ end
 local function enableAddon(opts)
     local iNS, env, m = bootAddon(opts)
     iNS.db.profile.skin.pickerSeen = true
+    iNS.db.global.welcomed = true
     iNS.addon:OnEnable()
     return iNS, env, m
 end
@@ -165,6 +167,8 @@ Kit.run{
         "test_tags_tab",
         "test_suggest",
         "test_notify",
+        "test_settings",
+        "test_first_run",
         "test_surface_parity",
         "test_vendor_sync",
         -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared

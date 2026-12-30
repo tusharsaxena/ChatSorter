@@ -126,6 +126,10 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local quietClose = false
+local pickerOpen = false     -- from its opening until its onClose
+
+--- Whether the skin picker is on the screen.
+function NS.IsSkinPickerOpen() return pickerOpen end
 
 local function pickerSpec()
     return {
@@ -142,8 +146,10 @@ local function pickerSpec()
             exit     = function() if NS.IsTestMode() then NS.ToggleTestMode() end end,
         },
         onClose = function()
+            pickerOpen = false
             if quietClose or not (NS.db and NS.SetByPath) then return end
             NS.SetByPath(PICKER_PATH, true)
+            NS.FirstRun.Sync()          -- it waited for the picker
         end,
     }
 end
@@ -169,7 +175,9 @@ function NS.MaybeShowSkinPicker()
         return nil
     end
     if NS.Compat.InCombatLockdown() then return nil end
-    return O.SkinPicker(pickerSpec())
+    local win = O.SkinPicker(pickerSpec())
+    pickerOpen = win ~= nil
+    return win
 end
 
 --- The `skin` verb's act (slash-commands-§2): the library's SkinVerb, or one honest line.
@@ -178,6 +186,7 @@ function NS.RunSkinVerb()
     local win, why
     if O and type(O.SkinVerb) == "function" then
         win, why = O.SkinVerb(pickerSpec())
+        pickerOpen = win ~= nil or pickerOpen
     else
         why = "absent"
     end

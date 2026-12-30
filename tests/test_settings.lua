@@ -1,0 +1,495 @@
+-- tests/test_settings.lua — the settings of the Chat, Notifications and Window pages and of General's Ads tab: that each
+-- one does what it says at once, which of them are shared by every profile, and the commands beside them. Every line,
+-- name and channel here is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Chat = dofile("tests/chat_client.lua")
+
+local ZONES = { general = { 1, "General - Sampletown" }, trade = { 2, "Trade - Sampletown" }, lfg = { 26, "LookingForGroup" },
+                services = { 42, "Trade (Services) - Sampletown" }, custom = { 0, "SampleRoom" } }
+local EVENTS = { say = "CHAT_MSG_SAY", yell = "CHAT_MSG_YELL", guild = "CHAT_MSG_GUILD", party = "CHAT_MSG_PARTY",
+                 raid = "CHAT_MSG_RAID", system = "CHAT_MSG_SYSTEM" }
+
+-- An enabled addon with one rule for the word "sampleware". `w.hidden(where, text, guid)` says a line and answers whether
+-- chat hides it, `w.reads(where)` whether an ad said there is filed.
+local function fresh()
+    local w = { at = 1000000, line = 0, friends = {}, guild = {}, group = {} }
+    local iNS, m = T.newAddon({ mock = function(m)
+        Chat.install(m)
+        m.GetServerTime = function() return w.at end
+        m.UnitGUID = function() return "Player-1-00000001" end
+        m.C_FriendList = { IsFriend = function(guid) return w.friends[guid] == true end }
+        m.IsGuildMember = function(guid) return w.guild[guid] == true end
+        m.IsGUIDInGroup = function(guid) return w.group[guid] == true end
+        m.__popups = {}
+        m.StaticPopup_Show = function(name, text, _, data) m.__popups[#m.__popups + 1] = { name = name, text = text, data = data } end
+    end })
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = {
+        tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" } }, lists = {},
+        rules = { { id = "ware", name = "Ware rule", when = "sampleware", tags = { "ware" } } },
+    }, {}, {}
+    iNS.addon:OnInitialize()
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.db.global.welcomed = true
+    iNS.addon:OnEnable()
+    function w.hidden(where, text, guid, name)
+        w.line = w.line + 1
+        local event, zone = EVENTS[where] or "CHAT_MSG_CHANNEL", ZONES[where] or { 0, "" }
+        local args = { text, name or "Mocka-Samplerealm", "", "", "", "", zone[1], 1, zone[2], 0, w.line, guid or "Player-1-0000000A", 0, false }
+        m.__fire(event, unpack(args, 1, 14))
+        local filter = m.__filters[event]
+        return filter ~= nil and filter(m.DEFAULT_CHAT_FRAME, event, unpack(args, 1, 14)) == true
+    end
+    function w.reads(where)
+        local before = 0
+        for _, row in ipairs(iNS.Store.Query()) do before = before + row.count end
+        w.hidden(where, "sampleware here")
+        local after = 0
+        for _, row in ipairs(iNS.Store.Query()) do after = after + row.count end
+        return after > before
+    end
+    return iNS, w, m
+end
+
+local function set(iNS, path, value) assertEqual(iNS.SetByPath(path, value), true, path) end
+local function said(m) return table.concat(m.__printed(), "\n") end
+
+-- The page's ctx, on show with a tab open.
+local function showPage(iNS, key, tab)
+    local ctx = iNS.Helpers.__panelFor(key)
+    ctx.panel:Show()
+    ctx.panel:__fire("OnShow")
+    if tab then
+        for _, b in ipairs(ctx.__tabLayout.buttons) do
+            if ctx.activeTab ~= tab then b:__fire("OnClick") end
+        end
+        assertEqual(ctx.activeTab, tab)
+    end
+    return ctx
+end
+-- Every widget on a page, whatever it sits in, that `wanted` answers true for.
+local function find(ctx, wanted)
+    local out = {}
+    local function walk(w)
+        for _, child in ipairs(w.children or {}) do
+            if wanted(child) then out[#out + 1] = child end
+            walk(child)
+        end
+    end
+    walk(ctx.scroll)
+    return out
+end
+local function labeled(ctx, label)
+    return find(ctx, function(w) return w.labelText == label or w.text == label end)[1]
+end
+local function words(ctx)
+    local out = {}
+    for _, w in ipairs(find(ctx, function(x) return type(x.text) == "string" end)) do out[#out + 1] = w.text end
+    return table.concat(out, "\n")
+end
+
+-- ── every setting does something ────────────────────────────────────────────────────────────
+
+-- path -> a value other than the default, and what is different then; `before` sets the scene.
+local function reads(where) return function(_, w) return w.reads(where) and "read" or "not read" end end
+local function known(list)
+    return function(_, w)
+        w[list]["Player-1-0000000A"] = true
+        return w.hidden("trade", "sampleware " .. list) and "hidden" or "shown"
+    end
+end
+local function limit(key) return function(iNS) return iNS.Learn.Limits()[key] end end
+local function raises(kind)
+    return function(iNS) return iNS.Notify.Raise(kind, { key = tostring({}), text = "Sample" }) end
+end
+local function color(kind) return function(iNS) return (iNS.Notify.Color(kind)) end end
+
+local EFFECTS = {
+    paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
+    ["global.keep"] = { 3600, function(iNS, w)
+        w.hidden("trade", "sampleware")
+        w.at = w.at + 7200
+        iNS.Store.Prune(w.at)
+        return #iNS.Store.Query()
+    end, 1, 0 },
+    ["watch.trade"] = { false, reads("trade"), "read", "not read" },
+    ["watch.services"] = { false, reads("services"), "read", "not read" },
+    ["watch.lfg"] = { false, reads("lfg"), "read", "not read" },
+    ["watch.general"] = { false, reads("general"), "read", "not read" },
+    ["watch.custom"] = { false, reads("custom"), "read", "not read" },
+    ["watch.say"] = { false, reads("say"), "read", "not read" },
+    ["watch.yell"] = { false, reads("yell"), "read", "not read" },
+    ["watch.guild"] = { true, reads("guild"), "not read", "read" },
+    ["watch.party"] = { true, reads("party"), "not read", "read" },
+    ["watch.raid"] = { true, reads("raid"), "not read", "read" },
+    ["watch.system"] = { true, reads("system"), "not read", "read" },
+    ["watch.channels"] = { { sampleroom = false }, reads("custom"), "read", "not read" },
+    ["neverHide.friend"] = { false, known("friends"), "shown", "hidden" },
+    ["neverHide.guild"] = { false, known("guild"), "shown", "hidden" },
+    ["neverHide.group"] = { false, known("group"), "shown", "hidden" },
+    ["global.learn.on"] = { false, function(iNS) return iNS.Learn.IsOn() end, true, false },
+    ["global.learn.adRepeats"] = { 9, limit("adRepeats"), 4, 9 },
+    ["global.learn.adWithin"] = { 600, limit("adWithin"), 3600, 600 },
+    ["global.learn.phraseMessages"] = { 9, limit("phraseMessages"), 5, 9 },
+    ["global.learn.phrasePlayers"] = { 2, limit("phrasePlayers"), 3, 2 },
+    ["global.learn.phraseWithin"] = { 3600, limit("phraseWithin"), 86400, 3600 },
+    ["notify.warning"] = { false, raises("warning"), true, false },
+    ["notify.wanted"] = { false, raises("wanted"), true, false },
+    ["notify.addon"] = { false, raises("addon"), true, false },
+    ["notify.suggestion"] = { false, raises("suggestion"), true, false },
+    ["notify.warningColor"] = { { 0.5, 0, 0, 1 }, color("warning"), 0.90, 0.5 },
+    ["notify.wantedColor"] = { { 0.5, 0, 0, 1 }, color("wanted"), 0.94, 0.5 },
+    ["notify.addonColor"] = { { 0.5, 0, 0, 1 }, color("addon"), 0.25, 0.5 },
+    ["notify.suggestionColor"] = { { 0.5, 0, 0, 1 }, color("suggestion"), 0.25, 0.5 },
+    ["notify.toast"] = { false, function(iNS, w)
+        iNS.Judge.SetTagAlert("ware", true)
+        w.hidden("trade", "sampleware")
+        w.m.__fireTimers()
+        return iNS.NotifyToast.instance:Stats().shown
+    end, true, false },
+    ["notify.sound"] = { true, function(iNS, w)
+        w.m.SOUNDKIT, w.sounds = { TELL_MESSAGE = 3081 }, 0
+        w.m.PlaySound = function() w.sounds = w.sounds + 1 end
+        iNS.Judge.SetTagAlert("ware", true)
+        w.hidden("trade", "sampleware")
+        w.m.__fireTimers()
+        return w.sounds
+    end, 0, 1 },
+    ["window.layout"] = { "compact", function(iNS)
+        iNS.Window.Show()
+        return iNS.Window.Frame().tabStrip:IsShown()
+    end, true, false },
+}
+
+local function ownRows(iNS)
+    local out = {}
+    for _, row in ipairs(iNS.Schema) do
+        if row.page ~= "general" or row.group == iNS.PageRows.ADS then out[#out + 1] = row end
+    end
+    return out
+end
+
+test("settings_every_row_applies", function()
+    local iNS = fresh()
+    local n = 0
+    for _, row in ipairs(ownRows(iNS)) do
+        n = n + 1
+        local e = EFFECTS[row.path]
+        -- red under: a row added with no effect named here, so with nobody having looked for one
+        assertTrue(e ~= nil, "no effect named for " .. row.path)
+        for turned = 0, 1 do
+            local jNS, w, m = fresh()
+            w.m = m
+            if turned == 1 then set(jNS, row.path, e[1]) end
+            -- red under: a row without its onChange, or one that writes where nothing reads
+            assertEqual(e[2](jNS, w), e[3 + turned], row.path .. (turned == 1 and " changed" or " as it comes"))
+        end
+    end
+    local named = 0
+    for _ in pairs(EFFECTS) do named = named + 1 end
+    assertEqual(n, named, "every effect has its row")
+end)
+
+test("settings: every row's default is the defaults tree's, also where the row reads for itself", function()
+    local iNS = fresh()
+    for _, row in ipairs(ownRows(iNS)) do
+        assertTrue(iNS.SchemaRuntime.Get(row.path) ~= nil, row.path)
+        assertTrue(iNS.__schemaLib.SameValue(iNS.SchemaRuntime.Get(row.path), row.default), row.path .. " starts at its default")
+    end
+end)
+
+test("settings: a tooltip says its default, and first of all when a setting is shared by every profile", function()
+    local iNS = fresh()
+    for _, row in ipairs(ownRows(iNS)) do
+        local shared = row.path:sub(1, 7) == "global."
+        assertEqual(row.desc:find("Account-wide: shared by every profile.", 1, true) == 1, shared, row.path)
+        if row.type ~= "color" then assertTrue(row.desc:find("Default: ", 1, true) ~= nil, row.path .. " says its default") end
+        if row.disabledIf then assertTrue(row.desc:find("Needs ", 1, true) ~= nil, row.path .. " says what it needs") end
+    end
+end)
+
+test("settings: each page says which of its settings go with the profile and which are for the whole account", function()
+    local iNS = fresh()
+    local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]
+    local want = { chat = { ["Watched chat"] = PROFILE, ["Never hidden"] = PROFILE, Learning = ACCOUNT },
+                   notifications = { General = PROFILE }, window = { General = PROFILE } }
+    for page, tabs in pairs(want) do
+        for tab, words_ in pairs(tabs) do
+            local ctx = showPage(iNS, page, tab)
+            local text = words(ctx)
+            assertTrue(text:find(words_, 1, true) ~= nil, page .. " > " .. tab)
+            assertEqual(text:find(words_ == PROFILE and ACCOUNT or PROFILE, 1, true), nil, page .. " > " .. tab .. " says one thing")
+        end
+    end
+    local text = words(showPage(iNS, "general", iNS.PageRows.ADS))
+    assertTrue(text:find(iNS.L["Goes with your profile."], 1, true) ~= nil, "Ads: the pause")
+    assertTrue(text:find(iNS.L["Account-wide: every profile shares it."], 1, true) ~= nil, "Ads: how long ads are kept")
+end)
+
+-- ── the limits ──────────────────────────────────────────────────────────────────────────────
+
+test("settings: the limits of learning stay in their ranges, on /cs set too", function()
+    local iNS, _, m = fresh()
+    for key, range in pairs(iNS.Learn.LIMITS) do
+        local row = iNS.FindSchemaRow("global.learn." .. key)
+        if row.values then
+            assertEqual(row.values[1].value, range[1], key)
+            assertEqual(row.values[#row.values].value, range[2], key)
+        else
+            assertEqual(row.min, range[1], key)
+            assertEqual(row.max, range[2], key)
+        end
+    end
+    iNS.Slash:OnSlash("set global.learn.adRepeats 99")
+    assertEqual(iNS.db.global.learn.adRepeats, 20)
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("set global.keep 5")
+    assertEqual(iNS.db.global.keep, 86400, "no such choice")
+end)
+
+test("settings: there are never more players than messages, whichever is changed", function()
+    local iNS = fresh()
+    set(iNS, "global.learn.phraseMessages", 10)
+    set(iNS, "global.learn.phrasePlayers", 20)
+    assertEqual(iNS.db.global.learn.phrasePlayers, 10)
+    local ctx = showPage(iNS, "chat", "Learning")
+    labeled(ctx, "Messages"):__fire("OnMouseUp", 4)
+    assertEqual(iNS.db.global.learn.phraseMessages, 4)
+    assertEqual(iNS.db.global.learn.phrasePlayers, 4)
+    assertEqual(labeled(ctx, "Different players").value, 4, "and the page shows it")
+end)
+
+test("settings: with learning off its limits are gray", function()
+    local iNS = fresh()
+    local ctx = showPage(iNS, "chat", "Learning")
+    assertFalse(labeled(ctx, "Messages").disabled)
+    labeled(ctx, "Enable learning"):__fire("OnValueChanged", false)
+    assertFalse(iNS.Learn.IsOn())
+    assertTrue(labeled(ctx, "Messages").disabled)
+end)
+
+-- ── how long ads are kept ───────────────────────────────────────────────────────────────────
+
+test("settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm", function()
+    local iNS, w = fresh()
+    w.hidden("trade", "sampleware one")
+    w.at = w.at + 4 * 3600
+    w.hidden("trade", "other sampleware entirely different", "Player-1-0000000B", "Mockb-Samplerealm")
+    iNS.db.sv.factionrealm["Horde - Mockrealm"] = { rows = { [1] = { id = 1, tags = {} } }, lastRow = 1 }
+    set(iNS, "global.keep", 3 * 3600)
+    -- red under: a write that waits for the next five minutes
+    assertEqual(#iNS.Store.Query(), 1)
+    set(iNS, "global.keep", 0)
+    assertEqual(next(iNS.db.factionrealm.rows), nil, "nothing saved")
+    assertEqual(next(iNS.db.sv.factionrealm["Horde - Mockrealm"].rows), nil, "nor for another realm")
+    assertEqual(#iNS.Store.Query(), 1, "still on the board")
+end)
+
+-- ── channels by name ────────────────────────────────────────────────────────────────────────
+
+local function channels(iNS)
+    local out = {}
+    for name, on in pairs(iNS.GetSetting("watch.channels")) do out[#out + 1] = name .. "=" .. tostring(on) end
+    table.sort(out)
+    return table.concat(out, " ")
+end
+
+test("settings: a channel added by name does the opposite of the others, until it is switched or removed", function()
+    local iNS, w, m = fresh()
+    local ctx = showPage(iNS, "chat", "Watched chat")
+    local box = labeled(ctx, "Add a channel by name")
+    box:__fire("OnEnterPressed", " 5. SampleRoom ")
+    assertEqual(channels(iNS), "sampleroom=false")
+    assertFalse(w.reads("custom"))
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("get watch.channels")
+    -- red under: the library's own answer for a table, which is <secret>
+    assertTrue(said(m):find("sampleroom=false", 1, true) ~= nil, said(m))
+    labeled(ctx, "sampleroom"):__fire("OnValueChanged", true)
+    assertTrue(w.reads("custom"))
+    labeled(ctx, "Remove"):__fire("OnClick")
+    assertEqual(channels(iNS), "")
+    -- with players' channels off, one can be read by itself
+    set(iNS, "watch.custom", false)
+    assertFalse(w.reads("custom"))
+    labeled(ctx, "Add a channel by name"):__fire("OnEnterPressed", "#sampleroom")
+    assertEqual(channels(iNS), "sampleroom=true")
+    assertTrue(w.reads("custom"))
+    assertEqual(iNS.db.profile.watch.trade, true, "the other switches are not touched")
+end)
+
+test("settings: a name that is none is not added, and a name twice changes nothing", function()
+    local iNS = fresh()
+    for _, name in ipairs({ "", "   ", "7.", "#", "two words", "a|b", ("x"):rep(80) }) do
+        assertFalse(iNS.PageRows.AddChannel(name), name)
+    end
+    assertEqual(channels(iNS), "")
+    assertTrue(iNS.PageRows.AddChannel("Room"))
+    set(iNS, "watch.channels", { room = true })
+    assertFalse(iNS.PageRows.AddChannel("ROOM"))
+    assertEqual(channels(iNS), "room=true")
+end)
+
+test("settings: Defaults on the Chat page asks first, and then puts all of it back", function()
+    local iNS, _, m = fresh()
+    local ctx = showPage(iNS, "chat")
+    iNS.PageRows.AddChannel("Room")
+    set(iNS, "watch.trade", false)
+    set(iNS, "global.learn.adRepeats", 9)
+    set(iNS, "neverHide.guild", false)
+    ctx.panel.defaultsOnClick()
+    assertEqual(channels(iNS), "room=false", "not before the answer")
+    local popup = m.__popups[#m.__popups]
+    m.StaticPopupDialogs[popup.name].OnAccept(nil, popup.data)
+    assertEqual(channels(iNS), "")
+    assertTrue(iNS.db.profile.watch.trade and iNS.db.profile.neverHide.guild)
+    assertEqual(iNS.db.global.learn.adRepeats, 4)
+end)
+
+-- ── who is never hidden ─────────────────────────────────────────────────────────────────────
+
+test("settings: someone known in two ways stays in chat while either is ticked, and you always do", function()
+    local iNS, w = fresh()
+    w.friends["Player-1-0000000A"], w.guild["Player-1-0000000A"] = true, true
+    set(iNS, "neverHide.friend", false)
+    assertFalse(w.hidden("trade", "sampleware"))
+    set(iNS, "neverHide.guild", false)
+    assertTrue(w.hidden("trade", "sampleware"))
+    set(iNS, "neverHide.group", false)
+    assertFalse(w.hidden("trade", "sampleware", "Player-1-00000001", "Me-Samplerealm"))
+    assertFalse(w.hidden("trade", "sampleware", "", "Who-Samplerealm"), "nor someone the client does not name")
+end)
+
+test("settings: what is said in guild chat follows the guild's tick", function()
+    local iNS, w = fresh()
+    set(iNS, "watch.guild", true)
+    assertFalse(w.hidden("guild", "sampleware"))
+    set(iNS, "neverHide.guild", false)
+    assertTrue(w.hidden("guild", "sampleware"))
+end)
+
+-- ── the profile and the account ─────────────────────────────────────────────────────────────
+
+local function ownRule(iNS)
+    return iNS.Rules.Save("rules", { name = "Mine", enabled = true, cond = { any = { { "moongem" } }, none = {} }, tags = { "ware" } })
+end
+
+test("profile_switch_keeps_rules", function()
+    local iNS, w = fresh()
+    local id = ownRule(iNS)
+    assertTrue(id ~= nil)
+    iNS.Store.Mute("Mockc-Samplerealm")
+    set(iNS, "global.keep", 3600)
+    set(iNS, "global.learn.adRepeats", 9)
+    set(iNS, "watch.trade", false)
+    set(iNS, "paused", true)
+    iNS.db:SetProfile("Bank")
+    assertEqual(iNS.Rules.Get("rules", id).name, "Mine")
+    assertEqual(#iNS.Store.Mutes(), 1)
+    assertEqual(iNS.db.global.keep, 3600)
+    assertEqual(iNS.db.global.learn.adRepeats, 9)
+    assertTrue(iNS.db.profile.watch.trade, "which chat is watched is the profile's")
+    assertTrue(w.hidden("trade", "moongem"), "and so is the pause")
+end)
+
+test("profile_reset_keeps_rules", function()
+    local iNS, w = fresh()
+    local id = ownRule(iNS)
+    set(iNS, "global.keep", 3600)
+    iNS.Learn.SetOn(false)
+    set(iNS, "neverHide.guild", false)
+    iNS.Judge.SetTagChat("ware", "show")
+    iNS.PageRows.AddChannel("SampleRoom")
+    iNS.Helpers.RestoreAllDefaults()
+    assertEqual(iNS.Rules.Get("rules", id).name, "Mine")
+    assertEqual(iNS.db.global.keep, 3600)
+    assertFalse(iNS.Learn.IsOn())
+    assertTrue(iNS.db.profile.neverHide.guild)
+    assertEqual(iNS.Judge.TagChat("ware"), "hide")
+    assertTrue(w.reads("custom"), "the channel that was left out is read again")
+end)
+
+-- ── the commands ────────────────────────────────────────────────────────────────────────────
+
+test("settings: /cs pause stops hiding and starts it again, and says so", function()
+    local iNS, w, m = fresh()
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("pause")
+    assertTrue(iNS.Listen.IsPaused())
+    assertTrue(said(m):find("Hiding is paused", 1, true) ~= nil, said(m))
+    assertFalse(w.hidden("trade", "sampleware"))
+    iNS.Slash:OnSlash("pause on")
+    assertTrue(iNS.Listen.IsPaused(), "on stays on")
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("pause")
+    assertFalse(iNS.Listen.IsPaused())
+    assertTrue(said(m):find("Ads are hidden again", 1, true) ~= nil, said(m))
+    iNS.Slash:OnSlash("pause off")
+    assertFalse(iNS.Listen.IsPaused())
+end)
+
+test("settings: the board's footer says so while hiding is paused", function()
+    local iNS = fresh()
+    iNS.Window.Show()
+    local foot, right = iNS.Window.Frame().foot, nil
+    foot.SetRight = function(_, text) right = text end
+    set(iNS, "paused", true)
+    assertEqual(right, "Hiding is paused")
+    set(iNS, "paused", false)
+    assertEqual(right, "Kept 1 day")
+end)
+
+test("settings: /cs learn turns learning off and clears it, and on again", function()
+    local iNS, _, m = fresh()
+    iNS.db.global.learned.phrases.sample = { 1 }
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("learn")
+    assertFalse(iNS.Learn.IsOn())
+    assertEqual(next(iNS.db.global.learned.phrases), nil)
+    assertTrue(said(m):find("Learning is off", 1, true) ~= nil, said(m))
+    iNS.Slash:OnSlash("learn")
+    assertTrue(iNS.Learn.IsOn())
+end)
+
+test("settings: /cs mute mutes a player for good, and without a name says how", function()
+    local iNS, _, m = fresh()
+    iNS.Slash:OnSlash("mute Mockb Sampleton")
+    local mute = iNS.Store.Mutes()[1]
+    assertEqual(mute.name, "Mockb Sampleton")
+    assertFalse(mute.session)
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("mute")
+    assertEqual(#iNS.Store.Mutes(), 1)
+    assertTrue(said(m):find("/cs mute", 1, true) ~= nil, said(m))
+end)
+
+test("settings: /cs try opens the tester on a message, and without one says how", function()
+    local iNS, _, m = fresh()
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("try")
+    assertFalse(iNS.Window.IsShown())
+    assertTrue(said(m):find("/cs try", 1, true) ~= nil, said(m))
+    iNS.Slash:OnSlash("try WTS SampleWare 2g")
+    assertTrue(iNS.Window.IsShown())
+    assertEqual(iNS.RulesTab.Message(), "WTS SampleWare 2g", "as it was typed")
+end)
+
+test("settings: the buttons lead to the window's tabs, out of the small window too", function()
+    local iNS = fresh()
+    iNS.Window.SetLayout("compact")
+    local ctx = showPage(iNS, "window")
+    labeled(ctx, "Open tags"):__fire("OnClick")
+    assertTrue(iNS.Tabs.OnScreen("tags"))
+    iNS.Window.SetLayout("compact")
+    labeled(ctx, "Open board"):__fire("OnClick")
+    assertTrue(iNS.Tabs.OnScreen("board"))
+    assertEqual(iNS.Window.Layout(), "compact", "the board has a small window of its own")
+end)
+
+test("settings: the suggestions' footer names a channel that is read by itself", function()
+    local iNS = fresh()
+    for _, key in ipairs({ "trade", "services", "lfg", "general", "custom", "say", "yell" }) do set(iNS, "watch." .. key, false) end
+    set(iNS, "watch.channels", { sampleroom = true, otherroom = false })
+    assertEqual((iNS.RulesTab.PAGES.suggest.footer()), "Learning from: sampleroom")
+end)

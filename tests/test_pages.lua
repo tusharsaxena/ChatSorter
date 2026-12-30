@@ -25,40 +25,25 @@ test("pages: the panel lists the five pages in the design's order", function()
     assertEqual(table.concat(names, "|"), "General|Chat|Notifications|Window|Profiles")
 end)
 
-test("pages: a shell carries no row, so no setting sits there doing nothing", function()
-    for _, page in ipairs(NS.FEATURE_PAGES) do
-        assertEqual(#NS.SchemaForPage(page.key), 0, page.key)
-    end
-end)
-
-test("pages: each feature page draws one tab, its sentence and the line saying it is empty", function()
-    local lines, real = {}, NS.Helpers.TextRow
-    NS.Helpers.TextRow = function(ctx, text, opts)
-        lines[#lines + 1] = text
-        return real(ctx, text, opts)
-    end
-    local ok, err = pcall(function()
-        for _, page in ipairs(NS.FEATURE_PAGES) do
-            local before = #lines
-            local ctx = showPage(page.key)
-            -- red under: a page registered with no renderer, or a tab with no body
-            assertEqual(ctx.activeTab, "General", page.key)
-            assertEqual(lines[before + 1], page.about, page.key)
-            assertEqual(#lines, before + 2, page.key .. " says there is nothing to set yet")
-            hidePage(ctx)
-        end
-    end)
-    NS.Helpers.TextRow = real
-    if not ok then error(err, 0) end
-end)
-
-test("pages: General draws Master controls, Window, Skin and, last, Keybindings", function()
-    local ctx = showPage("general")
+-- Each of a page's tabs opened in turn, joined.
+local function tabsOf(key)
+    local ctx = showPage(key)
     local tabs = {}
     for _, b in ipairs(ctx.__tabLayout.buttons) do
         b:__fire("OnClick")
         tabs[#tabs + 1] = ctx.activeTab
     end
     hidePage(ctx)
-    assertEqual(table.concat(tabs, "|"), "Master controls|Window|Appearance|Keybindings")
+    return table.concat(tabs, "|")
+end
+
+test("pages: each feature page draws its tabs, in order", function()
+    -- red under: a row whose group is misspelled, which opens a tab of its own
+    assertEqual(tabsOf("chat"), "Watched chat|Never hidden|Learning")
+    assertEqual(tabsOf("notifications"), "General")
+    assertEqual(tabsOf("window"), "General")
+end)
+
+test("pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings", function()
+    assertEqual(tabsOf("general"), "Master controls|Ads|Window|Appearance|Keybindings")
 end)

@@ -165,6 +165,7 @@ function NS.StandUp()
     NS.RegisterRuntime()
     local first = runAll(NS.STAND_UP)
     NS.Window.ApplySettings()
+    NS.FirstRun.Sync()
     if first ~= nil then error(first, 0) end
 end
 
@@ -186,6 +187,7 @@ local function reloadProfile()
         if H.ViewSwitch then H.ViewSwitch(nil, H.RefreshAllPanels) else H.RefreshAllPanels() end
     end
     NS.MaybeShowSkinPicker()
+    NS.FirstRun.Sync()
 end
 
 function addon:OnInitialize()
@@ -221,5 +223,6 @@ function addon:OnEnable()
     end
     NS.Window.ApplySettings()
     NS.MaybeShowSkinPicker()
+    NS.FirstRun.Sync()          -- after the picker, which comes first
     if stepError ~= nil then error(stepError, 0) end
 end

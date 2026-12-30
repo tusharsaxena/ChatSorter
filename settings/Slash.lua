@@ -14,6 +14,47 @@ local function setAndEcho(path, value)
     echo(path)
 end
 
+-- A verb that switches something on or off, or, without a word, over.
+local function switch(path, rest)
+    local word = (rest or ""):lower():match("^%s*(%S*)")
+    local on = word == "on"
+    if word ~= "on" and word ~= "off" then on = not NS.GetSetting(path) end
+    NS.SetByPath(path, on)
+    NS.Helpers.RefreshScalars()
+    return on
+end
+
+local function runPause(rest)
+    NS.Print(switch("paused", rest)
+        and L["Hiding is paused: ads stay in chat, and still go on the board. `/cs pause` hides them again."]
+        or L["Ads are hidden again."])
+end
+
+local function runLearn(rest)
+    NS.Print(switch("global.learn.on", rest)
+        and L["Learning is on: Chat Sorter looks for ads your rules miss and suggests rules for them."]
+        or L["Learning is off, and what it had gathered is gone."])
+end
+
+local function runMute(name)
+    name = (name or ""):match("^%s*(.-)%s*$")
+    if name == "" then
+        NS.Print(L["Type a player's name after it: `/cs mute <name>`"])
+    elseif NS.MutedTab.Mute(name) then
+        NS.Print(L["%s is muted."]:format((name:gsub("|", " "))))
+    else
+        NS.Print(L["That is no player's name."])
+    end
+end
+
+local function runTry(message)
+    if not (message or ""):find("%S") then
+        NS.Print(L["Type a message after it: `/cs try <message>`"])
+        return
+    end
+    NS.RulesTab.TryMessage(message)
+end
+
 local function runPerf(rest)
     for _, line in ipairs(NS.Perf.OnCommand(rest or "")) do NS.Print(line) end
 end
@@ -38,6 +79,13 @@ NS.COMMANDS = {
     -- The one toggle handler the launcher's Show window entry and the key binding share (launcher-§6).
     {"toggle",      L["Show or hide the Chat Sorter window"],     function() NS.Window.Toggle() end},
     {"alerts",      L["Open the list of notifications"],          function() NS.NotifyList.Show() end},
+    {"pause",       L["Stop hiding ads, or hide them again; they go on the board either way"],
+                                                                  function(rest) runPause(rest) end},
+    {"mute",        L["Mute a player for good \226\128\148 `/cs mute <name>`"],
+                                                                  function(rest) runMute(rest) end},
+    {"try",         L["See which rules match a message \226\128\148 `/cs try <message>`"],
+                                                                  function(rest) runTry(rest) end},
+    {"learn",       L["Turn learning on or off"],                 function(rest) runLearn(rest) end},
     {"lock",        L["Lock the window in place"],                function() setAndEcho("locked", true) end},
     {"unlock",      L["Unlock the window so it can be dragged"],  function() setAndEcho("locked", false) end},
     {"test",        L["Turn test mode on or off"],                function() NS.ToggleTestMode() end},
@@ -143,6 +191,10 @@ else
         findRow      = function(path) return NS.FindSchemaRow(path) end,
         applyDefault = function(row) return NS.ApplyDefault(row) end,
         allRows      = function() return NS.Schema end,
+        -- A table is written out; the library would call it <secret>.
+        format       = function(row, value)
+            return row and row.type == "map" and NS.ShownValue(row, value) or SlashLib.FormatValue(row, value)
+        end,
         groupKey     = function(row) return row.page end,
         bulkBegin    = NS.SchemaRuntime.BulkBegin,
         bulkEnd      = NS.SchemaRuntime.BulkEnd,

@@ -7,7 +7,7 @@
   (`/cs`, `/chatsorter`) and the settings category.
 - **`OnEnable` (PLAYER_LOGIN).** The `/cs` claim ([slash-dispatch.md](slash-dispatch.md)), whether the addon is
   on or off; the launcher; then the latch: the `disabled` hold follows the stored
-  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here.
+  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
 
 ## Event subscriptions
 
@@ -15,17 +15,18 @@
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
+| the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-The first two rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+The first three rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
 stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list and the toasts taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -45,17 +46,20 @@ counted once. A line without an id is known by its text, sender, channel and mom
 | `guild`, `party`, `raid`, `system` | those; `party` and `raid` with their leaders' lines, `raid` with its warnings | off |
 
 An event and its filter are there only while something it brings is watched. `NS.Listen.Sync()` sets them after `watch` or the
-profile changed, so a settings row for `watch` needs it as its reaction.
+profile changed, so the rows for `watch` have it as their reaction.
 
 **A channel's key** is also what a rule's `channels` and a row's `channels` hold. The game's channels go by the id the client sends,
 the same in every language, and by the start of their English name when the id is not one we know. A player's channel is `#` and its
 name in lower case. Its number is not used, since it depends on the order the player joined in. `watch["#name"]` switches one such
-channel on or off by itself; no control sets it yet.
+channel on or off by itself. `NS.Listen.Channels()` answers those and `SetChannels` writes them, for the Chat page.
 
-**Who is never hidden** is `NS.Compat.KnownSender`: yourself, friends, Battle.net friends, the guild and the group.
+**Who is never hidden** is `NS.Compat.KnownSender`: yourself, friends, Battle.net friends, the guild and the group. `profile.neverHide` has a switch for
+friends, guild and group; one that is off is passed over, so somebody known in another way too still counts. What is said in guild, party or raid
+chat goes by the same switches. The search for suggestions passes over all of them whatever the switches say.
 
 **Pausing** (`NS.Listen.SetPaused`, saved in the profile) shows what the rules would hide and still files it. The row notes that chat
-has shown it, so *show once* does not show it again right after the pause. Nothing calls it yet; `/cs pause` will.
+has shown it, so *show once* does not show it again right after the pause. Pause hiding, `/cs pause` and the
+first-run message's *Keep ads in chat* call it through `NS.SetByPath`. The board's footer says so while it lasts.
 
 **When our code raises,** the line stays in chat, in every window. The first error of a session goes to the client's error
 display, the rest are counted in the diagnostics report.
@@ -69,7 +73,7 @@ Choices the spec left open:
 - Officer, instance and community chat are not read, and no switch says so. Nor are the game's other channels, such as LocalDefense.
 - A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
   client hides the answer from addons.
-- Everything said in guild, party or raid counts as known. System lines have no sender, so once watched they can be hidden.
+- Everything said in guild, party or raid counts as known, while that switch is on. System lines have no sender, so once watched they can be hidden.
 
 ## The board
 
@@ -312,6 +316,19 @@ Choices the spec left open:
 - With the minimap button hidden the list opens in the middle of the screen.
 - What was new when the addon was turned off is shown again when it is back on.
 
+## The first-run message
+
+`modules/FirstRun.lua` shows one message, once for the account: ads now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
+It is a LibKa0s toast that stays until it is answered.
+
+- It waits for the skin picker, which opens at the same login, and while the player is in combat or an instance. Combat or the stand-down takes it down
+  and it comes back.
+- A press on either button or closing it is the answer, and sets `global.welcomed`. A logout or `/reload` before that is none, so it shows again.
+- Someone who found the pause first is not told.
+- Without the library it is one line in chat.
+
+The choice is the profile's `paused`, so a profile made later hides ads again. The spec asked for a choice in the settings too: that is Pause hiding.
+
 ## Cleaning a line
 
 `NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price }`. The rules
@@ -446,7 +463,7 @@ A repeat raises the count, adds the channel and moves the time. The row then hol
 give now, unless the player changed them (`NS.Store.SetTags`).
 
 At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
-`global.keep`; the listener calls it. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
+`global.keep`; the listener calls it, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for.
 
 ## Learning
@@ -497,7 +514,7 @@ half. Without a word in common a new tag is proposed, with the suggestion's name
 
 **The limits** are the five settings in `global.learn`, read at every search, so a change holds for what was already counted.
 `NS.Learn.Limits()` keeps each within `NS.Learn.LIMITS` and never lets the players exceed the messages. `NS.Learn.SetOn(false)` turns learning
-off and clears all but the *Never* list, which is the player's. No control sets any of it yet (CS-SET).
+off and clears all but the *Never* list, which is the player's. The Chat page's Learning tab sets all six, and `/cs learn` the switch.
 
 **No sender is saved.** Their name never becomes part of a phrase or a rule, and an example shows `...` for it. On WoW Forever a name is two
 words, and each of them counts. So does a longer word that holds one of four letters or more: a player named Port never adds to `portal`. Another player's name in a

@@ -221,6 +221,19 @@ function Store.Prune(now)
     return gone
 end
 
+--- After the player changed how long ads are kept: what is older goes now, and with "this session only" nothing stays
+--- saved, for no realm and faction. What is on the board then stays there until the session ends.
+--- @param now number
+function Store.ApplyKeep(now)
+    local gone = Store.Prune(now)
+    if NS.db.global.keep == 0 then
+        for _, board in pairs(NS.db.sv.factionrealm or {}) do
+            board.rows = {}
+        end
+    end
+    if gone == 0 then changed() end
+end
+
 local muted = {}        -- this session's mutes, below
 
 -- ---------------------------------------------------------------------------------------------

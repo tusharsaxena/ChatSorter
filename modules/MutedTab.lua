@@ -75,11 +75,14 @@ end
 
 -- ── what the player does ────────────────────────────────────────────────────────────────────
 
---- Mute a player by the name that was typed, for good.
+--- Mute a player by the name that was typed, for good. False when it is no name; the tab says so.
+--- @return boolean
 function Tab.Mute(name)
     name = name:gsub("|", " ")
-    note = not Store.Mute(name) and L["That is no player's name."] or nil
+    local ok = Store.Mute(name) and true or false
+    note = not ok and L["That is no player's name."] or nil
     Tab.Repaint()
+    return ok
 end
 
 --- Unmute one of the list, by the mute's key; `name` is for saying so.

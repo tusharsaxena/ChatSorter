@@ -34,7 +34,7 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `StackOwner(stack)` | the first addon on a call stack that is neither Blizzard's nor a library, whether the game's chat handler is on it, and whether that addon only passed the line on | text only |
 | `IsCommandStack(stack)` | whether a call stack goes through the chat edit box | text only |
 | `OnTypedCommand(owner, fn)` | calls `fn` after each slash command the player sends; nil takes it out; whether the client has it | `EventRegistry` |
-| `KnownSender(guid)` | `self`, `friend`, `guild`, `group`, nil for a stranger, `unsure` without a guid; a hidden answer counts as yes | `UnitGUID`, `C_FriendList.IsFriend`, `C_BattleNet.GetAccountInfoByGUID`, `IsGuildMember`, `IsGUIDInGroup` |
+| `KnownSender(guid, counts)` | `self`, `friend`, `guild`, `group`, nil for a stranger, `unsure` without a guid; a hidden answer counts as yes. A kind set to `false` in `counts` is passed over | `UnitGUID`, `C_FriendList.IsFriend`, `C_BattleNet.GetAccountInfoByGUID`, `IsGuildMember`, `IsGUIDInGroup` |
 | `ServerTime` | seconds that go on counting between sessions | `GetServerTime`, else `time` |
 | `ReportError(err)` | nothing; hands a caught error to the client's error display | `geterrorhandler` |
 | `SendTell(name)` | opens the chat box with a whisper begun; sends nothing. No without a name or the call | `ChatFrameUtil.SendTell`, else `ChatFrame_SendTell` |

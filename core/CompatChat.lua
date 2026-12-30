@@ -285,16 +285,22 @@ local function isFriend(guid)
     return isSecret(info) or type(info) == "table" and yes(info.isFriend)
 end
 
+local function inGuild(guid) return IsGuildMember ~= nil and yes(IsGuildMember(guid)) end
+local function inGroup(guid) return IsGUIDInGroup ~= nil and yes(IsGUIDInGroup(guid)) end
+
+local KNOWN = { { "friend", isFriend }, { "guild", inGuild }, { "group", inGroup } }
+
 --- Whether the sender of a line is someone the player knows: "self", "friend" (Battle.net friends too), "guild" or
 --- "group", nil for a stranger, and "unsure" when the client says nothing about who it was.
+--- @param counts table|nil which of "friend", "guild" and "group" count; one set to false is passed over. Nil: all of them.
 --- @return string|nil
-function Compat.KnownSender(guid)
+function Compat.KnownSender(guid, counts)
     if type(guid) ~= "string" or guid == "" then return "unsure" end
     local me = UnitGUID and UnitGUID("player")
     if not isSecret(me) and guid == me then return "self" end
-    if isFriend(guid) then return "friend" end
-    if IsGuildMember and yes(IsGuildMember(guid)) then return "guild" end
-    if IsGUIDInGroup and yes(IsGUIDInGroup(guid)) then return "group" end
+    for _, kind in ipairs(KNOWN) do
+        if not (counts and counts[kind[1]] == false) and kind[2](guid) then return kind[1] end
+    end
     return nil
 end
 

@@ -38,7 +38,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting, and which tags and rules alert |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
-| `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the pause, and pruning on a timer |
+| `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the channels by name, the pause, and pruning on a timer |
 | `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and (once switched on) taken out of chat |
 | `modules/Tabs.lua` | `NS.Tabs`: the window's tabs, the footer's words, and the timer of a tab that shows live numbers |
 | `modules/Board.lua` | `NS.Board`: what the Board tab lists and in which order, when it draws, and what can be done with an ad |
@@ -58,6 +58,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyDots.lua` | `NS.NotifyDots`: the dots on the minimap button |
 | `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
+| `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |
@@ -65,8 +66,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `settings/Schema.lua` | The schema instance and the one write seam |
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher |
 | `settings/OptionsSetup.lua` | LibKa0s-Options-1.0's instance and the landing page |
-| `settings/General.lua` | The General page: Master controls, Window, Skin, Keybindings |
-| `settings/Pages.lua` | Chat, Notifications and Window, shells for now |
+| `settings/PageRows.lua` | `NS.PageRows`: the rows of the Ads tab and the three feature pages, and the channels by name |
+| `settings/General.lua` | The General page: Master controls, Ads, Window, Skin, Keybindings |
+| `settings/Pages.lua` | The Chat, Notifications and Window pages |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
 
 `Bindings.xml`, at the root, is the key binding's declaration; the client reads it on its own, so the TOC does

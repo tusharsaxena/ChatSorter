@@ -129,6 +129,14 @@ function Tabs.Select(key)
     NS.Window.Render()
 end
 
+--- Bring a tab on the screen from anywhere: the window opened and unfolded, and full size for any tab but the board.
+function Tabs.Open(key)
+    if key ~= HOME and NS.Window.Layout() ~= "full" then NS.Window.SetLayout("full") end
+    NS.Window.Show()
+    if NS.Window.IsFolded() then NS.Window.ToggleFold() end
+    Tabs.Select(key)
+end
+
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     if timer then NS.addon:CancelTimer(timer) end
     timer = nil

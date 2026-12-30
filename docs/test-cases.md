@@ -28,12 +28,11 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_pages.lua (4)
+### test_pages.lua (3)
 
 - pages: the panel lists the five pages in the design's order
-- pages: a shell carries no row, so no setting sits there doing nothing
-- pages: each feature page draws one tab, its sentence and the line saying it is empty
-- pages: General draws Master controls, Window, Skin and, last, Keybindings
+- pages: each feature page draws its tabs, in order
+- pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
 
 ### test_testmode.lua (3)
 
@@ -472,6 +471,43 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
+### test_settings.lua (22)
+
+- settings_every_row_applies
+- settings: every row's default is the defaults tree's, also where the row reads for itself
+- settings: a tooltip says its default, and first of all when a setting is shared by every profile
+- settings: each page says which of its settings go with the profile and which are for the whole account
+- settings: the limits of learning stay in their ranges, on /cs set too
+- settings: there are never more players than messages, whichever is changed
+- settings: with learning off its limits are gray
+- settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
+- settings: a channel added by name does the opposite of the others, until it is switched or removed
+- settings: a name that is none is not added, and a name twice changes nothing
+- settings: Defaults on the Chat page asks first, and then puts all of it back
+- settings: someone known in two ways stays in chat while either is ticked, and you always do
+- settings: what is said in guild chat follows the guild's tick
+- profile_switch_keeps_rules
+- profile_reset_keeps_rules
+- settings: /cs pause stops hiding and starts it again, and says so
+- settings: the board's footer says so while hiding is paused
+- settings: /cs learn turns learning off and clears it, and on again
+- settings: /cs mute mutes a player for good, and without a name says how
+- settings: /cs try opens the tester on a message, and without one says how
+- settings: the buttons lead to the window's tabs, out of the small window too
+- settings: the suggestions' footer names a channel that is read by itself
+
+### test_first_run.lua (9)
+
+- first_run_once
+- first_run_keep_in_chat
+- first_run: closing it is an answer too
+- first_run: hidden with the whole interface it has not been answered
+- first_run: it waits for the skin picker
+- first_run: combat and an instance take it down, and it comes back
+- first_run: turning the addon off takes it down, and on again brings it back
+- first_run: a player who paused hiding before knows already
+- first_run: without the library it is a line in chat, once
+
 ### test_surface_parity.lua (11)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -619,7 +655,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 6 |
 | test_schema.lua | 8 |
-| test_pages.lua | 4 |
+| test_pages.lua | 3 |
 | test_testmode.lua | 3 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -649,6 +685,8 @@ Total.
 | test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 23 |
+| test_settings.lua | 22 |
+| test_first_run.lua | 9 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -664,4 +702,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **466** |
+| **Total** | **496** |
