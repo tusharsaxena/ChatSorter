@@ -104,6 +104,10 @@ Kit.skinValues = {
     rows  = {
         { file = "modules/NotifyDots.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
             why = "a white disc for a notification's dot, in the color the player gave the kind, with its rim in a skin token" },
+        { file = "modules/FloatTicker.lua", substring = "WHITE8X8", category = "white base for tinting",
+            why = "a flat white flash for an ad that just came, tinted by Float.Wave in the color of its tag" },
+        { file = "modules/FloatStack.lua", substring = "WHITE8X8", category = "white base for tinting",
+            why = "a flat white flash for an ad that just came, tinted by Float.Wave in the color of its tag" },
     },
 }
 
