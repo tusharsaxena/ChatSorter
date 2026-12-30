@@ -1,0 +1,11 @@
+Review of M6F (CS-LOGS-FOREVER, now a67c099). 8 findings, all confirmed, none refuted.
+1 high, junk blocks honest ads: fixed in 105af79 (two signs, no trade word, no talk).
+2 medium, a service with WTS and a talk word lost: fixed in 105af79 (a {trade words} rule per service; defaults_opening_word_is_never_lost tries every listed word on both clients).
+3 medium, carry bags untagged: fixed in 105af79 (Goods on both clients).
+4 medium, craft questions tagged: fixed in 105af79 ({craft calls}, more {talk}).
+5 medium, LFM with a talk word lost: fixed in 105af79; lfg and a bare lf still leave talk out.
+6 medium, privacy: test lines too near real messages reworded and the unpushed commit amended, 2cb6560 -> a67c099; the sets of words in tests, modules and docs were compared with the filtered public lines, and only short generic ad phrases are still near one.
+7 low, sum as slang: fixed in 105af79.
+8 low, portal runes: fixed in 105af79, water breathing and walking potions too.
+Log re-measured with counts only: 3260 public lines kept, 9765 dropped unseen; 482 of 581 messages tagged before, 483 after, no other tag changed. Working files deleted.
+Gate: 570 passed, 0 failed, 1 skipped on Retail and on WoW Forever; luacheck 0/0; perf 24 checks, 0 over on both; largest file 1209 lines.
