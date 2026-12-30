@@ -65,8 +65,12 @@ NS.Launcher = lib:New({
     isWindowShown  = function() return NS.Window.IsShown() end,
     toggleWindow   = function() NS.Window.Toggle() end,
 
-    -- What is new, and the list (modules/Notify.lua). The object's `text`, the total, is written there too.
-    extraEntries  = { { label = NS.L["Notifications"], onClick = function() runVerb("alerts") end } },
+    -- What is new, and the list (modules/Notify.lua). The object's `text`, the total, is written there too. Then the switches
+    -- of the floating ring, ticker and tag stack, whose right-click opens this menu as well (modules/Float.lua).
+    extraEntries  = {
+        { label = NS.L["Notifications"], onClick = function() runVerb("alerts") end },
+        { label = NS.L["Floating buttons"], onClick = function() NS.Float.OpenSwitches() end },
+    },
     onTooltipShow = function(tt) NS.Notify.TooltipLines(tt) end,
 
     version       = function() return NS.Version() end,

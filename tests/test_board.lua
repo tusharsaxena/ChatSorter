@@ -423,6 +423,7 @@ end)
 
 test("board: a closed or folded window draws nothing, and catches up when it opens", function()
     local iNS, file, _, _, m = fresh()
+    for _, key in ipairs(iNS.Float.KEYS) do iNS.SetByPath("float." .. key .. ".on", false) end      -- they have a timer of their own
     file("Mocka", "wts one", 30)
     open(iNS)
     iNS.Window.Hide()

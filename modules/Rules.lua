@@ -290,6 +290,7 @@ local function changed(kind, id, what)
     inUse, listed, dirty = {}, {}, true
     revise()
     NS.Debug("Rules", "%s %s: %s", kind, id, what)
+    if kind == "tags" then NS.bus:SendMessage(NS.MSG.TAGS_CHANGED, id) end
 end
 
 -- ---------------------------------------------------------------------------------------------

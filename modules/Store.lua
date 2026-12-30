@@ -156,8 +156,8 @@ local function newRow(key, msg, now)
     return row
 end
 
--- What the board shows changed: one row, or with no id more than one.
-local function changed(id) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id) end
+-- What the board shows changed: one row, or with no id more than one. `isNew` only for a message that was filed.
+local function changed(id, isNew) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id, isNew) end
 
 --- File a message under its tags: as a repeat of a row its sender has, or as a new row. The row then says what was
 --- said last. Answers the row, whether it is new, and for a repeat the seconds since the one before. `cleaned` may be
@@ -176,7 +176,7 @@ function Store.File(msg, cleaned, tags, now)
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
     if isNew then link(row) end
-    changed(row.id)
+    changed(row.id, isNew)
     return row, isNew, quiet
 end
 

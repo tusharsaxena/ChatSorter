@@ -92,6 +92,7 @@ local function makeEdges(frame, layer)
     return { edge("TOPLEFT", "BOTTOMLEFT"), edge("TOPRIGHT", "BOTTOMRIGHT"),
         edge("TOPLEFT", "TOPRIGHT"), edge("BOTTOMLEFT", "BOTTOMRIGHT") }
 end
+UI.MakeEdges = makeEdges
 
 -- Sized at every paint, so they follow a new scale.
 local function sizeEdges(edges, frame)
@@ -103,6 +104,7 @@ local function sizeEdges(edges, frame)
     edges[3]:SetHeight(px)
     edges[4]:SetHeight(px)
 end
+UI.SizeEdges = sizeEdges
 
 -- ── a list row ──────────────────────────────────────────────────────────────────────────────
 

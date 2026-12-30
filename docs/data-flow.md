@@ -16,18 +16,19 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
+| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels ([The floating buttons](#the-floating-buttons)) |
 | `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-The first four rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+The first five rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
 stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement, and has a post-hook on `FCF_DockFrame` ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended first, so that the rest is about the player's own board, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended first, so that the rest is about the player's own board, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the floating buttons with their timers, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -396,6 +397,53 @@ Choices the spec left open:
 - With the minimap button hidden the list opens in the middle of the screen.
 - What was new when the addon was turned off is shown again when it is back on.
 
+## The floating buttons
+
+Three plain buttons on the screen that say what comes in and open the board: a **ring** and a **ticker**, on as they come, and a **tag stack**, off. Each has its own switch,
+look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is the one model behind them, `modules/Float.lua` what they share, and
+`FloatRing.lua`, `FloatTicker.lua` and `FloatStack.lua` what each one draws.
+
+**What is new.** An ad that got a row of its own on the board while the board was not on the screen, until the board opens, by any way. The same ad said again is not new,
+but is the latest again. Not counted: an addon's lines, the player's own ads, muted players, blocked ads, and ads that only have tags the player took out
+under *Tags that count*. An ad with two tags is one ad, and counts under both in the stack. The model holds row ids, their tags and numbers, never an ad, and nothing is saved.
+A click on a tag of the stack leaves the other tags' ads new. They are seen once the player picks a tag, a search or another filter on the open board that lists them.
+
+**What stops counting** goes out of the number, the ticker, the ring and the stack: an ad that is said again with words that block it or give it other tags, a tag that is set to
+Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile. Each only notes that something changed. The next one to read the model counts anew.
+
+**Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started if one of the three can be seen, so a burst
+is one draw. With none on the screen there is no timer and no draw, and with all three switched off nothing is counted.
+
+**Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker it opens the board on the ad that is shown. A click on a tag of the stack opens
+the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
+(`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one opens the notification list beside it.
+
+**Plain words.** The ticker and the ring's list say a message without colors, links, pictures and raid signs (`NS.Fresh.Words`). A secret value never gets that far: the listener
+drops it, and `Words` asks again. A whisper is never read, so none can show.
+
+**When they show.** Not in an instance as they come, and not in combat if the player asks for that. They fade when no ad came for 30 seconds, until the next or until the mouse is on them.
+In combat nothing moves by itself: no wave and no flash. In test mode they show whatever they hide for, but not one that is off.
+
+**Where they stand.** Dragged, unless locked. The place is saved for each profile as the distance from the nearest corner of the screen, so a change of scale or of the screen's
+size leaves them there, and the client keeps them on the screen.
+
+**Colors.** All from the skin, and at once when it changes: the funnel is the accent, its ground the window's background, the ring's track and every edge the border color, the words the text
+color. Where the accent has less than 3 to 1 of contrast with the ground the funnel takes the text color (`Float.PictureColor`). Only a tag's and an alert's color are their own.
+
+**Sizes.** At 100% the ring is 56 pixels with a funnel of 26 that sits a little low, the ticker 28 high and the stack's head with a funnel of 18. The funnel is always a whole number of
+the screen's pixels and never more than the 64 its file has, so it stays sharp at every scale.
+
+**The ring's colors.** The client draws no arc. `media/ring/arc.tga` is one sixteenth of the ring, white. Sixteen of them lie on each other, each turned to its place and
+tinted: one for each of the latest sixteen ads, a tag's side by side. `tools/make_ring.py` made it ([DEPENDENCIES.md](../DEPENDENCIES.md)).
+
+Choices the design left open:
+
+- The launcher library's menu takes two entries of an addon's own and does not say who opened it. So *Floating buttons* there opens a small menu with the three switches,
+  the same for each, in place of a *Turn this off* for the one that was clicked.
+- In test mode everything on the made-up board counts as new, though the window is open beside it. A simulation is the real thing, so its ads are seen as they come.
+- A real ad that comes in during a demo counts on the player's own board and moves nothing on the screen.
+- The first-run place is over the chat window at the lower left, where the ads used to be.
+
 ## The first-run message
 
 `modules/FirstRun.lua` shows one message, once for the account: ads, and what other addons print, now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
@@ -695,7 +743,7 @@ Test mode and the simulator show ads that are made up, on a board where every bu
 player's own board is untouched. `core/World.lua` does this for both.
 
 **What a demo has of its own:** the rows, the mutes, the rules, tags and lists, the tags' chat settings and alerts, the addons' chat
-settings, what learning holds and suggests, the notifications, and what is picked, open or half written in the window. The modules
+settings, what learning holds and suggests, the notifications, what is new on the floating buttons, and what is picked, open or half written in the window. The modules
 that keep these read their saved data through `NS.World.Db()`, which is `NS.db` or, during a demo, a table with the same parts that no
 SavedVariable knows. Their session tables they hand over with `NS.World.Hold`, and a page's with `HoldPage`, as one function that puts one
 set in and answers the other. A demo ends by putting the player's sets back; the rest is dropped.

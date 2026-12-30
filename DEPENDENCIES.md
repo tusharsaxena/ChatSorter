@@ -55,11 +55,12 @@ git --version
 
 ## Release / assets
 
-**One entry: Pillow**, and only for **regenerating** the logos. `media/logos/chatsorter.logo.tga`
+**One entry: Pillow**, and only for **regenerating** the logos and the floating ring's textures. `media/logos/chatsorter.logo.tga`
 (300x300), `chatsorter.logo.128.tga` (128x128, uncompressed 32-bit) and `chatsorter.logo.jpg` are
 committed, generated from `chatsorter.logo.png` (2000x2000) with layout-§4's recipe
 (`Image.open(src).convert("RGBA").resize((128, 128), Image.LANCZOS).save(out, format="TGA")`).
 The source is the collection's shield with this addon's name under it.
+`media/ring/arc.tga` and `track.tga` (128x128, white) are what `python3 tools/make_ring.py` writes; the script says how they are drawn.
 **None of this group is required to build, run or test the addon.**
 
 ```sh

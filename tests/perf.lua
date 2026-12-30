@@ -44,7 +44,9 @@ NS.addon:OnEnable()
 -- twice as many, with longer lists, which building the index, copying the rules for test mode and opening the Rules tab pay for in
 -- memory; the time of each stayed within a third of its frame. Nine rules more, most for services that open with
 -- "wts" (CS-VFY-M6F), moved the first two of these again on Forever. CS-PERF
--- measured every row again and brought down the ones that had room left over. A figure that has to grow moves its row in the same commit, and the
+-- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
+-- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
+-- diagnostics report has a section on them. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -54,8 +56,8 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 745000, api = 35 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 83000, api = 6 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 894700, api = 130 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -98,7 +100,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1610000, api = 568 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1650000, api = 572 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -182,14 +184,31 @@ for i, row in ipairs(NS.Store.Query()) do
     NS.Notify.Raise("warning", { row = row.id })
     NS.Notify.Raise("addon", { key = "Mock" .. i, addon = "Mock" .. i, n = i })
 end
-B:frame("notifyOpen150", function() NS.NotifyList.Show() end, { iters = 1, ceilings = { bytes = 342900, api = 166 } })
+B:frame("notifyOpen150", function() NS.NotifyList.Show() end, { iters = 1, ceilings = { bytes = 350400, api = 190 } })
 B:frame("notifyDraw150", function()
     NS.Notify.Raise("addon", { key = "Mock1", addon = "Mock1", n = 1 })
     NS.Notify.Sync()
-end, { iters = 20, ceilings = { bytes = 10500, api = 12 } })
+end, { iters = 20, ceilings = { bytes = 12400, api = 20 } })
 assert(#NS.NotifyList.Lines() == 15, "notifyDraw150 does not draw the lines it is there for")
 NS.NotifyList.Hide()
 NS.Notify.Clear()
+-- The floating ring, ticker and tag stack: all three on the screen, and forty ads at once, which is one draw.
+NS.SetByPath("float.stack.on", true)
+local prune = NS.Store.Prune
+NS.Store.Prune = function() end      -- the timers run too, and by the machine's clock every ad here is old
+local burst = {}
+for i, row in ipairs(NS.Store.Query()) do
+    if i > 40 then break end
+    burst[i] = row.id
+end
+B:frame("floatBurst40", function()
+    for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
+    mocks.__fireTimers()
+end, { iters = 20, ceilings = { bytes = 12600, api = 15 } })
+assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
+NS.Store.Prune = prune
+NS.SetByPath("float.stack.on", false)
+NS.Fresh.Seen()
 local budgetsOver = B:finish(true)
 print("")
 

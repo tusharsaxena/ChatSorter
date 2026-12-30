@@ -95,6 +95,17 @@ local function notifications(out)
     out:add(TAG, "notifications: minimap button=%s toasts waiting=%s held=%s", NS.NotifyDots.Button() ~= nil, toast.waiting, toast.held)
 end
 
+-- Counts, never what an ad says.
+local function floating(out)
+    local F, said = NS.Float, {}
+    for i, key in ipairs(F.KEYS) do
+        said[i] = ("%s on=%s shown=%s moved=%s"):format(key, tostring(F.Config(key).on), tostring(F.IsShown(key)),
+            tostring(F.Config(key).point ~= nil))
+    end
+    out:list(TAG, "floating buttons", said)
+    out:add(TAG, "floating buttons: new ads=%s latest held=%s", NS.Fresh.Count(), #NS.Fresh.Latest(NS.Fresh.LATEST))
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -126,6 +137,7 @@ function NS.Diagnostics.Sections()
         { "addon lines", own(addonLines) },
         { "learning", own(learning) },
         { "notifications", own(notifications) },
+        { "floating buttons", own(floating) },
         { "rejected", rejected },
     }
 end

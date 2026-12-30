@@ -37,12 +37,14 @@ local function newShows(before, after)
     end
     return out
 end
---- Every addon surface that can be on screen while enabled: the Chat Sorter window.
+--- Every addon surface that can be on screen while enabled: the Chat Sorter window and the three floating buttons.
 local function showEverything()
     NS.Window.Show()
+    NS.SetByPath("float.stack.on", true)
 end
 local function hideEverything()
     NS.Window.Hide()
+    NS.SetByPath("float.stack.on", false)
 end
 local function disable() NS.SetByPath("enabled", false) end
 local function enable() NS.SetByPath("enabled", true) end

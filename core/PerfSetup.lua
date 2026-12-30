@@ -35,6 +35,7 @@ NS.Perf = lib:New({
         { key = "addonBatch" }, -- modules/AddonLines.lua, one step of filing them and taking them out
         { key = "learnStep" },  -- modules/Learn.lua, one step of looking for suggestions
         { key = "boardDraw" },  -- modules/Board.lua, one draw of the open board, read, ordered and painted
+        { key = "floatDraw" },  -- modules/Float.lua, one draw of the floating ring, ticker and tag stack that can be seen
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

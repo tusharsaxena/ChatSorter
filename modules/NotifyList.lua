@@ -24,6 +24,7 @@ local lines, heads = {}, {}   -- pools
 local shown = {}              -- the lines on show
 local said = {}               -- kind -> how many were new since the list was opened
 local wide                    -- the kind that shows more
+local beside                  -- what it was opened from; the minimap button without one
 
 --- The list's frame, or nil before it was first shown.
 function List.Frame() return frame end
@@ -152,10 +153,10 @@ local function build()
     return f
 end
 
--- By the minimap button, on the side with more room; in the middle of the screen when the button is hidden.
+-- By what it was opened from or the minimap button, on the side with more room; in the middle of the screen when that is hidden.
 local function place()
     frame:ClearAllPoints()
-    local button = NS.NotifyDots.Button()
+    local button = beside or NS.NotifyDots.Button()
     local x, y
     if button and button:IsVisible() then x, y = button:GetCenter() end
     if not (x and y) then return frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
@@ -195,13 +196,15 @@ end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
 
---- Open the list: a dot's click, `/cs alerts` and the minimap menu's Notifications entry. Refused while the addon is off.
-function List.Show()
+--- Open the list, beside `anchor` or by default the minimap button: a dot's click, `/cs alerts` and the minimap menu's
+--- Notifications entry. Refused while the addon is off.
+function List.Show(anchor)
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if List.IsShown() then return true end
     frame = frame or build()
     NS.CloseMenu()
+    beside = anchor
     place()
     frame:Show()
     NS.SafeRegisterEvent(frame, "GLOBAL_MOUSE_DOWN", nil, NS.rejectedEvents)
