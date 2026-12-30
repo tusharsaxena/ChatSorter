@@ -15,7 +15,7 @@ record each on its own `Result:` line.
 |---|---|---|
 | INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
-| PANEL-1..9 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
+| PANEL-1..10 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
 | BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
@@ -154,6 +154,13 @@ session only, `/reload` → the board is empty.
 
 **PANEL-9. Notifications.** Client: both. Untick Show things you want → its color, the message and the sound are gray and no gold dot comes. Pick another
 color → the dot takes it at once. In General → Ads each button opens its tab of the window. Chat → Defaults asks before it does anything.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-10. The box that adds a channel.** Client: both. Chat → Watched chat: the box under Channels by name has a dim Add in its right end. Type a name you are not in → an orange edge and Add lit. Click
+elsewhere, open another tab and come back → the name is still there and not in the list. Press Add → it is in the list, and the box is empty with a green edge and Added for two seconds. Type `two words` and press
+Enter → the text stays, orange, and a line says that is no channel's name. Press Escape → the box is empty. In combat, type a name and press Enter → one line says it has to wait, and the name stays.
 
 - Result (Retail):
 - Result (WoW Forever):

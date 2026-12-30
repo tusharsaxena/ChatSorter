@@ -62,7 +62,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
 | `test_float` | the floating buttons: which show and when, what counts as new and when it is seen, one draw for a burst, no timer and no frame while off, the ring, the ticker and the stack, the dots, the menu, dragging and the saved place, whole pixels, contrast in every skin, test mode |
-| `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
+| `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name and the box that adds one, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
 | `test_first_run` | the first-run message: once, its two buttons, closing it, its waits, no library |
 | `test_demo` | test mode and the simulator beside the player's own board: nothing saved, real chat goes on, nobody made up is acted on, the scenario through the real path |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |

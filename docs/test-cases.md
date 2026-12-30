@@ -603,7 +603,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (23)
+### test_settings.lua (25)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -614,6 +614,8 @@ Total.
 - settings: with learning off its limits are gray
 - settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
 - settings: a channel added by name does the opposite of the others, until it is switched or removed
+- settings: a channel's name is added by Enter or Add alone, and a refused one stays in the box
+- settings: a channel's name typed in combat is kept, and one typed for another profile is not
 - settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
@@ -881,7 +883,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 34 |
-| test_settings.lua | 23 |
+| test_settings.lua | 25 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
@@ -900,4 +902,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **670** |
+| **Total** | **672** |

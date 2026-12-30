@@ -427,6 +427,84 @@ test("settings: a channel added by name does the opposite of the others, until i
     assertEqual(iNS.db.profile.watch.trade, true, "the other switches are not touched")
 end)
 
+-- The page's box as the client has it: with the edit frame the library's save box needs, and released before the page
+-- makes it anew.
+local function typing(iNS, m)
+    local gui, last = m.LibStub("AceGUI-3.0"), nil
+    gui.WidgetRegistry.EditBox = function()
+        if last then gui:Release(last) end
+        last = m.__makeAceGUIWidget("EditBox")
+        last.editbox = m.CreateFrame("EditBox")
+        return last
+    end
+    local ctx = showPage(iNS, "chat", "Watched chat")
+    local X = {}
+    function X.box() return labeled(ctx, "Add a channel by name") end
+    function X.type(text)
+        X.box().text = text
+        X.box().editbox:__fire("OnTextChanged", true)
+    end
+    function X.enter(text)
+        X.type(text)
+        X.box():__fire("OnEnterPressed", text)
+    end
+    function X.shows() return X.box():GetText() .. " " .. iNS.Helpers.SaveBoxState(X.box()) end
+    return ctx, X
+end
+
+test("settings: a channel's name is added by Enter or Add alone, and a refused one stays in the box", function()
+    local iNS, _, m = fresh()
+    local ctx, X = typing(iNS, m)
+    assertEqual(X.shows(), " empty")
+    X.type("SampleRoom")
+    X.box().editbox:__fire("OnEditFocusLost")
+    iNS.Helpers.RefreshPanel(ctx, true)
+    assertEqual(channels(iNS), "")
+    -- red under: a box the page draws again empty
+    assertEqual(X.shows(), "SampleRoom unsaved")
+    rawget(X.box().editbox, "__lkSaveBox").face.save:__fire("OnClick", "LeftButton")
+    assertEqual(channels(iNS), "sampleroom=false")
+    assertEqual(X.shows(), " justSaved")
+    X.enter("two words")
+    assertEqual(X.shows(), "two words unsaved")
+    assertTrue(words(ctx):find("That is no channel's name.", 1, true) ~= nil, words(ctx))
+    X.enter("sampleroom")
+    assertEqual(X.shows(), "sampleroom unsaved")
+    assertTrue(words(ctx):find("in the list already", 1, true) ~= nil, words(ctx))
+    X.box().editbox:__fire("OnEscapePressed")
+    assertEqual(X.shows(), " empty")
+    assertEqual(channels(iNS), "sampleroom=false")
+end)
+
+test("settings: a channel's name typed in combat is kept, and one typed for another profile is not", function()
+    local iNS, _, m = fresh()
+    local _, X = typing(iNS, m)
+    m.InCombatLockdown = function() return true end
+    m.__resetPrinted()
+    X.enter("SampleRoom")
+    assertEqual(channels(iNS), "")
+    assertEqual(X.shows(), "SampleRoom unsaved")
+    -- red under: a second refusal of our own beside the library's
+    assertEqual(#m.__printed(), 1, said(m))
+    m.InCombatLockdown = function() return false end
+    X.box():__fire("OnEnterPressed", "SampleRoom")
+    assertEqual(channels(iNS), "sampleroom=false")
+    local own = iNS.db:GetCurrentProfile()
+    iNS.db:SetProfile("Mock bank")
+    iNS.db:SetProfile(own)
+    for name, act in pairs({
+        change = function() iNS.db:SetProfile("Mock bank") iNS.db:SetProfile(own) end,
+        copy   = function() iNS.db:CopyProfile("Mock bank") end,
+        reset  = function() iNS.db:ResetProfile() end,
+    }) do
+        X.type("OtherRoom")
+        assertTrue(X.shows():find("unsaved", 1, true) ~= nil, name)
+        act()
+        iNS.HideSkinPicker()
+        assertEqual(X.shows(), " empty", name)
+    end
+end)
+
 test("settings: the channels you are in are listed, read from the start, and one can be left out", function()
     local iNS, w, m = fresh()
     m.GetChannelList = function()
