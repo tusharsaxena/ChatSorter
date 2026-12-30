@@ -1,0 +1,568 @@
+local _, NS = ...
+-- modules/Rules.lua — the tags, lists and rules in use: what is shipped (defaults/Rules_*.lua) with the player's
+-- changes on top, and which rules a cleaned message matches. No frame and no client call. How the changes are
+-- stored and what matching means: docs/schema.md, "Rules, tags and lists", and docs/data-flow.md, "Rules".
+--
+-- THE ONE WRITER of `global.content` (architecture-§5): Save, Remove and Reset below.
+local Rules = {}
+NS.Rules = Rules
+
+local L = NS.L
+
+--- How many times a session one pattern may run into the step limit before its rule is switched off (spec §5).
+Rules.MAX_STOPS = 3
+
+local dirty = true    -- something changed, so the index has to be built again
+
+-- ---------------------------------------------------------------------------------------------
+-- COMPARING AND COPYING
+-- ---------------------------------------------------------------------------------------------
+
+local function copy(v)
+    if type(v) ~= "table" then return v end
+    local out = {}
+    for k, x in pairs(v) do out[k] = copy(x) end
+    return out
+end
+
+local function same(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+    for k, v in pairs(a) do if not same(v, b[k]) then return false end end
+    for k in pairs(b) do if a[k] == nil then return false end end
+    return true
+end
+
+-- A word or phrase in the form messages are cleaned to, with its words. The same few hundred come again with every
+-- rebuild, so they are kept until memory is wanted.
+local termCache = setmetatable({}, { __mode = "v" })
+local function cleanTerm(term)
+    local c = termCache[term]
+    if not c then
+        c = NS.Clean.Text(term)
+        termCache[term] = c
+    end
+    return c
+end
+
+-- A list goes by its cleaned name, so "{Summon}" and "{summon}" are one.
+local function listId(name)
+    return type(name) == "string" and cleanTerm(NS.RuleText.ListName(name) or name).text or ""
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE THREE KINDS: "rules", "tags" and "lists". `tidy` answers the parts of an item that are kept, copied; a list
+-- keeps its words another way, below.
+-- ---------------------------------------------------------------------------------------------
+
+local function orderAfterLast()
+    local last = 0
+    for _, tag in ipairs(Rules.All("tags")) do last = math.max(last, tag.order) end
+    return last + 1
+end
+
+local function tidyCond(cond)
+    if type(cond) ~= "table" then return { any = {}, none = {} } end
+    if cond.regex then return { regex = cond.regex } end
+    return NS.RuleText.Parse(NS.RuleText.Format(cond))
+end
+
+local tidy = {}
+
+function tidy.rules(item)
+    return {
+        name = item.name, enabled = item.enabled ~= false, cond = tidyCond(item.cond), tags = copy(item.tags or {}),
+        channels = item.channels and #item.channels > 0 and copy(item.channels) or nil,
+    }
+end
+
+function tidy.tags(item)
+    return { name = item.name, color = item.color or NS.SHIPPED.newTag.color, icon = item.icon, order = item.order or orderAfterLast() }
+end
+
+local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags = { "name", "color", "icon", "order" } }
+
+-- ---------------------------------------------------------------------------------------------
+-- WHAT IS SHIPPED for this client, read once: each kind as a list in the files' order and by id. A rule is
+-- written there as text (`when`) or as a pattern (`regex`).
+-- ---------------------------------------------------------------------------------------------
+
+local shipped
+
+local function shippedRule(item)
+    local cond = item.regex and { regex = item.regex } or NS.RuleText.Parse(item.when or "")
+    local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = cond, tags = item.tags, channels = item.channels })
+    out.id = item.id
+    return out
+end
+
+local function readShipped()
+    local S = NS.SHIPPED
+    local own = NS.Compat.ClientKey() == "forever" and S.forever or S.retail
+    shipped = {}
+    for kind in pairs({ rules = true, tags = true, lists = true }) do
+        local all, byId = {}, {}
+        for _, set in ipairs({ S.shared, own }) do
+            for _, item in ipairs(set[kind] or {}) do
+                if kind == "rules" then item = shippedRule(item) end
+                all[#all + 1], byId[item.id] = item, item
+            end
+        end
+        shipped[kind] = { all = all, byId = byId }
+    end
+end
+
+local function shippedItem(kind, id)
+    if not shipped then readShipped() end
+    return shipped[kind].byId[id]
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- WHAT IS SAVED, per id: only the fields that differ from what is shipped, where `false` stands for a field taken
+-- away; { deleted = true }; or, with `own` set, an item the player made. A list saves { add, drop }, its
+-- words put in and taken out.
+-- ---------------------------------------------------------------------------------------------
+
+local function saved(kind) return NS.db.global.content[kind] end
+
+local function difference(kind, base, item)
+    local diff
+    for _, field in ipairs(FIELDS[kind]) do
+        if not same(base[field], item[field]) then
+            diff = diff or {}
+            if item[field] == nil then diff[field] = false else diff[field] = item[field] end
+        end
+    end
+    return diff
+end
+
+-- The words of a list that hold something to find, each once.
+local function tidyWords(words)
+    local out, seen = {}, { [""] = true }
+    for _, word in ipairs(words or {}) do
+        local key = cleanTerm(word).text
+        if not seen[key] then
+            seen[key] = true
+            out[#out + 1] = word
+        end
+    end
+    return out, seen
+end
+
+-- The words of `words` that `seen` does not know.
+local function wordsBeyond(words, seen)
+    local out = {}
+    for _, word in ipairs(words) do
+        if not seen[cleanTerm(word).text] then out[#out + 1] = word end
+    end
+    return out
+end
+
+local function listDifference(base, words)
+    local mine, has = tidyWords(words)
+    local theirs, had = tidyWords(base.words)
+    local add, drop = wordsBeyond(mine, had), wordsBeyond(theirs, has)
+    if #add + #drop == 0 then return nil end
+    return { add = add, drop = drop }
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- WHAT IS IN USE: both put together, made again after a change
+-- ---------------------------------------------------------------------------------------------
+
+local inUse = {}
+
+local function mergedWords(base, diff)
+    if not base or diff.own then return (tidyWords(diff.words)) end
+    local _, dropped = tidyWords(diff.drop)
+    local words = wordsBeyond(base.words, dropped)
+    for _, word in ipairs(diff.add or {}) do words[#words + 1] = word end
+    return (tidyWords(words))      -- an update may ship a word the player had added
+end
+
+local function merged(kind, id, base, diff)
+    local item = { id = id, shipped = base ~= nil, changed = next(diff) ~= nil }
+    if kind == "lists" then
+        item.words = mergedWords(base, diff)
+        return item
+    end
+    for _, field in ipairs(FIELDS[kind]) do
+        local v = diff[field]
+        if v == nil then v = base and base[field] end
+        if v == false and field ~= "enabled" then v = nil end
+        item[field] = v
+    end
+    if kind == "tags" then item.chat = (base or NS.SHIPPED.newTag).chat end     -- where its chat setting starts
+    return item
+end
+
+-- The player's own ids, "p1" before "p10"; lists by name.
+local function byNumber(a, b)
+    local x, y = tonumber(a:match("^p(%d+)$")), tonumber(b:match("^p(%d+)$"))
+    if x and y then return x < y end
+    return a < b
+end
+
+local function byOrder(a, b)
+    if a.order ~= b.order then return a.order < b.order end
+    return byNumber(a.id, b.id)
+end
+
+-- A rule loses the tags that are gone; they are still saved with it and come back with the tag.
+local function dropMissingTags(rule)
+    local tags = {}
+    for _, id in ipairs(rule.tags or {}) do
+        if Rules.Get("tags", id) then tags[#tags + 1] = id end
+    end
+    rule.tags = tags
+end
+
+local NO_CHANGE = {}
+
+local function use(kind)
+    if inUse[kind] then return inUse[kind] end
+    if not shipped then readShipped() end
+    local all, byId, changes, own = {}, {}, saved(kind), {}
+    local function add(id, base, diff)
+        local item = merged(kind, id, base, diff)
+        if kind == "rules" then dropMissingTags(item) end
+        all[#all + 1], byId[id] = item, item
+    end
+    for _, base in ipairs(shipped[kind].all) do
+        local diff = changes[base.id] or NO_CHANGE
+        if not diff.deleted then add(base.id, base, diff) end
+    end
+    for id, diff in pairs(changes) do
+        if diff.own and not shipped[kind].byId[id] then own[#own + 1] = id end
+    end
+    table.sort(own, byNumber)
+    for _, id in ipairs(own) do add(id, nil, changes[id]) end
+    if kind == "tags" then table.sort(all, byOrder) end
+    inUse[kind] = { all = all, byId = byId }
+    return inUse[kind]
+end
+
+local function changed(kind, id, what)
+    inUse, dirty = {}, true
+    NS.Debug("Rules", "%s %s: %s", kind, id, what)
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- READING AND CHANGING. `kind` is "rules", "tags" or "lists".
+-- ---------------------------------------------------------------------------------------------
+
+--- Every item in use: tags in the board's order, the rest as shipped and then the player's. READ ONLY, as is what
+--- Get and Match answer; Copy gives one to edit.
+function Rules.All(kind) return use(kind).all end
+
+--- One item, or nil. A list goes by its name.
+function Rules.Get(kind, id)
+    return use(kind).byId[kind == "lists" and listId(id) or id]
+end
+
+--- A copy to edit and hand to Save.
+function Rules.Copy(kind, id) return copy(Rules.Get(kind, id)) end
+
+--- The shipped items the player removed, for Reset to put back.
+function Rules.Removed(kind)
+    local out = {}
+    if not shipped then readShipped() end
+    for _, base in ipairs(shipped[kind].all) do
+        local diff = saved(kind)[base.id]
+        if diff and diff.deleted then out[#out + 1] = base end
+    end
+    return out
+end
+
+local function newId()
+    local content = NS.db.global.content
+    content.lastId = content.lastId + 1      -- never used twice: a saved row may still name an old one
+    return "p" .. content.lastId
+end
+
+local function saveList(item)
+    local id = listId(item.id)
+    if id == "" then return nil, L["Give it a name first."] end
+    local base, old = shippedItem("lists", id), saved("lists")[id]
+    if base and not (old and old.own) then
+        saved("lists")[id] = listDifference(base, item.words)
+    else
+        saved("lists")[id] = { own = true, words = tidyWords(item.words) }
+    end
+    changed("lists", id, "saved")
+    return id
+end
+
+--- Save a whole item, new or edited, and answer its id; or nil and a sentence for the player. An item without an id
+--- is a new one. A list is new when its name is. What is handed over is copied, never kept.
+function Rules.Save(kind, item)
+    if kind == "lists" then return saveList(item) end
+    if type(item.name) ~= "string" or not item.name:find("%S") then return nil, L["Give it a name first."] end
+    local id = item.id
+    local base, old = shippedItem(kind, id), saved(kind)[id]
+    if id and not base and not old then return nil, L["It is not there any more."] end
+    local kept = tidy[kind](item)
+    if base then
+        kept = difference(kind, base, kept)
+    else
+        id, kept.own = id or newId(), true
+    end
+    saved(kind)[id] = kept
+    changed(kind, id, "saved")
+    return id
+end
+
+--- Remove an item. A shipped one can be put back with Reset. Whether there was one.
+function Rules.Remove(kind, id)
+    local item = Rules.Get(kind, id)
+    if not item then return false end
+    saved(kind)[item.id] = item.shipped and { deleted = true } or nil
+    changed(kind, item.id, "removed")
+    return true
+end
+
+--- Put a shipped item back to what this version ships. Whether there was anything to undo.
+function Rules.Reset(kind, id)
+    if not shippedItem(kind, id) or not saved(kind)[id] then return false end
+    saved(kind)[id] = nil
+    changed(kind, id, "reset")
+    return true
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }.
+-- ---------------------------------------------------------------------------------------------
+
+local function newGroup() return { words = {}, phrases = {}, count = 0 } end
+
+local function addWords(group, term)
+    local c = cleanTerm(term)
+    if #c.words == 0 then return false end
+    group.count = group.count + 1
+    if #c.words == 1 then
+        group.words[c.text] = true
+    else
+        group.phrases[#group.phrases + 1] = { text = c.text, words = c.words }
+    end
+    return true
+end
+
+-- Adds a term to a group; answers what is wrong with it, or nil.
+local function addTerm(group, term)
+    local name = NS.RuleText.ListName(term)
+    if not name then
+        return not addWords(group, term) and L["%s holds no letter or number to look for."]:format(term) or nil
+    end
+    local list = Rules.Get("lists", name)
+    if not list then return L["There is no list called %s."]:format(name) end
+    if #list.words == 0 then return L["The list %s is empty."]:format(name) end
+    for _, word in ipairs(list.words) do addWords(group, word) end
+end
+
+local function compileRegex(pattern)
+    local prog, err = NS.Regex.Compile(pattern)
+    if not prog then return nil, err end
+    if NS.Regex.Find(prog, "") then return nil, L["This pattern can match nothing at all, so it would match every message."] end
+    return { regex = prog }
+end
+
+--- Compile a condition for Test. Answers it, or nil when it can never match; the second answer says what is
+--- wrong, and may come with a condition that still works (one word of several is not there).
+function Rules.Compile(cond)
+    if cond.regex then return compileRegex(cond.regex) end
+    local out, problem, never = { none = newGroup() }, nil, false
+    for _, terms in ipairs(cond.any or {}) do
+        local group = newGroup()
+        for _, term in ipairs(terms) do problem = addTerm(group, term) or problem end
+        if group.count > 0 then out[#out + 1] = group elseif #terms > 0 then never = true end
+    end
+    for _, term in ipairs(cond.none or {}) do problem = addTerm(out.none, term) or problem end
+    if never then return nil, problem end
+    if #out == 0 then return nil, L["This rule has no words to look for, so it matches nothing."] end
+    return out, problem
+end
+
+-- Whether a phrase stands in the text as whole words.
+local function hasPhrase(text, phrase)
+    local from = 1
+    while true do
+        local first, last = text:find(phrase, from, true)
+        if not first then return false end
+        if (first == 1 or text:byte(first - 1) == 32) and (last == #text or text:byte(last + 1) == 32) then return true end
+        from = first + 1
+    end
+end
+
+-- The first word or phrase of a group that a message holds.
+local function findIn(group, c)
+    if next(group.words) then
+        for _, word in ipairs(c.words) do
+            if group.words[word] then return word end
+        end
+    end
+    for _, phrase in ipairs(group.phrases) do
+        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) then return phrase.text end
+    end
+end
+
+--- Whether a cleaned message meets a compiled condition: the words that made it so, one for each group, or nil. A
+--- second answer of "steps" means a pattern was given up on (NS.Regex.MAX_STEPS).
+function Rules.Test(compiled, c)
+    if compiled.regex then
+        local first, last, stopped = NS.Regex.Find(compiled.regex, c.text)
+        if not first or last < first then return nil, stopped end
+        return { c.text:sub(first, last) }
+    end
+    for _, group in ipairs(compiled) do
+        if not findIn(group, c) then return nil end
+    end
+    if findIn(compiled.none, c) then return nil end
+    local why = {}
+    for i, group in ipairs(compiled) do why[i] = findIn(group, c) end
+    return why
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE INDEX: every rule that is on, filed under the words of one of its groups, so that a message only meets the
+-- rules one of whose words it holds. The group is the one whose words the fewest rules share.
+-- ---------------------------------------------------------------------------------------------
+
+local index, unindexed, place = {}, {}, {}
+local tick = 0
+
+local function count(usage, word) usage[word] = (usage[word] or 0) + 1 end
+
+local function rarest(usage, words)
+    local best = words[1]
+    for _, word in ipairs(words) do
+        if usage[word] < usage[best] then best = word end
+    end
+    return best
+end
+
+-- The words to file a rule under for this group, and how many rules share the most common of them.
+local function keysOf(usage, group)
+    local keys, most = {}, 0
+    for word in pairs(group.words) do keys[word] = true end
+    for _, phrase in ipairs(group.phrases) do keys[rarest(usage, phrase.words)] = true end
+    for word in pairs(keys) do most = math.max(most, usage[word]) end
+    return keys, most
+end
+
+local function file(usage, entry)
+    local best, least
+    for _, group in ipairs(entry.test) do
+        local keys, most = keysOf(usage, group)
+        if not least or most < least then best, least = keys, most end
+    end
+    for word in pairs(best) do
+        index[word] = index[word] or {}
+        table.insert(index[word], entry)
+    end
+end
+
+local function countWords(usage, compiled)
+    for _, group in ipairs(compiled) do
+        for word in pairs(group.words) do count(usage, word) end
+        for _, phrase in ipairs(group.phrases) do
+            for _, word in ipairs(phrase.words) do count(usage, word) end
+        end
+    end
+end
+
+local function channelSet(channels)
+    if not channels then return nil end
+    local set = {}
+    for _, key in ipairs(channels) do set[key] = true end
+    return set
+end
+
+local function build()
+    index, unindexed, place, dirty = {}, {}, {}, false
+    local entries, usage = {}, {}
+    for i, rule in ipairs(Rules.All("rules")) do
+        place[rule] = i
+        local compiled = rule.enabled and #rule.tags > 0 and not Rules.IsStopped(rule.id) and Rules.Compile(rule.cond)
+        if compiled then
+            local entry = { rule = rule, test = compiled, channels = channelSet(rule.channels), seen = 0 }
+            if compiled.regex then
+                unindexed[#unindexed + 1] = entry
+            else
+                entries[#entries + 1] = entry
+                countWords(usage, compiled)
+            end
+        end
+    end
+    for _, entry in ipairs(entries) do file(usage, entry) end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- MATCHING
+-- ---------------------------------------------------------------------------------------------
+
+-- How often each rule's pattern was given up on this session: id -> { pattern, times }. Another pattern starts afresh.
+local stops = {}
+
+--- Whether a rule is off until the next login because its pattern kept running into the step limit.
+function Rules.IsStopped(id)
+    local stop, rule = stops[id], Rules.Get("rules", id)
+    return stop ~= nil and rule ~= nil and stop.times >= Rules.MAX_STOPS and stop.pattern == rule.cond.regex
+end
+
+local function noteStop(rule)
+    local stop = stops[rule.id]
+    if not stop or stop.pattern ~= rule.cond.regex then
+        stop = { pattern = rule.cond.regex, times = 0 }
+        stops[rule.id] = stop
+    end
+    stop.times = stop.times + 1
+    if stop.times ~= Rules.MAX_STOPS then return end
+    dirty = true
+    NS.Debug("Rules", "rule %s: switched off, over the step limit %d times", rule.id, stop.times)
+    NS.bus:SendMessage(NS.MSG.RULE_STOPPED, rule.id)
+end
+
+local NONE = {}     -- what a message no rule matches answers, so that it costs no table
+
+local function byPlace(a, b) return place[a.rule] < place[b.rule] end
+
+-- Tries one rule and adds it to `hits`, made when the first one matches.
+local function try(entry, c, channel, hits)
+    if entry.channels and channel ~= nil and not entry.channels[channel] then return hits end
+    local why, stopped = Rules.Test(entry.test, c)
+    if stopped then noteStop(entry.rule) end
+    if not why then return hits end
+    hits = hits or {}
+    hits[#hits + 1] = { rule = entry.rule, why = why }
+    return hits
+end
+
+--- Every rule that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
+--- did it. `channel` is where it was said; without one the rules' own channels are not looked at. READ ONLY: a
+--- message no rule matches is always answered with the same empty table.
+function Rules.Match(c, channel)
+    if dirty then build() end
+    tick = tick + 1
+    local hits
+    for _, word in ipairs(c.words) do
+        for _, entry in ipairs(index[word] or NONE) do
+            if entry.seen ~= tick then
+                entry.seen = tick
+                hits = try(entry, c, channel, hits)
+            end
+        end
+    end
+    for _, entry in ipairs(unindexed) do hits = try(entry, c, channel, hits) end
+    if hits and #hits > 1 then table.sort(hits, byPlace) end
+    return hits or NONE
+end
+
+--- Why a rule finds nothing, or less than it says; nil when all is well. Whether it is switched on is not a problem.
+function Rules.Problem(id)
+    local rule = Rules.Get("rules", id)
+    if not rule then return nil end
+    if Rules.IsStopped(id) then
+        return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
+    end
+    if #rule.tags == 0 then return L["This rule has no tag, so what it finds would go nowhere."] end
+    return (select(2, Rules.Compile(rule.cond)))
+end

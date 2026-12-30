@@ -35,6 +35,20 @@ local function skin(out)
     out:add(TAG, "stored=%s:%s applied=%s:%s", source, key, appliedSource, appliedKey)
 end
 
+-- Counts and the ids of stopped rules, never a name or a word: the player typed those.
+local function rules(out)
+    local R, stopped = NS.Rules, {}
+    for _, kind in ipairs({ "rules", "tags", "lists" }) do
+        local own, changed = 0, 0
+        for _, item in ipairs(R.All(kind)) do
+            if not item.shipped then own = own + 1 elseif item.changed then changed = changed + 1 end
+            if kind == "rules" and R.IsStopped(item.id) then stopped[#stopped + 1] = item.id end
+        end
+        out:add(TAG, "%s: in use=%s player's own=%s shipped and changed=%s removed=%s", kind, #R.All(kind), own, changed, #R.Removed(kind))
+    end
+    out:list(TAG, "rules stopped by the step limit", stopped)
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -54,6 +68,7 @@ function NS.Diagnostics.Sections()
         { "state", state },
         { "integrations", integrations },
         { "skin", skin },
+        { "rules", rules },
         { "rejected", rejected },
     }
 end

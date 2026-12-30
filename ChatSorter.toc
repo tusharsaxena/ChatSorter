@@ -80,12 +80,20 @@ core\LauncherSetup.lua
 # LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
 # (core\SkinSetup.lua) at FILE SCOPE.
 defaults\Profile.lua
+# LOAD-BEARING: NS.SHIPPED, the tags, lists and rules that ship; each reads NS.L (locales\enUS.lua) at FILE SCOPE.
+defaults\Rules_Shared.lua
+defaults\Rules_Forever.lua
+defaults\Rules_Retail.lua
 
 # Modules
 # Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
 modules\Clean.lua
 # Conventional: NS.Regex, the pattern engine of advanced rules; reads NS.L (locales\enUS.lua) at FILE SCOPE.
 modules\Regex.lua
+# Conventional: NS.RuleText, a rule as text and back; reads NS.L at FILE SCOPE.
+modules\RuleText.lua
+# Conventional: NS.Rules, the rules in use and what they match; reads the store and NS.SHIPPED at CALL time.
+modules\Rules.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

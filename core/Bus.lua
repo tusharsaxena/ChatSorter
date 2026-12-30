@@ -56,4 +56,7 @@ end
 NS.MSG = Bus.Catalog(addonName, {
     -- core/ChatSorter.lua whenever test mode turns on or off (the switch, combat, the stand-down). Payload: on (boolean).
     TEST_MODE_CHANGED = "Ka0s_ChatSorter_TestModeChanged",
+    -- modules/Rules.lua when a rule's pattern ran into the step limit too often and the rule is off until the next
+    -- login. Payload: the rule's id.
+    RULE_STOPPED = "Ka0s_ChatSorter_RuleStopped",
 })

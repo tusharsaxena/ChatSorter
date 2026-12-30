@@ -26,8 +26,11 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
+| `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; placeholders for now |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
+| `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
+| `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |
@@ -46,4 +49,5 @@ not name it.
 
 | Feature | Retail | WoW Forever | Declared in |
 |---|---|---|---|
-| Every feature in this scaffold | yes | yes | nowhere: nothing differs yet |
+| Every module, page, verb and binding | yes | yes | nowhere: nothing differs yet |
+| Shipped tags, lists and rules | its own set | its own set | seed data, not a feature: `defaults/Rules_*.lua`, picked once by `modules/Rules.lua` (clients-§5) |

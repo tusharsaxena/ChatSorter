@@ -24,15 +24,16 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
-`defaults/` the one defaults tree; `locales/` the enUS strings. Load order and every file's job:
+cleaner, the regex engine, the rules, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+`defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
 `ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade and the skin) and a global part
-(`schemaVersion`, the minimap table, the probe's records). Every write goes through `NS.SetByPath`. Every key, writer and
+(`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules). Every write goes through
+`NS.SetByPath`, except the state below. Every key, writer and
 migration: [schema.md](schema.md).
 
 State no control sets, with its one owner (architecture-§5):
@@ -43,14 +44,17 @@ State no control sets, with its one owner (architecture-§5):
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
+| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
 
 ## Message Bus
 
-One message, `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state
-whenever test mode turns on or off. The window subscribes, to show or hide
-its test strip. `NS.MSG` is
-strict, so a misspelled constant raises.
+Two messages. `NS.MSG` is strict, so a misspelled constant raises.
+
+- `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
+  on or off. The window subscribes, to show or hide its test strip.
+- `NS.MSG.RULE_STOPPED` = `Ka0s_ChatSorter_RuleStopped`, sent with a rule's id when the step limit switches the rule
+  off. Nothing subscribes yet; the notifications will (CS-NOTIFY).
 
 ## Slash Commands
 
@@ -91,6 +95,7 @@ No chat event is registered. Whispers are never read, in this version or any lat
 ## Known Limitations
 
 - Nothing is sorted, hidden or listed yet. The window says so.
+- The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
 - Chat, Notifications and Window are settings pages with a sentence and no settings.
 - Test mode opens the empty window under its strip, and the simulator has one scenario, which does the same.
 - What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
@@ -124,7 +129,7 @@ No chat event is registered. Whispers are never read, in this version or any lat
 | `compat-layer.md` | Present | The compat family holds more than three function members (21 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | One message, not more than ten |
+| `message-bus.md` | Not applicable | Two messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

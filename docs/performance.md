@@ -19,10 +19,12 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 
 `tests/perf.lua` (outside the gate, performance-§9) runs the frame-budget checks through
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
-reopening, a repaint and a settings change on it, test mode's start and end, and the diagnostics report.
+reopening, a repaint and a settings change on it, test mode's start and end, the diagnostics report, and the rules'
+index built again with 200 rules on (`rulesRebuild200`, what the first message after a change to a rule pays).
 Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
 in the file. Then the orientation table: `settingsRead`, `windowRender`,
-`cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `regexNoMatch` (an ordinary
+`cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `rulesNoMatch200` and
+`rulesMatch200` (a message against 200 rules, matched by none and by some), `regexNoMatch` (an ordinary
 pattern looking through a whole line for nothing) and `regexStepLimit` (a pattern that uses up all 5,000 steps,
 the most one regex can cost).
 

@@ -20,6 +20,14 @@
 - Add it to `NS.MSG` in `core/Bus.lua` as `Ka0s_ChatSorter_<PascalCase>`.
 - Subscribe from a module's own bus target (`NS.NewBusTarget()`), never the addon object.
 
+## Change a shipped rule, tag or list
+
+- Edit `defaults/Rules_Shared.lua`, or the client's own `Rules_Forever.lua` or `Rules_Retail.lua`. Write a rule as text in
+  `when`, or as `regex`.
+- Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
+- A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
+- `test_rules` checks that every rule works on its client and names a tag that client has.
+
 ## Add a locale string
 
 - Route it through `L["..."]`, the key being the English text, and add `L["..."] = true` to

@@ -40,8 +40,21 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 1700, api = 0 } })
 NS.Window.Hide()
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1100, api = 2 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 66700, api = 6 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 167500, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
+-- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
+-- After any change to a rule, the first message pays for building the index again.
+local lastRule
+for i = #NS.Rules.All("rules") + 1, 200 do
+    lastRule = NS.Rules.Save("rules", { name = "Sample " .. i, tags = { "selling" }, cond = NS.RuleText.Parse(
+        (i % 2 == 0 and "{selling} / {buying} + " or "") .. ('sample%d / "mock %d" / other%d -{class}'):format(i, i, i)) })
+end
+local lastCopy = NS.Rules.Copy("rules", lastRule)
+local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank today, it was there for an hour")
+B:frame("rulesRebuild200", function()
+    NS.Rules.Save("rules", lastCopy)
+    NS.Rules.Match(quiet)
+end, { iters = 20, ceilings = { bytes = 1220000, api = 0 } })
 local budgetsOver = B:finish(true)
 print("")
 
@@ -68,6 +81,9 @@ local rows = {
     measure("windowRender", 2000, function() NS.Window.Render() end),
     -- One chat line cleaned, filling the same table again as the judge will.
     measure("cleanMessage", 10000, function() NS.Clean.Text(LINE, cleaned) end),
+    -- One message against 200 rules: one no rule matches, and one that opens like half of them and matches two.
+    measure("rulesNoMatch200", 10000, function() NS.Rules.Match(quiet) end),
+    measure("rulesMatch200", 10000, function() NS.Rules.Match(cleaned) end),
     -- One pattern looking through that line for nothing, and one that runs into the step limit.
     measure("regexNoMatch", 10000, function() NS.Regex.Find(ORDINARY, cleaned.text) end),
     measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),

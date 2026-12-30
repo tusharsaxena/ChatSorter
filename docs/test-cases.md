@@ -58,7 +58,7 @@ Total.
 
 ### test_bus.lua (3)
 
-- bus: the message is declared once, PascalCase on the wire
+- bus: each message is declared once, PascalCase on the wire
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 
@@ -198,6 +198,28 @@ Total.
 - regex_ordinary_rules_stay_under_the_limit
 - regex_one_pattern_many_texts
 - regex_no_garbage
+
+### test_rules.lua (19)
+
+- text_reads
+- text_round_trip
+- text_errors_explained
+- rules_any_and_none
+- rules_regex
+- rules_lists_expand
+- rules_empty_never_matches
+- rules_index_skips
+- rules_no_match_no_garbage
+- rules_step_limit_switches_off_after_three
+- rules_edit_survives_shipped_update
+- rules_reset_to_default
+- rules_save_refuses
+- rules_keep_nothing_they_are_handed
+- rules_removed_tag_leaves_its_rules
+- rules_not_in_the_profile
+- rules_client_content
+- rules_shipped_rules_work
+- rules_shipped_ids_and_tags
 
 ### test_surface_parity.lua (10)
 
@@ -360,6 +382,7 @@ Total.
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 8 |
+| test_rules.lua | 19 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -375,4 +398,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **229** |
+| **Total** | **248** |

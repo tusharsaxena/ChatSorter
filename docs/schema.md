@@ -27,7 +27,33 @@
 |---|---|---|
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
+| `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
+| `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
 | `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
+
+## Rules, tags and lists
+
+What ships is data in `defaults/Rules_*.lua`: one shared file and one per client. The store holds only what the player
+changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset` are the only writers.
+
+| Saved under an id | Means |
+|---|---|
+| nothing | as shipped |
+| some fields, such as `{ enabled = false }` | those fields are the player's, the others follow the shipped item. `false` in any field but `enabled` means the field was taken away |
+| `{ add, drop }` (lists) | words put in and taken out; words an update ships still arrive |
+| `{ deleted = true }` | a shipped item the player removed; Reset puts it back |
+| `{ own = true, ... }` | the player's own item, whole. Rules and tags are numbered `p1`, `p2`; a list goes by its name |
+
+- A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
+  or `{ regex = pattern }`. A shipped rule is written as text (`when`) or as `regex`.
+- A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
+  or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
+  profile and comes with the judge (CS-JUDGE).
+- The change is kept per field on purpose: switching a shipped rule off, or renaming it, does not stop its words from
+  improving. Once the player edits the words themselves, an update leaves them alone.
+- A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`.
+- A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
+  returns if the tag is put back.
 
 ## Migrations
 

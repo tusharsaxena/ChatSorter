@@ -27,7 +27,7 @@ end)
 test("diagnostics: the report carries this addon's sections and raises in none", function()
     local text = flat(NS.DebugLog:BuildDiagnostics())
     for _, needle in ipairs({ "schema stored=", "profile=", "enabled=", "window=", "skin engine=",
-                              "rejected events" }) do
+                              "rules: in use=", "lists: in use=", "rules stopped by the step limit", "rejected events" }) do
         assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
     end
     assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)

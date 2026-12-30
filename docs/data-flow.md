@@ -26,8 +26,8 @@ re-registers from current state (slash-commands-§7).
 
 ## Cleaning a line
 
-`NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price }`. Nothing calls it yet; the rules
-and the judge will. The steps, in order:
+`NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price }`. The rules
+clean their own words with it, and the judge will clean the messages. The steps, in order:
 
 1. The client's codes go: colors, textures, link codes and the raid icon tags. A link keeps its name, and any
    other `{word}` keeps its word.
@@ -47,7 +47,7 @@ and the judge will. The steps, in order:
 
 `NS.Regex.Compile(pattern)` answers a compiled pattern, or nil and a sentence saying what is wrong and where.
 `NS.Regex.Find(prog, text, maxSteps)` answers the first and last byte of the first match, as `string.find` does.
-Nothing calls them yet; the rules will, on the cleaned text.
+The rules call them, on the cleaned text.
 
 What a pattern may hold: plain characters, `.`, classes (`[a-z]`, `[^0-9]`), `\b \d \w \s` and their opposites
 `\B \D \W \S`, groups, `|`, `? * + {m,n}`, `^` and `$`. A `\` before any mark makes it a plain character. A match
@@ -63,13 +63,45 @@ Choices, and where they differ from Python:
   `*?`, `*+` and unknown letters after a `\`: each is an error with a message, never a different meaning.
 - A `{` that holds no numbers is a plain character. A pattern is at most 500 characters.
 - A pattern that can take nothing, such as `a*`, finds an empty match in every text: the last byte is then one
-  before the first. The caller has to turn that away.
+  before the first. `modules/Rules.lua` turns that away.
 
 **Steps.** Each part tried is one step, and so is each character a repeat takes. After 5,000 (`NS.Regex.MAX_STEPS`)
 `Find` answers `nil, nil, "steps"`. Places where a match cannot start are skipped and cost nothing, and a pattern
 that starts with `.*` is tried once a line, so ordinary patterns stay well below the limit on the longest message.
 
 The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
+
+## Rules
+
+`NS.Rules.Match(cleaned, channel)` answers every rule a message matches, in the rules' order, as `{ { rule, why } }`; `why`
+holds the words that did it, one for each group. Nothing calls it yet; the judge will. A message no rule matches gets one
+shared empty table, so it costs no memory.
+
+**What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
+message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with
+channels counts only there, but without a channel to go by, as in the tester, it counts everywhere.
+
+**What never matches.** A rule with no words, only words to leave out, or a group whose terms all come to nothing (an
+empty or missing list, only punctuation). A regex that can match nothing at all is refused, since it would match every
+message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)` says which it is.
+
+**The text form** (`modules/RuleText.lua`), as in `{selling} / cheap + {summon} -lf`:
+
+- `/` is or, `+` is and, `-` in front of a term leaves it out. Spaces around the signs do not matter, and a `-` inside a word is
+  part of the word.
+- Two terms need a sign between them, so `dire maul` without quotes is an error, never a guess.
+- A phrase, and anything holding a sign, goes in quotes; `""` inside quotes is one quote. `{name}` is a list.
+- Words to leave out may stand anywhere, and `+ -lf` means the same as `-lf`. `a / -b` is an error.
+- `Parse` answers an error with the character it is at. It checks the writing only; an unknown list is `Problem`'s to report.
+- `Format` leaves out the builder's empty rows. A regex condition has no text form.
+
+**The index.** Each rule that is on is filed under the words of one of its groups, the group whose words the fewest rules
+share. So fifty rules that all begin with `{selling}` are not tried on every `wts`. Regex rules have no words to file, so each is
+tried on every message. The index is built again on the first message after a change.
+
+**The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
+`RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
+`Match` counts; `NS.Rules.Compile` and `NS.Rules.Test`, which try a condition without saving it, do not.
 
 ## Test mode
 

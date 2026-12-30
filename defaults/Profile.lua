@@ -27,5 +27,8 @@ NS.defaults = {
     global = {
         schemaVersion = 0,             -- raised by the migration runner (core/Database.lua)
         minimap = { hide = false },    -- LibDBIcon's own table (launcher-§3)
+        -- What the player changed in the shipped rules, tags and lists, and their own (modules/Rules.lua, the one
+        -- writer). `lastId` numbers the player's own rules and tags.
+        content = { rules = {}, tags = {}, lists = {}, lastId = 0 },
     },
 }
