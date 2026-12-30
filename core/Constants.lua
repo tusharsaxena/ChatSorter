@@ -50,8 +50,7 @@ C.WINDOW = {
     INSET = 6,      -- the body's side margin
 }
 
--- WHETHER ANOTHER ADDON'S LINE MAY BE TAKEN OUT OF CHAT (modules/AddonLines.lua). Off until `/cs probe` has been run
--- on both clients and shows that the game's own lines are never taken for an addon's (docs/retail-probes.md and
--- docs/forever-probes.md, P-REMOVE to P-TAINT). Off, such a line is still traced to its addon and filed, and stays in
--- chat. To turn it on, set it to true: nothing else depends on it, and the tests cover both.
-C.HIDE_ADDON_LINES = false
+-- WHETHER ANOTHER ADDON'S LINE MAY BE TAKEN OUT OF CHAT (modules/AddonLines.lua). On since `/cs probe` was run on both
+-- clients (2026-12-30): the game's own lines were never taken for an addon's, and a line goes without breaking chat. Set
+-- to false, such a line is still traced to its addon and filed, and stays in chat (docs/common-tasks.md).
+C.HIDE_ADDON_LINES = true

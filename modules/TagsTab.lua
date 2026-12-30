@@ -160,9 +160,6 @@ local function aboutAddons()
     if not chat then
         return L["The Addons tag was removed, so what other addons print stays in chat and is not listed. Put the tag back to change that."], true
     end
-    if not NS.AddonLines.Status().hiding then
-        return L["What your other addons print is listed on the board and still shown in your chat. Taking it out of chat is not switched on yet; Hide and Show are kept for when it is."], true
-    end
     if chat == "show" then
         return L["The Addons tag is set to Show, so all of this stays in chat. Set the tag to Hide to choose for each addon."], true
     end

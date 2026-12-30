@@ -79,9 +79,9 @@ local function isOpenWindow(frame, i)
 end
 
 --- The chat windows the player has open. Three kinds are left out:
----  - one that is not open: the client copies lines into it when it pops a conversation out, and a hook
----    there makes that copy fail half way;
----  - a temporary one, which is a whisper's or a pet battle's;
+---  - one that is not open;
+---  - a temporary one, which is a whisper's or a pet battle's: the client copies lines into it when it pops a conversation
+---    out, and a hook there makes that copy fail half way. It is numbered past the ten looked at here, too;
 ---  - the combat log, which gets a line for every blow.
 --- @return table
 function Compat.OpenChatFrames()
@@ -94,7 +94,7 @@ function Compat.OpenChatFrames()
     return out
 end
 
---- Whether this is one of them now. A hook outlives its window, which the client may use again for whispers.
+--- Whether this is one of them now. A hook outlives its window.
 --- @return boolean
 function Compat.IsOpenChatFrame(frame)
     if frame == DEFAULT_CHAT_FRAME then return true end
@@ -102,6 +102,17 @@ function Compat.IsOpenChatFrame(frame)
         if _G["ChatFrame" .. i] == frame then return isOpenWindow(frame, i) and true or false end
     end
     return false
+end
+
+--- Call fn() after each chat window that is docked, which is how the client opens one: the player's new window, a channel
+--- popped out, the voice window, the windows a reset puts back (Blizzard_ChatFrameBase's FCF_OpenNewWindow and its kin all
+--- end in FCF_DockFrame, on both clients). A popped-out whisper is docked too, so the caller asks OpenChatFrames which are
+--- its own. A post-hook, so it stays for the session. Whether the client has the call.
+--- @return boolean
+function Compat.OnChatWindowOpened(fn)
+    if hooksecurefunc == nil or type(FCF_DockFrame) ~= "function" then return false end
+    hooksecurefunc("FCF_DockFrame", function() fn() end)
+    return true
 end
 
 --- Hear every line a chat window is given, after the window has it: a post-hook, so AddMessage itself is

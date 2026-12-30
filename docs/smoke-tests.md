@@ -22,7 +22,7 @@ record each on its own `Result:` line.
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
-| ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
+| ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
@@ -48,7 +48,7 @@ picker opens, with the window behind it. Close it and `/reload` → it does not 
 - Result (WoW Forever):
 
 **INSTALL-3. The first message.** Client: both. After closing the skin picker of INSTALL-2 → a message a little above the middle of the screen says
-ads now go to the board, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
+ads now go to the board, and what your other addons print with them, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
 board** → it goes and the board opens. `/reload` → it does not come again, on another character either.
 
 - Result (Retail):
@@ -89,7 +89,7 @@ appears.
 - Result (Retail):
 - Result (WoW Forever):
 
-**SLASH-5. The commands for ads.** Client: both. `/cs pause` → ads show in chat and the board's footer says hiding is paused; again → they are hidden.
+**SLASH-5. The commands for ads.** Client: both. `/cs pause` → ads and addon messages show in chat and the board's footer says hiding is paused; again → they are hidden.
 `/cs mute` and a name → that player is on the Muted tab. `/cs try` and a message with a linked item → the Rules tab opens with that message, and the link as you put it
 in. `/cs learn` twice → off, then on.
 
@@ -374,7 +374,7 @@ tab. Put it back → the rule works again. Remove one of your own → it is gone
 - Result (Retail):
 - Result (WoW Forever):
 
-**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says their messages are still shown in chat. Set one to Show, `/reload` → it is
+**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says what is set to Hide is on the board only. Set one to Show, `/reload` → it is
 still on Show.
 
 - Result (Retail):
@@ -420,8 +420,9 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 
 ## Addon lines
 
-**ADDON-1. They stay in chat for now.** Client: both. Log in with your usual addons → what they print at login is in chat as always, with no Lua
-error. `/cs diagnostics` → under addon lines, hiding switched on is false, commands heard is true, filed is above zero and taken out is 0.
+**ADDON-1. They go to the board.** Client: both. Log in with your usual addons → what they print after Chat Sorter has started is not in chat, or goes with the next line of chat
+where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, and a blue dot on the minimap button counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
+heard is true, and filed and taken out are above zero.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -437,6 +438,34 @@ is in chat and the number is the same.
 
 - Result (Retail):
 - Result (WoW Forever):
+
+**ADDON-4. A new window.** Client: both. Right-click a chat tab, Create New Window, and give it a name → `/cs diagnostics` says one more window is heard. Tick System or another kind of chat for it, and have an addon
+print into it (or show Trade there and wait for an ad) → it goes from that window as from the main one. Close the window, create it again, and `/cs diagnostics` → the number is the same as before. No Lua error.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-5. A whisper and its reply.** Client: both. With addons printing now and then, whisper someone, get an answer, and reply with the reply key, in and out of
+combat → every line shows, in order, with no Lua error and no blocked action. Right-click the name, pop the conversation out into its own window, and go on there → the old lines are copied over and the new ones show.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-6. Guild chat.** Client: both. Talk in guild chat and have someone answer, with the guild's message of the day at login → all of it shows, and none of it is on the board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-7. A dungeon.** Client: both. Run a dungeon with your usual addons, a boss included → party, say, loot and boss lines all show, there is no Lua error, and `/cs diagnostics` afterwards says left by an
+error is 0.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-8. `/cs` beside CombatStatus.** Client: Retail. With CombatStatus enabled, log in and type `/cs help` → Chat Sorter's list, all of it in chat. Type `/combatstatus` → what it answers is in chat
+too, and is not on the board.
+
+- Result (Retail):
 
 ## Learning
 
@@ -483,7 +512,7 @@ made-up board. Turn test mode off → they are on your board.
 - Result (WoW Forever):
 
 **STATE-6. The busy trade channel.** Client: both. `/cs sim`, start **A busy trade channel** and let it run → ten steps, each with how many lines were said and how many
-hidden; the ads come onto the board, the *An ad you asked for* step shows a toast that begins with `SIM:`, and the last one opens the Suggestions page with one card.
+hidden; the ads come onto the board, the *An ad you asked for* step shows a toast that begins with `SIM:`, the addon's step a red dot and a blue one, and the last one opens the Suggestions page with one card.
 None of the ads appears in your chat window; only the simulator's own step lines do. Stop it → your own board and rules are back.
 
 - Result (Retail):

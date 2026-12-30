@@ -5,14 +5,14 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-559%2F559_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
 Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
-window. You can change those rules, write your own, and choose what your chat does with each kind of ad. The first time you log in it says so,
+window. What your other addons print goes there too. You can change those rules, write your own, and choose what your chat does with each kind of ad. The first time you log in it says so,
 with a button to keep ads in chat.
 
 Supports Retail and WoW Forever.
@@ -70,8 +70,8 @@ trade ads while the rest don't.
 
 Click a tag to change its name, its color or its place, or to remove it. **+ New tag** makes one of your own; then give it to a rule.
 
-**Other addons** lists the addons that have printed something, each with Hide or Show. Their lines still show in your chat for now, whatever you
-pick. Your choice counts once hiding them is switched on.
+**Other addons** lists the addons that have printed something, each with Hide or Show. They all start on Hide, so what
+they print is on the board only. Pick Show for one you want in your chat. Answers to a command you typed always stay there.
 
 ### Changing the rules
 
@@ -125,7 +125,7 @@ everything it will change before you press the button.
 `/cs` opens the settings, and `/chatsorter` does the same. `/cs help` lists every command. The ones you'll want most:
 
 - `/cs toggle` shows or hides the window.
-- `/cs pause` leaves ads in your chat until you type it again. They still go on the board.
+- `/cs pause` leaves ads and addon messages in your chat until you type it again. They still go on the board.
 - `/cs mute` and a name mutes that player for good.
 - `/cs try` and a message shows which rules match it.
 - `/cs learn` turns suggested rules off or on.
@@ -156,7 +156,8 @@ It reads trade, services, group finder, general and player-made channels, plus s
 message with a list of rules. A rule gives a message one
 or more tags, like Summons or Goods, and the tags decide whether it stays in your chat.
 
-It also keeps a copy of what your other addons print. Those lines stay in your chat for now.
+What your other addons print goes to the board as well, whichever chat window it was printed in. Answers to a command you typed stay in chat, and so does any line
+it can't trace to an addon.
 
 Your own messages always stay in your chat, and so do those from friends, your guild and your group unless you say otherwise. If something goes
 wrong while a message is being checked, it stays too.
@@ -168,6 +169,7 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 | Question | Answer |
 | -------- | ------ |
 | Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen, unless you change that under **General → Ads**. |
+| Where did my other addons' messages go? | To the board, under the Addons tag. To keep one addon's in chat, set it to Show under **Other addons** on the **Tags** tab. |
 | Where are the gold sellers? | Blocked ads only show when you click their tag. |
 | How do I get the ads back in my chat? | Type `/cs pause`. They still go on the board. Type it again to hide them. |
 | Why did my rule stop working? | If it says *stopped*, its pattern was too slow. Make it simpler and save it. If you removed its only tag, give it another one. |

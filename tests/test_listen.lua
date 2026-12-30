@@ -94,6 +94,20 @@ test("listen_one_line_many_frames", function()
     assertEqual(#iNS.Store.Query(), 1, "and is not filed")
 end)
 
+test("listen_channel_only_in_second_window", function()
+    local iNS, chat, m = fresh()
+    -- the client asks the filter for the window that shows the channel, and the main one does not
+    local later = m.FCF_OpenNewWindow()
+    for i, frame in ipairs({ m._G.ChatFrame3, later }) do
+        local args = chat.args("CHAT_MSG_CHANNEL", "sampleware for you", { on = "general" })
+        m.__fire("CHAT_MSG_CHANNEL", unpack(args, 1, 14))
+        assertEqual(m.__filters.CHAT_MSG_CHANNEL(frame, "CHAT_MSG_CHANNEL", unpack(args, 1, 14)), true, "hidden there")
+        assertEqual(onlyRow(iNS).count, i, "and filed once")
+        args = chat.args("CHAT_MSG_CHANNEL", "good morning everyone", { on = "general" })
+        assertTrue(not m.__filters.CHAT_MSG_CHANNEL(frame, "CHAT_MSG_CHANNEL", unpack(args, 1, 14)), "talk stays")
+    end
+end)
+
 test("listen_no_frame_still_filed", function()
     local iNS, chat = fresh()
     chat.say("sampleware for you", nil, 0)

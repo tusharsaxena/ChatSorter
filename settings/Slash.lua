@@ -26,7 +26,7 @@ end
 
 local function runPause(rest)
     NS.Print(switch("paused", rest)
-        and L["Hiding is paused: ads stay in chat, and still go on the board. `/cs pause` hides them again."]
+        and L["Hiding is paused: ads and addon messages stay in chat, and still go on the board. `/cs pause` hides them again."]
         or L["Ads are hidden again."])
 end
 

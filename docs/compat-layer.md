@@ -26,6 +26,7 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `JoinedChannels` | the player's channels, each with the client's record of it; nil when there is no list | `GetChannelList`, `C_ChatInfo.GetChannelInfoFromIdentifier` |
 | `DefaultChatFrame`, `OpenChatFrames` | the main chat window; the open ones, less the combat log and temporary (whisper) windows | the client |
 | `IsOpenChatFrame(frame)` | whether a window is one of those now | the client |
+| `OnChatWindowOpened(fn)` | calls `fn` after the client docks a chat window, which is how it opens one; for the session; whether the client has it | `hooksecurefunc`, `FCF_DockFrame` |
 | `HookChatLines(frame, armed, fn)` | a post-hook on one window's `AddMessage`; `armed(event, accessID)` is asked before the call stack is read | `hooksecurefunc`, `debugstack` |
 | `EachChatLine(frame, fn)` | a window's readable lines, oldest first; a secret one is skipped | `GetNumMessages`, `GetMessageInfo` |
 | `NewestChatLine(frame)` | the newest line as stored, and its chat event | `GetNumMessages`, `GetMessageInfo` |

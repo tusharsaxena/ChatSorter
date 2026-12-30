@@ -1,7 +1,7 @@
 # Retail probes — Ka0s Chat Sorter
 
-What the Retail client does with chat, asked before the code that hides chat is written. Nobody has measured
-these yet. `/cs probe` saves everything itself, so there is nothing to write down.
+What the Retail client does with chat, asked before the code that hides chat is written. It was run on
+2026-12-30; the `Result:` lines are the owner's to fill. `/cs probe` saves everything itself, so there is nothing to write down.
 
 ## Steps for the owner
 

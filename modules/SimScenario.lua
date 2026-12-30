@@ -120,7 +120,7 @@ local STEPS = {
     { "friend", L["A friend sells something"], L["A friend's ad goes on the board, and stays in chat too."] },
     { "junk", L["A gold site"], L["The Junk tag is set to Block: it is gone from chat, and on the board only when you click Junk."] },
     { "wanted", L["An ad you asked for"], L["The bell of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] },
-    { "addon", L["Two messages from an addon"], L["They go under the Addons tag. The one that looks like an error is a warning."] },
+    { "addon", L["Two messages from an addon"], L["They leave chat and go under the Addons tag. The one that looks like an error is a warning, and the blue dot counts the other."] },
     { "mute", L["A player is muted"], L["What they say after that is hidden and does not go on the board."] },
     { "unknown", L["Something no rule knows"], L["Several players keep asking for the same thing. Chat shows all of it, and learning counts it."] },
     { "suggest", L["A rule is suggested"], L["Learning looks at what it counted and suggests a rule, for wanted ads only, as nobody offered any. The line on top of the Rules tab says so. Try its buttons: nothing here is kept."] },

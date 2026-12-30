@@ -5,7 +5,8 @@ local addonName, NS = ...
 --
 -- NEVER A PLAYER'S LINE OR THE GAME'S. Whatever carries a chat event or went through the game's chat handler is left
 -- alone before its text is looked at; so is a line nobody clearly owns, and one that names a player as chat does.
--- HIDING IS SWITCHED OFF by NS.Constants.HIDE_ADDON_LINES until the in-game check is in.
+-- EVERY CHAT WINDOW the player has open is hooked, once, also one opened after login. A popped-out whisper's and the combat
+-- log are not (NS.Compat.OpenChatFrames). NS.Constants.HIDE_ADDON_LINES switches the hiding.
 --
 -- THE ONE WRITER of `profile.addons` (architecture-§5): SetChat.
 local AddonLines = {}
@@ -128,7 +129,7 @@ local function judge(line)
     if isReply(line) then return false end
     msg.addon, msg.raw = line.addon, cut(line.text)
     -- a line that cannot be found again stays, and its row says so
-    local keep = not NS.Constants.HIDE_ADDON_LINES or NS.Listen.IsPaused() or not line.stored
+    local keep = not NS.Constants.HIDE_ADDON_LINES or NS.World.Db().profile.paused == true or not line.stored
         or AddonLines.Chat(line.addon) == "show"
     return NS.Judge.AddonLine(msg, keep)
 end
@@ -200,11 +201,11 @@ local function step()
 end
 
 --- For the simulator (modules/SimScenario.lua): file lines as if these addons had printed them, and tell of it. `said` is
---- { { addon, text } }. They stand in no window, so there is nothing to take out.
+--- { { addon, text } }. They stand in no window; one that would be hidden counts as taken out.
 function AddonLines.Simulate(said)
     local b, nowhere = newBatch({}), {}
     for _, line in ipairs(said) do
-        settle(b, { frame = nowhere, addon = line[1], text = line[2], at = -math.huge })
+        settle(b, { frame = nowhere, addon = line[1], text = line[2], stored = line[2], at = -math.huge })
     end
     finish(b)
 end
@@ -232,6 +233,7 @@ end
 local hooked = setmetatable({}, { __mode = "k" })
 local owner = {}                 -- who the typed commands are announced to
 local commands = false           -- whether the client announces them
+local following = false          -- whether the client tells when it opens a window; asked for once
 
 --- For the diagnostics report, and for the settings to say whether hiding is switched on at all.
 function AddonLines.Status()
@@ -241,10 +243,26 @@ function AddonLines.Status()
              taken = counts.taken, dropped = counts.dropped, errors = counts.errors }
 end
 
-NS.STAND_UP[#NS.STAND_UP + 1] = function()
+-- Hook the open windows that are not hooked yet. A window keeps its hook when it is closed, so one that is opened again is
+-- heard as before.
+local function hookWindows()
     for _, frame in ipairs(Compat.OpenChatFrames()) do
         if not hooked[frame] then hooked[frame] = Compat.HookChatLines(frame, armed, onLine) end
     end
+end
+
+local function onWindowOpened() if on then hookWindows() end end
+
+-- The client sets its windows up from what it saved, which can come after the login. A window that is not docked is only
+-- told of here.
+NS.addon.OnChatWindows = onWindowOpened
+for _, event in ipairs({ "UPDATE_CHAT_WINDOWS", "UPDATE_FLOATING_CHAT_WINDOWS" }) do
+    NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnChatWindows" }
+end
+
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    hookWindows()
+    following = following or Compat.OnChatWindowOpened(onWindowOpened)
     commands = Compat.OnTypedCommand(owner, function() commandAt = GetTime() end)
     on = true
 end

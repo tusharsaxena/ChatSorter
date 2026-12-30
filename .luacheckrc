@@ -17,7 +17,7 @@ read_globals = {
   "InCombatLockdown", "IsInInstance", "IsInGroup", "C_AddOns", "issecretvalue",
   "CreateFrame", "UIParent", "UISpecialFrames", "tinsert", "GameTooltip",
   -- core/CompatChat.lua: the slash import, the chat windows, their lines and the channels
-  "ChatFrameUtil", "DEFAULT_CHAT_FRAME", "CHAT_FRAMES", "COMBATLOG", "FCF_IsChatWindowIndexActive", "hooksecurefunc",
+  "ChatFrameUtil", "DEFAULT_CHAT_FRAME", "CHAT_FRAMES", "COMBATLOG", "FCF_IsChatWindowIndexActive", "FCF_DockFrame", "hooksecurefunc",
   "debugstack", "EnumerateFrames", "GetChannelList", "C_ChatInfo", "EventRegistry",
   "GetTime",                    -- modules/Probe.lua, modules/Listen.lua, modules/AddonLines.lua
   -- core/CompatChat.lua: who said a line, the time, the client's error display

@@ -9,7 +9,7 @@ local HANDLER = BLIZZARD .. "Mainline/ChatFrameOverrides.lua]:416: in function <
 
 local function from(folder) return "[Interface/AddOns/" .. folder .. "/core.lua]:4: in function <x>" end
 
--- An enabled addon in a client with chat windows. Hiding is on here unless `opts.off`; what ships is off.
+-- An enabled addon in a client with chat windows, as it ships, or with hiding switched off (`opts.off`).
 local function fresh(opts)
     opts = opts or {}
     local ns, _, m = T.enableAddon{ mock = function(m)
@@ -20,7 +20,7 @@ local function fresh(opts)
         m.geterrorhandler = function() return function(err) m.__errors[#m.__errors + 1] = err end end
         if opts.mock then opts.mock(m) end
     end }
-    ns.Constants.HIDE_ADDON_LINES = not opts.off
+    if opts.off then ns.Constants.HIDE_ADDON_LINES = false end
     local main = m.DEFAULT_CHAT_FRAME
     local h = { main = main, second = m._G.ChatFrame3 }
     function h.say(folder, text, frame)
@@ -44,8 +44,22 @@ local function fresh(opts)
     return ns, h, m
 end
 
-test("addons: as shipped, hiding is off: a line is traced and filed, and stays in chat", function()
-    assertEqual(T.NS.Constants.HIDE_ADDON_LINES, false, "off until the in-game check is in")
+test("addons_hidden_as_shipped", function()
+    assertEqual(T.NS.Constants.HIDE_ADDON_LINES, true)
+    local ns, h, m = fresh()
+    h.say("MockTalker", "sample report ready")
+    h.say("MockTalker", "sample two", h.second)
+    h.say("[C]: ?", "a line of the game's own")
+    h.frame()
+    m.__fireTimers()
+    assertEqual(h.texts() .. "/" .. h.texts(h.second), "a line of the game's own/")
+    assertEqual(h.rows(), "MockTalker:sample report readyx1,MockTalker:sample twox1")
+    assertFalse(ns.Store.Query()[1].shown, "and the row knows chat has not shown it")
+    assertEqual(ns.Notify.Count("addon"), 2, "the blue dot has something to count")
+    assertEqual(ns.AddonLines.Status().taken, 2)
+end)
+
+test("addons: with hiding switched off a line is traced and filed, and stays in chat", function()
     local ns, h = fresh({ off = true })
     h.say("MockTalker", "sample report ready")
     h.frame()
@@ -58,7 +72,7 @@ test("addons: as shipped, hiding is off: a line is traced and filed, and stays i
     assertEqual(row.shown, true, "and the row knows chat has shown it")
 end)
 
-test("addons: with hiding on, the line goes on the next frame and is on the board", function()
+test("addons: the line goes on the next frame, never inside the hook", function()
     local _, h, m = fresh()
     h.say("MockTalker", "sample report ready")
     assertEqual(h.texts(), "sample report ready", "nothing is touched inside the hook")
@@ -312,6 +326,74 @@ test("addons: a closed window or a whisper's is never hooked, nor heard once it 
     h.frame()
     assertEqual(ns.Store.Count(), 0)
     assertEqual(h.texts(h.second), "an old whisper")
+end)
+
+test("addons_window_opened_later", function()
+    local ns, h, m = fresh()
+    local later = m.FCF_OpenNewWindow("Sample")
+    assertEqual(later:GetName(), "ChatFrame4")
+    assertEqual(ns.AddonLines.Status().windows, 3)
+    h.say("MockTalker", "sample one", later)            -- in the same frame it was opened in
+    later:AddMessage("hello there", 1, 1, 1, 5, 6, 7, "CHAT_MSG_SAY", {})
+    h.frame()
+    assertEqual(h.texts(later), "hello there", "cleaned, and a player's line is left alone")
+    assertEqual(h.rows(), "MockTalker:sample onex1")
+    -- a conversation popped out of a window is a window too, and is not heard
+    local whispers = m.FCF_OpenTemporaryWindow("WHISPER", "Mocka", h.main)
+    h.say("MockSkin", "an old whisper", whispers)
+    h.frame()
+    assertEqual(h.texts(whispers), "an old whisper")
+    assertEqual(ns.AddonLines.Status().windows, 3)
+    assertEqual(ns.Store.Count(), 1)
+end)
+
+test("addons: a window the client brings back from its own settings is heard as well", function()
+    for _, event in ipairs({ "UPDATE_CHAT_WINDOWS", "UPDATE_FLOATING_CHAT_WINDOWS" }) do
+        local ns, h, m = fresh()
+        m.__open[4] = true                              -- one that is not docked: only the event tells
+        m.__fire(event)
+        h.say("MockTalker", "sample one", m._G.ChatFrame4)
+        h.frame()
+        assertEqual(h.texts(m._G.ChatFrame4), "", event)
+        assertEqual(ns.AddonLines.Status().windows, 3)
+    end
+end)
+
+test("addons_window_reopened_hooked_once", function()
+    local ns, h, m = fresh()
+    local asked = 0
+    m.debugstack = function() asked = asked + 1 return m.__stack end
+    m.FCF_Close(h.second)
+    h.say("MockTalker", "sample zero", h.second)
+    h.frame()
+    assertEqual(ns.Store.Count(), 0, "a closed window is not heard")
+    assertEqual(m.FCF_OpenNewWindow(), h.second)
+    m.__fire("UPDATE_CHAT_WINDOWS")
+    asked = 0
+    h.say("MockTalker", "sample one", h.second)
+    h.frame()
+    assertEqual(asked, 1, "one hook on it")
+    assertEqual(h.texts(h.second), "")
+    assertEqual(h.rows(), "MockTalker:sample onex1")
+    assertEqual(ns.AddonLines.Status().windows, 2)
+end)
+
+test("addons: a window opened while the addon is off is hooked when it is on again", function()
+    local ns, h, m = fresh()
+    ns.SetByPath("enabled", false)
+    local later = m.FCF_OpenNewWindow()
+    m.__fire("UPDATE_CHAT_WINDOWS")
+    assertEqual(ns.AddonLines.Status().windows, 2)
+    ns.SetByPath("enabled", true)
+    assertEqual(ns.AddonLines.Status().windows, 3)
+    local asked = 0
+    m.debugstack = function() asked = asked + 1 return m.__stack end
+    m.FCF_Close(later)
+    m.FCF_OpenNewWindow()
+    h.say("MockTalker", "sample one", later)
+    h.frame()
+    assertEqual(asked, 1, "and the client's opening is still followed once")
+    assertEqual(h.texts(later), "")
 end)
 
 test("addons: a long line is filed cut short, never inside a link, a letter or a color, and still taken out whole", function()

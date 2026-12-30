@@ -145,6 +145,19 @@ test("compat chat: a hook costs nothing while it is not armed, and hands on the 
     assertEqual(ns.Compat.HookChatLines(f, nil, nil), false)
 end)
 
+test("compat chat: a window that opens is told, by its docking, and a client without it says so", function()
+    local ns, m = boot()
+    local told = 0
+    assertTrue(ns.Compat.OnChatWindowOpened(function() told = told + 1 end))
+    local frame, i = m.FCF_OpenNewWindow()
+    assertEqual(told, 1)
+    assertEqual(m._G["ChatFrame" .. i], frame, "the client's own answer is untouched")
+    m.FCF_DockFrame = nil
+    assertEqual(ns.Compat.OnChatWindowOpened(function() end), false)
+    m.FCF_DockFrame, m.hooksecurefunc = function() end, nil
+    assertEqual(ns.Compat.OnChatWindowOpened(function() end), false)
+end)
+
 test("compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over", function()
     local ns, m = boot(function(m)
         local bad = m.__stubFrame()

@@ -32,6 +32,7 @@ function Chat.install(m)
     m.__stack = STACK
     m.debugstack = function() return m.__stack end
     m.hooksecurefunc = function(target, key, fn)
+        if type(target) == "string" then target, key, fn = m, target, key end      -- a global's name
         local real = target[key]
         target[key] = function(...)
             real(...)
@@ -48,7 +49,28 @@ function Chat.install(m)
     end
     m.DEFAULT_CHAT_FRAME, m.COMBATLOG = main, log
     m.CHAT_FRAMES = { "ChatFrame1", "ChatFrame2", "ChatFrame3", "ChatFrame4", "ChatFrame5" }
-    m.FCF_IsChatWindowIndexActive = function(i) return i == 1 or i == 2 or i == 3 or i == 5 end
+    -- the windows that are open, and the client's ways to open and close one (Blizzard_ChatFrameBase's FloatingChatFrame.lua)
+    m.__open = { true, true, true, false, true }
+    m.FCF_IsChatWindowIndexActive = function(i) return m.__open[i] == true end
+    m.FCF_DockFrame = function(frame) if not frame.isTemporary then m.__open[tonumber(frame:GetName():match("%d+"))] = true end end
+    m.FCF_Close = function(frame) m.__open[tonumber(frame:GetName():match("%d+"))] = false end
+    m.FCF_OpenNewWindow = function()
+        local i = 1
+        while m.__open[i] do i = i + 1 end
+        local frame = m._G["ChatFrame" .. i]
+        frame.store = {}
+        m.FCF_DockFrame(frame)
+        return frame, i
+    end
+    -- a conversation popped out: a window of its own, numbered past the ten the player can open
+    m.FCF_OpenTemporaryWindow = function()
+        local frame = Chat.window(m, "ChatFrame11")
+        frame.isTemporary = true
+        rawset(m._G, "ChatFrame11", frame)
+        m.CHAT_FRAMES[#m.CHAT_FRAMES + 1] = "ChatFrame11"
+        m.FCF_DockFrame(frame)
+        return frame
+    end
     m.print = function(...) m.DEFAULT_CHAT_FRAME:AddMessage(table.concat({ ... }, " ")) end
     -- what another chat addon draws: a window of its own, fed by its own hook on the game's
     m.__copy = Chat.window(m, nil)

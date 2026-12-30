@@ -472,6 +472,7 @@ test("demo: sim_uses_real_path: made-up lines go through the listener, the rules
     assertTrue(has(f.title:GetText(), "SIM"), f.title:GetText())
     playTo(iNS, "addon")
     assertEqual(iNS.Notify.Count("warning"), 1)
+    assertEqual(iNS.Notify.Count("addon"), 1, "the other one was taken out of chat")
     playTo(iNS, "mute")
     assertEqual(#iNS.Store.Mutes(), 1)
     assertEqual(iNS.Store.Mutes()[1].stopped, 1)

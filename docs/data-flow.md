@@ -16,12 +16,13 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
+| `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-The first three rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
-stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement ([Addon lines](#addon-lines)).
+The first four rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement, and has a post-hook on `FCF_DockFrame` ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
@@ -57,7 +58,7 @@ channel on or off by itself. `NS.Listen.Channels()` answers those and `SetChanne
 friends, guild and group; one that is off is passed over, so somebody known in another way too still counts. What is said in guild, party or raid
 chat goes by the same switches. The search for suggestions passes over all of them whatever the switches say.
 
-**Pausing** (`NS.Listen.SetPaused`, saved in the profile) shows what the rules would hide and still files it. The row notes that chat
+**Pausing** (`NS.Listen.SetPaused`, saved in the profile) shows what the rules would hide, and what other addons print, and still files it. The row notes that chat
 has shown it, so *show once* does not show it again right after the pause. Pause hiding, `/cs pause` and the
 first-run message's *Keep ads in chat* call it through `NS.SetByPath`. The board's footer says so while it lasts.
 
@@ -218,7 +219,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 old one back.
 
 **Other addons** (the switch over the table) lists `NS.AddonLines.List()`, each addon with *Hide* or *Show*. A sentence over the list says what those do at the
-moment. While `NS.Constants.HIDE_ADDON_LINES` is off it says that their messages are listed on the board and still shown in chat. It also says when the Addons tag shows them all, or was removed.
+moment: that they are on the board only, that the Addons tag shows them all, or that the tag was removed.
 
 ## The Muted tab
 
@@ -259,11 +260,18 @@ and `Export` puts what it gives out through the same checks first. With more in 
 
 ## Addon lines
 
-What other addons print never passes the client's chat filters, so `modules/AddonLines.lua` post-hooks `AddMessage` on the chat windows
-that are open at login.
+What other addons print never passes the client's chat filters, so `modules/AddonLines.lua` post-hooks `AddMessage` on the player's chat
+windows.
 
-**Hiding is switched off.** `NS.Constants.HIDE_ADDON_LINES` (`core/Constants.lua`) is `false` until the owner's `/cs probe` records are in. Lines are
-traced to their addon and filed, and stay in chat. Setting it to `true` is all it takes; the tests cover both.
+**Every chat window,** once each. Those open at login are hooked then. The client opens another by docking it (`FCF_DockFrame`: a new window, a channel
+popped out, the voice window, a reset), so that call is post-hooked. `UPDATE_CHAT_WINDOWS` and `UPDATE_FLOATING_CHAT_WINDOWS` tell of the
+windows the client sets up from what it saved, which can come after the login. A window that is closed keeps its hook, is not heard, and is heard again when it is
+opened again. A popped-out whisper, a pet battle's window and the combat log are never hooked. What players say needs none of this: the client asks the
+filter for each window that would show a line ([Listening](#listening)).
+
+**Hiding is on** for both clients. `NS.Constants.HIDE_ADDON_LINES` (`core/Constants.lua`) switches it: at `false` lines are filed and stay in chat
+([common-tasks.md](common-tasks.md)). It went on after the `/cs probe` records of 2026-12-30. They did not cover whispers, guild chat or an instance;
+ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 
 **Whose line it is.** Asked in this order, and the first yes leaves the line alone, unfiled:
 
@@ -276,7 +284,7 @@ traced to their addon and filed, and stay in chat. Setting it to `true` is all i
 5. It is this addon's own.
 6. It answers a slash command (below).
 7. It holds a link to a player or a channel. An addon may write saved chat back into the window, with whispers in it.
-8. It is blank, or the window has been closed or became a whisper's since it was hooked.
+8. It is blank, or the window has been closed since it was hooked.
 
 **On the next frame** the lines that came are filed, each as a row of kind `addon` with the Addons tag, through `NS.Judge.AddonLine`. The
 rules are not asked. Then each window is gone over once, however many lines go. Filing, with the look for errors, takes about 4 ms a frame
@@ -348,7 +356,7 @@ Choices the spec left open:
 
 ## The first-run message
 
-`modules/FirstRun.lua` shows one message, once for the account: ads now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
+`modules/FirstRun.lua` shows one message, once for the account: ads, and what other addons print, now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
 It is a LibKa0s toast that stays until it is answered.
 
 - It waits for the skin picker, which opens at the same login, and while the player is in combat or an instance. Combat or the stand-down takes it down
@@ -635,7 +643,7 @@ mode, in combat, in an instance and in a group. `modules/SimScenario.lua` has th
 
 A step invents the line and its sender, never what comes of it. `NS.Sim:Fire` hands it to `NS.Listen.Simulate`, which takes it in as the client's own are, by
 the event and then by the filter, and everything after that is the real thing. Each step says in the sim panel how many lines there were and how many chat would hide.
-An addon's lines go through `NS.AddonLines.Simulate`. `Compat.KnownSender` has a provider that knows the made-up players: one is a friend.
+An addon's lines go through `NS.AddonLines.Simulate`; they stand in no window, and count as taken out. `Compat.KnownSender` has a provider that knows the made-up players: one is a friend.
 
 Choices the plan left open:
 

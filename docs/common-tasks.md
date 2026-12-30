@@ -35,12 +35,12 @@
   word sets of `modules/Side.lua`.
 - Add the line it is about to the tables in `tests/test_side.lua`, with a made-up name.
 
-## Switch hiding of addon lines on
+## Switch hiding of addon lines off
 
-- Read the owner's probe records first: every probe from P-REMOVE to P-TAINT in `docs/retail-probes.md` and `docs/forever-probes.md`.
-- Set `C.HIDE_ADDON_LINES` to `true` in `core/Constants.lua`. The case *as shipped, hiding is off* in `tests/test_addon_lines.lua` says
-  what ships, so change it in the same commit, with the notes in `docs/data-flow.md`, `docs/ARCHITECTURE.md` and `README.md`.
-- The Tags tab's sentence over the other addons changes by itself.
+- It is on for both clients. Should a client change what the probe found (every probe from P-REMOVE to P-TAINT in `docs/retail-probes.md` and
+  `docs/forever-probes.md`), set `C.HIDE_ADDON_LINES` to `false` in `core/Constants.lua`. Lines are then still filed, and stay in chat.
+- In the same commit, change what says that they leave chat: the case `addons_hidden_as_shipped` in `tests/test_addon_lines.lua`, the first-run
+  message, the Tags tab's sentence over the other addons, the pause's lines, `docs/data-flow.md`, `docs/ARCHITECTURE.md` and `README.md`.
 
 ## Change what learning counts
 

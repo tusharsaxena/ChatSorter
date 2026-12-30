@@ -41,7 +41,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting, and which tags and rules alert |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
 | `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the channels by name, the pause, and pruning on a timer |
-| `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and (once switched on) taken out of chat |
+| `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and taken out of chat; every chat window the player has open, also one opened later |
 | `modules/Tabs.lua` | `NS.Tabs`: the window's tabs, the footer's words, and the timer of a tab that shows live numbers |
 | `modules/Board.lua` | `NS.Board`: what the Board tab lists and in which order, when it draws, and what can be done with an ad |
 | `modules/BoardView.lua` | how the board looks: the search, the side and the filters, All and the tags, the table and the ad that is looked at |

@@ -100,7 +100,6 @@ local function toast(iNS) return iNS.NotifyToast.instance:Stats() end
 
 test("notify_counts_by_kind", function()
     local iNS, w = fresh()
-    iNS.Constants.HIDE_ADDON_LINES = true
     iNS.Judge.SetTagAlert("ware", true)
     assertEqual(counts(iNS), "0 0 0 0")
     w.say("sampleware 2g")
@@ -419,7 +418,6 @@ end)
 
 test("notify: the list, group by group, and where its lines lead", function()
     local iNS, w = fresh()
-    iNS.Constants.HIDE_ADDON_LINES = true
     iNS.Judge.SetTagAlert("ware", true)
     for i = 1, 6 do w.say("sampleware " .. i .. "g", "Mock" .. string.char(96 + i)) end
     w.print("MockTalker", "report ready")

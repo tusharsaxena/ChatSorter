@@ -298,7 +298,6 @@ Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), aNS, am)
 aNS.addon:OnInitialize()
 aNS.db.profile.skin.pickerSeen = true
 aNS.addon:OnEnable()
-aNS.Constants.HIDE_ADDON_LINES = true
 am.debugprofilestop = function() return os.clock() * 1000 end
 am.__stack = ("[Interface/AddOns/Blizzard_SharedXML/a.lua]:9: in function <x>\n"):rep(6)
     .. "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>\n" .. ("[C]: in function `pcall'\n"):rep(8)

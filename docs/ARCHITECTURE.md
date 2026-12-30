@@ -89,7 +89,7 @@ notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all
 and the stand-up registers them again (slash-commands-§7). `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`
-are heard only while `/cs probe watch` runs. The client's `ChatFrame.OnEditBoxPreSendText` announcement tells when a slash command was
+are heard only while `/cs probe watch` runs. `UPDATE_CHAT_WINDOWS` and `UPDATE_FLOATING_CHAT_WINDOWS`, in the first list too, have the addon lines hook a chat window that came after the login. The client's `ChatFrame.OnEditBoxPreSendText` announcement tells when a slash command was
 typed (`NS.Compat.OnTypedCommand`). The lifecycle and the latch: [data-flow.md](data-flow.md).
 
 ## Taint Notes
@@ -104,13 +104,13 @@ files them itself while its chat code loads, before any addon runs, so none is w
 filed then are other addons' commands. SMOKE: SLASH-2 checks the clash and SLASH-3 that the secure commands
 still work.
 
-At login `modules/AddonLines.lua` post-hooks `AddMessage` on the chat windows that are open (`NS.Compat.HookChatLines`), and the
-probe's steps add a hook of their own. A hook cannot be taken out, so each asks one question and
-returns while the addon is off or no step runs. The hook touches only this addon's own data; lines are taken out on the next frame, and only once
-`NS.Constants.HIDE_ADDON_LINES` is on. A window that is not open is never hooked: the client copies a conversation into
-one when it is popped out, comparing values as it goes, and a hook there would make them secret and stop the copy
-(EllesmereUI's chat documents the same). A window hooked while open and later closed keeps its hook until the next
-`/reload`, so popping a conversation out into it can fail until then. The watch also puts a filter that lets everything through on channel, say and yell for its ten
+`modules/AddonLines.lua` post-hooks `AddMessage` on each chat window the player has open, at login or when it is opened (`NS.Compat.HookChatLines`), and
+`FCF_DockFrame`, which the client calls to open one (`NS.Compat.OnChatWindowOpened`). The probe's steps add a hook of their own. A hook cannot be taken out, so each asks one question and
+returns while the addon is off or no step runs. The hook touches only this addon's own data; lines are taken out on the next frame, while
+`NS.Constants.HIDE_ADDON_LINES` is on. The window of a popped-out conversation is never hooked: the client copies the lines into
+it, comparing values as it goes, and a hook there would make them secret and stop the copy
+(EllesmereUI's chat documents the same). Those windows are numbered past the ten the player can open, and the client uses only them again for
+the next conversation (`FCF_OpenTemporaryWindow`, both clients), so a hook on a window of the player's that was closed since does no harm. It stays until the next `/reload`. The watch also puts a filter that lets everything through on channel, say and yell for its ten
 minutes. Removing a line runs the window's own `RemoveMessagesByPredicate`. Whether any of this taints chat is probe
 P-TAINT ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 
@@ -133,7 +133,6 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The first-run message is once for the account, and what it sets is the profile's: a profile made later hides ads from the start.
 - Whether an addon's line is an error is told from English words and Lua's own messages.
 - An addon that collects minimap buttons moves the dots with the button. Where it draws the button in another size or shape they may sit off its rim.
-- While addon lines stay in chat, the blue dot has nothing to count. An addon's error is a warning all the same.
 - A tag's icon cannot be chosen, and nothing draws it yet.
 - A tag that is removed leaves the ads of this realm and faction. Saved ads elsewhere still name it, which shows nowhere; a shipped tag that is put
   back is on them again.
@@ -141,9 +140,9 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
 - A channel by name is typed in; there is no list of the channels you are in to pick from.
-- What other addons print is filed but not taken out of chat until the probe's records are in (`NS.Constants.HIDE_ADDON_LINES`).
-- An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
-  has started is missed.
+- An addon's line is heard only from the login on. What an addon prints before Chat Sorter has started is missed.
+- An addon's line in a popped-out whisper's window or the combat log is not heard.
+- EllesmereUI's chat may keep its copy of a line that was taken out until the next line of chat.
 - When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
 - Learning mode's list of common words is English. Its suggestions show in the window's Rules tab only.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in

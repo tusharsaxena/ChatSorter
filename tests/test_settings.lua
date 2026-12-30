@@ -415,7 +415,7 @@ test("settings: /cs pause stops hiding and starts it again, and says so", functi
     m.__resetPrinted()
     iNS.Slash:OnSlash("pause")
     assertTrue(iNS.Listen.IsPaused())
-    assertTrue(said(m):find("Hiding is paused", 1, true) ~= nil, said(m))
+    assertTrue(said(m):find("Hiding is paused: ads and addon messages stay in chat", 1, true) ~= nil, said(m))
     assertFalse(w.hidden("trade", "sampleware"))
     iNS.Slash:OnSlash("pause on")
     assertTrue(iNS.Listen.IsPaused(), "on stays on")

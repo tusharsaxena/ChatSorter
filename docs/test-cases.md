@@ -81,7 +81,7 @@ Total.
 - compat: the combat read answers a plain boolean, and the API's absence answers no
 - compat: the guard tells a secret from a plain value
 
-### test_compat_chat.lua (15)
+### test_compat_chat.lua (16)
 
 - compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
 - compat chat: a window that cannot remove lines answers nil
@@ -93,6 +93,7 @@ Total.
 - compat chat: a typed command is announced, talk is not, and a hidden text raises nothing
 - compat chat: no stack, or a secret one, has no owner and raises nothing
 - compat chat: a hook costs nothing while it is not armed, and hands on the event
+- compat chat: a window that opens is told, by its docking, and a client without it says so
 - compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over
 - compat chat: the channels with the client's record of each, and no question about a hidden name
 - compat chat: the filter calls answer whether the client has them
@@ -281,9 +282,10 @@ Total.
 - judge_uses_the_players_tags_for_a_row
 - judge_no_match_no_garbage
 
-### test_listen.lua (22)
+### test_listen.lua (23)
 
 - listen_one_line_many_frames
+- listen_channel_only_in_second_window
 - listen_no_frame_still_filed
 - listen: a line only a chat window hears of, with no event before it, is judged too
 - listen: a line the client gives no id is counted once for each time it is said
@@ -351,10 +353,11 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
-### test_addon_lines.lua (26)
+### test_addon_lines.lua (31)
 
-- addons: as shipped, hiding is off: a line is traced and filed, and stays in chat
-- addons: with hiding on, the line goes on the next frame and is on the board
+- addons_hidden_as_shipped
+- addons: with hiding switched off a line is traced and filed, and stays in chat
+- addons: the line goes on the next frame, never inside the hook
 - addons_player_lines_never_claimed
 - addons_game_handler_on_stack_kept
 - addons_blames_first_addon_folder
@@ -373,6 +376,10 @@ Total.
 - addons: a line printed into two windows goes from both and counts once; one printed twice counts twice
 - addons: a line another addon stamped before or after our hook is found as it is stored
 - addons: a closed window or a whisper's is never hooked, nor heard once it becomes one
+- addons_window_opened_later
+- addons: a window the client brings back from its own settings is heard as well
+- addons_window_reopened_hooked_once
+- addons: a window opened while the addon is off is hooked when it is on again
 - addons: a long line is filed cut short, never inside a link, a letter or a color, and still taken out whole
 - addons: an error leaves the line in chat and is reported once
 - addons: while the addon is off a line costs one question, and what waited stays
@@ -724,7 +731,7 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 10 |
 | test_compat.lua | 4 |
-| test_compat_chat.lua | 15 |
+| test_compat_chat.lua | 16 |
 | test_launcher.lua | 5 |
 | test_window.lua | 19 |
 | test_keybinds.lua | 4 |
@@ -738,9 +745,9 @@ Total.
 | test_side.lua | 13 |
 | test_store.lua | 14 |
 | test_judge.lua | 12 |
-| test_listen.lua | 22 |
+| test_listen.lua | 23 |
 | test_learn.lua | 42 |
-| test_addon_lines.lua | 26 |
+| test_addon_lines.lua | 31 |
 | test_board.lua | 19 |
 | test_rules_tab.lua | 20 |
 | test_tester.lua | 4 |
@@ -766,4 +773,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **552** |
+| **Total** | **559** |

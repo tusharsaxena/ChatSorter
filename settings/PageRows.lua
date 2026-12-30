@@ -95,7 +95,7 @@ PR.ads = {
         get = function() return NS.Listen.IsPaused() end,
         set = function(v) NS.Listen.SetPaused(v) end,
         onChange = function() NS.Tabs.PaintFooter() end },
-        L["Leaves ads in chat. They still go on the board, and muted players stay hidden. The same as /cs pause, and as Keep ads in chat in the first message."]),
+        L["Leaves ads and addon messages in chat. They still go on the board, and muted players stay hidden. The same as /cs pause, and as Keep ads in chat in the first message."]),
     { path = "global.keep", page = "general", group = PR.ADS, subgroup = KEEPING, default = G.keep,
         type = "number", widget = "Dropdown", label = L["Keep ads for"],
         values = times(0, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 2 * DAY, 3 * DAY, 7 * DAY),

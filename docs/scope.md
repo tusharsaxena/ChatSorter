@@ -11,7 +11,7 @@ The Rules tab changes the rules and their word lists, tries them on a message, a
 each other addon, and the Muted tab holds the players you want to hear nothing of.
 
 This version reads the public channels, say and yell, hides what its rules match (the shipped ones are placeholders) and lists it on a board: searched, filtered by
-tag, side, channel and time, and sorted. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
+tag, side, channel and time, and sorted. It does the same with what other addons print, in every chat window. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
 The first login shows one message: where the ads went, and a button to keep them in chat.
 
 Up to four dots on the minimap button count warnings, ads you asked to be told about, addon messages and new suggestions. An ad you asked for also shows a message on the screen.
