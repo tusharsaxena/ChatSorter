@@ -1,0 +1,3 @@
+Whole-addon review at 31c9dfa: 1 high, 4 medium, 7 low; first audit: 3 medium, 14 low, 1 info. Fixed in 678c1ff.
+Independent review of 678c1ff: 2 medium, 6 low, all fixed in 7649666. The fixes in 7649666 were read by the lead only.
+Bundles: docs/reviews/2026-12-31, docs/audits/2026-12-31.
