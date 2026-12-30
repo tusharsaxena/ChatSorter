@@ -10,7 +10,8 @@ it is: summons, water, gold selling, guild recruiting. What is hidden and what s
 tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
-them on its Board tab, in a full size and a small one. An in-game check, `/cs probe`, measures how each client treats
+them on its Board tab, in a full size and a small one. The Rules tab changes the rules and the word lists, tries them on a message, and
+gives them away or takes them over as a string. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -23,7 +24,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs and the board, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board and the rule editor, the tester, import and export, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -61,12 +62,12 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
 - `NS.MSG.RULE_STOPPED` = `Ka0s_ChatSorter_RuleStopped`, sent with a rule's id when the step limit switches the rule
-  off. Nothing subscribes yet; the notifications will (CS-NOTIFY).
+  off. The Rules tab subscribes and draws later; the notifications will too (CS-NOTIFY).
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
   what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. The
   board subscribes ([data-flow.md](data-flow.md#the-board)).
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
-  change to the open ones. Nothing subscribes yet; the Rules tab and the notifications will (CS-SUGGEST, CS-NOTIFY).
+  change to the open ones. Nothing subscribes yet; the suggestions and the notifications will (CS-SUGGEST, CS-NOTIFY).
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
   `{ taken, rows }`: how many went out of chat and the ids of their rows. Nothing subscribes yet; the notifications will (CS-NOTIFY).
 
@@ -119,8 +120,11 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
 
-- The window has the Board tab alone. Rules, Tags and Muted come with their items (CS-EDIT, CS-TABS), so a mute for good can't be taken off
-  in the game yet, and neither can a tag's chat setting be changed.
+- The window has no Tags and no Muted tab yet (CS-TABS), so a mute for good can't be taken off in the game, and tags can only be made or changed by
+  importing them.
+- The Rules tab is in the full window only; the small one shows the board.
+- A rule of words becomes a pattern only up to three rows, and a pattern never becomes words again.
+- The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
 - Which chat is watched, the pause and learning mode's switch and limits have no control yet (CS-SET).
 - What other addons print is filed but not taken out of chat until the probe's records are in (`NS.Constants.HIDE_ADDON_LINES`).

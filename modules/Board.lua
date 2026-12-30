@@ -52,7 +52,26 @@ local CHANNELS = {
     yell = L["Yell"], guild = L["Guild"], party = L["Party"], raid = L["Raid"], system = L["System"],
 }
 
-local function channelName(key) return CHANNELS[key] or tostring(key):gsub("^#", "") end
+local function channelName(key) return CHANNELS[key] or (tostring(key):gsub("^#", "")) end
+
+--- The keys of the channels a rule can be kept to: the game's own, those there are ads from, and those in `also`.
+function Board.ChannelKeys(also)
+    local out, seen = {}, {}
+    local function add(key) if not seen[key] then out[#out + 1], seen[key] = key, true end end
+    for key in pairs(CHANNELS) do add(key) end
+    for key in pairs(Store.Channels()) do add(key) end
+    for _, key in ipairs(also or {}) do add(key) end
+    table.sort(out, function(a, b) return channelName(a) < channelName(b) end)
+    return out
+end
+
+--- The names of some channels, given by their keys, in one line.
+function Board.ChannelNames(keys)
+    local out = {}
+    for i, key in ipairs(keys) do out[i] = channelName(key) end
+    table.sort(out)
+    return table.concat(out, ", ")
+end
 
 local ages, times = {}, {}      -- the few texts there are, each made once
 
@@ -365,6 +384,9 @@ function Board.OpenCard(row)
     end
 end
 
+--- See on the Rules tab which rules match the row's message, and why. What an addon prints has its tag from no rule.
+function Board.Test(row) NS.RulesTab.TryMessage(row.raw) end
+
 --- Mute the row's player, for good or with `brief` for this session.
 function Board.Mute(row, brief)
     if not Store.Mute(row.sender, brief) then return end
@@ -425,6 +447,7 @@ function Board.MenuRows(row)
         add("invite", L["Invite"], function() Board.Invite(row) end)
         if Compat.HasPlayerCard() then add("betterwho", L["Better Who"], function() Board.OpenCard(row) end) end
     end
+    if isPlayer then add("test", L["Test"], function() Board.Test(row) end) end
     rows[#rows + 1] = { value = "tags", label = L["Change tags"], submenu = Board.TagRows(row.id) }
     if isPlayer then rows[#rows + 1] = { value = "mute", label = L["Mute"], submenu = Board.MuteRows(row) } end
     return rows

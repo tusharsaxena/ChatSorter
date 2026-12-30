@@ -205,6 +205,7 @@ local function buildButtons(view, detail)
         { "betterwho", 88, L["Better Who"], on(Board.OpenCard), { tip = L["See who this is, in Better Who."] } },
         { "tags", 96, L["Change tags"], on(function(row, b) NS.ContextMenu(b, Board.TagRows(row.id)) end),
             { tip = L["For this ad and when it is said again. The rules stay as they are."] } },
+        { "test", 58, L["Test"], on(Board.Test), { tip = L["See which rules match this ad, and why."] } },
         { "mute", 68, L["Mute"], on(function(row, b) NS.ContextMenu(b, Board.MuteRows(row)) end),
             { tip = L["Hide everything this player says, in chat and here."] } },
     }
@@ -219,7 +220,7 @@ local function buildButtons(view, detail)
 end
 
 -- Two rows of buttons at the pane's foot, those that do not fit the ad left out.
-local BUTTON_ROWS = { { "whisper", "invite", "betterwho" }, { "tags", "mute" } }
+local BUTTON_ROWS = { { "whisper", "invite", "betterwho" }, { "tags", "mute", "test" } }
 local function placeButtons(view, detail, isPlayer)
     for r, keys in ipairs(BUTTON_ROWS) do
         local x = PAD

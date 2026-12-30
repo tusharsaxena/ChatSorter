@@ -5,14 +5,14 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-385%2F385_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-412%2F412_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
 Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
-window. Changing the rules comes next.
+window. You can change those rules and write your own. Setting up tags comes next.
 
 Supports Retail and WoW Forever.
 
@@ -47,9 +47,28 @@ Click one to read all of it. Links in it work as they do in chat. The buttons un
 - **Whisper** or **Invite** the player. Whisper only opens the chat box, and you write the message.
 - See the player in **Better Who**, if you have that addon.
 - **Change tags**, for this ad and when it's said again.
+- **Test** it, which shows the rules that match it and the words that did it.
 - **Mute** the player, for this session or for good.
 
 In the small window, right-click an ad for the same choices.
+
+### Changing the rules
+
+The **Rules** tab lists every rule. Click one to open it. A rule matches when a message has one word from each row, and none of the words under
+*but none of*. Type a word and press Enter to add it, or use **+ list** for a ready-made list with the short names and misspellings
+already in it. Then pick the tags it gives.
+
+**Text** shows the same rule as one line you can type. **Regex** is for patterns, if you know them. Nothing you change counts until you press
+**Save**. A shipped rule can always be put back to how it came.
+
+Paste a message at the bottom to see which rules match it and what your chat would do.
+
+**Word lists** holds the ready-made lists. You can change them and add your own.
+
+### Sharing rules
+
+**Export** puts your own rules, tags and lists, and what you changed, in one string to copy. To use someone else's, press **Import** and paste it. You see
+everything it will change before you press the button.
 
 ### Commands
 
@@ -73,8 +92,7 @@ start test or sim mode, or show the window.
 
 It reads trade, services, group finder, general and player-made channels, plus say and yell, and compares each
 message with a list of rules. A rule gives a message one
-or more tags, like Summons or Gold selling, and decides whether it stays in your chat. You'll be able to change
-the rules and write your own.
+or more tags, like Summons or Gold selling, and the tags decide whether it stays in your chat.
 
 It also keeps a copy of what your other addons print. Those lines stay in your chat for now.
 
@@ -90,6 +108,7 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 | Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen. |
 | Where are the gold sellers? | Blocked ads only show when you click their tag. |
 | How do I get the ads back in my chat? | Type `/cs disable`. |
+| Why did my rule stop working? | If it says *stopped*, its pattern was too slow. Make it simpler and save it. |
 | Will it read my whispers? | No, never. |
 | I use CombatStatus. What happens to `/cs`? | It opens Chat Sorter. Use `/combatstatus` for CombatStatus. |
 
@@ -122,7 +141,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; settings, commands, minimap button and skins |
+| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; settings, commands, minimap button and skins |
 
 ## Credits
 

@@ -66,6 +66,8 @@ core\WidgetsSetup.lua
 core\Tip.lua
 # Conventional: NS.UI, the buttons, labels, list rows and tag chips the window's files build.
 core\UI.lua
+# LOAD-BEARING: adds the edit boxes, the word strips and the scroll pane to NS.UI at FILE SCOPE.
+core\UIEdit.lua
 # LOAD-BEARING: NS.Lifecycle, which core\PerfSetup.lua hands LibKa0s-Perf-1.0 at FILE SCOPE.
 core\LifecycleSetup.lua
 # LOAD-BEARING: NS.Perf, a file-scope upvalue in any module that brackets a hot path.
@@ -96,6 +98,8 @@ modules\Regex.lua
 modules\RuleText.lua
 # Conventional: NS.Rules, the rules in use and what they match; reads the store and NS.SHIPPED at CALL time.
 modules\Rules.lua
+# LOAD-BEARING: adds NS.Rules.ToRegex at FILE SCOPE.
+modules\RuleRegex.lua
 # Conventional: NS.Store, the rows of the board and the mute list; reads the store at CALL time.
 modules\Store.lua
 # Conventional: NS.Judge, one message in and a verdict out; its client questions come through a seam.
@@ -113,6 +117,15 @@ modules\Tabs.lua
 modules\Board.lua
 modules\BoardFull.lua
 modules\BoardCompact.lua
+# Conventional: NS.Tester and NS.Share, what the Rules tab works with; reached at CALL time.
+modules\Tester.lua
+modules\Share.lua
+modules\RuleDraft.lua
+# LOAD-BEARING: the Rules tab registers into modules\Tabs.lua and makes its bus target at FILE SCOPE; its two panes add
+# themselves to it, so they follow.
+modules\RulesTab.lua
+modules\RuleEditor.lua
+modules\ShareView.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

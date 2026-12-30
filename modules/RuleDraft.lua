@@ -1,0 +1,289 @@
+local _, NS = ...
+-- modules/RuleDraft.lua — NS.Draft: the rules and lists as the player is changing them. Nothing here reaches chat until
+-- Save, so a rule that is half written never hides anything. No frame and no client call.
+--
+-- A DRAFT is { key, kind ("rules" or "lists"), item (a whole rule or list, as NS.Rules.Copy hands it out), dirty, view,
+-- text, err, unread, words, save }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
+-- wrong with it; the item then keeps the last condition that could be read. `unread` is such a text left behind in another
+-- view. `words` is the condition a pattern was
+-- made from. A draft with changes is kept until it is saved or undone, for this session, also while another one is
+-- looked at.
+local Draft = {}
+NS.Draft = Draft
+
+local L = NS.L
+
+local drafts = {}      -- key -> draft
+local lastNew = 0
+local wordView = "builder"      -- how rules of words were last looked at
+
+local function emptyCond() return { any = {}, none = {} } end
+
+local function viewOf(item) return item.cond and (item.cond.regex and "regex" or wordView) or nil end
+
+local function make(key, kind, item)
+    local d = { key = key, kind = kind, item = item, dirty = false, view = viewOf(item), revision = NS.Rules.Revision() }
+    drafts[key] = d
+    return d
+end
+
+--- The draft of a saved rule or list: the one with the player's changes, else a new copy. Nil when it is not there.
+function Draft.Open(kind, id)
+    local key = kind .. ":" .. id
+    local d = drafts[key]
+    if d and d.revision == NS.Rules.Revision() then return d end
+    local item = NS.Rules.Copy(kind, id)
+    if not item then
+        drafts[key] = nil
+        return nil
+    end
+    if d and d.dirty then return d end
+    local new = make(key, kind, item)
+    -- looked at as before, unless its words became a pattern or the other way
+    if d and item.cond and (d.item.cond.regex == nil) == (item.cond.regex == nil) then new.view = d.view end
+    return new
+end
+
+--- A new rule or list that is not saved. `item` fills it; `save(item)`, answering an id or nil and a sentence, takes the
+--- place of NS.Rules.Save.
+function Draft.New(kind, item, save)
+    lastNew = lastNew + 1
+    local new = kind == "lists" and { id = "", words = {} } or { name = "", enabled = true, cond = emptyCond(), tags = {} }
+    for k, v in pairs(item or {}) do new[k] = v end
+    if new.cond then new.cond = NS.Rules.TidyCond(new.cond) end
+    local d = make("new:" .. lastNew, kind, new)
+    d.new, d.save, d.dirty = lastNew, save, true
+    return d
+end
+
+--- The draft with this key, or nil.
+function Draft.Get(key) return drafts[key] end
+
+--- Whether a saved rule or list has changes that are not saved.
+function Draft.IsChanged(kind, id)
+    local d = drafts[kind .. ":" .. id]
+    return d ~= nil and d.dirty
+end
+
+--- The new ones that are not saved, oldest first.
+function Draft.News(kind)
+    local out = {}
+    for _, d in pairs(drafts) do if d.new and d.kind == kind then out[#out + 1] = d end end
+    table.sort(out, function(a, b) return a.new < b.new end)
+    return out
+end
+
+--- Forget a draft and its changes.
+function Draft.Drop(d) drafts[d.key] = nil end
+
+-- ── changing one ────────────────────────────────────────────────────────────────────────────
+
+--- Note that the item was changed, for a field that is set directly (name, tags, channels).
+function Draft.Touch(d) d.dirty = true end
+
+-- The condition was changed other than by typing it, so what was typed is out of date.
+local function changed(d)
+    d.text, d.err, d.unread, d.dirty = nil, nil, nil, true
+end
+
+local function setCond(d, cond)
+    d.item.cond = cond
+    changed(d)
+end
+
+-- The words of one row: a row of the condition by its number, or "none" for those to leave out; for a list its own.
+local function rowOf(d, row, make_)
+    if d.kind == "lists" then return d.item.words end      -- it has one row only
+    local cond = d.item.cond
+    if row == "none" then
+        if not cond.none and make_ then cond.none = {} end
+        return cond.none or {}
+    end
+    if make_ then
+        for i = #cond.any + 1, row do cond.any[i] = {} end
+    end
+    return cond.any[row] or {}
+end
+Draft.Row = rowOf
+
+local function has(words, word)
+    for _, w in ipairs(words) do if w:lower() == word:lower() then return true end end
+    return false
+end
+
+--- Add what was typed to a row: a word, a phrase, a list as {name}, or several with commas between them.
+function Draft.AddWord(d, row, typed)
+    local words = rowOf(d, row, true)
+    for part in typed:gsub("|", " "):gmatch("[^,]+") do
+        local word = part:match("^%s*(.-)%s*$")
+        if word ~= "" and not has(words, word) then words[#words + 1] = word end
+    end
+    changed(d)
+end
+
+function Draft.RemoveWord(d, row, i)
+    table.remove(rowOf(d, row), i)
+    changed(d)
+end
+
+--- Add an empty row of words, or take one out.
+function Draft.AddRow(d)
+    local any = d.item.cond.any
+    any[#any + 1] = {}
+    if #any == 1 then any[2] = {} end      -- the first one was on show without being there
+end
+
+function Draft.RemoveRow(d, row)
+    table.remove(d.item.cond.any, row)
+    changed(d)
+end
+
+--- How many rows of words the builder shows: there is always one to begin with.
+function Draft.Rows(d) return math.max(1, #(d.item.cond.any or {})) end
+
+--- Whether a condition holds no word to look for and no pattern.
+function Draft.IsEmpty(d)
+    local cond = d.item.cond
+    if cond.regex then return false end
+    for _, row in ipairs(cond.any) do if #row > 0 then return false end end
+    return true
+end
+
+--- What stands in the text box or the pattern box.
+function Draft.Text(d)
+    if d.text then return d.text end
+    local cond = d.item.cond
+    if d.view == "regex" then return cond.regex or "" end
+    return not cond.regex and NS.RuleText.Format(cond) or ""
+end
+
+-- A pattern may be fine and still have a word beside it that is not: only the pattern itself is judged here.
+local function readRegex(d, text)
+    local cond = { regex = text }
+    local works, err = NS.Rules.Compile(cond)
+    if not works then return nil, err end
+    cond.none = d.item.cond.none
+    return cond
+end
+
+--- Take what was typed in the text box or the pattern box. While it cannot be read the rule keeps its last condition.
+function Draft.Type(d, text)
+    local cond, err
+    if d.view == "regex" then cond, err = readRegex(d, text) else cond, err = NS.RuleText.Parse((text:gsub("|", " "))) end
+    if cond then
+        d.item.cond, d.err = cond, nil
+        -- kept as typed: written anew it would jump under the player's hands
+        d.text = text
+    else
+        d.text, d.err = text, err
+    end
+    d.dirty = true
+end
+
+--- Look at the condition as "builder", "text" or "regex". Every view shows the last condition that could be read; what was
+--- typed and could not is there again when the player comes back to it, if nothing else changed.
+function Draft.SetView(d, view)
+    if view == d.view then return end
+    local back = d.unread
+    d.unread = d.err and { view = d.view, text = d.text } or back
+    d.text, d.err, d.view = nil, nil, view
+    if view ~= "regex" then wordView = view end
+    if back and back.view == view then
+        d.unread = nil
+        Draft.Type(d, back.text)
+    end
+end
+
+--- Turn the words into a pattern. True, or nil and a sentence saying why it cannot. A rule without words begins with an
+--- empty pattern.
+function Draft.ToRegex(d)
+    local cond, err
+    if Draft.IsEmpty(d) then
+        cond = { regex = "", none = d.item.cond.none }
+    else
+        cond, err = NS.Rules.ToRegex(d.item.cond)
+    end
+    if not cond then return nil, err end
+    d.words, d.wordsDirty = d.item.cond, d.dirty
+    setCond(d, cond)
+    d.view = "regex"
+    return true
+end
+
+--- Go back to words: those the pattern was made from just now, or none while there is no pattern yet. True, or nil and a
+--- sentence, for a pattern cannot be read back into words.
+function Draft.ToWords(d)
+    local cond = d.item.cond
+    if d.words then
+        setCond(d, d.words)
+        d.dirty = d.wordsDirty
+    elseif cond.regex ~= "" then
+        return nil, L["A pattern cannot be turned back into words. Make a new rule for that."]
+    else
+        setCond(d, { any = {}, none = cond.none or {} })
+    end
+    d.words, d.view = nil, wordView
+    return true
+end
+
+function Draft.HasTag(d, id)
+    for _, tag in ipairs(d.item.tags) do if tag == id then return true end end
+    return false
+end
+
+-- Put `value` in a list or take it out.
+local function flip(list, value)
+    for i, v in ipairs(list) do
+        if v == value then return table.remove(list, i) end
+    end
+    list[#list + 1] = value
+end
+
+function Draft.FlipTag(d, id)
+    flip(d.item.tags, id)
+    d.dirty = true
+end
+
+--- Count only in this channel as well, or not any more; nil for everywhere. The last one taken out means everywhere.
+function Draft.FlipChannel(d, key)
+    local where = key and (d.item.channels or {}) or nil
+    if where then flip(where, key) end
+    d.item.channels = where and #where > 0 and where or nil
+    d.dirty = true
+end
+
+--- Switch a rule on or off. That is done at once for a saved one, and none of its other changes is saved with it.
+function Draft.SetEnabled(d, on)
+    if not d.new then
+        local item = NS.Rules.Copy("rules", d.item.id)
+        if not item then return nil, L["It is not there any more."] end
+        item.enabled = on
+        local id, err = NS.Rules.Save("rules", item)
+        if not id then return nil, err end
+    end
+    d.item.enabled = on
+    return true
+end
+
+--- What is wrong with it, for the player; nil when all is well.
+function Draft.Problem(d)
+    if d.err then return d.err end
+    if d.kind == "lists" then
+        return #d.item.words == 0 and L["This list has no words yet."] or nil
+    end
+    return NS.Rules.ProblemOf(d.item)
+end
+
+--- Save it and forget the draft. Answers the id, or nil and a sentence.
+function Draft.Save(d)
+    if d.err then return nil, d.err end
+    if d.item.name then d.item.name = d.item.name:gsub("|", " "):match("^%s*(.-)%s*$") end      -- no code of the client's
+    if d.new and d.kind == "lists" and NS.Rules.Get("lists", d.item.id) then
+        return nil, L["There is a list with that name already."]
+    end
+    local save = d.save or function(item) return NS.Rules.Save(d.kind, item) end
+    local id, err = save(d.item)
+    if not id then return nil, err end
+    drafts[d.key] = nil
+    return id
+end

@@ -1,0 +1,98 @@
+local _, NS = ...
+-- modules/RuleRegex.lua — NS.Rules.ToRegex: a rule of words written as a pattern, for a player who wants to go on from
+-- there. Pure: no client call and no frame. There is no way back.
+--
+-- A pattern reads from left to right, so it has to name every order in which the rows of words may come. That is why it
+-- is done for three rows at the most. The words to leave out stay beside the pattern, since a pattern has no "not".
+--
+-- LOAD ORDER. After modules/Rules.lua, which it adds to at FILE SCOPE.
+
+local Rules = NS.Rules
+local L = NS.L
+
+--- How many rows of words can be turned into a pattern.
+Rules.REGEX_ROWS = 3
+
+-- The words and phrases of a row as messages are cleaned to, its lists opened, each once.
+local function termsOf(row)
+    local out, seen = {}, { [""] = true }
+    local function add(word)
+        local text = NS.Clean.Text(word).text
+        if not seen[text] then out[#out + 1], seen[text] = text, true end
+    end
+    for _, term in ipairs(row) do
+        local name = NS.RuleText.ListName(term)
+        local list = name and Rules.Get("lists", name)
+        if list then
+            for _, word in ipairs(list.words) do add(word) end
+        elseif not name then
+            add(term)
+        end
+    end
+    return out
+end
+
+local function holds(text, phrase) return (" " .. text .. " "):find(" " .. phrase .. " ", 1, true) ~= nil end
+
+-- A word that two rows share. One mention of it meets both rows of words, and a pattern would want it twice.
+local function shared(a, b)
+    for _, x in ipairs(a) do
+        for _, y in ipairs(b) do
+            if holds(x, y) then return y end
+            if holds(y, x) then return x end
+        end
+    end
+end
+
+local function sharedByAny(rows)
+    for i = 1, #rows do
+        for k = i + 1, #rows do
+            local word = shared(rows[i], rows[k])
+            if word then return word end
+        end
+    end
+end
+
+-- One row as a pattern of whole words. A dot, in 1.5k, is the only mark a cleaned word can hold.
+local function anyOf(terms)
+    local out = {}
+    for i, term in ipairs(terms) do out[i] = term:gsub("%.", "\\.") end
+    if #out == 1 then return "\\b" .. out[1] .. "\\b" end
+    return "\\b(" .. table.concat(out, "|") .. ")\\b"
+end
+
+-- The rows after one another, in every order.
+local function anyOrder(rows)
+    if #rows == 1 then return rows[1] end
+    local ways = {}
+    for i, first in ipairs(rows) do
+        local rest = {}
+        for k, row in ipairs(rows) do if k ~= i then rest[#rest + 1] = row end end
+        ways[i] = first .. ".*" .. anyOrder(rest)
+    end
+    return "(" .. table.concat(ways, "|") .. ")"
+end
+
+--- A condition of words as one with a pattern that finds the same messages, or nil and a sentence saying why not.
+function Rules.ToRegex(cond)
+    local rows = {}
+    for _, row in ipairs(cond.any or {}) do
+        local terms = termsOf(row)
+        if #terms > 0 then rows[#rows + 1] = terms end
+    end
+    local works, problem = Rules.Compile(cond)
+    if not works then return nil, problem end
+    if #rows > Rules.REGEX_ROWS then
+        return nil, L["This rule has %d rows of words. A pattern has to name every order they can come in, so it works for up to %d."]
+            :format(#rows, Rules.REGEX_ROWS)
+    end
+    local word = sharedByAny(rows)
+    if word then
+        return nil, L["%s is in two rows. A pattern would ask for it twice, so take it out of one of them first."]:format(word)
+    end
+    for i, terms in ipairs(rows) do rows[i] = anyOf(terms) end
+    local out = Rules.TidyCond({ regex = anyOrder(rows), none = cond.none })
+    works, problem = Rules.Compile(out)
+    if not works then return nil, problem end
+    return out
+end

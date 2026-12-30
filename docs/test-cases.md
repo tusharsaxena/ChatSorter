@@ -376,6 +376,42 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
+### test_rules_tab.lua (13)
+
+- edit_builder_text_same_rule
+- edit_bad_text_keeps_last_good
+- edit_words_into_a_pattern
+- edit_when_words_make_no_pattern
+- edit_new_rule
+- edit_keeps_a_lost_tag
+- edit_shipped_rule_and_back
+- edit_word_lists
+- edit_suggestion_is_saved_by_its_owner
+- tester_from_board_row
+- rules_tab_says_a_rule_was_stopped
+- rules_tab_shares
+- rules_tab_without_the_library
+
+### test_tester.lua (4)
+
+- tester_explains
+- tester_uses_the_edited_rule
+- tester_says_where_a_rule_counts
+- tester_says_when_a_pattern_took_too_long
+
+### test_share.lua (10)
+
+- share_round_trip
+- share_keeps_what_is_there
+- share_two_of_one_name
+- share_only_what_was_changed
+- share_shows_changes_first
+- share_puts_back_what_was_removed
+- share_leaves_out_rules_of_the_other_client
+- share_bad_string_changes_nothing
+- share_checks_everything
+- share_chat_settings_optional
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -544,6 +580,9 @@ Total.
 | test_learn.lua | 38 |
 | test_addon_lines.lua | 24 |
 | test_board.lua | 16 |
+| test_rules_tab.lua | 13 |
+| test_tester.lua | 4 |
+| test_share.lua | 10 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -559,4 +598,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **385** |
+| **Total** | **412** |

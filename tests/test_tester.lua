@@ -1,0 +1,85 @@
+-- tests/test_tester.lua — what the tester says about a message (modules/Tester.lua) and how it is reached from the board.
+-- Every line and name here is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+-- An enabled addon that ships two tags, one list and these rules: { id, text or { regex = pattern }, tag, more }.
+local function fresh(rules)
+    local iNS, m = T.newAddon()
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = {
+        tags = {
+            { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
+            { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "show" },
+        },
+        lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
+        rules = {},
+    }, {}, {}
+    for i, r in ipairs(rules or { { "Summons", "{selling} + {summon}", "ware" }, { "Gems", "gem / gems", "gem" } }) do
+        local more = r[4] or {}
+        S.shared.rules[i] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels,
+            enabled = more.enabled, when = type(r[2]) == "string" and r[2] or nil, regex = type(r[2]) == "table" and r[2].regex or nil }
+    end
+    iNS.addon:OnInitialize()
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.addon:OnEnable()
+    return iNS, m
+end
+
+-- The lines the tester writes, joined.
+local function say(iNS, raw, rule)
+    local out = {}
+    for i, line in ipairs(iNS.Tester.Lines(iNS.Tester.Explain(raw, rule))) do out[i] = line.text end
+    return table.concat(out, " | ")
+end
+
+test("tester_explains", function()
+    local iNS = fresh()
+    assertEqual(say(iNS, "WTS cheap SUMMOM to Sample"),
+        "Chat hides it, and the board lists it. | Summons matches because of “wts” and “summom”")
+    local found = iNS.Tester.Explain("wts summon and gems")
+    assertEqual(table.concat(found.tags, " "), "ware gem", "the tags, in the board's order")
+    assertEqual(found.show, "show", "and what chat does: the most visible setting wins")
+    assertEqual(say(iNS, "hello there"), "No rule matches, so this message stays in chat.")
+    assertEqual(say(iNS, " ... "), "Paste a message to see what the rules make of it.")
+    -- nothing is filed by it
+    assertEqual(iNS.Store.Count(), 0)
+end)
+
+test("tester_uses_the_edited_rule", function()
+    local iNS = fresh()
+    local rule = iNS.Rules.Copy("rules", "summons")
+    rule.cond = iNS.RuleText.Parse("portal")
+    assertEqual(say(iNS, "wts summon", rule), "No rule matches, so this message stays in chat.", "not as it is saved")
+    assertEqual(say(iNS, "sample portal", rule), "Chat hides it, and the board lists it. | Summons matches because of “portal”")
+    -- one that would do nothing says so, and gives no tag
+    rule.enabled = false
+    assertEqual(say(iNS, "sample portal", rule), "This message stays in chat. | Summons matches because of “portal” (the rule is off)")
+    rule.enabled, rule.tags = true, {}
+    assertEqual(say(iNS, "sample portal", rule), "This message stays in chat. | Summons matches because of “portal” (the rule has no tag)")
+    -- a new rule has no name yet
+    rule.id, rule.name, rule.tags = nil, "", { "ware" }
+    assertEqual(say(iNS, "sample portal", rule), "Chat hides it, and the board lists it. | This rule matches because of “portal”")
+end)
+
+test("tester_says_where_a_rule_counts", function()
+    local iNS = fresh({ { "Summons", "summon", "ware", { channels = { "trade", "#samplechannel" } } } })
+    assertEqual(say(iNS, "summon"),
+        "Chat hides it, and the board lists it. | Summons matches because of “summon” (only in Trade, samplechannel)")
+end)
+
+-- A pattern that needs far more steps than it gets on this line.
+local SLOW, LONG = "(a+)+b", ("a"):rep(60) .. " b"
+
+test("tester_says_when_a_pattern_took_too_long", function()
+    local iNS = fresh({ { "Slow", { regex = SLOW }, "ware" } })
+    local line = "This pattern took too long on this message and was stopped, so it counts as no match."
+    for _ = 1, iNS.Rules.MAX_STOPS + 2 do
+        assertEqual(say(iNS, LONG, iNS.Rules.Copy("rules", "slow")), "No rule matches, so this message stays in chat. | " .. line)
+    end
+    assertFalse(iNS.Rules.IsStopped("slow"), "trying a message counts against no rule")
+    assertEqual(say(iNS, LONG),
+        "No rule matches, so this message stays in chat. | A pattern was too slow for this message, so a rule may be missing here.")
+    assertEqual(say(iNS, "nothing here"), "No rule matches, so this message stays in chat.")
+    assertTrue(iNS.Rules.Problem("slow") == nil)
+end)

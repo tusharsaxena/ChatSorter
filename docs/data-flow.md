@@ -101,6 +101,66 @@ Choices the spec left open:
 - Tags, muting and the rest are for players. An addon's line can only have its tags changed.
 - An ad without a price comes last whichever way the prices are sorted.
 
+## The Rules tab
+
+`modules/RulesTab.lua` holds what is listed and open, `modules/RuleEditor.lua` and `modules/ShareView.lua` draw the right side, and
+`modules/RuleDraft.lua` holds what the player is changing.
+
+**Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
+stays for the session, is marked in the list, and goes with *Undo changes*. One thing works at once: the switch of a saved rule, which saves
+nothing else. Only the player's own work is asked about before it is removed or reset. A removed shipped rule or list stands at
+the list's end and can be put back.
+
+**Three views.** The builder and the text show the same words. A text or a pattern that cannot be read says why, the draft
+keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to its view, unless something else
+changed.
+
+**Words into a pattern.** The *Regex* view of a rule of words turns it into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
+order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
+more rows, with a word that stands in two rows (a message that says it once has both rows met, and a pattern would want it twice), or past 500
+characters. The *but none of* row stays beside the pattern, which has no way to say "not", and is asked after the pattern. Until it is saved the
+player can go back to the words; after that there is no way back.
+
+**Word lists** are the ready-made lists, on the same tab under a switch of its own. A list goes by its name, so only a new one can be given a name, and one
+with a name that is taken is refused.
+
+**The tester** (`modules/Tester.lua`) names what chat does with a message, then each rule that matches with its words and tags. It asks the saved
+rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
+looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
+pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
+prints has its tag from no rule, so there is no *Test* on it.
+
+**What is wrong with a rule** stands in the list (`stopped`, `check it`) and under its words. The footer says how many rules are on, how many
+were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
+so the tab draws half a second later, and only while it is on the screen.
+
+**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion is to use it with `NS.Learn.Accept`.
+
+## Import and export
+
+`NS.Share.Export(withChat)` puts the player's rules, tags and lists in one string; `Read` checks one, `Plan` says what it would change and
+`Apply` changes it.
+
+**What is in it.** What the player made, changed or removed. The tags and lists their rules use go along, and are only taken where the other side has none
+like them. Each tag's chat setting goes in when ticked, and is taken over only when that is ticked too. Which channels are watched is never in it.
+
+**The string** is `!ChatSorter:1!`, a checksum (Adler-32), `!` and base64, so chat and web pages leave it alone. Inside, a value is `s5:words`,
+`n12;`, `T`, `F` or `{key value ...}` with the keys in order, so the same content is the same string. The number is the format's version: a
+newer one is refused.
+
+**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile, a
+color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
+
+**How it is taken over.**
+
+- A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
+- A list gets the words put in and loses the words taken out; words of one's own stay.
+- The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
+- An own tag with the name of a shipped one becomes that tag and keeps its look here.
+- A change to a shipped rule this client does not have is left out, and the page says how many.
+- Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
+
 ## Addon lines
 
 What other addons print never passes the client's chat filters, so `modules/AddonLines.lua` post-hooks `AddMessage` on the chat windows
@@ -209,7 +269,8 @@ shared empty table, so it costs no memory.
 
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
 message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with
-channels counts only there, but without a channel to go by, as in the tester, it counts everywhere.
+channels counts only there, but without a channel to go by, as in the tester, it counts everywhere. A regex may have *none of* terms too; they
+are asked after the pattern has matched.
 
 **What never matches.** A rule with no words, only words to leave out, or a group whose terms all come to nothing (an
 empty or missing list, only punctuation). A regex that can match nothing at all is refused, since it would match every
@@ -231,7 +292,8 @@ asked about every message, but only run when the text it needs is there. The ind
 
 **The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
 `RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
-`Match` counts; `NS.Rules.Compile` and `NS.Rules.Test`, which try a condition without saving it, do not.
+`Match` counts, and not when it is told the message was seen before; `NS.Rules.Compile` and `NS.Rules.Test`, which try a condition without saving
+it, do not. The second answer of `Match` is true when a pattern was given up on or left out, so that a rule may be missing.
 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A

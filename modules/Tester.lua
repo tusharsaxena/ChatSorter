@@ -1,0 +1,83 @@
+local _, NS = ...
+-- modules/Tester.lua — NS.Tester: what the rules make of one message, and why. No frame and no client call; the Rules
+-- tab draws it (modules/RuleEditor.lua). It files nothing, and a pattern that is too slow for the message is not held
+-- against its rule.
+local Tester = {}
+NS.Tester = Tester
+
+local L = NS.L
+
+-- The rule that is being edited, as it stands and saved or not.
+local function tryEdited(rule, c, out)
+    local works = NS.Rules.Compile(rule.cond)
+    if not works then return end
+    local why, stopped = NS.Rules.Test(works, c)
+    if stopped then out.slow = true end
+    if not why then return end
+    local on = rule.enabled ~= false and #rule.tags > 0
+    table.insert(out.matches, 1, { rule = rule, why = why, edited = true, off = not on })
+end
+
+local function tagsOf(matches)
+    local found, tags = {}, {}
+    for _, match in ipairs(matches) do
+        for _, id in ipairs(match.off and {} or match.rule.tags) do found[id] = true end
+    end
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if found[tag.id] then tags[#tags + 1] = tag.id end
+    end
+    return tags
+end
+
+--- Try a message against every rule that is on, and against `edited` in place of its saved form. Answers
+--- { empty, matches = { { rule, why, edited, off } }, slow (true when that rule's pattern ran into the step limit),
+---   partly (true when another pattern was too slow, so a rule may be missing), tags, show }.
+--- `off` is a match that does not count because the rule is off or has no tag; `show` is the chat setting that wins, nil
+--- when no tag is given. A rule's own channels are not looked at.
+function Tester.Explain(raw, edited)
+    local c = NS.Clean.Text(raw)
+    local out = { empty = #c.words == 0, matches = {}, tags = {} }
+    if out.empty then return out end
+    local hits, partly = NS.Rules.Match(c, nil, true)
+    out.partly = partly
+    for _, hit in ipairs(hits) do
+        if not (edited and edited.id == hit.rule.id) then out.matches[#out.matches + 1] = { rule = hit.rule, why = hit.why } end
+    end
+    if edited then tryEdited(edited, c, out) end
+    out.tags = tagsOf(out.matches)
+    out.show = #out.tags > 0 and NS.Judge.Decide(out.tags) or nil
+    return out
+end
+
+local IN_CHAT = {
+    show  = L["Chat shows it, and the board lists it."],
+    once  = L["Chat shows it once, and again after 30 quiet minutes. The board lists it."],
+    hide  = L["Chat hides it, and the board lists it."],
+    block = L["Chat hides it. The board lists it only under a tag that blocks."],
+}
+
+local function matchLine(match)
+    local why = {}
+    for i, word in ipairs(match.why) do why[i] = L["\226\128\156%s\226\128\157"]:format(word) end
+    local text = L["%s matches because of %s"]:format(match.rule.name ~= "" and match.rule.name or L["This rule"],
+        table.concat(why, L[" and "]))
+    local where = match.rule.channels
+    if where and #where > 0 then text = text .. " " .. L["(only in %s)"]:format(NS.Board.ChannelNames(where)) end
+    if match.off then text = text .. " " .. (match.rule.enabled == false and L["(the rule is off)"] or L["(the rule has no tag)"]) end
+    return { text = text, color = match.off and "muted" or "sem.good", tags = match.rule.tags }
+end
+
+--- The same in words: { { text, color (a text role or token), tags } }, what chat does with it first.
+function Tester.Lines(found)
+    if found.empty then return { { text = L["Paste a message to see what the rules make of it."], color = "muted" } } end
+    local lines = { found.show and { text = IN_CHAT[found.show], color = "body", tags = found.tags }
+        or { text = #found.matches > 0 and L["This message stays in chat."] or L["No rule matches, so this message stays in chat."], color = "muted" } }
+    if found.slow then
+        lines[#lines + 1] = { text = L["This pattern took too long on this message and was stopped, so it counts as no match."], color = "sem.bad" }
+    end
+    for _, match in ipairs(found.matches) do lines[#lines + 1] = matchLine(match) end
+    if found.partly and not found.slow then
+        lines[#lines + 1] = { text = L["A pattern was too slow for this message, so a rule may be missing here."], color = "sem.statusWarn" }
+    end
+    return lines
+end

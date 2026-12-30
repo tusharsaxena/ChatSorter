@@ -34,11 +34,12 @@ NS.addon:OnEnable()
 -- CEILINGS: the figures measured when the scenarios were added (2026-12-30, the larger of the two client
 -- profiles) plus about 2%, bytes rounded up to the next 100 and API calls up. The window's own rows were measured
 -- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
--- the rows. A figure that has to grow moves
+-- the rows. Its first opening grew again with the Rules tab (CS-EDIT), by that tab's button, its empty page and the board's
+-- Test button; the tab itself is built when it is opened, which is a row of its own. A figure that has to grow moves
 -- its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 915000, api = 265 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 988300, api = 284 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
@@ -93,6 +94,28 @@ local small = drawn("compact")
 B:frame("boardScrollCompact", function() scroll(small) end, { iters = 100, ceilings = { bytes = 8400, api = 0 } })
 assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does not draw the rows it is there for")
 NS.Window.SetLayout("full")
+-- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
+-- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1158400, api = 352 } })
+NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
+local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
+ruleList.frame:__setGeom(230, 450)
+ruleList:Resize()
+B:frame("rulesTabType200", function()
+    typed = typed + 1
+    NS.RulesTab.Do(function(d)
+        NS.Draft.SetView(d, "text")
+        NS.Draft.Type(d, "{selling} / sample" .. typed % 10)
+        return true
+    end)
+end, { iters = 20, ceilings = { bytes = 92800, api = 13 } })
+for _ = 1, 2 do scroll(ruleList) end      -- each rule is checked once after a change
+B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 11200, api = 0 } })
+assert(ruleList:Stats().built > 8, "rulesTabScroll does not draw the rows it is there for")
+NS.RulesTab.Undo()
+local shared
+B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1298600, api = 0 } })
+B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1830000, api = 0 } })
 NS.Window.Hide()
 local budgetsOver = B:finish(true)
 print("")

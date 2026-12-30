@@ -28,12 +28,14 @@ local function copy(v)
     return out
 end
 
+--- Whether two tidy values say the same.
 local function same(a, b)
     if type(a) ~= "table" or type(b) ~= "table" then return a == b end
     for k, v in pairs(a) do if not same(v, b[k]) then return false end end
     for k in pairs(b) do if a[k] == nil then return false end end
     return true
 end
+Rules.Same = same
 
 -- A word or phrase in the form messages are cleaned to, with its words. The same few hundred come again with every
 -- rebuild, so they are kept until memory is wanted.
@@ -65,9 +67,13 @@ end
 
 local function tidyCond(cond)
     if type(cond) ~= "table" then return { any = {}, none = {} } end
-    if cond.regex then return { regex = cond.regex } end
+    if cond.regex then
+        local none = tidyCond({ none = cond.none }).none
+        return { regex = cond.regex, none = #none > 0 and none or nil }
+    end
     return NS.RuleText.Parse(NS.RuleText.Format(cond))
 end
+Rules.TidyCond = tidyCond
 
 -- A rule's tags, with those it has that are gone at the moment (`lost`, from dropMissingTags).
 local function allTags(item)
@@ -389,17 +395,21 @@ local function addTerm(group, term)
     for _, word in ipairs(list.words) do addWords(group, word) end
 end
 
-local function compileRegex(pattern)
-    local prog, err = NS.Regex.Compile(pattern)
+-- A pattern may have words to leave out beside it, because it cannot say "not" by itself.
+local function compileRegex(cond)
+    if cond.regex == "" then return nil, L["This rule has no pattern yet."] end
+    local prog, err = NS.Regex.Compile(cond.regex)
     if not prog then return nil, err end
     if NS.Regex.Find(prog, "") then return nil, L["This pattern can match nothing at all, so it would match every message."] end
-    return { regex = prog }
+    local none, problem = newGroup(), nil
+    for _, term in ipairs(cond.none or {}) do problem = addTerm(none, term) or problem end
+    return { regex = prog, none = none }, problem
 end
 
 --- Compile a condition for Test. Answers it, or nil when it can never match; the second answer says what is
 --- wrong, and may come with a condition that still works (one word of several is not there).
 function Rules.Compile(cond)
-    if cond.regex then return compileRegex(cond.regex) end
+    if cond.regex then return compileRegex(cond) end
     local out, problem, never = { none = newGroup() }, nil, false
     for _, terms in ipairs(cond.any or {}) do
         local group = newGroup()
@@ -442,6 +452,8 @@ function Rules.Test(compiled, c, maxSteps)
         if not NS.Regex.MayMatch(compiled.regex, c.text) then return nil end
         local first, last, stopped = NS.Regex.Find(compiled.regex, c.text, maxSteps)
         if not first or last < first then return nil, stopped end
+        -- asked last, so that NS.Regex.Spent is always about this message
+        if findIn(compiled.none, c) then return nil end
         return { c.text:sub(first, last) }
     end
     for _, group in ipairs(compiled) do
@@ -527,10 +539,16 @@ end
 -- How often each rule's pattern was given up on this session: id -> { pattern, times }. Another pattern starts afresh.
 local stops = {}
 
+-- Whether this rule was switched off, saved or as it is being edited: with another pattern it was not.
+local function isTooSlow(rule)
+    local stop = stops[rule.id]
+    return stop ~= nil and stop.times >= Rules.MAX_STOPS and stop.pattern == rule.cond.regex
+end
+
 --- Whether a rule is off until the next login because its pattern kept running into the step limit.
 function Rules.IsStopped(id)
-    local stop, rule = stops[id], Rules.Get("rules", id)
-    return stop ~= nil and rule ~= nil and stop.times >= Rules.MAX_STOPS and stop.pattern == rule.cond.regex
+    local rule = stops[id] and Rules.Get("rules", id)
+    return rule ~= nil and isTooSlow(rule)
 end
 
 local function noteStop(rule)
@@ -574,35 +592,38 @@ end
 
 -- Tries the rules with a pattern, in the rules' order, until the message has cost its steps. Only a pattern that had
 -- all of its own steps to use is to blame for running out of them, and only the first time a message is looked at.
+-- The second answer is true when a pattern was given up on or left out.
 local function tryPatterns(c, channel, hits, again)
-    local left, own = Rules.PATTERN_STEPS, NS.Regex.MAX_STEPS
+    local left, own, partly = Rules.PATTERN_STEPS, NS.Regex.MAX_STEPS, false
     for _, entry in ipairs(unindexed) do
         if counts(entry, channel) and NS.Regex.MayMatch(entry.test.regex, c.text) then
             if left <= 0 then
                 if not again then noteCrowded() end
-                return hits
+                return hits, true
             end
             local why, stopped = Rules.Test(entry.test, c, math.min(left, own))
             if stopped and left < own then
                 if not again then noteCrowded() end
-                return hits
+                return hits, true
             end
+            partly = partly or stopped ~= nil
             if stopped and not again then noteStop(entry.rule) end
             left = left - NS.Regex.Spent()
             hits = hit(hits, entry, why)
         end
     end
-    return hits
+    return hits, partly
 end
 
 --- Every rule that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
 --- did it. `channel` is where it was said; without one the rules' own channels are not looked at. READ ONLY: a
 --- message no rule matches is always answered with the same empty table. `again` is for a message that was matched
---- before: a pattern that is too slow for it is not counted against its rule once more.
+--- before: a pattern that is too slow for it is not counted against its rule once more. The second answer is true when a
+--- pattern was too slow for this message, so that a rule may be missing.
 function Rules.Match(c, channel, again)
     if dirty then build() end
     tick = tick + 1
-    local hits
+    local hits, partly
     for _, word in ipairs(c.words) do
         for _, entry in ipairs(index[word] or NONE) do
             if entry.seen ~= tick then
@@ -611,16 +632,20 @@ function Rules.Match(c, channel, again)
             end
         end
     end
-    hits = tryPatterns(c, channel, hits, again)
+    hits, partly = tryPatterns(c, channel, hits, again)
     if hits and #hits > 1 then table.sort(hits, byPlace) end
-    return hits or NONE
+    return hits or NONE, partly
 end
 
 --- Why a rule finds nothing, or less than it says; nil when all is well. Whether it is switched on is not a problem.
 function Rules.Problem(id)
     local rule = Rules.Get("rules", id)
-    if not rule then return nil end
-    if Rules.IsStopped(id) then
+    return rule and Rules.ProblemOf(rule) or nil
+end
+
+--- The same for a rule that is not saved.
+function Rules.ProblemOf(rule)
+    if isTooSlow(rule) then
         return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
     end
     if #rule.tags == 0 then return L["This rule has no tag, so what it finds would go nowhere."] end

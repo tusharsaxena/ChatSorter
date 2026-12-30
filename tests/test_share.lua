@@ -1,0 +1,237 @@
+-- tests/test_share.lua — modules/Share.lua: rules, tags and lists as one string and back. Every name here is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+
+-- An addon of its own with one shipped tag, two lists and two rules. `change` may ship something else.
+local function fresh(change)
+    local iNS = T.newAddon()
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = {
+        tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
+                 { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "hide" } },
+        lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
+        rules = { { id = "summons", name = "Summons", when = "{selling} + {summon}", tags = { "ware" } },
+                  { id = "gems", name = "Gems", when = "gem / gems", tags = { "gem" } } },
+    }, {}, {}
+    if change then change(S) end
+    iNS.addon:OnInitialize()
+    return iNS
+end
+
+local function show(v)
+    if type(v) ~= "table" then return tostring(v) end
+    local keys, out = {}, {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    for i, k in ipairs(keys) do out[i] = tostring(k) .. "=" .. show(v[k]) end
+    return "{" .. table.concat(out, ",") .. "}"
+end
+
+-- All that is the player's: what is saved, the chat settings with it.
+local function state(iNS) return show(iNS.db.global.content) .. show(iNS.db.profile.tags) end
+
+-- Changes of every kind.
+local function change(iNS)
+    local R = iNS.Rules
+    local tag = R.Save("tags", { name = "Sample ports", color = "7fb2ff" })
+    R.Save("lists", { id = "port", words = { "port", "portal" } })
+    R.Save("rules", { name = "Sample ports", cond = iNS.RuleText.Parse('{selling} / "for sale" + {port} -lf'), tags = { tag }, channels = { "trade" } })
+    R.Save("rules", { name = "Sample pattern", cond = { regex = "\\bport(s|al)\\b", none = { "lf" } }, tags = { tag, "ware" }, enabled = false })
+    local item = R.Copy("rules", "summons")
+    item.name = "Sample summons"
+    R.Save("rules", item)
+    item = R.Copy("lists", "summon")
+    item.words = { "summon", "sumon" }
+    R.Save("lists", item)
+    R.Remove("rules", "gems")
+    return tag
+end
+
+-- What a string would change, in words.
+local function said(iNS, s, withChat)
+    local data, err = iNS.Share.Read(s)
+    assertTrue(data ~= nil, tostring(err))
+    local out = {}
+    for i, step in ipairs(iNS.Share.Plan(data, withChat).steps) do out[i] = iNS.Share.StepText(step) end
+    return table.concat(out, "\n")
+end
+
+local function take(iNS, s, withChat) return iNS.Share.Apply(assert(iNS.Share.Read(s)), withChat) end
+
+test("share_round_trip", function()
+    local a = fresh()
+    assertEqual(a.Share.Export(), nil, "nothing of the player's, nothing to give away")
+    change(a)
+    local s = a.Share.Export()
+    assertTrue(s:find("^!ChatSorter:1!%x+![%w+/=]+$") ~= nil, "nothing in it that chat or a web page would change")
+    local b = fresh()
+    assertTrue(take(b, s) > 0)
+    assertEqual(state(b), state(a))
+    -- the same string again changes nothing: the player's own things are found by their names
+    assertEqual(said(b, s), "")
+    assertEqual(take(b, s), 0)
+    assertEqual(state(b), state(a))
+    -- line breaks from a web page or a mail do no harm
+    assertEqual(said(b, "  " .. s:gsub("(" .. ("."):rep(40) .. ")", "%1\n ")), "")
+end)
+
+test("share_keeps_what_is_there", function()
+    local a, b = fresh(), fresh()
+    change(a)
+    -- the other side has things of its own under the same ids, and another word in the same list
+    local tag = b.Rules.Save("tags", { name = "Other", color = "ffffff" })
+    b.Rules.Save("rules", { name = "Other rule", cond = b.RuleText.Parse("other"), tags = { tag } })
+    b.Rules.Save("lists", { id = "summon", words = { "summon", "summom", "summons" } })
+    take(b, a.Share.Export())
+    assertEqual(b.Rules.Get("tags", tag).name, "Other")
+    assertEqual(table.concat(b.Rules.Get("lists", "summon").words, " "), "summon summons sumon", "its words are put together")
+    local names = {}
+    for _, rule in ipairs(b.Rules.All("rules")) do names[#names + 1] = rule.name end
+    assertEqual(table.concat(names, ", "), "Sample summons, Other rule, Sample ports, Sample pattern")
+    local ports = b.Rules.All("rules")[3]
+    assertEqual(b.Rules.Get("tags", ports.tags[1]).name, "Sample ports", "a rule finds its own tag, not the one with its id")
+end)
+
+test("share_two_of_one_name", function()
+    local a, b = fresh(), fresh()
+    for _, word in ipairs({ "one", "two" }) do
+        a.Rules.Save("rules", { name = "Sample", cond = a.RuleText.Parse(word), tags = { "ware" } })
+    end
+    local s = a.Share.Export()
+    take(b, s)
+    assertEqual(state(b), state(a))
+    assertEqual(said(b, s), "")
+end)
+
+test("share_only_what_was_changed", function()
+    -- the string is from a version whose shipped rule had other words: only the player's own part is taken over
+    local a = fresh(function(S) S.shared.rules[1].when = "summon" end)
+    local item = a.Rules.Copy("rules", "summons")
+    item.name = "Sample summons"
+    a.Rules.Save("rules", item)
+    local b = fresh()
+    assertEqual(said(b, a.Share.Export()), "Rule Summons: name")
+    take(b, a.Share.Export())
+    assertEqual(b.RuleText.Format(b.Rules.Get("rules", "summons").cond), "{selling} + {summon}")
+end)
+
+test("share_shows_changes_first", function()
+    local a, b = fresh(), fresh()
+    change(a)
+    local before = state(b)
+    assertEqual(said(b, a.Share.Export()), table.concat({
+        "New tag: Sample ports",
+        "List summon: adds sumon; takes out summom",
+        "New list: port",
+        "Rule Summons: name",
+        "New rule: Sample ports",
+        "New rule: Sample pattern",
+        "Removes the rule Gems",
+    }, "\n"))
+    assertEqual(state(b), before, "looking changes nothing")
+end)
+
+test("share_puts_back_what_was_removed", function()
+    local a, b = fresh(), fresh()
+    local item = a.Rules.Copy("rules", "gems")
+    item.name = "Sample gems"
+    a.Rules.Save("rules", item)
+    b.Rules.Remove("rules", "gems")
+    assertEqual(said(b, a.Share.Export()), "Puts back the rule Gems: name")
+    take(b, a.Share.Export())
+    assertEqual(b.Rules.Get("rules", "gems").name, "Sample gems")
+    assertEqual(state(b), state(a))
+end)
+
+test("share_leaves_out_rules_of_the_other_client", function()
+    local a, b = fresh(), fresh(function(S) S.shared.rules[2] = nil end)
+    local item = a.Rules.Copy("rules", "gems")
+    item.name = "Sample gems"
+    a.Rules.Save("rules", item)
+    local plan = b.Share.Plan(b.Share.Read(a.Share.Export()))
+    assertEqual(#plan.steps .. " " .. plan.others, "0 1")
+end)
+
+test("share_bad_string_changes_nothing", function()
+    local a, b = fresh(), fresh()
+    change(a)
+    local s, before = a.Share.Export(true), state(b)
+    local function refused(text, why)
+        local data, err = b.Share.Read(text)
+        assertEqual(data, nil, why)
+        assertTrue(type(err) == "string" and err ~= "", why)
+        assertEqual(state(b), before, why)
+    end
+    refused(nil, "nothing")
+    refused("  ", "blanks")
+    refused("hello", "no string of ours")
+    refused(s:sub(1, -9), "the end is missing")
+    refused(s:sub(1, 60) .. s:sub(65), "a part is missing")
+    refused((s:gsub("^!ChatSorter:1!", "!ChatSorter:9!")), "a newer version")
+    refused(s .. "|", "a sign that is none of ours")
+    refused(("x"):rep(500000), "far too long")
+end)
+
+-- Strings that are whole and yet hold something that is not a rule, a tag or a list.
+test("share_checks_everything", function()
+    local a = fresh()
+    a.Rules.Save("tags", { name = "Sample tag", color = "7fb2ff" })
+    a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "ware" } })
+    local function spoiled(kind, id, spoil)
+        local real = a.Rules.All
+        a.Rules.All = function(k)
+            local out = {}
+            for i, item in ipairs(real(k)) do
+                out[i] = item
+                if k == kind and item.id == id then
+                    out[i] = setmetatable({}, { __index = item })
+                    spoil(out[i])
+                end
+            end
+            return out
+        end
+        local s = a.Share.Export()
+        a.Rules.All = real
+        return s
+    end
+    assertTrue(a.Share.Read(spoiled("tags", "p1", function() end)) ~= nil)
+    for why, s in pairs({
+        ["a color that is none"] = spoiled("tags", "p1", function(t) t.color = "|cff" end),
+        ["a picture from elsewhere"] = spoiled("tags", "p1", function(t) t.icon = "C:\\sample" end),
+        ["a name that is a number"] = spoiled("rules", "p2", function(r) r.name = 5 end),
+        ["a pattern that cannot be read"] = spoiled("rules", "p2", function(r) r.cond = { regex = "(" } end),
+        ["words that are none"] = spoiled("rules", "p2", function(r) r.cond = { any = { { "" } }, none = {} } end),
+        ["no condition"] = spoiled("rules", "p2", function(r) r.cond = "sample" end),
+    }) do
+        assertEqual(a.Share.Read(s), nil, why)
+    end
+    -- a name can hold no code of the client's
+    local data = a.Share.Read(spoiled("tags", "p1", function(t) t.name = "|Hsample|h" end))
+    assertEqual(data.tags[1].name, " Hsample h")
+end)
+
+test("share_chat_settings_optional", function()
+    local a, b = fresh(), fresh()
+    local tag = change(a)
+    a.Judge.SetTagChat("ware", "block")
+    a.Judge.SetTagChat(tag, "once")
+    assertEqual(a.Share.Read(a.Share.Export()).chat, nil, "left out unless asked for")
+    local s = a.Share.Export(true)
+    assertTrue(a.Share.Read(s).chat ~= nil)
+    -- the one who takes it over decides once more
+    assertFalse(said(b, s):find("In chat") ~= nil)
+    take(b, s)
+    assertEqual(b.Judge.TagChat("ware"), "hide")
+    assertEqual(said(b, s, true), "In chat, Ware: Block instead of Hide\nIn chat, Sample ports: Show once instead of "
+        .. b.Share.CHAT_NAMES[b.SHIPPED.newTag.chat])
+    take(b, s, true)
+    assertEqual(b.Judge.TagChat("ware") .. " " .. b.Judge.TagChat(b.Rules.All("rules")[2].tags[1]), "block once")
+    -- together with the tag it is for
+    local c = fresh()
+    take(c, s, true)
+    assertEqual(state(c), state(a))
+    -- the settings alone are worth a string too
+    local d = fresh()
+    d.Judge.SetTagChat("ware", "show")
+    assertEqual(said(fresh(), d.Share.Export(true), true), "In chat, Ware: Show instead of Hide")
+end)

@@ -18,6 +18,7 @@ record each on its own `Result:` line.
 | PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
 | WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
 | BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
@@ -178,6 +179,54 @@ a player for this session → their ads leave the board and stay out of chat. Af
 
 **BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Change tags
 is the only button.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Rules tab
+
+**RULES-1. Changing a rule.** Client: both. Open the Rules tab and click a rule. Add a word with Enter, take one out with its cross, add a row and a ready-made list → the list marks the rule as not saved, and
+chat goes on as before. Press Text → the same rule as a line. Save → an ad with the new word leaves chat.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-2. Text that is not finished.** Client: both. In Text, type `wts "` → a line says what is wrong, what you typed stays as it is, and Save is gray. Undo changes → the rule as it was.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-3. Regex.** Client: both. Press Regex on a rule with two rows → a pattern, with each `|` shown once. Builder → the words are back. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
+say a long row of the letter a and then b three times → the rule says stopped, and the game does not stutter.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-4. Long rules.** Client: both. Give a rule more words than fit, then make the window as small as it goes → the words go over more lines, the middle scrolls, and the tester and the buttons
+stay at the bottom. Paste a line longer than the text box → it wraps, and the box follows the cursor.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-5. Trying a message.** Client: both. On the board press Test beside an ad with an item link → the Rules tab opens with the message in the tester, the link drawn as in chat, and the rules that match
+with their words. From the small window the full one opens. Type another message → the answer follows.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-6. Word lists.** Client: both. Press Word lists, open one, point at a rule's list word in the builder → its words in a tooltip. Add a word and save → the rules that use the list find it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-7. Removing and putting back.** Client: both. Remove a rule that came with the addon → it goes to the end of the list, dimmed, and Put it back returns it. Change one and press Reset to default → a question, then
+the rule as it came. Remove one of your own → a question first.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-8. Export and import.** Client: both. Make a rule, press Export, click the text, Ctrl+A and Ctrl+C. On another character with its own rules, or after removing the rule, press Import and Ctrl+V → what
+will change is listed and nothing has changed yet. Take it over → it is there. Take a letter out of the string and paste it → a sentence, and nothing changes.
 
 - Result (Retail):
 - Result (WoW Forever):

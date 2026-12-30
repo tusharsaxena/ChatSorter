@@ -20,6 +20,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: the fade, the footer, the list, the search box, the menu |
 | `core/Tip.lua` | `NS.Tip`: a tooltip on a control of the window, and a chat link's own |
 | `core/UI.lua` | `NS.UI`: the buttons, labels, list rows and tags the window is built from |
+| `core/UIEdit.lua` | More of `NS.UI`: the edit boxes, the word strips, one of several buttons, and the pane that scrolls |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
 | `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep` and `boardDraw` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
@@ -32,6 +33,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
+| `modules/RuleRegex.lua` | `NS.Rules.ToRegex`: a rule of words written as a pattern; pure |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
@@ -41,6 +43,12 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Board.lua` | `NS.Board`: what the Board tab lists and in which order, when it draws, and what can be done with an ad |
 | `modules/BoardFull.lua` | the board in the full window: tags, table and the ad that is looked at |
 | `modules/BoardCompact.lua` | the board in the small window |
+| `modules/Tester.lua` | `NS.Tester`: which rules match a message, why, and what chat does with it |
+| `modules/Share.lua` | `NS.Share`: rules, tags and lists as one string, reading one, and what it would change |
+| `modules/RuleDraft.lua` | `NS.Draft`: the rules and lists being edited, before they are saved |
+| `modules/RulesTab.lua` | `NS.RulesTab`: the Rules tab's list, what is open, and what its buttons do |
+| `modules/RuleEditor.lua` | the open rule or list in its three views, and the tester under it |
+| `modules/ShareView.lua` | the export and import pages |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

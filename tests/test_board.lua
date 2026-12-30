@@ -267,7 +267,7 @@ test("board_addon_rows_no_whisper", function()
     click(view.buttons.whisper)
     click(view.buttons.invite)
     assertEqual(table.concat(did, "; "), "tell Mocka-Samplerealm; invite Mocka-Samplerealm")
-    assertEqual(labels(iNS.Board.MenuRows(chat)), "Mocka, Whisper, Invite, Change tags, Mute")
+    assertEqual(labels(iNS.Board.MenuRows(chat)), "Mocka, Whisper, Invite, Test, Change tags, Mute")
 end)
 
 test("board_better_who_only_if_api", function()
