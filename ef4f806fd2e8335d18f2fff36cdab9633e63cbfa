@@ -1,0 +1,1 @@
+Independent review of 54c8289..2efaec0 (CS-LOGS, CS-CHANNELS): 12 findings, no crash or taint. 1-10 and 12 fixed here; 11 fixed but for bold mathematical letters, which still show as they come. CS-SIDECHIP after it is not reviewed independently yet (CS-REVIEW).
