@@ -597,13 +597,14 @@ happened to. Word rules are never affected.
 ## The shipped rules
 
 The words in `defaults/Rules_Shared.lua` and `defaults/Rules_Forever.lua` were counted in one player's chat log of WoW Forever, public channels only, and
-filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. The rules for Retail alone are
-still placeholders.
+filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. Of the rules for Retail alone,
+those for runs that are sold and for `lfc` come from a small Retail log; the rest are still placeholders.
 
 **How well they do.** The log had 581 different messages in 3,260 lines. Its people were split in two halves: the rules were written on one half and
 measured on the other, judged by hand. The placeholders had 58% of that half's messages tagged, 8% of these wrongly; the first real rules 80%, 1.3% of
 these wrongly. What that half still showed then went into the rules as well, which gives 84% of its messages and 97% of its lines, so those two figures are
-no longer from messages the rules had not seen. The rest is talk and a few ads. How it is done again with more log, and what came of each run:
+no longer from messages the rules had not seen. The rest is talk and a few ads. The Retail log was small, 38 different messages in 616 lines: 53% of them are
+tagged and 62% of the lines, and of the half the rules had not seen 5 of 19, one of these wrongly. That is too few to say how well the Retail rules do. How it is done again with more log, and what came of each run:
 [chatlog-rules.md](chatlog-rules.md).
 
 Choices behind them:
@@ -622,6 +623,8 @@ Choices behind them:
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
   (`{craft goods}`, `{service goods}`).
+- **On Retail a sold run is not Goods.** Mythic+ and leveling runs are Boosts (`{runs}`), and a saved heroic raid is Raids & delves. `lfc` (looking for
+  a crafter) is Crafting.
 - **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
 - **A guild's ad is Recruiting**, a guild that looks for people for one run is Groups.
 - `lf` with only the name of a thing matches nothing: nothing tells it from talk but the name.
