@@ -80,7 +80,7 @@ You can also start from chat: right-click a player's name there and pick **Filte
 
 When the same kind of message keeps coming and no rule covers it, a line at the top of the tab offers a suggestion.
 **Add rule** takes it as it is, and **Edit first** lets you change it. **Not now** puts it away for a
-while, and **Never** drops it for good. `/cs learn` turns suggestions off or on.
+while, and **Never** drops it for good. Nothing becomes a rule unless you say so. `/cs learn` turns suggestions off or on.
 
 **More** has rules as text or regex, ready-made word lists, single channels, alerts, and putting back the rules that came with the addon.
 **Export rules** there puts your own rules, tags and lists, and what you changed, in one string to copy. **Import rules** takes someone else's, and
