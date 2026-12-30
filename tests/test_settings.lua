@@ -317,6 +317,18 @@ test("settings: a tooltip says its default, and first of all when a setting is s
     end
 end)
 
+test("settings: a tooltip's default has its unit, as the label has", function()
+    -- red under: "Default: 300." for a row whose label ends in (px)
+    local iNS, found = fresh(), 0
+    for _, row in ipairs(ownRows(iNS)) do
+        if row.label:find("(px)", 1, true) then
+            found = found + 1
+            assertTrue(row.desc:find(("Default: %d px."):format(row.default), 1, true) ~= nil, row.path .. ": " .. row.desc)
+        end
+    end
+    assertEqual(found, 1)
+end)
+
 test("settings: each page says which of its settings go with the profile and which are for the whole account", function()
     local iNS = fresh()
     local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]

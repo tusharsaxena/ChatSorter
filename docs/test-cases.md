@@ -606,11 +606,12 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (25)
+### test_settings.lua (26)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
 - settings: a tooltip says its default, and first of all when a setting is shared by every profile
+- settings: a tooltip's default has its unit, as the label has
 - settings: each page says which of its settings go with the profile and which are for the whole account
 - settings: the limits of learning stay in their ranges, on /cs set too
 - settings: there are never more players than messages, whichever is changed
@@ -886,7 +887,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 37 |
-| test_settings.lua | 25 |
+| test_settings.lua | 26 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
@@ -905,4 +906,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **675** |
+| **Total** | **676** |

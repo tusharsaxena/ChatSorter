@@ -19,6 +19,7 @@ L["%d messages"] = true
 L["%d minutes"] = true
 L["%d new"] = true
 L["%d players muted"] = true
+L["%d px"] = true
 L["%d rules, %d on"] = true
 L["%d said, %d hidden from chat"] = true
 L["%d stopped for being too slow"] = true
