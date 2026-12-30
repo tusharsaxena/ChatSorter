@@ -82,7 +82,8 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
   improving. Once the player edits the words themselves, an update leaves them alone.
 - A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`. Before the first release the tags and
   rules `selling` and `buying` became `goods`. What was saved for them is passed over, and an ad that had them gets its tag when it is said again.
-- The lists `offers` and `wanted` hold the opening words of the two sides ([data-flow.md](data-flow.md#offer-or-wanted)).
+- The lists `offers` and `wanted` hold the opening words of the two sides, and `offer hints` and `wanted hints` what tells the side of an ad with
+  none ([data-flow.md](data-flow.md#offer-or-wanted)).
 - A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
   returns if the tag is put back, even when the rule was edited in between: the item in use holds such tags in `lost`, and `Save`
   keeps them. Such a rule with none left is also off in use, with `held` set, and still saved as being on. The order of a rule's tags means nothing.

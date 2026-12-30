@@ -30,7 +30,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/World.lua` | `NS.World`: the player's own board, rules and learning, and the made-up ones of test mode and the simulator beside them |
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
-| `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; placeholders for now |
+| `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; the Retail ones are placeholders for now ([data-flow.md](data-flow.md#the-shipped-rules)) |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |

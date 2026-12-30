@@ -159,10 +159,12 @@ local function usedBy(id)
     return out
 end
 
--- What a list is for besides the rules, when it holds the opening words of a side.
+-- What a list is for besides the rules, when it tells the side of an ad.
 local OPENS = {
     [NS.Side.ALL.offer.list] = L["An ad with one of these words offers something, unless it has one of the wanted words too."],
     [NS.Side.ALL.want.list] = L["An ad with one of these words wants something, unless it has one of the offers words too."],
+    ["offer hints"] = L["An ad that shows no side otherwise offers something when it has one of these."],
+    ["wanted hints"] = L["An ad that shows no side otherwise wants something when it has one of these."],
 }
 
 local function putList(p, s, d)

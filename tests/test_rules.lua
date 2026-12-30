@@ -316,7 +316,7 @@ end)
 test("rules_edit_survives_shipped_update", function()
     local iNS = fresh()
     local R = iNS.Rules
-    local rule = R.Copy("rules", "goods")
+    local rule = R.Copy("rules", "crafting")
     rule.name = "My ads"
     R.Save("rules", rule)
     rule = R.Copy("rules", "recruiting")
@@ -332,13 +332,13 @@ test("rules_edit_survives_shipped_update", function()
     assertTrue(R.Remove("rules", "junk"))
     -- only what differs is saved
     local saved = iNS.db.global.content
-    assertEqual(show(saved.rules.goods), show({ name = "My ads" }))
+    assertEqual(show(saved.rules.crafting), show({ name = "My ads" }))
     assertEqual(show(saved.rules.boosts), show({ enabled = false }))
     assertEqual(show(saved.lists.selling.add), show({ "gem for you" }))
 
     -- the next version ships better rules and words
     iNS = fresh(saved, function(S)
-        for _, id in ipairs({ "goods", "recruiting", "boosts", "junk" }) do
+        for _, id in ipairs({ "crafting", "recruiting", "boosts", "junk" }) do
             shippedItem(S.shared, "rules", id).when = "better"
         end
         local words = shippedItem(S.shared, "lists", "selling").words
@@ -346,8 +346,8 @@ test("rules_edit_survives_shipped_update", function()
     end)
     R = iNS.Rules
     local function text(id) return iNS.RuleText.Format(R.Get("rules", id).cond) end
-    assertEqual(R.Get("rules", "goods").name, "My ads")
-    assertEqual(text("goods"), "better")
+    assertEqual(R.Get("rules", "crafting").name, "My ads")
+    assertEqual(text("crafting"), "better")
     assertEqual(text("recruiting"), "gem")
     assertEqual(text("boosts"), "better")
     assertEqual(R.Get("rules", "boosts").enabled, false)

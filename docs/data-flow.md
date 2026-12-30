@@ -403,6 +403,12 @@ it, or nil. `NS.Store.File` asks it for each ad of a player and keeps the answer
 
 **The opening words** are two of the shipped lists, `{offers}` and `{wanted}`, which the player can change. English only.
 
+**Who asks who sells is a buyer.** `anyone selling moongem` is wanted and `anyone buying moongem` an offer, whatever else the ad says. Asking for both gives
+no side.
+
+**With no opening word** two more lists are asked, `{offer hints}` (`your mats`, `pst for inv`, `tips welcome`) and `{wanted hints}` (`any portals`, `will
+tip`). They count only then, since `lf enchanter, your mats` is wanted all the same.
+
 **What follows `lf` or `looking for`** is read by the module itself, up to three words on, small words such as `a` or `good` aside. The first word that says it counts:
 
 - a role, `more`, `members`, `people`, `raiders`, `work` or `customers` is an offer, unless `here`, `available` or `ready` comes after it: that is
@@ -411,16 +417,21 @@ it, or nil. `NS.Store.File` asks it for each ad of a player and keeps the answer
 - a group, a guild, a crafter, a port, a summon or a boost is wanted, whatever comes after it. Only a group or guild right before `members`,
   `recruits`, `players`, `people` or `raiders` is an offer: `looking for guild members`.
 
-With none of them it is wanted, because whoever looks for something wants it. `need` counts only for people: `need a healer`, not `need 2 moongems`.
+- a class is an offer when the ad also names where a group goes, a word of `{dungeon}`, `{raid}`, `{battleground}` or `{keystone}`: `lf mage strat live`. A
+  service comes first, so `lf mage for a brd port` is wanted.
+
+With none of them it is wanted, because whoever looks for something wants it. After `looking for` that is a weak sign, which an opening word for the other side
+outweighs: a guild that is recruiting is `looking for active people` too. `need` counts only for people and services: `need a healer`, `need a port`, not `need 2
+moongems`.
 
 Words for both sides, or for neither, give no side. It is never guessed from the tag or the price, so `Portals to every city, 2g` has none.
 
 Choices the contract left open:
 
-- A class after `lf` alone is wanted, as for a mage with water. `lf mage` for a dungeon reads the same, since the words do not tell the two apart.
+- A class after `lf` alone is wanted, as for a mage with water.
 - What another addon prints has no side.
 - The board shows the side in a column and in the pane at its right.
-- The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). Only *Boosts for sale* asks for offers. *Boost runs* finds an ad for them that shows no side, unless somebody looks for one.
+- The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
 ## Regex conditions
 
@@ -495,6 +506,30 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
 happened to. Word rules are never affected.
+
+## The shipped rules
+
+The words in `defaults/Rules_Shared.lua` and `defaults/Rules_Forever.lua` were counted in one player's chat log of WoW Forever, public channels only, and
+filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. The rules for Retail alone are
+still placeholders.
+
+**How well they do.** The log had 581 different messages in 3,260 lines. Its people were split in two halves: the rules were written on one half and
+measured on the other, judged by hand. The placeholders had 58% of that half's messages tagged, 8% of these wrongly; the first real rules 80%, 1.3% of
+these wrongly. What that half still showed then went into the rules as well, which gives 84% of its messages and 97% of its lines, so those two figures are
+no longer from messages the rules had not seen. The rest is talk and a few ads.
+
+Choices behind them:
+
+- **An ad missed is better than talk hidden.** Outside `wts`, `wtb` and their kind a rule needs two signs, such as `{summon}` with `{selling}`, `{calls}` (`pst`,
+  `inv`, `tips`) or `{place}`, and leaves out `{talk}`: words such as `where`, `he`, `lol`, `trainer` or `i got`, which people use when they talk about a thing. Few of the
+  log's lines were talk, so `tests/test_defaults.lua` holds made-up talk as well.
+- **An ad needs no opening word.** `Ratchet summon, 5g, inv me` and `any summons to Kargath` are found by their signs.
+- **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
+  be mostly summons. A pattern or a formula is Goods, though it has a craft's word.
+- **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
+- **A guild's ad is Recruiting**, a guild that looks for people for one run is Groups.
+- `lf` with only the name of a thing matches nothing: nothing tells it from talk but the name.
+- The log had no kind of ad that is common and has no tag, so there is none more. A buff or a layer looked for, a quest shared and begging were rare.
 
 ## Judging a message
 

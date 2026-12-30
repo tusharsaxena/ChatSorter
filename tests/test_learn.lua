@@ -327,7 +327,7 @@ test("learn: asking for a side makes no ad of ordinary talk", function()
     local jNS, v = fresh()
     v.round({ "wts silver bracelet", "selling silver bracelet", "wts silver bracelet 2g", "WTS [Silver Bracelet] pst", "wts silver bracelet now" })
     assertEqual(jNS.RuleText.Format(v.look()[1].cond), '"silver bracelet" =offer')
-    v.say("is anyone selling a silver bracelet", "Mockx")
+    v.say("he is selling a silver bracelet", "Mockx")
     assertEqual(v.look()[1].alsoCatches, 1)
 end)
 

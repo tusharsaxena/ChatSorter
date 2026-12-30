@@ -234,11 +234,13 @@ Total.
 - rules_shipped_rules_work
 - rules_shipped_ids_and_tags
 
-### test_side.lua (13)
+### test_side.lua (15)
 
 - side_table: items and services
 - side_table: groups
 - side_table: guilds
+- side: a class somebody looks for is wanted for a group when the ad names where it goes
+- side: who asks who sells wants something, and an ad with no opening word goes by what else it says
 - side_both_is_none
 - side: the opening words are two lists the player can change
 - side: the row has it, and a repeat takes the newest one
@@ -249,6 +251,12 @@ Total.
 - side_old_string_imports
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
+
+### test_defaults.lua (3)
+
+- defaults_forever_table
+- defaults_retail_table
+- defaults_no_cross_client_content
 
 ### test_store.lua (16)
 
@@ -747,7 +755,8 @@ Total.
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
-| test_side.lua | 13 |
+| test_side.lua | 15 |
+| test_defaults.lua | 3 |
 | test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
@@ -778,4 +787,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **564** |
+| **Total** | **569** |

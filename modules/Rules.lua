@@ -526,16 +526,21 @@ local function findIn(group, c)
     end
 end
 
---- Whether a cleaned message holds a word of the list with this name; false when there is no such list.
-function Rules.InList(name, c)
+local function listGroup(name)
     local group = listed[name]
     if not group then
         group = newGroup()
         addTerm(group, "{" .. name .. "}")
         listed[name] = group
     end
-    return findIn(group, c) ~= nil
+    return group
 end
+
+--- Whether a cleaned message holds a word of the list with this name; false when there is no such list.
+function Rules.InList(name, c) return findIn(listGroup(name), c) ~= nil end
+
+--- Whether one word stands in the list with this name by itself.
+function Rules.HasWord(name, word) return listGroup(name).words[word] == true end
 
 -- Whether a message that has the words is left out all the same: for a word it may not have, or as it is on another side.
 local function isLeftOut(compiled, c)

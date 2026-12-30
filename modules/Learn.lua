@@ -76,6 +76,9 @@ for word in ([[
     don doesn didn isn aren wasn won couldn shouldn ll ve re
     anyone anybody someone somebody everyone everybody people guys guy man dude bro
     hi hey hello morning evening night bye thanks thank thx ty please pls plz sorry welcome gz grats lol lmao haha rofl wtf omg
+    im ive thats whats theres theyre whos lets wasnt werent havent wouldnt couldnt shouldnt wanna gonna keen yall dunno idk tbh nah yea lads heaps
+    kill quest quests weekly level lvl layer layers layered buff channel spam trainer horde alliance camped hour hours min mins minutes soon week
+    starting real maybe probably literally
     free cheap fast quick price prices cost costs pst pm msg whisper whispers dm inv invite tip tips have mats online
 ]]):gmatch("%S+") do STOP[word] = true end
 

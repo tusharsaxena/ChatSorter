@@ -27,11 +27,14 @@
   `when`, or as `regex`.
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
+- Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads
+  plain words such as `selling` leaves out `{talk}`.
 - `test_rules` checks that every rule works on its client and names a tag that client has.
 
 ## Change how the side of an ad is read
 
-- An opening word goes in the list `offers` or `wanted` in `defaults/Rules_Shared.lua`. What comes after `lf`, `looking for` and `need` is in the
+- An opening word goes in the list `offers` or `wanted` in `defaults/Rules_Shared.lua`, a phrase that only hints at the side in `offer hints` or
+  `wanted hints`. What comes after `lf`, `looking for` and `need` is in the
   word sets of `modules/Side.lua`.
 - Add the line it is about to the tables in `tests/test_side.lua`, with a made-up name.
 

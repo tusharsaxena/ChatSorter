@@ -147,8 +147,11 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - Learning mode's list of common words is English. Its suggestions show in the window's Rules tab only.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
-- Whether an ad offers or wants is read from English words. `anyone selling a moongem` reads as an offer, and `lf mage` for a dungeon as wanted.
-- The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
+- Whether an ad offers or wants is read from English words. An ad with no opening word
+  goes by a few phrases, so many a list of enchants shows no side.
+- The rules that ship for Retail alone are placeholders with made-up words, until they come from a Retail chat log (CS-LOGS). The shared
+  ones and those for WoW Forever come from a Forever log ([data-flow.md](data-flow.md#the-shipped-rules)). The gold site rule does not: that
+  log had no such ad.
 - The made-up ads of test mode and the simulator are English in every language, as the shipped rules are.
 - While test mode or a simulation is on, the dots and the list show its notifications. Real ones are counted, and are there when it ends.
 - What the clients do with a removed line, a call stack and another addon's chat window is not measured yet

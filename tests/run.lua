@@ -156,6 +156,7 @@ Kit.run{
         "test_regex",
         "test_rules",
         "test_side",
+        "test_defaults",
         "test_store",
         "test_judge",
         "test_listen",

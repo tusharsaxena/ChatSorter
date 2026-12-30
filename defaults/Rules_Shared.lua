@@ -1,6 +1,7 @@
 local _, NS = ...
--- defaults/Rules_Shared.lua — the tags, lists and rules that ship on both clients. PLACEHOLDERS for now: the words
--- are made up until the real ones come from chat logs (CS-LOGS).
+-- defaults/Rules_Shared.lua — the tags, lists and rules that ship on both clients. The words are what players write in
+-- public chat, counted on WoW Forever; no message is kept here. Why the rules are cut this way: docs/data-flow.md,
+-- "The shipped rules".
 --
 -- Data only; modules/Rules.lua reads it and docs/schema.md describes it. An id is for good: a player's changes are
 -- saved under it, so it is never given to something else, and an item is retired with `enabled = false`, not deleted.
@@ -27,22 +28,63 @@ NS.SHIPPED.shared = {
         -- the opening words of the two sides of an ad, which modules/Side.lua reads; what follows "lf" it knows itself
         { id = "offers", words = { "wts", "selling", "for sale", "want to sell", "looking to sell", "lfw", "lfm", "recruiting", "recruits" } },
         { id = "wanted", words = { "wtb", "buying", "want to buy", "looking to buy", "lfg" } },
-        { id = "selling", words = { "wts", "selling", "for sale" } },
-        { id = "buying", words = { "wtb", "buying" } },
-        { id = "looking", words = { "lf", "lfm", "lfg", "lf1m", "lf2m", "lf3m", "looking for" } },
-        { id = "class", words = { "warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid" } },
-        { id = "profession", words = { "alchemist", "alchemy", "blacksmith", "blacksmithing", "engineer", "engineering",
-            "leatherworker", "leatherworking", "tailor", "tailoring" } },
+        -- what tells the side of an ad that has none of those
+        { id = "offer hints", words = { "your mats", "ur mats", "your mat", "ur mat", "your materials", "tips welcome", "tips appreciated",
+            "tip appreciated", "tips are welcome", "tips are appreciated", "tips are greatly appreciated", "for inv", "for invite", "inv for",
+            "invite for", "inv me", "invite me", "whisper inv", "auto inv", "auto invite", "open trade", "free portals", "free ports",
+            "free water", "free food", "free summons", "sign up", "anyone need", "healers needed", "healer needed", "heals needed",
+            "dps needed", "tank needed", "tanks needed", "wisper inv", "per run" } },
+        { id = "wanted hints", words = { "will tip", "can tip", "will pay", "can someone", "can anyone",
+            "any enchanter", "any enchanters", "any mage", "any mages", "any warlock", "any warlocks", "any lock", "any locks", "any summon",
+            "any summons", "any port", "any ports", "any portal", "any portals", "any group", "any groups", "any guild", "any guilds" } },
+        { id = "selling", words = { "wts", "selling", "for sale", "want to sell", "looking to sell" } },
+        { id = "buying", words = { "wtb", "buying", "want to buy", "looking to buy" } },
+        { id = "looking", words = { "lf", "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "looking for" } },
+        { id = "group calls", words = { "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "lf more", "looking for more" } },
+        { id = "role", words = { "tank", "tanks", "healer", "healers", "heal", "heals", "dps" } },
+        { id = "class", words = { "warrior", "paladin", "hunter", "rogue", "priest", "shaman", "mage", "warlock", "druid", "pally", "lock",
+            "sham", "shammy", "spriest", "hpal", "rsham", "rshammy", "rdruid", "moonkin", "boomkin" } },
+        { id = "profession", words = { "alchemist", "alchemy", "transmute", "transmutes", "xmute", "xmutes", "blacksmith", "blacksmithing", "bs",
+            "weaponsmith", "armorsmith", "hammersmith", "swordsmith", "axesmith", "engineer", "engineering", "leatherworker",
+            "leatherworking", "lw", "tailor", "tailoring" } },
+        { id = "enchanting", words = { "enchanter", "enchanters", "enchanting", "enchant", "enchants", "ench", "enchs", "chanter",
+            "enchangter", "enchater", "enchnater", "enchantment", "enchantments" } },
+        -- enchants people name without the word
+        { id = "enchants", words = { "crusader", "fiery weapon", "minor speed", "boot speed", "boots speed", "lifestealing", "spellblasting",
+            "neck enchants", "chest stats", "riding skill", "to boots", "to bracer", "to bracers", "to gloves", "to cloak", "to chest", "to weapon", "to shield", "to helm",
+            "to neck", "to 2h" } },
+        -- goods that have a craft's word in their name
+        { id = "craft goods", words = { "pattern", "patterns", "plans", "recipe", "recipes", "formula", "formulas", "schematic", "schematics",
+            "enchanting mats", "enchant mats", "enchanting materials", "enchanting rod" } },
+        { id = "mats", words = { "my mats", "your mats", "ur mats", "own mats", "my mat", "your mat", "ur mat", "my materials", "your materials",
+            "have mats", "have materials", "got mats" } },
+        -- how an ad asks to be answered, and what it says of its price
+        { id = "calls", words = { "pst", "inv", "invite", "whisper", "w me", "msg me", "pm me", "open trade", "tip", "tips", "tipping", "cheap",
+            "fast", "free" } },
+        { id = "recruit", words = { "recruiting", "recruits", "recruitment", "raid times", "raiding times", "raid days", "raid nights",
+            "raiding days", "raiding nights" } },
+        { id = "boost", words = { "boost", "boosts", "boosting", "carry", "carries", "powerleveling", "power leveling" } },
+        -- words of talk about a thing, which an ad for it seldom has
+        { id = "talk", words = { "how do", "how does", "how much", "how many", "how long", "how can", "how to", "how about",
+            "how come", "why", "what is", "what s", "whats", "what are", "what do", "what does", "what lvl", "what level", "when is", "when does", "when do",
+            "where", "wheres", "who", "whos", "whose", "is", "isnt", "was", "wasnt", "were",
+            "does", "doesnt", "did", "didnt", "dont", "do not", "don t", "he", "hes", "she", "shes", "they", "theyre", "them", "their", "his", "him", "her",
+            "should", "would", "lol", "lmao", "lmfao", "rofl", "wtf", "omg", "because", "maybe", "probably", "think", "thought", "heard",
+            "seems", "worth", "trust", "scam", "scammer", "scammed", "ignore", "reported", "stop", "stopped", "never", "literally", "thanks for", "thank you", "thats", "that s",
+            "trainer", "vendor", "nobody", "everyone", "quit", "keep", "keeps", "i took", "i got", "i just", "i lost", "i made", "i was", "i saw",
+            "i use", "i used", "i need to", "i want to", "anyone know", "anybody know", "somebody else s", "someone else s" } },
     },
     rules = {
-        { id = "enchanting", name = L["Enchanting offered or wanted"], when = "enchanter / enchanting / enchant / enchants", tags = { "enchanting" } },
-        { id = "crafting", name = L["Crafting offered or wanted"], when = '{profession} + {selling} / lf / lfw / "looking for" / "your mats"', tags = { "crafting" } },
-        { id = "goods", name = L["Things for sale or wanted"], when = "{selling} / {buying}", tags = { "goods" } },
-        { id = "groups", name = L["Dungeon groups"], when = "{looking} + {dungeon} -{selling}", tags = { "groups" } },
-        { id = "recruiting", name = L["Guilds and players looking for one"], when = "recruiting / recruits / {looking} + guild / raiders / members", tags = { "recruiting" } },
-        { id = "boosts", name = L["Boosts for sale"], when = "boost / boosts / boosting / carry =offer", tags = { "boosts" } },
+        { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + {selling} / {buying} / {looking} / lfw / {mats} / {calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk}', tags = { "enchanting" } },
+        { id = "enchants", name = L["An enchant by its name"], when = "{enchants} + {selling} / {buying} / {looking} / {mats} -{craft goods} -{profession} -{talk}", tags = { "enchanting" } },
+        { id = "crafting", name = L["Crafting offered or wanted"], when = "{profession} + {selling} / {buying} / {looking} / lfw / {mats} / {calls} -{craft goods} -{talk}", tags = { "crafting" } },
+        { id = "crafting_mats", name = L["Something made for you"], when = '{mats} / lfw / "can craft" / "doing crafting" + {selling} / {looking} / lfw / craft / crafting / tip / tips -{enchanting} -{enchants} -{talk}', tags = { "crafting" } },
+        { id = "crafting_wanted", name = L["A crafter wanted"], when = 'craft / crafter / crafters / spurs / "shield spike" / "shield spikes" + {looking} -{enchanting} -{talk}', tags = { "crafting" } },
+        { id = "recruiting", name = L["Guilds and players looking for one"], when = '{looking} + guild / guilds / raiders / members / "raid team" / "raiding team" -{group calls} -"guild run" -"guild clear" -"guild group" -"guild bank" -"guild vendor" -"what guild" -"my guild" -old -trainer -how -why -where', tags = { "recruiting" } },
+        { id = "recruiting_words", name = L["Guilds recruiting"], when = '{recruit} -"my raid" -"for me"', tags = { "recruiting" } },
+        { id = "boosts", name = L["Boosts for sale or wanted"], when = '{boost} + {selling} / {buying} / {looking} -{group calls} -"carry bag" -"carry bags" -{talk}', tags = { "boosts" } },
         -- an ad that says neither, "Boost runs 20g"
-        { id = "boost_runs", name = L["Boost runs"], when = 'boost / boosts / boosting / carry + runs -{wanted} -lf -"looking for"', tags = { "boosts" } },
-        { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "sample gold site"', tags = { "junk" } },
+        { id = "boost_runs", name = L["Boost runs"], when = '{boost} + runs / "per run" / {calls} -{selling} -{buying} -{looking} -"carry bag" -"carry bags" -"can carry" -{talk} -are', tags = { "boosts" } },
+        { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "cheapest gold" / "gold store" / "gold shop" / "buy wow gold" -bar -bars -ore -farm -spot', tags = { "junk" } },
     },
 }

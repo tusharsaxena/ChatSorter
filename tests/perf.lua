@@ -40,7 +40,9 @@ NS.addon:OnEnable()
 -- of an ad (CS-SIDE) added a line to the pane, three buttons to the rule editor and a word to each suggestion, and test mode
 -- files five more ads, so that every side is there. CS-RULES2 made the Rules tab lighter, so its two rows came down, and gave
 -- test mode two rules to show there. The first opening moved with it: on Forever it was over since CS-BOARD2. CS-BOARD2 put a switch of three buttons, a column and the All line on
--- the board, which the first opening pays for, and has a query count what each tag would list. A figure that has to grow moves its row in the same commit, and the
+-- the board, which the first opening pays for, and has a query count what each tag would list. The rules from the chat log (CS-LOGS-FOREVER) are about
+-- twice as many, with longer lists, which building the index, copying the rules for test mode and opening the Rules tab pay for in
+-- memory; the time of each stayed within a third of its frame. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -50,7 +52,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 338900, api = 35 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 703000, api = 35 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
@@ -65,7 +67,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 1220000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2130000, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -94,7 +96,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 997900, api = 337 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1610000, api = 568 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -106,7 +108,7 @@ B:frame("rulesTabType200", function()
         NS.Draft.Type(d, "{selling} / sample" .. typed % 10)
         return true
     end)
-end, { iters = 20, ceilings = { bytes = 73900, api = 5 } })
+end, { iters = 20, ceilings = { bytes = 76000, api = 5 } })
 for _ = 1, 2 do scroll(ruleList) end      -- each rule is checked once after a change
 B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 5800, api = 0 } })
 assert(ruleList:Stats().built > 8, "rulesTabScroll does not draw the rows it is there for")

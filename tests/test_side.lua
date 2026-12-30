@@ -83,6 +83,35 @@ test("side_table: guilds", function()
     })
 end)
 
+test("side: a class somebody looks for is wanted for a group when the ad names where it goes", function()
+    local iNS = fresh(nil, function(S) S.shared.lists[#S.shared.lists + 1] = { id = "battleground", words = { "samplecrypt" } } end)
+    if T.forever then
+        sides({ offer = { "lf mage strat live", "LF moonkin, zg with the guild", "need a priest for brd" }, want = { "lf mage for a brd port" } })
+        return
+    end
+    assertEqual(side("lf mage for the samplecrypt", iNS), "offer")
+    assertEqual(side("LF warrior, samplecrypt", iNS), "offer")
+    assertEqual(side("lf mage", iNS), "want", "for water, as far as the words tell")
+    assertEqual(side("lf mage for a samplecrypt portal", iNS), "want", "a service comes first")
+    assertEqual(side("need a mage for the samplecrypt", iNS), "offer")
+    assertEqual(side("need a mage", iNS), "none")
+end)
+
+test("side: who asks who sells wants something, and an ad with no opening word goes by what else it says", function()
+    sides({
+        offer = {
+            "anyone buying sample ore?", "is anybody here buying moongems", "Portals to every city, tips welcome", "Sample Blade, your mats",
+            "Sampletown summon 5g, inv me", "Mock Guild recruiting: looking for quiet folk",
+            "LF FC for the sample crypt", "healers needed, sample crypt",
+        },
+        want = {
+            "anyone selling sample ore?", "who is selling moongems", "any selling moongem tonic?", "WTB sample ore, anyone selling?",
+            "any portals to Sampletown?", "can someone open my box, will tip", "need a port to Sampletown", "need an enchanter",
+        },
+        none = { "Enchanting: Sample Agility", "will tip, tips welcome", "any day now" },
+    })
+end)
+
 test("side_both_is_none", function()
     sides({ none = {
         -- both
@@ -254,6 +283,13 @@ test("goods_replaces_selling_and_buying", function()
     end
 end)
 
+-- The tags a line gets, in the rules' order.
+local function tagsOf(line)
+    local out = {}
+    for i, hit in ipairs(NS.Rules.Match(NS.Clean.Text(line))) do out[i] = hit.rule.tags[1] end
+    return table.concat(out, " ")
+end
+
 test("side: the shipped rules file both sides of a kind under its tag", function()
     local pairs_ = T.forever and {
         summons = { "wts summon to Sampletown", "wtb summon to Sampletown" },
@@ -264,15 +300,13 @@ test("side: the shipped rules file both sides of a kind under its tag", function
     pairs_.recruiting = { "<Sample Guild> is recruiting raiders", "hunter looking for a guild" }
     for id, lines in pairs(pairs_) do
         for i, line in ipairs(lines) do
-            assertTrue((" " .. match(NS, line) .. " "):find(" " .. id .. " ", 1, true) ~= nil, id .. ": " .. line .. ": " .. match(NS, line))
+            assertTrue((" " .. tagsOf(line) .. " "):find(" " .. id .. " ", 1, true) ~= nil, id .. ": " .. line .. ": " .. tagsOf(line))
             assertEqual(side(line), i == 1 and "offer" or "want", line)
         end
     end
-    -- a boost somebody looks for is no boost for sale
-    assertEqual(match(NS, "wts boost, any level"), "goods boosts")
-    assertEqual(match(NS, "wtb boost, any level"), "goods")
-    -- one that says neither is still one, unless somebody looks for it
-    assertEqual(match(NS, "Boost runs 20g pst"), "boost_runs")
-    assertEqual(match(NS, "lf boost runs"), "")
-    assertEqual(match(NS, "anyone looking for boost runs?"), "")
+    -- a boost, for sale or wanted, and one that says neither
+    for _, line in ipairs({ "wts boost, any level", "wtb boost, any level", "Boost runs 20g pst", "lf boost runs" }) do
+        assertTrue(tagsOf(line):find("boosts", 1, true) ~= nil, line .. ": " .. tagsOf(line))
+    end
+    assertEqual(match(NS, "are boost runs worth it"), "")
 end)

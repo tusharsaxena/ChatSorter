@@ -1,6 +1,7 @@
 local _, NS = ...
 -- defaults/Rules_Retail.lua — what ships on Retail only (clients-§5: one list per client, picked once by
--- modules/Rules.lua). PLACEHOLDERS, and the shape and the rule about ids: defaults/Rules_Shared.lua.
+-- modules/Rules.lua). PLACEHOLDERS, with made-up words, until they come from a Retail chat log (CS-LOGS). The shape and the
+-- rule about ids: defaults/Rules_Shared.lua.
 local L = NS.L
 local ICON = "Interface\\Icons\\"
 
@@ -18,6 +19,8 @@ NS.SHIPPED.retail = {
         { id = "city", words = { "stormwind", "sw", "orgrimmar", "org", "dornogal", "silvermoon" } },
     },
     rules = {
+        { id = "goods", name = L["Things for sale or wanted"], when = "{selling} / {buying} -{boost}", tags = { "goods" } },
+        { id = "groups", name = L["Dungeon groups"], when = "{looking} + {dungeon} -{selling}", tags = { "groups" } },
         { id = "orders", name = L["Crafting orders wanted or taken"], when = '"crafting order" / "crafting orders" / "work order"', tags = { "orders" } },
         { id = "mythic", name = L["Mythic+ groups and runs"], when = "{keystone} + {looking} / {selling}", tags = { "mythic" } },
         { id = "raids", name = L["Raid and delve groups and runs"], when = "{raid} + {looking} / {selling}", tags = { "raids" } },

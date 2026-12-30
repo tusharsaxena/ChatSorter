@@ -325,6 +325,16 @@ rule and those sentences fit, also with the window as small as it goes.
 - Result (Retail):
 - Result (WoW Forever):
 
+**DEF-1. The shipped rules in a busy channel.** Client: WoW Forever. With no changes to the rules, stand in a capital for half an hour with Trade, General and
+LookingForGroup joined, then read the board → each ad is under the tag you would give it, and a summon for sale is under Summons alone, not under Goods. No ordinary
+talk is on it. Any that is: note the words, not the player.
+
+- Result (WoW Forever):
+
+**DEF-2. What stays in chat.** Client: WoW Forever. In that half hour read chat → what is left is talk, groups shown once, and few ads.
+
+- Result (WoW Forever):
+
 ## Suggestions
 
 **SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → a line at the top says how many suggestions there are, or there is no line and More, Suggestions says there is nothing yet. Click it. Each card
