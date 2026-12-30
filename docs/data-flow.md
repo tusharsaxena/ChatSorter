@@ -261,8 +261,9 @@ A telling word is what learning would count ([Learning](#learning)), less some t
 [side](#offer-or-wanted) when it has one. It is tried on the message before it opens, and goes without the side if it only matches so. The tag is the one of the first rule that catches the message, else the
 one learning would guess when a single tag fits best. Without one the page says that a tag is needed.
 
-**No player's name becomes a condition**: not the sender's, the player's own, one in a player's link, one of those who spoke lately, or the word after `whisper`, `pst` and the like. When only names are left
-there is no *Filter*. A name of someone who has not spoken, in the middle of a sentence, cannot be told from any other word; the player sees the words before saving.
+**No player's name becomes a condition**: not the sender's, the player's own, one in a player's link, one of those who spoke lately, or the one after `whisper`, `pst` and the like. When only names are left
+there is no *Filter*. On WoW Forever each word of a two-word name counts, also alone, unless it is in a word list or part of an item's name in a link. After `whisper` a realm joined with a hyphen goes with the name, and
+on WoW Forever so does the next word, unless a comma or the like is between or only the first of the two has a capital (`pst Mocka gems`). A name of someone who has not spoken, in the middle of a sentence, cannot be told from any other word; the player sees the words before saving.
 
 **Mute** opens the Muted tab with the name in its box, with the realm on Retail. Nobody is muted until the button there is pressed. A muted player has *Unmute*, which works at once. A Battle.net friend's
 name is hidden from addons, so the character they are on is used; without one there are no entries.

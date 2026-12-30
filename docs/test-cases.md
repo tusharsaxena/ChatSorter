@@ -553,7 +553,7 @@ Total.
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
 
-### test_chat_menu.lua (17)
+### test_chat_menu.lua (21)
 
 - context_menu_order
 - context: a client without the menu call goes without the entries
@@ -562,6 +562,10 @@ Total.
 - context_rule_matches_its_message
 - context: the words are the telling ones
 - context_no_names
+- context_no_names: all of the name after whisper and the like
+- context_no_names: a first name or a surname alone
+- context: a link after whisper is no name
+- context: part of a speaker's name keeps its meaning in the lists and in an item's name
 - context: a name that is not in the message is read once and no more
 - context_whisper_never_read
 - context_mute_prefills
@@ -792,7 +796,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_settings.lua | 22 |
-| test_chat_menu.lua | 17 |
+| test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
@@ -810,4 +814,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **588** |
+| **Total** | **592** |

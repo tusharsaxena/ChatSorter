@@ -42,17 +42,13 @@ local function standsAt(list, at, words)
     return #words > 0
 end
 
-local function standsIn(list, words)
-    for at = 1, #list do if standsAt(list, at, words) then return true end end
-    return false
+local function markAt(list, at, words)
+    if not standsAt(list, at, words) then return end
+    for i = at, at + #words - 1 do list[i].class = "name" end
 end
 
 local function markName(list, words)
-    for at = 1, #list do
-        if standsAt(list, at, words) then
-            for i = at, at + #words - 1 do list[i].class = "name" end
-        end
-    end
+    for at = 1, #list do markAt(list, at, words) end
 end
 
 -- A word that stands in one of the lists is taken for what it means, though somebody who spoke lately may be called that.
@@ -61,31 +57,83 @@ local function isListed(word)
     return false
 end
 
--- A name with its realm, as chat writes it on Retail, is marked with it.
-local function markPerson(list, name)
-    markName(list, nameWords(name))
-    markName(list, NS.Clean.Text(name).words)
+-- One word of a name of two, where it stands alone. In a link's text it is a word of an item's name, or the like.
+local function markPart(list, word, stands)
+    if not stands[word] or isListed(word) then return end
+    for _, entry in ipairs(list) do
+        if entry.word == word and entry.class == "core" and not entry.linked then entry.class = "name" end
+    end
 end
 
-local function markLinked(list, raw)
+-- A name with its realm, as chat writes it on Retail, is marked with it. On WoW Forever a name is two words and people go
+-- by either. `words` is nameWords(name), and `stands` the set of the message's words.
+local function markPerson(list, name, words, stands)
+    markName(list, words)
+    if name:find("-", 1, true) then markName(list, NS.Clean.Text(name).words) end
+    if #words > 1 then for _, word in ipairs(words) do markPart(list, word, stands) end end
+end
+
+local function markLinked(list, raw, stands)
     for kind, data, shown in raw:gmatch("|H(%a+):([^|]*)|h(.-)|h") do
         if kind:lower():find("player", 1, true) then
-            markPerson(list, data:match("^[^:]*"))
-            markPerson(list, shown)
+            local name = data:match("^[^:]*")
+            markPerson(list, name, nameWords(name), stands)
+            markPerson(list, shown, nameWords(shown), stands)
         end
     end
 end
 
-local function markNames(list, raw)
-    markPerson(list, NS.db.keys.char)
-    markLinked(list, raw)
+-- Whether one who spoke lately may be in the message.
+local function mayStand(stands, words)
+    if #words == 1 then return stands[words[1]] and not isListed(words[1]) end
+    for _, word in ipairs(words) do if stands[word] then return true end end
+    return false
+end
+
+-- The word that comes after `tell` as it was typed, and what follows it in the message.
+local function typedAfter(raw, tell, word)
+    local before
+    for typed, at in raw:gmatch("([%w\128-\255]+)()") do
+        local words = NS.Clean.Text(typed).words
+        if before == tell and words[1] == word then return typed, raw:sub(at) end
+        before = words[#words]
+    end
+end
+
+-- Whether the word that follows can be the surname: only a space is between, and it is not "Mocka gems", where the capital
+-- letter of the first shows that a surname would have one too.
+local function isSurname(typed, rest)
+    local letter = rest:match("^ +([%w\128-\255])")
+    return letter ~= nil and not (typed:find("^%u") and letter:find("^%l"))
+end
+
+-- The name that begins at word `at`, after "whisper" or the like, with its realm or surname. `isPair` is whether names here
+-- have two words.
+local function markTold(list, at, raw, isPair)
+    list[at].class = "name"
+    local typed, rest = typedAfter(raw, list[at - 1].word, list[at].word)
+    local realm = rest and rest:match("^%-([%w'%-\128-\255]+)")
+    if realm then return markAt(list, at + 1, NS.Clean.Text(realm).words) end
+    local after = list[at + 1]
+    if isPair and after and after.class == "core" and not isListed(after.word) and (not rest or isSurname(typed, rest)) then
+        after.class = "name"
+    end
+end
+
+local function markNames(list, raw, stands, isPair)
+    local own = NS.db.keys.char
+    markPerson(list, own, nameWords(own), stands)
+    markLinked(list, raw, stands)
     -- up to 512 of them, so one who is not in the message costs no more than reading the name
     for speaker in pairs(NS.Listen.Speakers()) do
         local words = nameWords(speaker)
-        if standsIn(list, words) and (#words > 1 or not isListed(words[1])) then markPerson(list, speaker) end
+        if mayStand(stands, words) then markPerson(list, speaker, words, stands) end
     end
     for i = 2, #list do
-        if TELL[list[i - 1].word] and list[i].class == "core" and not isListed(list[i].word) then list[i].class = "name" end
+        local class = not list[i].linked and list[i].class
+        if TELL[list[i - 1].word] and (class == "name" or class == "core" and not isListed(list[i].word)) then
+            markTold(list, i, raw, isPair)
+        end
     end
 end
 
@@ -100,10 +148,25 @@ local function classOf(entry)
     return "core"
 end
 
+-- The words of each thing the message links to that is not a player: an item, a craft, a keystone.
+local function linkedThings(raw)
+    local out = {}
+    for kind, shown in raw:gmatch("|H(%a+):[^|]*|h(.-)|h") do
+        if kind:lower():find("player", 1, true) == nil and kind ~= "channel" then out[#out + 1] = NS.Clean.Text(shown).words end
+    end
+    return out
+end
+
 local function readWords(raw, c, sender)
-    local list = NS.Learn.WordsOf(c, nameWords(sender))
+    local name = nameWords(sender)
+    local list = NS.Learn.WordsOf(c, name)
     for _, entry in ipairs(list) do entry.class = classOf(entry) end
-    markNames(list, raw)
+    for _, words in ipairs(linkedThings(raw)) do
+        for at = 1, #list do
+            if standsAt(list, at, words) then for i = at, at + #words - 1 do list[i].linked = true end end
+        end
+    end
+    markNames(list, raw, c.set, #name > 1)
     return list
 end
 
@@ -125,16 +188,13 @@ local function findPhrase(list, words)
     end
 end
 
--- The name of the first thing the message links to: an item, a craft, a keystone.
+-- The name of the first thing the message links to.
 local function linked(list, raw)
-    for kind, shown in raw:gmatch("|H(%a+):[^|]*|h(.-)|h") do
-        if kind:lower():find("player", 1, true) == nil and kind ~= "channel" then
-            local words = NS.Clean.Text(shown).words
-            while words[1] and isNumber(words[1]) do table.remove(words, 1) end
-            while words[1] and isNumber(words[#words]) do table.remove(words) end
-            local phrase = findPhrase(list, words)
-            if phrase then return phrase end
-        end
+    for _, words in ipairs(linkedThings(raw)) do
+        while words[1] and isNumber(words[1]) do table.remove(words, 1) end
+        while words[1] and isNumber(words[#words]) do table.remove(words) end
+        local phrase = findPhrase(list, words)
+        if phrase then return phrase end
     end
 end
 

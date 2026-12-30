@@ -219,6 +219,62 @@ test("context_no_names", function()
     assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message("LF enchanter", named("Mocka")).cond), "enchanter =wanted")
 end)
 
+-- The conditions and the rule's name for a message, as one lower-case text between spaces.
+local function madeFrom(iNS, said)
+    local item = iNS.RuleFrom.Message(said, named("Mocka"))
+    return item and " " .. iNS.RuleText.Format(item.cond):lower():gsub('"', " ") .. " " .. item.name:lower() .. " " or ""
+end
+local function checkNames(iNS, messages, names)
+    for _, said in ipairs(messages) do
+        local text = madeFrom(iNS, said)
+        assertTrue(text:find("moongem", 1, true) ~= nil, said .. " ->" .. text)
+        for _, name in ipairs(names) do assertFalse(text:find(name, 1, true) ~= nil, said .. " ->" .. text) end
+    end
+end
+
+test("context_no_names: all of the name after whisper and the like", function()
+    -- red under: one word marked, so the surname on WoW Forever and the realm on Retail were left
+    local iNS = fresh()
+    checkNames(iNS, T.forever and {
+        "WTS moongem, pst Zedbert Quillon", "/w Zedbert Quillon for moongem", "WTS moongem, PST ZEDBERT QUILLON", "wts moongem pst zedbert quillon",
+        "WTS moongem, whisper  Zedbert  Quillon.",
+    } or {
+        "WTS moongem, pst Zedbert-Othergarde", "/w Zedbert-Othergarde for moongem", "wts moongem pst zedbert-othergarde",
+        "whisper Zedbert-Other'garde: moongem", "/w Zedbert-Other-Garde for moongem",
+    }, { "zedbert", "quillon", "garde", "other" })
+    -- what follows a name and is no part of it stays
+    checkNames(iNS, { "pst Zedbert moongem", "pst Zedbert, Moongem here", "pst Zedbert: moongem", "pst Zedbert - moongem" }, { "zedbert" })
+    assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message("pst Zedbert tank", named("Mocka")).cond), "tank", "nor is a word of the lists a surname")
+end)
+
+test("context_no_names: a first name or a surname alone", function()
+    -- red under: a name of two words found only when both stand together
+    local iNS, w = fresh()
+    w.say("good evening", { by = T.forever and "Mockdora Quillon" or "Mockdora-Othergarde" })
+    iNS.db.keys.char = T.forever and "Mockself Sampler" or "Mockself - Samplerealm"
+    local link = "|Hplayer:" .. named("Mockcarl") .. ":7:CHANNEL:2|h[" .. named("Mockcarl") .. "]|h"
+    local messages = { "Mockdora selling moongem", "WTS moongem, Mockself has more", "WTS moongem, " .. link .. " knows, Mockcarl has more" }
+    if T.forever then
+        messages[#messages + 1] = "Quillon selling moongem"
+        messages[#messages + 1] = "WTS moongem, Sampler has more"
+    end
+    checkNames(iNS, messages, { "mockdora", "quillon", "mockself", "mockcarl", "sampler" })
+end)
+
+test("context: a link after whisper is no name", function()
+    local iNS = fresh()
+    assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message("WTS, pst " .. CLOTH, named("Mocka")).cond), '"linen cloth" =offer')
+end)
+
+test("context: part of a speaker's name keeps its meaning in the lists and in an item's name", function()
+    if not T.forever then return end
+    local iNS, w = fresh()
+    w.say("good evening", { by = "Enchanter Linen" })
+    local function cond(said) return iNS.RuleText.Format(iNS.RuleFrom.Message(said, named("Mocka")).cond) end
+    assertEqual(cond("LF enchanter"), "enchanter =wanted")
+    assertEqual(cond("WTS " .. CLOTH .. ", Linen has more"), '"linen cloth" =offer')
+end)
+
 test("context: a name that is not in the message is read once and no more", function()
     -- red under: each of the up to 512 latest speakers cleaned three times and looked up in every list
     local iNS, w = fresh()
