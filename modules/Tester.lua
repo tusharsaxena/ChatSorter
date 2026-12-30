@@ -51,6 +51,14 @@ function Tester.Explain(raw, edited)
     return out
 end
 
+--- The names of the rules that are on and catch a message said in this channel, in the rules' order; without a channel the
+--- rules' own are not looked at.
+function Tester.CaughtBy(raw, channel)
+    local out = {}
+    for i, hit in ipairs((NS.Rules.Match(NS.Clean.Text(raw), channel, true))) do out[i] = hit.rule.name end
+    return out
+end
+
 local IN_CHAT = {
     show  = L["Chat shows it, and the board lists it."],
     once  = L["Chat shows it once, and again after 30 quiet minutes. The board lists it."],

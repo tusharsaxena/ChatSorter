@@ -67,6 +67,11 @@ local function listening(out)
     out:add(TAG, "listening: hiding paused=%s chat filters=%s lines left in chat by an error=%s", NS.Listen.IsPaused(), s.filters, s.errors)
 end
 
+-- Whether the menu can have our entries, never whose it was.
+local function chatMenu(out)
+    out:add(TAG, "chat menu: entries on=%s menus taken=%s", NS.GetSetting("chatMenu"), NS.ChatMenu.Status())
+end
+
 -- Counts, never an addon's line.
 local function addonLines(out)
     local s = NS.AddonLines.Status()
@@ -117,6 +122,7 @@ function NS.Diagnostics.Sections()
         { "rules", own(rules) },
         { "board", own(board) },
         { "listening", own(listening) },
+        { "chat menu", chatMenu },
         { "addon lines", own(addonLines) },
         { "learning", own(learning) },
         { "notifications", own(notifications) },

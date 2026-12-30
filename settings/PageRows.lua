@@ -152,6 +152,10 @@ add({ path = "watch.channels", page = "chat", group = PR.WATCHED, subgroup = CLO
     set = function(v) NS.Listen.SetChannels(type(v) == "table" and v or {}) end,
     onChange = onWatch })
 
+add(switch({ path = "chatMenu", page = "chat", group = PR.WATCHED, subgroup = L["Right-click menu"], default = P.chatMenu,
+    label = L["Show Filter and Mute in the chat menu"] },
+    L["Adds two entries to the menu you get by right-clicking a player's name in chat. Filter makes a rule from the message, and Mute hides the player. A whisper is never read, so it has no Filter."]))
+
 local function never(key, label, what)
     add(switch({ path = "neverHide." .. key, page = "chat", group = PR.NEVER, default = P.neverHide[key], label = label }, what))
 end

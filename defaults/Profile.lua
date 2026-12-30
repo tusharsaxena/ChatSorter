@@ -47,6 +47,7 @@ NS.defaults = {
         },
         -- Whose ads are never hidden (modules/Listen.lua). The player's own messages never are, and that is no setting.
         neverHide = { friend = true, guild = true, group = true },
+        chatMenu = true,    -- Filter and Mute in the menu of a player's name in chat (modules/ChatMenu.lua)
         paused = false,     -- hiding is paused: ads are still filed, and chat shows them (modules/Listen.lua, the one writer)
     },
     -- The board of one realm and faction, the people this character can reach (modules/Store.lua, the one writer).

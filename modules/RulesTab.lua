@@ -403,6 +403,23 @@ function Tab.EditNew(what, item, save)
     return open[kind].key
 end
 
+--- Open the tab with a new rule made from a chat message (modules/RuleFrom.lua) and that message in the tester. The same
+--- message once more brings back the rule it made, as long as that is not saved. Other drafts stay as they are.
+--- @param raw string
+--- @param channel string|nil the key of where it was said, when that is known
+--- @param item table
+function Tab.NewFromMessage(raw, channel, item)
+    local d = Draft.MadeFrom(raw)
+    if not d then
+        d = Draft.New("rules", item)
+        d.from = { raw = raw, channel = channel }
+    end
+    message, showAll = raw, false
+    Tab.OpenDraft(d.key)
+    bring()
+    Tab.Repaint()
+end
+
 --- Go back to a new one that is not saved yet, by its key. False when it was saved or thrown away.
 function Tab.OpenDraft(key)
     local d = Draft.Get(key)

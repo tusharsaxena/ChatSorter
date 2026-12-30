@@ -196,6 +196,15 @@ local function putProblem(p, s, d)
     s.gap(4)
 end
 
+-- For a rule that was made from a chat message: the rules that catch it as it is.
+local function putCaught(p, s, d)
+    if not d.from or Tab.Message() ~= d.from.raw then return end
+    local names = NS.Tester.CaughtBy(d.from.raw, d.from.channel)
+    if #names == 0 then return end
+    s.text(p.caught, L["This message is already caught by: %s."]:format(table.concat(names, ", ")))
+    s.gap(4)
+end
+
 -- How much of the middle can be seen.
 local function fit(p)
     local room = math.max(60, (p.frame:GetHeight() or 0) - HEAD_H - FOOT_H - (p.tryH or 0))
@@ -213,6 +222,7 @@ local function paintBody(p, d)
         putTags(p, s, d)
         putWhere(p, s, d)
     end
+    putCaught(p, s, d)
     putProblem(p, s, d)
     p.need = math.ceil(s.y)
     p.body:SetHeight(p.need)
@@ -233,6 +243,7 @@ local function buildBody(p, f)
     local body = p.body
     p.label, p.opens, p.hint = UI.Label(body, "muted"), UI.Label(body, "muted", { wrap = true }), UI.Label(body, "muted", { wrap = true })
     p.problem = UI.Label(body, "sem.statusWarn", { wrap = true })
+    p.caught = UI.Label(body, "body", { wrap = true })
     p.areaLabel, p.sideLabel, p.tagsLabel, p.whereLabel = UI.Label(body, "heading"), UI.Label(body, "heading"), UI.Label(body, "heading"), UI.Label(body, "heading")
     local function typed(text) Tab.Do(function(d) Draft.Type(d, text) return true end) end
     p.textArea = UI.Area(body, { onType = typed, hint = L["{selling} / cheap + {summon} -lf"] })
@@ -247,7 +258,7 @@ local function buildBody(p, f)
     p.tags = UI.Chips(body, { wrap = true, tip = L["Click to take it off."],
         onPick = function(id) Tab.Do(function(d) Draft.FlipTag(d, id) return true end) end })
     p.where = UI.Button(body, 200, "", Menu.OpenChannels, { tip = L["The channels this rule looks at."] })
-    p.parts = { p.label, p.opens, p.hint, p.problem, p.areaLabel, p.sideLabel, p.tagsLabel, p.whereLabel, p.textArea, p.regexArea,
+    p.parts = { p.label, p.opens, p.hint, p.problem, p.caught, p.areaLabel, p.sideLabel, p.tagsLabel, p.whereLabel, p.textArea, p.regexArea,
         p.side, p.tagButton, p.tags, p.where }
 end
 

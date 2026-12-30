@@ -226,10 +226,48 @@ moment: that they are on the board only, that the Addons tag shows them all, or 
 `modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch
 in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
 and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
-only left out. A name that is typed is muted for good.
+only left out. A name that is typed is muted for as long as the switch beside the box says, for good at first. *Mute* in [the chat menu](#the-chat-menu) fills the box and
+no more (`NS.MutedTab.Prefill`).
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
 `NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
+
+## The chat menu
+
+`modules/ChatMenu.lua` adds a divider, the title *Chat Sorter*, *Filter* and *Mute* to the menu the game opens on a right-click on a player's name in chat.
+*Show Filter and Mute in the chat menu* on the Chat page (`chatMenu`) turns them off.
+
+**Where.** `Menu.ModifyMenu` on `MENU_UNIT_FRIEND`, and on `MENU_UNIT_BN_FRIEND` for a Battle.net friend. The friends list and the who list open the same menus, so the
+entries need a line's id, a kind of chat or one of the game's chat windows in the menu's context. There is nothing on the player's own name. The addition is made once, a frame after
+the login, so that the other addons have made theirs. The client goes through additions in a table's order, which it does not promise, so being the last is likely and not certain. An addition cannot
+be taken back: each menu asks whether the addon is on and the setting is.
+
+**What is read.** The message is asked for by its line's id only when the menu says it is a channel's, say, yell, guild, party or raid. For every other kind, whispers and
+Battle.net whispers first of all, the text function is not called and there is no *Filter*. The client is asked first (`NS.Compat.ChatLineText`). When it no longer has the
+line, the listener may: it keeps the last 512 lines it took in, for this session and in memory only (`NS.Listen.Said`). A line hidden from addons, or one the client covered as
+offensive, is not read at all.
+
+**Filter** (`NS.RulesTab.NewFromMessage`) opens a new rule that is not saved and puts the message in the tester. Other drafts stay. The same message once more brings its unsaved rule
+back. While that message is in the tester, the page names the rules that are on and catch it.
+
+`modules/RuleFrom.lua` picks what the rule looks for:
+
+1. The name of the first item, craft or keystone the message links to, as a phrase.
+2. Else the telling words that stand together after an opening word such as `wts`, up to three, as a phrase; without an opening word the longest such run.
+3. Else, when no two stand together, up to three single telling words.
+4. Else its opening word, a few common words, or a number.
+
+A telling word is what learning would count ([Learning](#learning)), less some that stand in ads of every kind (`stack`, `offer`, `spot`). The rule asks for the message's
+[side](#offer-or-wanted) when it has one. It is tried on the message before it opens, and goes without the side if it only matches so. The tag is the one of the first rule that catches the message, else the
+one learning would guess when a single tag fits best. Without one the page says that a tag is needed.
+
+**No player's name becomes a condition**: not the sender's, the player's own, one in a player's link, one of those who spoke lately, or the word after `whisper`, `pst` and the like. When only names are left
+there is no *Filter*. A name of someone who has not spoken, in the middle of a sentence, cannot be told from any other word; the player sees the words before saving.
+
+**Mute** opens the Muted tab with the name in its box, with the realm on Retail. Nobody is muted until the button there is pressed. A muted player has *Unmute*, which works at once. A Battle.net friend's
+name is hidden from addons, so the character they are on is used; without one there are no entries.
+
+Both are about the player's own chat, so a click ends test mode or a simulation first. Neither is refused in combat, since the window is not.
 
 ## Import and export
 

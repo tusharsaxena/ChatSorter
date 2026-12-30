@@ -3,12 +3,13 @@ local _, NS = ...
 -- Save, so a rule that is half written never hides anything. No frame and no client call.
 --
 -- A DRAFT is { key, kind ("rules" or "lists"), item (a whole rule or list, as NS.Rules.Copy hands it out), dirty, view,
--- text, err, unread, words, save, naming }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
+-- text, err, unread, words, save, naming, from }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
 -- wrong with it; the item then keeps the last condition that could be read. `unread` is such a text left behind in another
 -- view. `words` is the condition a pattern was
 -- made from, and `beside` what the rest of the rule was then. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
--- `offered` is that name whether the player wants it or not. `naming` is true while a saved rule's name can be changed. A
--- draft with changes is kept until it is saved or undone, for this session, also while another one is looked at.
+-- `offered` is that name whether the player wants it or not. `naming` is true while a saved rule's name can be changed.
+-- `from` is { raw, channel } of the chat message a new rule was made from.
+-- A draft with changes is kept until it is saved or undone, for this session, also while another one is looked at.
 local Draft = {}
 NS.Draft = Draft
 
@@ -95,6 +96,11 @@ function Draft.News(kind)
     for _, d in pairs(drafts) do if d.new and d.kind == kind then out[#out + 1] = d end end
     table.sort(out, function(a, b) return a.new < b.new end)
     return out
+end
+
+--- The new rule that was made from this message and is not saved yet, or nil.
+function Draft.MadeFrom(raw)
+    for _, d in ipairs(Draft.News("rules")) do if d.from and d.from.raw == raw then return d end end
 end
 
 --- Forget a draft and its changes.

@@ -138,6 +138,10 @@ modules\ShareView.lua
 modules\TagsTab.lua
 modules\TagPane.lua
 modules\MutedTab.lua
+# Conventional: NS.RuleFrom, a rule made from one chat message; reached at CALL time.
+modules\RuleFrom.lua
+# LOAD-BEARING: the entries in the chat menu; adds its step to NS.STAND_UP (core\ChatSorter.lua) at FILE SCOPE.
+modules\ChatMenu.lua
 # LOAD-BEARING: the notifications add their steps and events to core\ChatSorter.lua's lists, and make a bus target and a toast, at
 # FILE SCOPE; Notify first, whose stand-up step comes before the toast's.
 modules\Notify.lua

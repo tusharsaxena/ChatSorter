@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-569%2F569_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-586%2F586_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -80,6 +80,9 @@ The **Rules** tab lists every rule with a colored square. Click the square to sw
 A rule reads as a sentence: *If it says any of* these words, *and any of* those, *but not* these, *then tag it*. Type a word and press Enter to add
 it, and click its cross to take it out. Nothing you change counts until you press **Save**.
 
+You can also start from chat. Right-click a player's name there and pick **Filter**. A new rule opens with a few words from that message, and the message itself
+is in the box below to try it on. Change what you like and save it. If another rule already catches the message, the page names it.
+
 A rule can also ask for one side. **Only offers** takes people who have something to give: a seller, a crafter looking for work, a group with room,
 a guild that recruits. **Only wanted** takes those who are looking for it.
 
@@ -112,7 +115,10 @@ addon messages taken out of your chat. Click a dot, or type `/cs alerts`, for th
 
 ### Muting someone
 
-Press **Mute** beside an ad, or type a name on the **Muted** tab. That tab shows everyone you muted and how many of their messages were stopped. Change how
+Press **Mute** beside an ad, or type a name on the **Muted** tab. You can also right-click a player's name in chat and pick **Mute**, which puts the name in
+the box for you. Pick **This session** or **Always**, then press **Mute** there. The same menu says **Unmute** for someone you already muted.
+
+That tab shows everyone you muted and how many of their messages were stopped. Change how
 long it lasts there, or press **Unmute** and their ads are listed again.
 
 ### Sharing rules
@@ -137,7 +143,7 @@ If another addon uses `/cs` too, Chat Sorter takes it. That addon's other comman
 Everything is under **Settings → AddOns → Ka0s Chat Sorter**.
 
 - **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin. **Ads** has buttons to the window's tabs.
-- **Chat** picks which chat is read, down to a single channel by its name. It also sets whether friends, guild and group are never hidden, and when a rule is suggested.
+- **Chat** picks which chat is read, down to a single channel by its name. It also sets whether friends, guild and group are never hidden, when a rule is suggested, and whether the chat menu has **Filter** and **Mute**.
 - **Notifications** picks what the minimap button counts and in which colors, and turns the message and the sound on or off.
 
 Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account, and the page says so.

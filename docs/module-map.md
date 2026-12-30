@@ -56,6 +56,8 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
+| `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message |
+| `modules/ChatMenu.lua` | `NS.ChatMenu`: *Filter* and *Mute* in the menu of a player's name in chat |
 | `modules/Notify.lua` | `NS.Notify`: what the player is told about, how much of it is new, and where each line leads |
 | `modules/NotifyDots.lua` | `NS.NotifyDots`: the dots on the minimap button |
 | `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |

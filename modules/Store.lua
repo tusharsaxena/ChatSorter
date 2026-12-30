@@ -407,6 +407,9 @@ local function keyOf(who)
     return (NS.World.Db().global.mutes[who] or muted[who]) and who or personKey(who)
 end
 
+--- Whether a name as chat writes it is the player's own character.
+function Store.IsOwn(name) return personKey(name) == personKey(NS.db.keys.char) end
+
 --- Mute a player, by name or by the key of their mute, for good, or with `brief` for this session; the later choice
 --- holds. False when that is no name.
 function Store.Mute(who, brief)

@@ -552,6 +552,25 @@ Total.
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
 
+### test_chat_menu.lua (16)
+
+- context_menu_order
+- context: a client without the menu call goes without the entries
+- context_filter_opens_draft
+- context: a message no rule knows opens a rule without a tag, which says that it needs one
+- context_rule_matches_its_message
+- context: the words are the telling ones
+- context_no_names
+- context_whisper_never_read
+- context_mute_prefills
+- context_unmute
+- context_only_in_chat
+- context_keeps_open_draft
+- context_hidden_line
+- context: a rule kept to some channels catches it only when it was said there
+- context_off
+- context: test mode ends first, as the message is from the player's own chat
+
 ### test_first_run.lua (9)
 
 - first_run_once
@@ -771,6 +790,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_settings.lua | 22 |
+| test_chat_menu.lua | 16 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
@@ -788,4 +808,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **570** |
+| **Total** | **586** |

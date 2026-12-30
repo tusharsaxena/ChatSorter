@@ -21,6 +21,7 @@ record each on its own `Result:` line.
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
+| MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
@@ -393,6 +394,44 @@ still on Show.
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
 player is listed with the realm, and Unmute there works too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Chat menu
+
+**MENU-1. The menu and the game's own entries.** Client: both. Right-click a player's name in Trade → the game's entries, then a line, the title Chat Sorter, Filter and Mute. In that same menu, with only
+Chat Sorter and a bug catcher on, try Whisper, Invite, Copy Character Name and Report (cancel the report) → each does what it always did, with no "action blocked" message and no Lua error. With other addons that add
+entries, ours are at the end or near it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-2. Filter.** Client: both. Pick Filter on an ad with an item link → the window opens on the Rules tab with a new rule named after the ad's words; the message is in the try-box with its link, and the answer
+under it says the rule catches it. An ad that is on the board already shows which rule has it. Nothing is hidden and no rule is in the list as saved before Save. Pick Filter on small talk → the page says the rule has no tag.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-3. Mute.** Client: both. Pick Mute → the Muted tab with the name in the box, with the realm on Retail. Leave it → they still talk. Press Mute → their messages stop. Right-click an older line of theirs → Unmute, which works at once. This
+session, Mute and `/reload` → they are off the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-4. Whispers.** Client: both. Right-click the name in a whisper, sent and received, and in a Battle.net whisper → Mute and no Filter. The game's own entries there still work.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-5. Where it is not.** Client: both. Your own name in chat, a unit frame, the friends list and the who list → no Chat Sorter entries. Chat page → untick Show Filter and Mute in the chat menu → none in chat either; tick
+it → they are back without a reload.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-6. A draft stays, and combat.** Client: both. Start a rule and leave it unsaved, then Filter on a message → a second new rule opens, and the first is still in the list as you left it. In combat, right-click a name →
+Filter and Mute open the window as they do outside it.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -19,6 +19,7 @@
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); the Chat page sets it. `["#name"]` sets one channel by itself: `modules/Listen.lua` (`Listen.SetChannels`), the row `watch.channels` |
 | `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |
+| `chatMenu` | `true` | whether the menu of a player's name in chat has *Filter* and *Mute* ([data-flow.md](data-flow.md#the-chat-menu)); the Chat page |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
 | `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. *Alert me* under *More* on the Rules tab sets it |
 | `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. The Notifications page sets it and the rest of `notify`, with `NS.Notify.Sync()` as the reaction |
@@ -37,7 +38,7 @@ AceDB's `factionrealm` part: the people a character can reach. No profile switch
 
 ## Session-only state
 
-`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the notifications and when each ad last alerted, the addon lines that wait for the next frame, the messages learning
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the last 512 lines the listener took in, the mutes for this session, the notifications and when each ad last alerted, the addon lines that wait for the next frame, the messages learning
 holds and who said them, the rows and open suggestions when `keep` is `0`, and everything of a demo ([data-flow.md](data-flow.md#two-worlds)). Never saved.
 
 ## Global

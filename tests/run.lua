@@ -170,6 +170,7 @@ Kit.run{
         "test_suggest",
         "test_notify",
         "test_settings",
+        "test_chat_menu",
         "test_first_run",
         "test_demo",
         "test_surface_parity",

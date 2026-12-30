@@ -134,6 +134,32 @@ local function hides(verdict)
     return false
 end
 
+-- The latest lines, by the client's id: what was said, where and by whom, for the chat menu (modules/ChatMenu.lua). For
+-- this session only, and never a whisper, since none comes in here.
+local REMEMBERED = 512
+local heardIds, heardRaw, heardIn, heardBy = {}, {}, {}, {}
+
+local function remember(line)
+    if not line.lineID then return end
+    local slot = line.lineID % REMEMBERED
+    heardIds[slot], heardRaw[slot], heardIn[slot], heardBy[slot] = line.lineID, line.raw, line.channel, line.sender
+end
+
+--- What was said in one of the latest lines that were read, and the key of where; nil when it is not among them.
+--- @return string|nil raw, string|nil channel
+function Listen.Said(lineID)
+    local slot = lineID % REMEMBERED
+    if heardIds[slot] ~= lineID then return nil end
+    return heardRaw[slot], heardIn[slot]
+end
+
+--- Who said the latest lines: a set of names as chat writes them.
+function Listen.Speakers()
+    local out = {}
+    for _, sender in pairs(heardBy) do out[sender] = true end
+    return out
+end
+
 local msg = { kind = "chat" }    -- filled again for every line; nobody keeps it
 
 local function judge()
@@ -152,6 +178,7 @@ local function take(event, ...)
     current = lineID
     msg.channel = event == "CHAT_MSG_CHANNEL" and channelKey(zoneID, name) or EVENTS[event]
     msg.raw, msg.sender, msg.guid, msg.lineID = text, sender, guid, lineID
+    remember(msg)
     local verdict, cleaned = judge()
     if cleaned and not verdict.filed then NS.Learn.See(msg, cleaned) end      -- no rule matched it
     if cleaned and verdict.alert then NS.Notify.Wanted(verdict) end
@@ -189,9 +216,10 @@ end
 
 -- A demo's lines have numbers of their own (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { errors = errors, failed = failed }
-    to = to or { errors = 0 }
+    local was = { errors = errors, failed = failed, ids = heardIds, raw = heardRaw, where = heardIn, by = heardBy }
+    to = to or { errors = 0, ids = {}, raw = {}, where = {}, by = {} }
     errors, failed = to.errors, to.failed
+    heardIds, heardRaw, heardIn, heardBy = to.ids, to.raw, to.where, to.by
     return was
 end)
 

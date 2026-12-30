@@ -22,7 +22,7 @@
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
 - **Chat** (`settings/Pages.lua`, its rows in `settings/PageRows.lua`)
   - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one, and
-    for each a switch and Remove.
+    for each a switch and Remove. Between them, Right-click menu: Show Filter and Mute in the chat menu.
   - *Never hidden*: Friends, Guild members, Group members.
   - *Learning* (account-wide): Enable learning; The same ad: Repeats, Repeats within; The same phrase: Messages, Different players, Messages
     within.

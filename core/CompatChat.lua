@@ -401,6 +401,58 @@ function Compat.PickColor(r, g, b, onPick, onCancel)
     return true
 end
 
+-- ── The menu of a player's name in chat ────────────────────────────────────────────────────────
+
+--- Have fn(owner, root, context) add to every menu the client builds with one of these tags, after its own entries
+--- (Menu.ModifyMenu, the client's own way for an addon). There is no way back, so call it once. How many tags took it.
+--- @return number
+function Compat.AddToMenus(tags, fn)
+    local menu, n = Menu, 0
+    if type(menu) ~= "table" or type(menu.ModifyMenu) ~= "function" then return 0 end
+    for _, tag in ipairs(tags) do
+        if pcall(menu.ModifyMenu, tag, fn) then n = n + 1 end
+    end
+    return n
+end
+
+--- Whether a frame is one of the game's chat windows, a popped-out conversation's too.
+--- @return boolean
+function Compat.IsChatFrame(frame)
+    if isSecret(frame) or type(frame) ~= "table" then return false end
+    if frame == DEFAULT_CHAT_FRAME then return true end
+    for _, name in pairs(CHAT_FRAMES or {}) do
+        if _G[name] == frame then return true end
+    end
+    return false
+end
+
+--- What was said in a chat line, by the line's id. NEVER ASK FOR A WHISPER'S: the caller has to know what kind of chat it
+--- was. Nil when the client has no such line, and then a second answer of true when it has one it does not want read: a
+--- line hidden from addons, or one it covered until the player asks for it.
+--- @return string|nil text, boolean|nil closed
+function Compat.ChatLineText(lineID)
+    local info = C_ChatInfo
+    if type(info) ~= "table" or type(info.GetChatLineText) ~= "function" then return nil end
+    local covered = type(info.IsChatLineCensored) == "function" and info.IsChatLineCensored(lineID)
+    if isSecret(covered) or covered == true then return nil, true end
+    local text = info.GetChatLineText(lineID)
+    if isSecret(text) then return nil, true end
+    return type(text) == "string" and text ~= "" and text or nil
+end
+
+--- The character a Battle.net friend is on, from the account the client put with their menu, or nil: a name as chat writes
+--- it. Where a name is two words, one that came with the first alone is nobody's.
+--- @return string|nil
+function Compat.BattleNetCharacter(account)
+    local game = not isSecret(account) and type(account) == "table" and account.gameAccountInfo
+    if isSecret(game) or type(game) ~= "table" then return nil end
+    local name, realm = game.characterName, game.realmName
+    if isSecret(name) or type(name) ~= "string" or name == "" then return nil end
+    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() then return name:find(" ", 1, true) and name or nil end
+    if isSecret(realm) or type(realm) ~= "string" or realm == "" then return nil end
+    return name .. "-" .. realm
+end
+
 -- ── The client's chat filters ──────────────────────────────────────────────────────────────────
 
 --- Put a filter on one chat event, or take it off. The client calls it with (frame, event, ...) and never

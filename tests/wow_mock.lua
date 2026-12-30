@@ -67,7 +67,7 @@ return function()
     function aceDB.New(self, sv, defaults, ...)
         local db = newDB(self, sv, defaults, ...)
         local realm = M.GetRealmName()
-        db.keys = { realm = realm, factionrealm = (M.__faction or "Alliance") .. " - " .. realm }
+        db.keys = { char = os.getenv("KA0S_KIT_CLIENT") == "forever" and "Mockself Sampler" or "Mockself - " .. realm, realm = realm, factionrealm = (M.__faction or "Alliance") .. " - " .. realm }
         local all = db.sv.factionrealm or {}
         db.sv.factionrealm = all
         all[db.keys.factionrealm] = all[db.keys.factionrealm] or {}

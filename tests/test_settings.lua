@@ -105,7 +105,16 @@ local function raises(kind)
 end
 local function color(kind) return function(iNS) return (iNS.Notify.Color(kind)) end end
 
+-- How many entries the menu of a name in chat gets from us.
+local function menuEntries(iNS)
+    local n = 0
+    local function add() n = n + 1 end
+    iNS.ChatMenu.OnMenu(nil, { CreateDivider = add, CreateTitle = add, CreateButton = add }, { chatType = "SAY", chatTarget = "Mocka Sampler" })
+    return n
+end
+
 local EFFECTS = {
+    chatMenu = { false, menuEntries, 3, 0 },
     paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
     ["global.keep"] = { 3600, function(iNS, w)
         w.hidden("trade", "sampleware")

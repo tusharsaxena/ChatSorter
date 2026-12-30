@@ -12,7 +12,7 @@ tags the player can change.
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
 them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -25,7 +25,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -122,6 +122,9 @@ The board's clicks run the client's own calls from this addon's code, each throu
 with a name in it, `C_PartyInfo.InviteUnit` invites, and `SetItemRef` does what a click on a link in chat does. None of them is
 protected, and none runs without a click. SMOKE: BOARD-5 and BOARD-6.
 
+The chat menu's entries go in through `Menu.ModifyMenu`, the client's way for addons: it runs an addon's function after the game's own entries are made, in a secure call. Nothing is
+written on the menu's context or on a Blizzard frame. Whether Whisper, Invite, Report and Copy Character Name go on working is for the client to show. SMOKE: MENU-1.
+
 The dots are this addon's own frames with LibDBIcon's button as their parent. The button is not secure, nothing on it is hooked, and none of
 its fields or scripts is written. SMOKE: NOTIFY-1 and NOTIFY-2.
 
@@ -182,7 +185,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (27 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (34 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
 | `message-bus.md` | Not applicable | Five messages, not more than ten |
