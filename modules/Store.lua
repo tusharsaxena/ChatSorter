@@ -387,9 +387,19 @@ local function countTags(row, free, blocked, counts)
     end
 end
 
+-- An addon's name in the form a search is cleaned to, so that "Mock_Talker" is found by what it is called.
+local addonNames = {}
+local function addonName(name)
+    if not addonNames[name] then addonNames[name] = NS.Clean.Text(name).text end
+    return addonNames[name]
+end
+
 local function holds(row, needle)
     if row.text:find(needle, 1, true) then return true end
-    if row.addon then return row.addon:lower():find(needle, 1, true) ~= nil end
+    if row.addon then
+        -- as it is written too: "lfg" is part of "LFGuildTools", which is cleaned to "lf guildtools"
+        return addonName(row.addon):find(needle, 1, true) ~= nil or row.addon:lower():find(needle, 1, true) ~= nil
+    end
     -- the player's name without the realm, which nearly everyone shares
     local _, last = row.key:find(needle, 1, true)
     return last ~= nil and last < row.key:find("-", 1, true)

@@ -291,7 +291,7 @@ Total.
 - chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
-### test_store.lua (20)
+### test_store.lua (21)
 
 - store_merges_80_percent
 - store: a long ad worded anew is a repeat, a short one with another word is not
@@ -306,6 +306,7 @@ Total.
 - store_per_realm_and_faction
 - store_change_tags_stays_with_the_row
 - store_query_filters
+- store: an addon is found by its name, whatever signs are in it
 - store: a query counts what each tag would show beside what it answers
 - store_mutes
 - store_drops_a_tag_on_every_realm
@@ -871,7 +872,7 @@ Total.
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
 | test_chatlog_tools.lua | 25 |
-| test_store.lua | 20 |
+| test_store.lua | 21 |
 | test_judge.lua | 12 |
 | test_listen.lua | 24 |
 | test_learn.lua | 43 |
@@ -903,4 +904,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **673** |
+| **Total** | **674** |

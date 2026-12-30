@@ -246,6 +246,20 @@ test("store_query_filters", function()
     assertEqual(#iNS.Store.Query({ side = "want" }), 0)
 end)
 
+test("store: an addon is found by its name, whatever signs are in it", function()
+    -- red under: a cleaned search held against a name that is not
+    local iNS, file = fresh()
+    for _, name in ipairs({ "Mock_Talker", "Mock-Talker", "Mock.Talker", "Mock's Bags", "MockTalker_Core", "!MockTalker", "LFGuildMock" }) do
+        local row = file("", "sample line of " .. #name, NOW, { kind = "addon", addon = name, tags = { "addons" } })
+        for _, search in ipairs({ name, name:upper(), name:sub(1, 5) }) do
+            local found = false
+            for _, hit in ipairs(iNS.Store.Query({ search = search })) do found = found or hit == row end
+            assertTrue(found, name .. " by " .. search)
+        end
+    end
+    assertEqual(#iNS.Store.Query({ search = "MockOther" }), 0)
+end)
+
 test("store: a query counts what each tag would show beside what it answers", function()
     local iNS, file = fresh()
     file("Mocka", "wts sword", NOW)
