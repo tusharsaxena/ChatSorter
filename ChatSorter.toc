@@ -120,10 +120,9 @@ modules\AddonLines.lua
 # adds its step to NS.STAND_DOWN (core\ChatSorter.lua) there.
 modules\Tabs.lua
 # LOAD-BEARING: after modules\Tabs.lua, which it registers the Board tab into, core\Bus.lua (its bus target) and
-# core\ChatSorter.lua (NS.STAND_DOWN), all at FILE SCOPE. The two sizes register into it, so they follow.
+# core\ChatSorter.lua (NS.STAND_DOWN), all at FILE SCOPE. Its look registers into it, so it follows.
 modules\Board.lua
-modules\BoardFull.lua
-modules\BoardCompact.lua
+modules\BoardView.lua
 # Conventional: NS.Tester and NS.Share, what the Rules tab works with; reached at CALL time.
 modules\Tester.lua
 modules\Share.lua

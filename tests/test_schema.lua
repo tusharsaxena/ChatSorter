@@ -21,7 +21,7 @@ test("schema: a row may name every page the panel has, and no other", function()
     for _, page in ipairs(NS.FEATURE_PAGES) do pages[#pages + 1] = page.key end
     for _, page in ipairs(pages) do assertEqual(errorsOn(page), 0, page .. " is a page") end
     -- red under: a page list left over from another addon, which hides a setting no page draws
-    for _, page in ipairs({ "lines", "summary", "stats", "comparison", "upgrade", "mock" }) do
+    for _, page in ipairs({ "lines", "summary", "stats", "comparison", "upgrade", "mock", "window" }) do
         assertEqual(errorsOn(page), 1, page .. " is not a page")
     end
 end)

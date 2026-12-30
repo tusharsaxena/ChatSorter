@@ -45,11 +45,11 @@ test("window: every strata and level is read from the layers table (frame-layeri
     assertEqual(table.concat(bad, ", "), "")
 end)
 
-test("window: the title-bar marks are lock, size, minimize, settings, close, left to right (standalone-windows)", function()
+test("window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)", function()
     fresh()
     NS.Window.Show()
     local hb = NS.Window.Frame().headerButtons
-    assertEqual(table.concat(hb.order, ","), "lock,size,minimize,settings,close")
+    assertEqual(table.concat(hb.order, ","), "lock,minimize,settings,close")
     NS.Window.Hide()
 end)
 

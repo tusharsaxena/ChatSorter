@@ -3,7 +3,7 @@
 ## Add a setting
 
 - Add its default to `defaults/Profile.lua`.
-- Register its row in `settings/General.lua`, or in `settings/PageRows.lua` for the Ads tab and the Chat, Notifications and Window pages,
+- Register its row in `settings/General.lua`, or in `settings/PageRows.lua` for the Ads tab and the Chat and Notifications pages,
   with a `group`, a `label` and a `desc`.
 - For one in `settings/PageRows.lua`, name what it changes in the `EFFECTS` table of `tests/test_settings.lua`: a row without an effect fails.
 - Give it an `onChange` if something must react, and add the reaction to the module it belongs to.

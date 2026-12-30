@@ -1,7 +1,7 @@
 local _, NS = ...
--- modules/BoardFull.lua — the Board tab in the full window: the tags with their counts at the left, the table in the
--- middle, and at the right the ad that is looked at, whole, with what can be done about it. What is listed and when it
--- is drawn is modules/Board.lua's.
+-- modules/BoardView.lua — how the Board tab looks: the search and the filters on top, All and the tags with their counts at
+-- the left, the table in the middle, and at the right the ad that is looked at, whole, with what can be done about it. What
+-- is listed and when it is drawn is modules/Board.lua's.
 --
 -- LOAD ORDER. After modules/Board.lua, which it registers into at FILE SCOPE.
 
@@ -12,27 +12,36 @@ local RAIL_W, DETAIL_W, SPLIT = 158, 262, 8
 local BAR_BOTTOM = 34                       -- where the filter bar ends, from the pane's top
 local HEADER_H, ROW_H, TAG_H = 22, 25, 23
 local PAD, GAP = 10, 8
--- The table's columns from the right; the message takes what is left. Tags give way when it would get under MESSAGE_MIN.
+-- The table's columns from the right; the message takes what is left. When it would get under MESSAGE_MIN, the tags give
+-- way, and then the side.
 local RIGHT = { { "age", 38 }, { "count", 34 }, { "price", 48 }, { "tags", 172 } }
-local PLAYER_W, MESSAGE_MIN = 100, 160
+local PLAYER_W, SIDE_W, MESSAGE_MIN = 100, 58, 160
+local MESSAGE_ONLY, WITH_SIDE, WITH_ALL = 0, 1, 2      -- what there is room for
+
+-- A side's word in the table and its color, and nothing for an ad with none.
+local SIDES = {
+    offer = { word = L["Offer"], token = "cs.offer" },
+    want  = { word = L["Wanted"], token = "cs.want" },
+}
 
 local HEADERS = {
     { key = "player", label = L["Player"], tip = L["Sort by who said it."] },
+    { key = "side", label = L["Side"], tip = L["Sort by side: offers, then wanted, then ads that show neither."] },
     { key = "message", label = L["Message"], tip = L["Sort by what it says."] },
     { key = "tags", label = L["Tags"], tip = L["Sort by the first tag."] },
     { key = "price", label = L["Price"], tip = L["Sort by the price. Ads without one come last."], right = true },
-    { key = "count", label = "\195\151", tip = L["Sort by how often it was said."], right = true },
+    { key = "count", label = "#", tip = L["Sort by how often it was said."], right = true },
     { key = "age", label = L["Age"], tip = L["Sort by when it was last seen."], right = true },
 }
 
 -- ── the table ───────────────────────────────────────────────────────────────────────────────
 
 -- Put a row's cells, or the header's buttons, in their columns.
-local function place(frame, cells, wide)
+local function place(frame, cells, room)
     local x = -PAD
     for _, col in ipairs(RIGHT) do
         local cell = cells[col[1]]
-        local on = wide or col[1] ~= "tags"
+        local on = room == WITH_ALL or col[1] ~= "tags"
         cell:SetShown(on)
         if on then
             cell:ClearAllPoints()
@@ -44,8 +53,16 @@ local function place(frame, cells, wide)
     cells.player:ClearAllPoints()
     cells.player:SetPoint("LEFT", frame, "LEFT", PAD, 0)
     cells.player:SetWidth(PLAYER_W)
+    local left = PAD + PLAYER_W + GAP
+    cells.side:SetShown(room >= WITH_SIDE)
+    if room >= WITH_SIDE then
+        cells.side:ClearAllPoints()
+        cells.side:SetPoint("LEFT", frame, "LEFT", left, 0)
+        cells.side:SetWidth(SIDE_W)
+        left = left + SIDE_W + GAP
+    end
     cells.message:ClearAllPoints()
-    cells.message:SetPoint("LEFT", frame, "LEFT", PAD + PLAYER_W + GAP, 0)
+    cells.message:SetPoint("LEFT", frame, "LEFT", left, 0)
     cells.message:SetPoint("RIGHT", frame, "RIGHT", x, 0)
 end
 
@@ -55,14 +72,23 @@ end
 
 local function createRow(view, row)
     row.player = NS.UI.Label(row, "heading")
+    row.side = NS.UI.Label(row, "body")
     row.message = NS.UI.Label(row, "body")
     row.price = NS.UI.Label(row, "body", { justify = "RIGHT" })
     row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })
     row.age = NS.UI.Label(row, "muted", { justify = "RIGHT" })
     row.tags = NS.UI.Chips(row)
-    place(row, row, view.wide)
+    place(row, row, view.room)
     Board.RowClicks(row)
     NS.UI.HotRow(row, paintRow)
+end
+
+local function bindSide(cell, side)
+    if cell.of == side then return end
+    cell.of = side
+    local s = SIDES[side]
+    cell:SetText(s and s.word or "")
+    if s then NS.Skin.Text(cell, s.token) end
 end
 
 local function bindRow(view, row, index)
@@ -71,11 +97,12 @@ local function bindRow(view, row, index)
     if not ad then return end
     local look, old, age = Board.Look(ad), Board.AgeOf(ad)
     row.player:SetText(look.name)
+    bindSide(row.side, ad.side)
     row.message:SetText(look.line)
     row.price:SetText(ad.price or "")
     row.count:SetText(look.count)
     row.age:SetText(age)
-    if view.wide then row.tags:SetTags(ad.tags, RIGHT[4][2]) end
+    if view.room == WITH_ALL then row.tags:SetTags(ad.tags, RIGHT[4][2]) end
     row:SetAlpha(old and Board.OLD_ALPHA or 1)
     paintRow(row)
 end
@@ -110,16 +137,17 @@ local function buildHeader(view, host)
     view.head = head
 end
 
--- Whether the table has room for the tags; when that changes, every row and the header are laid out anew.
+-- What the table has room for; when that changes, every row and the header are laid out anew.
 local function fitColumns(view, width)
-    local need = 20 + 2 * PAD + PLAYER_W + GAP + MESSAGE_MIN
-    for _, col in ipairs(RIGHT) do need = need + col[2] + GAP end
-    local wide = width <= 0 or width >= need
-    if view.wide == wide then return end
-    view.wide = wide
-    place(view.head, view.headers, wide)
+    local need, room = 20 + 2 * PAD + PLAYER_W + GAP + MESSAGE_MIN, MESSAGE_ONLY
+    for _, col in ipairs(RIGHT) do if col[1] ~= "tags" then need = need + col[2] + GAP end end
+    need = need + SIDE_W + GAP
+    if width <= 0 or width >= need + RIGHT[4][2] + GAP then room = WITH_ALL elseif width >= need then room = WITH_SIDE end
+    if view.room == room then return end
+    view.room = room
+    place(view.head, view.headers, room)
     if not view.list then return end
-    for _, row in ipairs(view.list.rows) do place(row, row, wide) end
+    for _, row in ipairs(view.list.rows) do place(row, row, room) end
     view.list:Refresh()
 end
 
@@ -127,6 +155,7 @@ local function buildTable(view, pane)
     local host = CreateFrame("Frame", nil, pane)
     host:SetPoint("TOPLEFT", pane, "TOPLEFT", RAIL_W + SPLIT, -BAR_BOTTOM)
     host:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", -DETAIL_W - SPLIT, 0)
+    view.tableHost = host
     buildHeader(view, host)
     fitColumns(view, 0)
     local body = CreateFrame("Frame", nil, host)
@@ -142,8 +171,11 @@ end
 
 -- ── the tags at the left ────────────────────────────────────────────────────────────────────
 
+-- The first of them, for every ad that is not blocked. It has no id, and no color of its own.
+local ALL = { name = L["All"] }
+
 local function paintTag(row)
-    local on = row.tag ~= nil and Board.Picked().tags[row.tag.id] == true
+    local on = row.tag ~= nil and Board.Picked().tag == row.tag.id
     local look, hover = row.look, row.hot == true and not on
     if look and look.selected == on and look.hover == hover then return end
     look = look or {}
@@ -166,18 +198,19 @@ local function createTag(row)
     row.name = NS.UI.Label(row, "body")
     row.name:SetPoint("LEFT", row.square, "RIGHT", 8, 0)
     row.name:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
-    row:SetScript("OnClick", function(self) if self.tag then Board.ToggleTag(self.tag.id) end end)
+    row:SetScript("OnClick", function(self) if self.tag then Board.SetTag(self.tag.id) end end)
     NS.UI.HotRow(row, paintTag)
 end
 
 local function bindTag(row, index)
-    local tag = NS.Rules.All("tags")[index]
+    local tag = index == 1 and ALL or NS.Rules.All("tags")[index - 1]
     row.tag = tag
     if not tag then return end
     local r, g, b = NS.UI.TagColor(tag)
     row.square:SetColorTexture(r, g, b, 1)
     row.name:SetText(tag.name)
-    row.count:SetText(tostring(Board.Counts()[tag.id] or 0))
+    local counts = Board.Counts()
+    row.count:SetText(tostring(tag == ALL and counts.all or counts.tags[tag.id] or 0))
     paintTag(row)
 end
 
@@ -301,7 +334,7 @@ local function paintDetail(view)
     d.message:SetText(NS.Compat.ChatIcons(row.raw))
     fitMessage(d)
     d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
-    d.facts.side:SetText(row.side == "offer" and L["Offer"] or row.side and L["Wanted"] or L["not clear"])
+    d.facts.side:SetText(SIDES[row.side] and SIDES[row.side].word or L["not clear"])
     d.facts.price:SetText(row.price or L["not given"])
     d.facts.seen:SetText(Board.SeenIn(row))
     d.facts.times:SetText(row.count == 1 and L["1 time"] or L["%d times"]:format(row.count))
@@ -309,10 +342,15 @@ local function paintDetail(view)
     placeButtons(view, d.on, not row.addon)
 end
 
--- ── the size as a whole ─────────────────────────────────────────────────────────────────────
+-- ── the filters, and all of it ────────────────────────────────────────────────────────────────
 
 local function buildFilters(view, pane)
-    local bar = Board.MakeBar(view, pane)
+    local bar = CreateFrame("Frame", nil, pane)
+    bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -6)
+    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -6)
+    bar:SetHeight(NS.UI.BUTTON_H)
+    view.clear = NS.UI.Button(bar, 60, L["Clear"], function() Board.ClearFilters() end, { tip = L["Take every filter off."] })
+    view.clear:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     view.channel = NS.UI.Button(bar, 150, "", function(b) NS.ContextMenu(b, Board.ChannelRows()) end,
         { tip = L["Only ads seen in one channel."] })
     view.channel:SetPoint("RIGHT", view.clear, "LEFT", -6, 0)
@@ -327,7 +365,16 @@ local function buildFilters(view, pane)
         b.text:SetPoint("RIGHT", b, "RIGHT", -16, 0)
         NS.Skin.Mark(b.arrow)
     end
-    Board.FitSearch(view, view.since)
+    view.side = NS.UI.Choice(bar, {
+        { "both", L["Both"], L["Every ad, also one whose words show neither side."] },
+        { "offer", L["Offers"], L["Only ads of players who have something to give."] },
+        { "want", L["Wanted"], L["Only ads of players who are looking for something."] },
+    }, 66, function(key) Board.SetSide(NS.Side.Tidy(key)) end)
+    view.side:SetPoint("RIGHT", view.since, "LEFT", -6, 0)
+    view.search = NS.MakeSearchBox(bar, nil, { hint = L["Search players and messages"], onChange = Board.SetSearch })
+    if not view.search then return end
+    view.search:SetPoint("LEFT", bar, "LEFT", 0, 0)
+    view.search:SetPoint("RIGHT", view.side, "LEFT", -6, 0)
 end
 
 local function rule(pane, point, x)
@@ -353,14 +400,15 @@ local function paint(view)
     local picked = Board.Picked()
     view.since.text:SetText(L["Seen: %s"]:format(Board.SinceText()))
     view.channel.text:SetText(L["Channel: %s"]:format(Board.ChannelText()))
+    view.side:Set(picked.side or "both")
     NS.UI.SetOn(view.since, picked.since ~= nil)
     NS.UI.SetOn(view.channel, picked.channel ~= nil)
     for key, b in pairs(view.headers) do
         b.arrow:SetShown(key == picked.sort)
         if key == picked.sort then b.arrow:SetTexture(NS.Icon(picked.desc and "chevron-down" or "chevron-up")) end
     end
-    if view.rail then view.rail:SetCount(#NS.Rules.All("tags")) end
+    if view.rail then view.rail:SetCount(#NS.Rules.All("tags") + 1) end
     paintDetail(view)
 end
 
-Board.LAYOUTS.full = { build = build, paint = paint }
+Board.VIEW = { build = build, paint = paint }

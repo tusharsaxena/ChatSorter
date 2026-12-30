@@ -18,11 +18,11 @@ local function hidePage(ctx)
     ctx.panel:__fire("OnHide")
 end
 
-test("pages: the panel lists the five pages in the design's order", function()
+test("pages: the panel lists the four pages in the design's order", function()
     local names = {}
     for _, page in ipairs(NS.Helpers.__pages()) do names[#names + 1] = page.name end
     -- red under: a page file moved in the TOC, or a page left out of NS.FEATURE_PAGES
-    assertEqual(table.concat(names, "|"), "General|Chat|Notifications|Window|Profiles")
+    assertEqual(table.concat(names, "|"), "General|Chat|Notifications|Profiles")
 end)
 
 -- Each of a page's tabs opened in turn, joined.
@@ -41,7 +41,6 @@ test("pages: each feature page draws its tabs, in order", function()
     -- red under: a row whose group is misspelled, which opens a tab of its own
     assertEqual(tabsOf("chat"), "Watched chat|Never hidden|Learning")
     assertEqual(tabsOf("notifications"), "General")
-    assertEqual(tabsOf("window"), "General")
 end)
 
 test("pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings", function()

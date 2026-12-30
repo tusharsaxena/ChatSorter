@@ -15,9 +15,9 @@ record each on its own `Result:` line.
 |---|---|---|
 | INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
-| PANEL-1..9 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding, and what each new setting does |
-| WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
-| BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| PANEL-1..9 | [Settings panel](#settings-panel) | The four pages, Master controls, Reset all settings, the key binding, and what each new setting does |
+| WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
+| BOARD-1..10 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
@@ -98,8 +98,8 @@ in. `/cs learn` twice → off, then on.
 
 ## Settings panel
 
-**PANEL-1. The five pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
-Notifications, Window, Profiles, in that order. Open each of the middle three and every tab → no text cut off or on top of
+**PANEL-1. The four pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
+Notifications, Profiles, in that order. Open each of the middle two and every tab → no text cut off or on top of
 another, and the first line says whether the settings go with your profile or are account-wide.
 
 - Result (Retail):
@@ -149,15 +149,15 @@ session only, `/reload` → the board is empty.
 - Result (Retail):
 - Result (WoW Forever):
 
-**PANEL-9. Notifications and Window.** Client: both. Untick Show things you want → its color, the message and the sound are gray and no gold dot comes. Pick another
-color → the dot takes it at once. Window → Window size changes the open window and follows the size mark; each button opens its tab. Chat → Defaults asks before it does anything.
+**PANEL-9. Notifications.** Client: both. Untick Show things you want → its color, the message and the sound are gray and no gold dot comes. Pick another
+color → the dot takes it at once. In General → Ads each button opens its tab of the window. Chat → Defaults asks before it does anything.
 
 - Result (Retail):
 - Result (WoW Forever):
 
 ## Window
 
-**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, size, settings
+**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, settings
 and close marks, and a Board tab. With no ads yet, a line in the list says so. It closes with the X, with Escape and with `/cs
 toggle`, and opens in combat too.
 
@@ -176,25 +176,18 @@ Lock frame is ticked in the settings. Press it again → both are back.
 - Result (Retail):
 - Result (WoW Forever):
 
-**WIN-4. The two sizes.** Client: both. Press the size mark → a small window with the search, the tags and the ads, and no tabs. Move and
-size it, press the mark again → the full window is where and as large as it was. Go back and forth, then `/reload` → each still
-has its own place and size, and it opens in the one you left. Reset position centers both.
-
-- Result (Retail):
-- Result (WoW Forever):
-
 ## Board
 
 Stand in a city with trade chat on and wait for a dozen ads.
 
-**BOARD-1. The full window.** Client: both. The tags are at the left with how many ads each has, the ads in the middle with player,
-message, tags, price, times and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
-Make the window narrow → the tags leave the table, and nothing overlaps.
+**BOARD-1. The board.** Client: both. All and the tags are at the left with how many ads each has, the ads in the middle with player,
+side, message, tags, price, how often it was said under #, and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
+Make the window narrow → the tags leave the table, then the side, and nothing overlaps.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**BOARD-2. Finding.** Client: both. Type part of a word or a player's name → the list follows. Click two tags → ads with either of them.
+**BOARD-2. Finding.** Client: both. Type part of a word or a player's name → the list follows. Click a tag, then another → only the second one's ads.
 Set Seen and Channel → their buttons light up. Clear → everything is back.
 
 - Result (Retail):
@@ -213,14 +206,14 @@ says how many are new. Click it, or move the mouse off the list → they are in.
 - Result (WoW Forever):
 
 **BOARD-5. Links.** Client: both. Find an ad with an item link. Point at the link in the message at the right → its tooltip. Click it → the
-item window; Shift-click with the chat box open → the link is in the chat box. Do the same on a row of the small window.
+item window; Shift-click with the chat box open → the link is in the chat box.
 
 - Result (Retail):
 - Result (WoW Forever):
 
 **BOARD-6. Whisper, Invite, Better Who.** Client: both. Whisper → the chat box opens with the name and nothing is sent. Invite → the game says
 it invited the player. With Better Who loaded there is a button for it, and it shows the player's card; with Better Who off there is
-none. In the small window a right-click on a row has the same.
+none. A right-click on a row has the same.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -233,6 +226,19 @@ a player for this session → their ads leave the board and stay out of chat. Af
 
 **BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Change tags
 is the only button.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-9. All, and one tag.** Client: both. Open the window after a `/reload` → All is picked, on top. Click a tag → it alone is picked, and the list has as many
+ads as the number beside it said. Click All → everything is back but blocked ads. Click Junk → those, and no others.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BOARD-10. Offers and Wanted.** Client: both. Press Offers beside the search → only rows that say Offer, and the numbers at the left go down with them. Press Wanted → the
+other side. Type in the search → the numbers follow. The words Offer and Wanted read well in their colors, also under another skin and on the row that is picked. Both → ads
+with neither side are back.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -263,7 +269,7 @@ stay at the bottom. Paste a line longer than the text box → it wraps, and the 
 - Result (WoW Forever):
 
 **RULES-5. Trying a message.** Client: both. On the board press Test beside an ad with an item link → the Rules tab opens with the message in the tester, the link drawn as in chat, and the rules that match
-with their words. From the small window the full one opens. Type another message → the answer follows.
+with their words. Type another message → the answer follows.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -490,7 +496,7 @@ and Notifications in the right-click menu open the same. It closes at a press an
 - Result (WoW Forever):
 
 **NOTIFY-4. Where a line leads.** Client: both. In the list, click an ad → the board opens with that ad picked and in view, also with a
-filter on before and in the small window. Wait for a suggestion, then click its green dot and its line → the Suggestions page opens. **Clear all** empties the list.
+filter on before. Wait for a suggestion, then click its green dot and its line → the Suggestions page opens. **Clear all** empties the list.
 
 - Result (Retail):
 - Result (WoW Forever):

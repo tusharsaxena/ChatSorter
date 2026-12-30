@@ -92,7 +92,7 @@ local LOOKS = 500
 
 -- The suggestions page, when it can be shown without changing how the window stands.
 local function showSuggestions()
-    if NS.Window.IsShown() and NS.Window.Layout() == "full" and not NS.Window.IsFolded() then NS.RulesTab.OpenPage("suggest") end
+    if NS.Window.IsShown() and not NS.Window.IsFolded() then NS.RulesTab.OpenPage("suggest") end
 end
 
 function PLAY.suggest()
@@ -114,7 +114,7 @@ end
 -- ── the scenarios ───────────────────────────────────────────────────────────────────────────
 
 local STEPS = {
-    { "ads", L["Three ads in the trade channel"], L["The rules know them, so they leave chat and go on the board. Click one there: each is marked as an offer or as wanted."] },
+    { "ads", L["Three ads in the trade channel"], L["The rules know them, so they leave chat and go on the board. The Side column says which are offers and which are wanted, and the switch over it shows one side alone."] },
     { "again", L["The first ad, twice more"], L["The same ad stays one line on the board, with how often it was said."] },
     { "group", L["A dungeon group, said twice"], L["The Groups tag is set to Show once: chat shows it the first time only."] },
     { "friend", L["A friend sells something"], L["A friend's ad goes on the board, and stays in chat too."] },

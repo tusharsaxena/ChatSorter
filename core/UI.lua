@@ -2,8 +2,8 @@ local _, NS = ...
 -- core/UI.lua — NS.UI, the small controls the window's tabs are built from: a push button, a line of text, a list
 -- row's look and a strip of tags. One builder each, so a control looks the same wherever it is drawn.
 --
--- A TAG is a word in the tag's own color with an edge of one screen pixel in it. Switched on, it is filled with that color
--- and its words are dark. The colors are the player's data (modules/Rules.lua), not the skin's.
+-- A TAG is a word in the tag's own color with an edge of one screen pixel in it. The colors are the player's data
+-- (modules/Rules.lua), not the skin's.
 --
 -- LOAD ORDER. Conventional: the window's files call it at CALL time.
 
@@ -169,8 +169,6 @@ end
 local function makeChip(strip)
     local chip = CreateFrame(strip.onPick and "Button" or "Frame", nil, strip)
     chip:SetHeight(UI.CHIP_H)
-    chip.fill = chip:CreateTexture(nil, "BACKGROUND")
-    chip.fill:SetAllPoints(chip)
     chip.edges = makeEdges(chip, "BORDER")
     chip.text = chip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     chip.text:SetPoint("CENTER", chip, "CENTER", 0, 0)
@@ -183,17 +181,12 @@ local function makeChip(strip)
     return chip
 end
 
-local function paintChip(chip, tag, words, on)
+local function paintChip(chip, tag)
     local r, g, b = UI.TagColor(tag)
     chip.tag = tag
-    chip.text:SetText(words)
+    chip.text:SetText(tag.name)
     sizeEdges(chip.edges, chip)
     for _, t in ipairs(chip.edges) do t:SetColorTexture(r, g, b, 1) end
-    chip.fill:SetShown(on)
-    if on then
-        chip.fill:SetColorTexture(r, g, b, 1)
-        r, g, b = NS.SkinColor("cs.chipOn")
-    end
     chip.text:SetTextColor(r, g, b)
     chip:SetWidth(math.ceil(chip.text:GetStringWidth()) + 2 * CHIP_PAD)
 end
@@ -211,16 +204,14 @@ function UI.Chips(parent, opts)
 
     --- @param ids table the tags' ids, or a tag itself (NS.Draft.NewTag); an id that is no tag any more is passed over
     --- @param width number the room there is
-    --- @param words function|nil words(tag) -> text, else its name
-    --- @param on table|nil a set of ids that are switched on
-    function strip:SetTags(ids, width, words, on)
+    function strip:SetTags(ids, width)
         local n, x, line = 0, 0, 0
         for _, id in ipairs(ids) do
             local tag = type(id) == "table" and id or NS.Rules.Get("tags", id)
             if tag then
                 local chip = self.pool[n + 1] or makeChip(self)
                 self.pool[n + 1] = chip
-                paintChip(chip, tag, words and words(tag) or tag.name, on ~= nil and on[id] == true)
+                paintChip(chip, tag)
                 local w = chip:GetWidth()
                 if x > 0 and x + w > width then
                     if not opts.wrap then break end

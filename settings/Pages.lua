@@ -1,7 +1,7 @@
 local _, NS = ...
--- settings/Pages.lua — the feature pages between General and Profiles: Chat (what is read, who is never hidden, learning),
--- Notifications and Window. Their rows are settings/PageRows.lua's. Rules, tags and muted players are changed in the window
--- itself, so the pages only lead there.
+-- settings/Pages.lua — the feature pages between General and Profiles: Chat (what is read, who is never hidden, learning)
+-- and Notifications. Their rows are settings/PageRows.lua's. Rules, tags and muted players are changed in the window
+-- itself, so the settings only lead there.
 --
 -- LOAD-BEARING: after settings/General.lua and before settings/Profiles.lua, because page order is registration order.
 local H = NS.Helpers
@@ -32,17 +32,6 @@ local function says(...)
     return function(ctx)
         for _, text in ipairs(lines) do H.TextRow(ctx, text, { gapBelow = true }) end
     end
-end
-
-local LINKS = {
-    board = { L["Open board"], L["Open the window on the board."] },
-    rules = { L["Open rules"], L["Open the window on the Rules tab."] },
-    tags  = { L["Open tags"], L["Open the window on the Tags tab."] },
-    muted = { L["Open muted players"], L["Open the window on the Muted tab."] },
-}
-
-local function link(key)
-    return { text = LINKS[key][1], tooltip = LINKS[key][2], onClick = function() NS.Tabs.Open(key) end }
 end
 
 -- ── Chat > Watched chat: the channels by name ────────────────────────────────────────────────
@@ -142,16 +131,7 @@ NS.FEATURE_PAGES = {
       before = { [PR.GENERAL] = says(PR.PROFILE_LINE) },
       after = { [PR.GENERAL] = function(ctx)
           H.TextRow(ctx, L["Pick what you want to be told about on the window's Tags and Rules tabs."], { gapBelow = true })
-          H.InlineButtonPair(ctx, link("tags"), link("rules"))
-      end } },
-    { key = "window", name = L["Window"],
-      tip = L["Restore every Window setting on this profile to its default: the window's size."],
-      before = { [PR.GENERAL] = says(PR.PROFILE_LINE) },
-      after = { [PR.GENERAL] = function(ctx)
-          H.Section(ctx, L["In the window"])
-          H.TextRow(ctx, L["Rules, tags and muted players are changed in the window. They are account-wide: every profile shares them. What chat does with a tag goes with your profile."], { gapBelow = true })
-          H.InlineButtonPair(ctx, link("board"), link("rules"))
-          H.InlineButtonPair(ctx, link("tags"), link("muted"))
+          H.InlineButtonPair(ctx, PR.Link("tags"), PR.Link("rules"))
       end } },
 }
 

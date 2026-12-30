@@ -38,11 +38,12 @@ NS.addon:OnEnable()
 -- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
 -- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). The side
 -- of an ad (CS-SIDE) added a line to the pane, three buttons to the rule editor and a word to each suggestion, and test mode
--- files five more ads, so that every side is there. A figure that has to grow moves its row in the same commit, and the
+-- files five more ads, so that every side is there. CS-BOARD2 put a switch of three buttons, a column and the All line on
+-- the board, which the first opening pays for, and has a query count what each tag would list. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1090700, api = 321 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1089900, api = 349 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
@@ -73,31 +74,23 @@ local function say(sender, raw)
     return NS.Judge.Message({ lineID = nextLine, channel = "trade", sender = sender, raw = raw, kind = "chat" })
 end
 for i = 1, NS.Store.MAX_ROWS do say("Mock" .. i, "wts sample gem number " .. i .. " and other things for you") end
-B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tags = { goods = true } }) end,
-    { iters = 20, ceilings = { bytes = 3700, api = 0 } })
+B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tag = "goods" }) end,
+    { iters = 20, ceilings = { bytes = 4000, api = 0 } })
 B:frame("boardPrune2000", function() NS.Store.Prune(clock) end, { iters = 20, ceilings = { bytes = 100, api = 0 } })
 -- The board drawn anew with all of them, which is what a burst of messages costs once: every row read, put in order by
--- price and counted, and a screen of rows painted. Then a scroll of it, in both sizes.
-local function drawn(layout)
-    NS.Window.SetLayout(layout)
-    NS.Window.Show()
-    local view = NS.Board.CurrentView()
-    view.list.frame:__setGeom(700, 450)
-    view.list:Resize()
-    return view.list
-end
-local big, turn = drawn("full"), 0
+-- price and counted, and a screen of rows painted. Then a scroll of it.
+NS.Window.Show()
+local adList, turn = NS.Board.CurrentView().list, 0
+adList.frame:__setGeom(700, 450)
+adList:Resize()
 NS.Board.SortBy("price")
 B:frame("boardDraw2000", function() NS.Board.Refresh() end, { iters = 20, ceilings = { bytes = 53700, api = 2 } })
 local function scroll(list)
     turn = turn + 1
     list:SetOffset(turn % 2 * 40 + 20)
 end
-B:frame("boardScroll", function() scroll(big) end, { iters = 100, ceilings = { bytes = 17900, api = 0 } })
-local small = drawn("compact")
-B:frame("boardScrollCompact", function() scroll(small) end, { iters = 100, ceilings = { bytes = 8400, api = 0 } })
-assert(big:Stats().built == 18 and small:Stats().built == 8, "boardScroll does not draw the rows it is there for")
-NS.Window.SetLayout("full")
+B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = { bytes = 17900, api = 0 } })
+assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
 -- 262,144 of the bytes are Lua's own table of strings, which happens to double here: the addon got a few more of them.

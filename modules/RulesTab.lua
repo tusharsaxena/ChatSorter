@@ -310,7 +310,7 @@ function Tab.SetMessage(raw)
     Tab.Repaint()
 end
 
--- Bring the tab on the screen, in the full window.
+-- Bring the tab on the screen.
 local function bring() NS.Tabs.Open("rules") end
 
 --- Open the tab with a message in the tester. What is open stays open; else it is the first rule that matches.

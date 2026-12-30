@@ -60,7 +60,7 @@ end
 local function printed(m) return table.concat(m.__printed(), "\n") end
 local function has(text, part) return text:find(part, 1, true) ~= nil end
 local function rowWith(iNS, tag)
-    return iNS.Store.Query({ tags = { [tag] = true } })[1]
+    return iNS.Store.Query({ tag = tag })[1]
 end
 
 -- Everything a player can change from the window, all at once.
@@ -285,7 +285,7 @@ test("demo: test mode shows every kind of row there is", function()
     for _, what in ipairs({ "price", "often", "old", "addon", "link", "sign", "long", "two", "custom" }) do
         assertTrue(seen[what], "a row with: " .. what)
     end
-    assertTrue(#iNS.Store.Query({ tags = { junk = true } }) >= 1, "something blocked")
+    assertTrue(#iNS.Store.Query({ tag = "junk" }) >= 1, "something blocked")
     assertEqual(#iNS.Store.Mutes(), 2, "somebody muted for good, and somebody for the session")
     for _, tag in ipairs(iNS.Rules.All("tags")) do assertTrue(rowWith(iNS, tag.id) ~= nil, "an ad for the tag " .. tag.id) end
     for _, kind in ipairs(iNS.Notify.KINDS) do assertTrue(iNS.Notify.Count(kind) >= 1, "a notification: " .. kind) end
@@ -300,13 +300,23 @@ test("demo: test mode shows offers, wanted ads and some with neither", function(
         if not row.addon then n[side] = n[side] + 1 end
     end
     for side, count in pairs(n) do assertTrue(count >= 2, side .. ": " .. count) end
+    -- and on the board: All, a tag for each side, and a blocked ad that All leaves out
+    local all = iNS.Board.Counts().all
+    iNS.Board.SetSide("offer")
+    local offers = iNS.Board.Counts()
+    assertTrue(offers.tags.goods >= 1 and offers.all < all)
+    iNS.Board.SetSide("want")
+    assertTrue(iNS.Board.Counts().tags.goods >= 1 and iNS.Board.Counts().all + offers.all < all)
+    iNS.Board.SetSide(nil)
+    iNS.Board.SetTag("junk")
+    assertEqual(#iNS.Board.Items() .. " " .. iNS.Board.Counts().all, "1 " .. all)
 end)
 
 test("demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees", function()
     local iNS = fresh()
     iNS.ToggleTestMode()
     local n = 0
-    for _, row in ipairs(iNS.Store.Query({ tags = { junk = true } })) do assertEqual(row.tags[1], "junk") end
+    for _, row in ipairs(iNS.Store.Query({ tag = "junk" })) do assertEqual(row.tags[1], "junk") end
     for _, row in ipairs(iNS.Store.Query()) do
         if not row.addon then
             n = n + 1
@@ -410,6 +420,11 @@ test("demo: sim_uses_real_path: made-up lines go through the listener, the rules
     assertEqual(steps.ads.detail, "3 said, 3 hidden from chat")
     assertEqual(rowWith(iNS, "crafting").side, "offer")
     assertEqual(iNS.Store.Query({ search = "copper" })[1].side, "want")
+    iNS.Board.Refresh()
+    assertEqual(iNS.Board.Counts().all, 3)
+    iNS.Board.SetSide("want")
+    assertEqual(#iNS.Board.Items(), 1, "one of the three is wanted")
+    iNS.Board.SetSide(nil)
     playTo(iNS, "again")
     assertEqual(#iNS.Store.Query(), 3, "a repeat is no new row")
     playTo(iNS, "group")
@@ -420,7 +435,7 @@ test("demo: sim_uses_real_path: made-up lines go through the listener, the rules
     playTo(iNS, "junk")
     assertEqual(steps.junk.detail, "1 said, 1 hidden from chat")
     assertEqual(#iNS.Store.Query(), rows, "what is blocked is not listed")
-    assertEqual(#iNS.Store.Query({ tags = { junk = true } }), 1)
+    assertEqual(#iNS.Store.Query({ tag = "junk" }), 1)
     playTo(iNS, "wanted")
     assertEqual(iNS.Notify.Count("wanted"), 1)
     w.tick()

@@ -11,7 +11,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/CompatChat.lua` | The chat half of the compat family: the slash command import, the chat windows and their lines, the call stack, the channels, who a sender is, the filters, and what a click on the board reaches |
 | `core/SimSetup.lua` | LibKa0s-Sim-1.0's seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
-| `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's sizes, `HIDE_ADDON_LINES` |
+| `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's size, `HIDE_ADDON_LINES` |
 | `core/State.lua` | Session-only state: the debug flag and test mode |
 | `core/EnvSetup.lua` | LibKa0s-Env-1.0: the client's metadata reads |
 | `core/CoreSetup.lua` | LibKa0s-Core-1.0: the printer, the SafeRegister family, the window edge, the close button |
@@ -44,8 +44,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and (once switched on) taken out of chat |
 | `modules/Tabs.lua` | `NS.Tabs`: the window's tabs, the footer's words, and the timer of a tab that shows live numbers |
 | `modules/Board.lua` | `NS.Board`: what the Board tab lists and in which order, when it draws, and what can be done with an ad |
-| `modules/BoardFull.lua` | the board in the full window: tags, table and the ad that is looked at |
-| `modules/BoardCompact.lua` | the board in the small window |
+| `modules/BoardView.lua` | how the board looks: the search, the side and the filters, All and the tags, the table and the ad that is looked at |
 | `modules/Tester.lua` | `NS.Tester`: which rules match a message, why, and what chat does with it |
 | `modules/Share.lua` | `NS.Share`: rules, tags and lists as one string, reading one, and what it would change |
 | `modules/RuleDraft.lua` | `NS.Draft`: the rules and lists being edited, before they are saved |
@@ -61,7 +60,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
-| `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
+| `modules/Window.lua` | `NS.Window`: the window's shell, its size and place, the key binding |
 | `modules/Demo.lua` | `NS.Demo`: test mode's made-up ads, and the lines the simulator says |
 | `modules/SimScenario.lua` | the simulator's two scenarios and what their steps do |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host |
@@ -72,7 +71,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `settings/OptionsSetup.lua` | LibKa0s-Options-1.0's instance and the landing page |
 | `settings/PageRows.lua` | `NS.PageRows`: the rows of the Ads tab and the three feature pages, and the channels by name |
 | `settings/General.lua` | The General page: Master controls, Ads, Window, Skin, Keybindings |
-| `settings/Pages.lua` | The Chat, Notifications and Window pages |
+| `settings/Pages.lua` | The Chat and Notifications pages |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
 
 `Bindings.xml`, at the root, is the key binding's declaration; the client reads it on its own, so the TOC does

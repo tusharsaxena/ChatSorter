@@ -54,7 +54,7 @@ Never auto-stage/commit/push and never bump the version without an explicit inst
 ## Vendored LibKa0s — the provenance line
 
 Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.149.0 (MIT).
-LibKa0s icons: chevron-down, chevron-up, clear, close, confirm, copy, expand, eye, fullscreen-enter, fullscreen-exit, info, lock, minimise, move, reset, settings, unlock, volume-high.
+LibKa0s icons: chevron-down, chevron-up, clear, close, confirm, copy, expand, eye, info, lock, minimise, move, reset, settings, unlock, volume-high.
 LibKa0s forever: no.
 
 That line is the single answer to "which LibKa0s does this build carry?", and it is machine-read:

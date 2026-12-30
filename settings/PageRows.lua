@@ -1,7 +1,7 @@
 local _, NS = ...
--- settings/PageRows.lua — NS.PageRows: the settings of the Chat, Notifications and Window pages and of General's Ads tab,
--- the words that say whose they are, and the channels a player names. The pages are settings/General.lua's and
--- settings/Pages.lua's, which register the rows.
+-- settings/PageRows.lua — NS.PageRows: the settings of the Chat and Notifications pages and of General's Ads tab,
+-- the words that say whose they are, the channels a player names, and the buttons that lead to the window's tabs. The pages
+-- are settings/General.lua's and settings/Pages.lua's, which register the rows.
 --
 -- WHOSE A SETTING IS. A path that starts with `global.` is the whole account's: its tooltip says so first, and Reset all
 -- settings leaves it alone. Every other one goes with the profile.
@@ -33,6 +33,27 @@ local function tip(what, default, needs, account)
     local out = account and (ACCOUNT .. " " .. what) or what
     out = out .. " " .. L["Default: %s."]:format(default)
     return needs and (out .. " " .. L["Needs %s."]:format(needs)) or out
+end
+
+local LINKS = {
+    board = { L["Open board"], L["Open the window on the board."] },
+    rules = { L["Open rules"], L["Open the window on the Rules tab."] },
+    tags  = { L["Open tags"], L["Open the window on the Tags tab."] },
+    muted = { L["Open muted players"], L["Open the window on the Muted tab."] },
+}
+
+--- A button to one of the window's tabs, for InlineButtonPair.
+function PR.Link(key)
+    return { text = LINKS[key][1], tooltip = LINKS[key][2], onClick = function() NS.Tabs.Open(key) end }
+end
+
+--- The end of General's Ads tab: what is changed in the window itself, and the ways there.
+function PR.InTheWindow(ctx)
+    local H = NS.Helpers
+    H.Section(ctx, L["In the window"])
+    H.TextRow(ctx, L["Rules, tags and muted players are changed in the window. They are account-wide: every profile shares them. What chat does with a tag goes with your profile."], { gapBelow = true })
+    H.InlineButtonPair(ctx, PR.Link("board"), PR.Link("rules"))
+    H.InlineButtonPair(ctx, PR.Link("tags"), PR.Link("muted"))
 end
 
 local function onOff(value) return value and L["on"] or L["off"] end
@@ -234,14 +255,3 @@ add(switch({ path = "notify.toast", page = "notifications", group = PR.GENERAL, 
 add(switch({ path = "notify.sound", page = "notifications", group = PR.GENERAL, subgroup = WANTED, default = P.notify.sound,
     label = L["Play a sound"], disabledIf = noWanted, onChange = syncNotify },
     L["Plays the game's whisper sound. In combat and in an instance it stays silent."], SHOW_WANTED))
-
--- ---------------------------------------------------------------------------------------------
--- THE WINDOW PAGE
--- ---------------------------------------------------------------------------------------------
-
-add({ path = "window.layout", page = "window", group = PR.GENERAL, type = "string", widget = "Dropdown",
-    default = P.window.layout, label = L["Window size"],
-    values = { { value = "full", text = L["Full"] }, { value = "compact", text = L["Small"] } },
-    desc = tip(L["Full has every tab. Small is the board alone, one line for each ad. The same as the size mark on the window's title bar, and each size keeps its own place."], L["Full"]),
-    get = function() return NS.Window.Layout() end,
-    set = function(v) NS.Window.SetLayout(v) end })

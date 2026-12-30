@@ -112,7 +112,7 @@ test("judge_friends_guild_group_self_never_hidden", function()
         assertEqual(say("once", "Mock" .. kind).hidden, false, kind .. " once")
     end
     assertEqual(say("hidden").hidden, true)
-    assertEqual(#iNS.Store.Query({ tags = { hidden = true } }), 5)
+    assertEqual(#iNS.Store.Query({ tag = "hidden" }), 5)
 end)
 
 test("judge_muted_not_filed_counted", function()
@@ -177,7 +177,7 @@ test("judge_show_once_needs_to_have_been_shown", function()
     assertEqual(at(90, "shown sample herbs", "Mockb"), true)
     -- the same for one row the player moves to another tag
     assertEqual(at(90, "blocked sample ore", "Mockc"), true)
-    iNS.Store.SetTags(iNS.Store.Query({ tags = { blocked = true } })[1].id, { "once" })
+    iNS.Store.SetTags(iNS.Store.Query({ tag = "blocked" })[1].id, { "once" })
     assertEqual(at(95, "blocked sample ore", "Mockc"), false)
     assertEqual(at(96, "blocked sample ore", "Mockc"), true)
 end)
@@ -198,7 +198,7 @@ test("judge_remembered_by_line", function()
     -- a line without an id (0, as the client gives one an addon made up) is judged each time
     say("shown", nil, { lineID = 0 })
     say("shown", nil, { lineID = 0 })
-    assertEqual(iNS.Store.Query({ tags = { shown = true } })[1].count, 2)
+    assertEqual(iNS.Store.Query({ tag = "shown" })[1].count, 2)
 end)
 
 test("judge_uses_the_players_tags_for_a_row", function()

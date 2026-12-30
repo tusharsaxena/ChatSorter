@@ -252,7 +252,7 @@ function NS.ResetProfileCounted(db)
 end
 
 -- The pages a row may name: General, the feature pages of settings/Pages.lua (loaded later) and Profiles.
-local VALID_PAGES = { general = true, chat = true, notifications = true, window = true, profiles = true }
+local VALID_PAGES = { general = true, chat = true, notifications = true, profiles = true }
 -- The library's four value types, and `map` (a table written whole through the seam).
 local ROW_TYPES = { bool = true, number = true, string = true, color = true, map = true }
 local function defaultsRoot(parts, row)

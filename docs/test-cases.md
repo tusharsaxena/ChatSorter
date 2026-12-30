@@ -30,7 +30,7 @@ Total.
 
 ### test_pages.lua (3)
 
-- pages: the panel lists the five pages in the design's order
+- pages: the panel lists the four pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
 
@@ -112,7 +112,7 @@ Total.
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
 - window: every strata and level is read from the layers table (frame-layering-§5)
-- window: the title-bar marks are lock, size, minimize, settings, close, left to right (standalone-windows)
+- window: the title-bar marks are lock, minimize, settings, close, left to right (standalone-windows)
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
@@ -249,7 +249,7 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_store.lua (13)
+### test_store.lua (14)
 
 - store_merges_80_percent
 - store_new_offer_new_row
@@ -261,6 +261,7 @@ Total.
 - store_per_realm_and_faction
 - store_change_tags_stays_with_the_row
 - store_query_filters
+- store: a query counts what each tag would show beside what it answers
 - store_mutes
 - store_drops_a_tag_on_every_realm
 - store: every change of what the board shows is announced, with the row it is about
@@ -379,20 +380,23 @@ Total.
 - addons: looking for errors is part of a frame's time as well
 - addons: a row looks like an error when what it shows does
 
-### test_board.lua (16)
+### test_board.lua (19)
 
-- board_tag_filter_any
+- board_all_first_and_default
+- board_one_tag_at_a_time
+- board_side_filter_and_counts
+- board_count_column_plain
 - board_search
 - board_sort
 - board_old_rows_dimmed
 - board_blocked_only_when_tag_selected
-- board_sizes_keep_own_place
+- board_old_compact_setting
+- board: a narrow table gives up its tags, then the side, before the message
 - board_mouse_over_holds_list
 - board_addon_rows_no_whisper
 - board_better_who_only_if_api
 - board_change_tags_sticks_to_repeats
 - board: a link in the message shows its tooltip and does what it does in chat
-- board: the small window has the search, the tags with their counts and two lines for each ad
 - board: a muted player's ads go, and a line says so
 - board: a closed or folded window draws nothing, and catches up when it opens
 - board: many messages in a moment are one draw, and scrolling makes nothing new
@@ -518,7 +522,7 @@ Total.
 - settings: /cs learn turns learning off and clears it, and on again
 - settings: /cs mute mutes a player for good, and without a name says how
 - settings: /cs try opens the tester on a message, and without one says how
-- settings: the buttons lead to the window's tabs, out of the small window too
+- settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
 
 ### test_first_run.lua (9)
@@ -725,12 +729,12 @@ Total.
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 13 |
-| test_store.lua | 13 |
+| test_store.lua | 14 |
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
 | test_learn.lua | 42 |
 | test_addon_lines.lua | 26 |
-| test_board.lua | 16 |
+| test_board.lua | 19 |
 | test_rules_tab.lua | 14 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
@@ -755,4 +759,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **541** |
+| **Total** | **545** |

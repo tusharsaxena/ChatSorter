@@ -279,17 +279,25 @@ local function blockedTags()
     return out
 end
 
--- Whether a row's tags let it through. A blocked one shows only when a tag that blocks it is asked for.
-local function tagsAllow(row, wanted, blocked)
-    local any, isBlocked = wanted == nil, false
+-- Whether All lists a row: no tag of it blocks.
+local function isFree(row, blocked)
+    for _, id in ipairs(row.tags) do if blocked[id] then return false end end
+    return true
+end
+
+-- Whether a tag lists a row. A blocked one shows only under a tag that blocks it.
+local function tagLists(row, tag, free, blocked)
     for _, id in ipairs(row.tags) do
-        if wanted and wanted[id] then
-            if blocked[id] then return true end
-            any = true
-        end
-        isBlocked = isBlocked or blocked[id]
+        if id == tag then return free or blocked[id] end
     end
-    return any and not isBlocked
+    return false
+end
+
+-- Count a row under each tag that lists it.
+local function countTags(row, free, blocked, counts)
+    for _, id in ipairs(row.tags) do
+        if free or blocked[id] then counts[id] = (counts[id] or 0) + 1 end
+    end
 end
 
 local function holds(row, needle)
@@ -298,22 +306,6 @@ local function holds(row, needle)
     -- the player's name without the realm, which nearly everyone shares
     local _, last = row.key:find(needle, 1, true)
     return last ~= nil and last < row.key:find("-", 1, true)
-end
-
---- How many rows carry each tag, tag id -> how many, the muted players' left out. A row that is blocked counts only
---- under the tags that block it, since no other one brings it out.
-function Store.TagCounts()
-    open()
-    local blocked, always, out = blockedTags(), NS.World.Db().global.mutes, {}
-    for _, row in pairs(rows) do
-        if not (muted[row.key] or always[row.key]) then
-            local free = tagsAllow(row, nil, blocked)
-            for _, id in ipairs(row.tags) do
-                if free or blocked[id] then out[id] = (out[id] or 0) + 1 end
-            end
-        end
-    end
-    return out
 end
 
 --- The channels the rows were seen in, as a set of keys.
@@ -331,28 +323,47 @@ local function newestFirst(a, b)
     return a.id > b.id
 end
 
--- Whether a row passes everything of a filter but its tags. `needle` is the search, cleaned.
+-- Whether a row passes everything of a filter but its tag. `needle` is the search, cleaned.
 local function passes(row, filter, needle)
     return (not filter.since or row.last >= filter.since)
         and (not filter.channel or row.channels[filter.channel] == true)
+        and (not filter.side or row.side == filter.side)
         and (needle == "" or holds(row, needle))
 end
 
---- The rows a filter lets through, newest first, in a table of the caller's own. Every part of `filter` may be left
---- out: `tags` (a set of ids, any of them), `search` (in the player's name and the words), `since` (a time) and `channel`.
-function Store.Query(filter)
+-- Hand each row that passes a filter to `take(row, free)`, its tag aside and the muted players' left out.
+local function eachPassing(filter, blocked, take)
     open()
-    filter = filter or {}
-    local wanted = filter.tags and next(filter.tags) and filter.tags or nil
     local needle = filter.search and NS.Clean.Text(filter.search).text or ""
-    local blocked, always, out = blockedTags(), NS.World.Db().global.mutes, {}
+    local always = NS.World.Db().global.mutes
     for _, row in pairs(rows) do
-        if tagsAllow(row, wanted, blocked) and passes(row, filter, needle) and not (muted[row.key] or always[row.key]) then
-            out[#out + 1] = row
-        end
+        if passes(row, filter, needle) and not (muted[row.key] or always[row.key]) then take(row, isFree(row, blocked)) end
     end
+end
+
+--- How many rows of the whole board each tag lists, tag id -> how many, the muted players' left out. A row that is blocked
+--- counts only under the tags that block it, since no other one brings it out.
+function Store.TagCounts()
+    local blocked, counts = blockedTags(), {}
+    eachPassing({}, blocked, function(row, free) countTags(row, free, blocked, counts) end)
+    return counts
+end
+
+--- The rows a filter lets through, newest first, in a table of the caller's own. Every part of `filter` may be left
+--- out: `tag` (an id; without one every row that is not blocked), `side`, `search` (in the player's name and the words),
+--- `since` (a time) and `channel`. Then, as TagCounts, how many each tag would list with the rest of the filter, and how
+--- many there would be without a tag.
+--- @return table rows, table counts, number all
+function Store.Query(filter)
+    filter = filter or {}
+    local blocked, out, counts, all = blockedTags(), {}, {}, 0
+    eachPassing(filter, blocked, function(row, free)
+        countTags(row, free, blocked, counts)
+        if free then all = all + 1 end
+        if filter.tag == nil and free or filter.tag ~= nil and tagLists(row, filter.tag, free, blocked) then out[#out + 1] = row end
+    end)
     table.sort(out, newestFirst)
-    return out
+    return out, counts, all
 end
 
 -- ---------------------------------------------------------------------------------------------

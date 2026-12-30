@@ -2,8 +2,7 @@ local _, NS = ...
 -- modules/Tabs.lua — NS.Tabs, the tabs of the Chat Sorter window. A tab's own file registers it; one that is not
 -- registered has no button, so the strip never offers a page that is not there yet.
 --
--- The small window has room for the board alone, so it shows no strip and always the Board tab; going back to the full one
--- shows the tab that was open. Which tab is open lasts for the session.
+-- Which tab is open lasts for the session.
 --
 -- A TAB WITH `every` is drawn anew each so many seconds while it is on the screen. That is how one shows numbers that
 -- change from inside the client's chat code without hearing of each change.
@@ -35,10 +34,8 @@ end)
 ---   window, footer = fn() -> left, right, every = seconds }
 function Tabs.Register(key, spec) specs[key] = spec end
 
---- The tab on show, which in the small window is always the board.
-function Tabs.Active()
-    return NS.Window.Layout() == "compact" and HOME or active
-end
+--- The tab on show.
+function Tabs.Active() return active end
 
 local function buildTab(strip, key, i)
     local spec = specs[key]
@@ -67,17 +64,13 @@ function Tabs.Build(f)
         if specs[key] then
             n = n + 1
             f.tabs[key] = buildTab(strip, key, n)
-            f.panes[key] = CreateFrame("Frame", nil, f.body)
-            f.panes[key]:Hide()
+            local pane = CreateFrame("Frame", nil, f.body)
+            pane:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, -TAB_H)
+            pane:SetPoint("BOTTOMRIGHT", f.body, "BOTTOMRIGHT", 0, 0)
+            pane:Hide()
+            f.panes[key] = pane
         end
     end
-end
-
--- The page under the strip, or in the strip's place while it is hidden.
-local function place(f, pane, compact)
-    pane:ClearAllPoints()
-    pane:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, compact and 0 or -TAB_H)
-    pane:SetPoint("BOTTOMRIGHT", f.body, "BOTTOMRIGHT", 0, 0)
 end
 
 --- Write the footer's two lines anew.
@@ -104,8 +97,7 @@ end
 --- Show and paint the tab that is open.
 function Tabs.Paint()
     if not host then return end
-    local compact, on = NS.Window.Layout() == "compact", Tabs.Active()
-    host.tabStrip:SetShown(not compact)
+    local on = Tabs.Active()
     for key, pane in pairs(host.panes) do
         if key ~= on then pane:Hide() end
         local tab = host.tabs[key]
@@ -116,7 +108,6 @@ function Tabs.Paint()
     end
     local pane, spec = host.panes[on], specs[on]
     if not pane then return end
-    place(host, pane, compact)
     if not pane.built then
         pane.built = true
         spec.build(pane)
@@ -127,7 +118,7 @@ function Tabs.Paint()
     if spec.every and not timer then timer = NS.addon:ScheduleTimer(onTimer, spec.every) end
 end
 
---- Open a tab. In the small window it shows once the window is full size again.
+--- Open a tab.
 function Tabs.Select(key)
     if not specs[key] or active == key then return end
     active = key
@@ -136,9 +127,8 @@ function Tabs.Select(key)
     NS.Window.Render()
 end
 
---- Bring a tab on the screen from anywhere: the window opened and unfolded, and full size for any tab but the board.
+--- Bring a tab on the screen from anywhere: the window opened and unfolded.
 function Tabs.Open(key)
-    if key ~= HOME and NS.Window.Layout() ~= "full" then NS.Window.SetLayout("full") end
     NS.Window.Show()
     if NS.Window.IsFolded() then NS.Window.ToggleFold() end
     Tabs.Select(key)

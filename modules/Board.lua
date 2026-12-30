@@ -1,10 +1,9 @@
 local _, NS = ...
 -- modules/Board.lua — NS.Board, the window's Board tab: which rows it lists and in which order, when it draws, and what
--- can be done with a row. The two sizes are drawn by modules/BoardFull.lua and modules/BoardCompact.lua, which register
--- here (Board.LAYOUTS).
+-- can be done with a row. modules/BoardView.lua draws it and registers here (Board.VIEW).
 --
--- WHAT IS PICKED (the search, the tags, the other filters, the order and the row looked at) lasts for the session and is
--- shared by both sizes.
+-- WHAT IS PICKED (the search, the one tag or All, the side, the other filters, the order and the row looked at) lasts for
+-- the session.
 --
 -- WHEN IT DRAWS. NS.MSG.ROWS_CHANGED may come many times a second from inside the client's chat code, so the handler only
 -- starts a timer, and only while the board can be seen; everything that came until it fires is one draw. What the
@@ -22,9 +21,9 @@ local Board = {}
 NS.Board = Board
 local L, Compat, Store, Perf = NS.L, NS.Compat, NS.Store, NS.Perf
 
---- The two sizes: { build = fn(pane) -> view, paint = fn(view) }. A view has `frame`, `list` (NS.MakeList), `listHost`
+--- What draws it: { build = fn(pane) -> view, paint = fn(view) }. A view has `frame`, `list` (NS.MakeList), `listHost`
 --- (the frame the mouse is looked for on), `newLine`, `empty` and the filter bar's controls.
-Board.LAYOUTS = {}
+Board.VIEW = {}
 
 Board.DRAW_S = 0.5      -- how long a change waits, so that a burst is one draw
 Board.HOLD_S = 0.5      -- how often a held list looks whether the mouse has left
@@ -35,13 +34,15 @@ Board.OLD_ALPHA = 0.5
 local HOUR, DAY = 3600, 86400
 
 local function nothingPicked()
-    return { tags = {}, search = "", since = nil, channel = nil, sort = "age", desc = true, row = nil }
+    return { tag = nil, side = nil, search = "", since = nil, channel = nil, sort = "age", desc = true, row = nil }
 end
 local picked = nothingPicked()
 
-local views = {}                       -- layout -> its view, once built
+local function noCounts() return { all = 0, tags = {} } end
+
+local view                             -- once built
 local items, onShow = {}, {}           -- the rows listed, and the same as a set
-local counts = {}                      -- tag id -> how many rows
+local counts = noCounts()              -- how many rows All and each tag would list
 local waiting, held = 0, false         -- rows the held list has not taken in, and whether it is held
 local now = 0                          -- the time of the last draw, which the ages are from
 local timer, timerDelay
@@ -76,7 +77,7 @@ function Board.ChannelNames(keys)
     return table.concat(out, ", ")
 end
 
-local ages, times = {}, {}      -- the few texts there are, each made once
+local ages = {}      -- the few texts there are, each made once
 
 --- How long ago, in one short word.
 function Board.Age(seconds)
@@ -88,15 +89,6 @@ function Board.Age(seconds)
         elseif minutes < 1440 then text = L["%dh"]:format(math.floor(minutes / 60))
         else text = L["%dd"]:format(math.floor(minutes / 1440)) end
         ages[minutes] = text
-    end
-    return text
-end
-
-local function timesText(n)
-    local text = times[n]
-    if not text then
-        text = L["%d\195\151"]:format(n)
-        times[n] = text
     end
     return text
 end
@@ -124,11 +116,11 @@ local looks = setmetatable({}, { __mode = "k" })      -- row -> what it says on 
 local function lookOf(row)
     local look = looks[row]
     if look and look.raw == row.raw then
-        if look.n ~= row.count then look.n, look.count = row.count, timesText(row.count) end
+        if look.n ~= row.count then look.n, look.count = row.count, tostring(row.count) end
         return look
     end
     local full = row.addon or row.sender or L["Unknown"]
-    look = { raw = row.raw, line = oneLine(row.raw), full = full, n = row.count, count = timesText(row.count),
+    look = { raw = row.raw, line = oneLine(row.raw), full = full, n = row.count, count = tostring(row.count),
              name = row.addon or full:match("^([^%-]+)") or full, worth = worth(row.price) }
     look.sorted = look.name:lower()
     looks[row] = look
@@ -158,6 +150,7 @@ local SORT_BY = {
     message = function(row) return row.text end,
     price   = function(row) return lookOf(row).worth end,
     tags    = function(row) return tagRank[row.tags[1]] end,
+    side    = function(row) return row.side end,      -- "offer" comes before "want"
 }
 -- The columns whose first click puts the largest on top.
 local LARGE_FIRST = { age = true, count = true }
@@ -187,12 +180,10 @@ end
 
 local function query()
     now = Compat.ServerTime()
-    for id in pairs(picked.tags) do
-        if not NS.Rules.Get("tags", id) then picked.tags[id] = nil end      -- a tag that was removed
-    end
-    counts = Store.TagCounts()
-    local list = Store.Query({ tags = picked.tags, search = picked.search, channel = picked.channel,
-                               since = picked.since and now - picked.since or nil })
+    if picked.tag and not NS.Rules.Get("tags", picked.tag) then picked.tag = nil end      -- it was removed
+    local list
+    list, counts.tags, counts.all = Store.Query({ tag = picked.tag, side = picked.side, search = picked.search,
+        channel = picked.channel, since = picked.since and now - picked.since or nil })
     order(list)
     return list
 end
@@ -215,8 +206,8 @@ end
 -- DRAWING
 -- ---------------------------------------------------------------------------------------------
 
---- The view of the size the window is in, or nil before its first draw.
-function Board.CurrentView() return views[NS.Window.Layout()] end
+--- The view, or nil before its first draw.
+function Board.CurrentView() return view end
 
 --- Whether the board can be seen: the window is open, not folded, and on this tab.
 function Board.OnScreen()
@@ -226,9 +217,9 @@ end
 local arm
 local changed = false      -- something came in since the last draw
 
-local function pointed(view) return view.listHost:IsMouseOver() == true end
+local function pointed() return view.listHost:IsMouseOver() == true end
 
-local function paint(view)
+local function paint()
     if view.list then
         view.newLine:SetShown(waiting > 0)
         if waiting > 0 then view.newLine.text:SetText(L["%d new"]:format(waiting)) end
@@ -240,23 +231,22 @@ local function paint(view)
                 or L["No ad fits what you picked. Clear takes every filter off."])
         end
     end
-    Board.LAYOUTS[NS.Window.Layout()].paint(view)
+    Board.VIEW.paint(view)
 end
 
 -- One draw. `asked`: the player did something, so the list does not wait for the mouse.
 local function draw(asked)
-    local view = Board.CurrentView()
     if not (view and Board.OnScreen()) then return end
     local t0 = Perf.on and debugprofilestop()
     changed = false
     local list = query()
-    if asked or not pointed(view) then
+    if asked or not pointed() then
         take(list)
     else
         held = true
         countWaiting(list)
     end
-    paint(view)
+    paint()
     NS.Tabs.PaintFooter()
     if t0 then Perf.Note("boardDraw", debugprofilestop() - t0) end
     arm(held and Board.HOLD_S or Board.AGE_S)
@@ -266,7 +256,7 @@ local function onTimer()
     timer, timerDelay = nil, nil
     if not Board.OnScreen() then return end
     -- a held list is not read again only to see whether the mouse is still there
-    if held and not changed and pointed(Board.CurrentView()) and Compat.ServerTime() - now < Board.AGE_S then
+    if held and not changed and pointed() and Compat.ServerTime() - now < Board.AGE_S then
         return arm(Board.HOLD_S)
     end
     draw(false)
@@ -292,7 +282,6 @@ function Board.Refresh() draw(true) end
 
 -- From the top, after another filter or order.
 local function redraw()
-    local view = Board.CurrentView()
     if view and view.list then view.list:SetOffset(0) end
     draw(true)
     if NS.State.debug then
@@ -302,9 +291,10 @@ end
 
 --- The rows listed, first to last. READ ONLY.
 function Board.Items() return items end
---- How many rows there are under each tag. READ ONLY.
+--- How many rows there are under All and under each tag with the search, the side and the other filters as they are:
+--- { all, tags = { id -> n } }. READ ONLY.
 function Board.Counts() return counts end
---- What is picked: { tags, search, since, channel, sort, desc, row }. READ ONLY.
+--- What is picked: { tag (nil for All), side, search, since, channel, sort, desc, row }. READ ONLY.
 function Board.Picked() return picked end
 
 -- ---------------------------------------------------------------------------------------------
@@ -317,8 +307,17 @@ function Board.SetSearch(text)
     redraw()
 end
 
-function Board.ToggleTag(id)
-    picked.tags[id] = not picked.tags[id] or nil
+--- Only rows with this tag; nil for All, which leaves the blocked ones out.
+function Board.SetTag(id)
+    if id == picked.tag then return end
+    picked.tag = id
+    redraw()
+end
+
+--- Only rows of one side, "offer" or "want"; nil for both and for those with neither.
+function Board.SetSide(side)
+    if side == picked.side then return end
+    picked.side = side
     redraw()
 end
 
@@ -335,18 +334,22 @@ function Board.SetChannel(key)
 end
 
 -- Put what is picked in the search box, after taking in what was typed a moment ago.
-local function fillSearch(view)
-    local box = view.search
+local function fillSearch()
+    local box = view and view.search
     if not box then return end
     NS.Widgets.SearchFlush(box)
     if box:GetText() ~= picked.search then box:SetText(picked.search) end
 end
 
-function Board.ClearFilters()
-    local view = Board.CurrentView()
+-- Take every filter off but these two. What was typed a moment ago comes first, or it would come after.
+local function filterBy(tag, search)
     if view and view.search then NS.Widgets.SearchFlush(view.search) end
-    picked.tags, picked.search, picked.since, picked.channel = {}, "", nil, nil
-    if view then fillSearch(view) end
+    picked.tag, picked.side, picked.search, picked.since, picked.channel = tag, nil, search, nil, nil
+end
+
+function Board.ClearFilters()
+    filterBy(nil, "")
+    fillSearch()
     redraw()
 end
 
@@ -363,21 +366,17 @@ end
 --- Look at one row, by its id; nil for none. The list stays where it is.
 function Board.Select(id)
     picked.row = id
-    local view = Board.CurrentView()
-    if view and Board.OnScreen() then paint(view) end
+    if view and Board.OnScreen() then paint() end
 end
 
 -- Open the window on this tab with nothing picked but these.
 local function open(tag, search, id)
-    local view = Board.CurrentView()
-    if view and view.search then NS.Widgets.SearchFlush(view.search) end      -- what was typed a moment ago comes first
-    picked.tags, picked.search, picked.since, picked.channel = tag and { [tag] = true } or {}, search, nil, nil
+    filterBy(tag, search)
     picked.row = id
     NS.Window.Show()
     if NS.Window.IsFolded() then NS.Window.ToggleFold() end
     NS.Tabs.Select("board")
-    view = Board.CurrentView()
-    if view then fillSearch(view) end
+    fillSearch()
     redraw()
 end
 
@@ -393,7 +392,6 @@ function Board.Reveal(id)
     local row = Store.Get(id)
     if not row then return false end
     open(blocker(row), "", id)
-    local view = Board.CurrentView()
     for i, listed in ipairs(items) do
         if listed == row then
             if view and view.list then view.list:ScrollTo(i) end
@@ -514,19 +512,15 @@ end
 function Board.OpenMenu(frame, row) NS.ContextMenu(frame, Board.MenuRows(row), { cursor = true }) end
 
 -- ---------------------------------------------------------------------------------------------
--- WHAT BOTH SIZES ARE MADE OF
+-- WHAT THE VIEW IS MADE OF
 -- ---------------------------------------------------------------------------------------------
 
---- Make the links in a frame's text work as they do in chat: a tooltip under the mouse, and a click. On a list row a
---- right-click is the row's menu, on a link too.
+--- Make the links in a frame's text work as they do in chat: a tooltip under the mouse, and a click.
 function Board.TakeLinks(frame)
     frame:SetHyperlinksEnabled(true)
     frame:SetScript("OnHyperlinkEnter", function(self, link) NS.Tip.ShowLink(self, link) end)
     frame:SetScript("OnHyperlinkLeave", function(self) NS.Tip.HideLink(self) end)
-    frame:SetScript("OnHyperlinkClick", function(self, link, text, button)
-        if button == "RightButton" and self.ad then return end
-        Compat.ClickChatLink(link, text, button)
-    end)
+    frame:SetScript("OnHyperlinkClick", function(_, link, text, button) Compat.ClickChatLink(link, text, button) end)
 end
 
 --- A row's two clicks: look at it, and its menu.
@@ -540,41 +534,21 @@ function Board.RowClicks(row)
 end
 
 --- The list with its two lines over it: why it is empty, and how many rows wait for the mouse to leave.
-function Board.MakeList(view, host, opts)
-    view.listHost = host
-    view.list = NS.MakeList(host, opts)
-    view.empty = NS.UI.Label(host, "muted", { font = "GameFontHighlight", justify = "CENTER", wrap = true })
-    view.empty:SetPoint("LEFT", host, "LEFT", 20, 0)
-    view.empty:SetPoint("RIGHT", host, "RIGHT", -20, 0)
-    if not view.list then
-        view.empty:SetText(L["%s, so the ads cannot be listed."]:format(NS.LIBKA0S_MISSING))
+function Board.MakeList(v, host, opts)
+    v.listHost = host
+    v.list = NS.MakeList(host, opts)
+    v.empty = NS.UI.Label(host, "muted", { font = "GameFontHighlight", justify = "CENTER", wrap = true })
+    v.empty:SetPoint("LEFT", host, "LEFT", 20, 0)
+    v.empty:SetPoint("RIGHT", host, "RIGHT", -20, 0)
+    if not v.list then
+        v.empty:SetText(L["%s, so the ads cannot be listed."]:format(NS.LIBKA0S_MISSING))
         return
     end
     local line = NS.UI.Button(host, 90, "", function() redraw() end, { primary = true, tip = L["Show them at the top of the list."] })
     line:SetPoint("BOTTOM", host, "BOTTOM", 0, 6)
     line:SetFrameLevel(host:GetFrameLevel() + NS.Constants.LAYERS.LEVEL.CHROME)
     line:Hide()
-    view.newLine = line
-end
-
---- The search box and Clear on a bar over the pane; `right` is what the box ends at, else Clear.
-function Board.MakeBar(view, pane)
-    local bar = CreateFrame("Frame", nil, pane)
-    bar:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -6)
-    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -6)
-    bar:SetHeight(NS.UI.BUTTON_H)
-    view.bar = bar
-    view.clear = NS.UI.Button(bar, 60, L["Clear"], function() Board.ClearFilters() end, { tip = L["Take every filter off."] })
-    view.clear:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-    view.search = NS.MakeSearchBox(bar, nil, { hint = L["Search players and messages"], onChange = Board.SetSearch })
-    return bar
-end
-
---- Let the search box reach from the bar's left end to `right`.
-function Board.FitSearch(view, right)
-    if not view.search then return end
-    view.search:SetPoint("LEFT", view.bar, "LEFT", 0, 0)
-    view.search:SetPoint("RIGHT", right, "LEFT", -6, 0)
+    v.newLine = line
 end
 
 local SINCE = { { 300, L["5 minutes"] }, { 900, L["15 minutes"] }, { 3600, L["1 hour"] }, { 21600, L["6 hours"] } }
@@ -635,17 +609,12 @@ local function footer()
     return ads .. " \194\183 " .. merged, NS.Listen.IsPaused() and L["Hiding is paused"] or keptText()
 end
 
--- Show the size the window is in, made at its first time, and draw it.
 local function paintTab(pane)
-    local layout = NS.Window.Layout()
-    local view = views[layout]
     if not view then
-        view = Board.LAYOUTS[layout].build(pane)
+        view = Board.VIEW.build(pane)
         view.frame:SetAllPoints(pane)
-        views[layout] = view
     end
-    for key, other in pairs(views) do other.frame:SetShown(key == layout) end
-    fillSearch(view)
+    fillSearch()
     draw(true)
 end
 
@@ -659,15 +628,15 @@ NS.Tabs.Register("board", {
 -- What is picked and listed goes with the world (core/World.lua). What was typed a moment ago belongs to the one before.
 NS.World.HoldPage(function(to)
     local was = { picked = picked, items = items, onShow = onShow, counts = counts, waiting = waiting, held = held }
-    to = to or { picked = nothingPicked(), items = {}, onShow = {}, counts = {}, waiting = 0, held = false }
+    to = to or { picked = nothingPicked(), items = {}, onShow = {}, counts = noCounts(), waiting = 0, held = false }
     picked, items, onShow, counts, waiting, held = to.picked, to.items, to.onShow, to.counts, to.waiting, to.held
     return was
 end)
 NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = function()
-    for _, view in pairs(views) do if view.search then NS.Widgets.SearchFlush(view.search) end end
+    if view and view.search then NS.Widgets.SearchFlush(view.search) end
 end
 NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
-    for _, view in pairs(views) do if view.list then view.list:SetOffset(0) end end
+    if view and view.list then view.list:SetOffset(0) end
 end
 
 Board.__ev = NS.NewBusTarget()

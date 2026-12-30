@@ -28,7 +28,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 |---|---|
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | the Master controls, every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
-| `test_pages` | the five pages in order, and each page's tabs |
+| `test_pages` | the four pages in order, and each page's tabs |
 | `test_testmode` | test mode's one switch and its message |
 | `test_locale` | enUS carries every routed key and nothing else |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
@@ -51,7 +51,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_listen` | `modules/Listen.lua` over `tests/chat_client.lua`: one line in many windows or none, which chat is watched, custom channels, hidden values, no whisper, the pause, the stand-down, errors, pruning |
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
 | `test_addon_lines` | `modules/AddonLines.lua` over `tests/chat_client.lua`, hiding on and off: which lines are never claimed, the owner, command replies, equal and stamped lines, a burst, each addon's setting, errors, the stand-down |
-| `test_board` | the Board tab in both sizes: filters, search, order, dimmed and blocked rows, the held list, each size's place, what a click reaches, links, simulation, no draw while closed |
+| `test_board` | the Board tab: one tag at a time, the side, the numbers at the left, search, order, dimmed and blocked rows, the held list, a profile from when it had two sizes, what a click reaches, links, simulation, no draw while closed |
 | `test_rules_tab` | the Rules tab: builder and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
 | `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns |
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |

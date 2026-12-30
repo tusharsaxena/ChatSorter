@@ -24,8 +24,8 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 reopening, a repaint and a settings change on it, test mode's start and end (`testModeToggle`: about 2.5 ms each, for filing the made-up ads and copying the player's rules), the diagnostics report, and the rules'
 index built again with 200 rules on (`rulesRebuild200`, what the first message after a change to a rule pays).
 `boardQuery2000` and `boardPrune2000` search and prune a full board. `boardDraw2000` draws one sorted by price, which is what a burst of
-messages costs the open window, at most twice a second; it took about 8 ms. `boardScroll` and `boardScrollCompact` scroll it by
-40 ads, where every row on show is filled anew, in about 0.4 and 0.2 ms. `rulesTabOpen` builds the Rules tab, `rulesTabType200` types a letter in a
+messages costs the open window, at most twice a second; it took about 8 ms. `boardScroll` scrolls it by
+40 ads, where every row on show is filled anew, in about 0.4 ms. `rulesTabOpen` builds the Rules tab, `rulesTabType200` types a letter in a
 rule with 200 rules there, and `rulesTabScroll` scrolls the list: about 4, 0.5 and 0.2 ms. `shareExport200` and `shareImport200` put 200 rules in a string and work out what
 one would change, about 12 and 20 ms, each once at a button. `tagsTabOpen` builds the Tags tab over a full board, `tagsTabDraw2000` is the draw it does every two
 seconds, and `tagsTabMove2000` moves a tag as well: about 3, 1.8 and 3.3 ms. `mutedTabDraw200` draws the Muted tab with 200 players, about 0.5 ms. `suggestOpen10` opens the suggestions page with ten

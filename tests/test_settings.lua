@@ -1,4 +1,4 @@
--- tests/test_settings.lua — the settings of the Chat, Notifications and Window pages and of General's Ads tab: that each
+-- tests/test_settings.lua — the settings of the Chat and Notifications pages and of General's Ads tab: that each
 -- one does what it says at once, which of them are shared by every profile, and the commands beside them. Every line,
 -- name and channel here is made up.
 local T = _G.CS_TEST
@@ -156,10 +156,6 @@ local EFFECTS = {
         w.m.__fireTimers()
         return w.sounds
     end, 0, 1 },
-    ["window.layout"] = { "compact", function(iNS)
-        iNS.Window.Show()
-        return iNS.Window.Frame().tabStrip:IsShown()
-    end, true, false },
 }
 
 local function ownRows(iNS)
@@ -213,7 +209,7 @@ test("settings: each page says which of its settings go with the profile and whi
     local iNS = fresh()
     local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]
     local want = { chat = { ["Watched chat"] = PROFILE, ["Never hidden"] = PROFILE, Learning = ACCOUNT },
-                   notifications = { General = PROFILE }, window = { General = PROFILE } }
+                   notifications = { General = PROFILE } }
     for page, tabs in pairs(want) do
         for tab, words_ in pairs(tabs) do
             local ctx = showPage(iNS, page, tab)
@@ -477,16 +473,13 @@ test("settings: /cs try opens the tester on a message, and without one says how"
     assertEqual(iNS.RulesTab.Message(), "WTS SampleWare 2g", "as it was typed")
 end)
 
-test("settings: the buttons lead to the window's tabs, out of the small window too", function()
+test("settings: the Ads tab's buttons lead to the window's tabs", function()
     local iNS = fresh()
-    iNS.Window.SetLayout("compact")
-    local ctx = showPage(iNS, "window")
-    labeled(ctx, "Open tags"):__fire("OnClick")
-    assertTrue(iNS.Tabs.OnScreen("tags"))
-    iNS.Window.SetLayout("compact")
-    labeled(ctx, "Open board"):__fire("OnClick")
-    assertTrue(iNS.Tabs.OnScreen("board"))
-    assertEqual(iNS.Window.Layout(), "compact", "the board has a small window of its own")
+    local ctx = showPage(iNS, "general", iNS.PageRows.ADS)
+    for _, key in ipairs({ "tags", "board", "muted", "rules" }) do
+        labeled(ctx, key == "muted" and "Open muted players" or "Open " .. key):__fire("OnClick")
+        assertTrue(iNS.Tabs.OnScreen(key), key)
+    end
 end)
 
 test("settings: the suggestions' footer names a channel that is read by itself", function()

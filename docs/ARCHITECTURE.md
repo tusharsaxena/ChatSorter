@@ -10,7 +10,7 @@ it is: summons, water, gold selling, guild recruiting. What is hidden and what s
 tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
-them on its Board tab, in a full size and a small one. The Rules tab changes the rules and the word lists, tries them on a message, and
+them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
 Muted tab holds the players who are muted. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
@@ -42,9 +42,8 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 | Path | Owner | Written by |
 |---|---|---|
-| `window.point`, `window.compact.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
-| `window.size`, `window.compact.size` | `modules/Window.lua` | `saveSize` (a resize) |
-| `window.layout` | `modules/Window.lua` | `W.SetLayout` (the title bar's size mark, the Window size row) |
+| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
+| `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
@@ -130,7 +129,6 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
 
-- The Rules, Tags and Muted tabs are in the full window only; the small one shows the board.
 - The toast cannot be moved, and its sound cannot be chosen.
 - The first-run message is once for the account, and what it sets is the profile's: a profile made later hides ads from the start.
 - Whether an addon's line is an error is told from English words and Lua's own messages.
@@ -147,7 +145,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
   has started is missed.
 - When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
-- Learning mode's list of common words is English. Its suggestions show in the full window's Rules tab only.
+- Learning mode's list of common words is English. Its suggestions show in the window's Rules tab only.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
 - Whether an ad offers or wants is read from English words. `anyone selling a moongem` reads as an offer, and `lf mage` for a dungeon as wanted.

@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-541%2F541_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-545%2F545_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -28,22 +28,25 @@ None yet. They come once the rest of the window is built.
 Open it with `/cs toggle`, from the minimap button's menu, or with a key. You pick the key under
 **Options → Keybindings → Ka0s Chat Sorter**, or in the addon's settings under **General → Keybindings**.
 
-Drag it by the title bar and size it by the corner. The marks at the top right lock it, switch between the full and
-the small window, fold it down to the title bar, open the settings and close it. The two sizes each remember their own place.
+Drag it by the title bar and size it by the corner. The marks at the top right lock it, fold it down to the title bar,
+open the settings and close it.
 
 ### Finding an ad
 
-Type part of a name or a message in the search box. Click a tag at the left to see only those ads; click more than one to see
-any of them. You can also ask for ads seen in the last few minutes, or in one channel. **Clear** takes it all off again.
+Type part of a name or a message in the search box. Click a tag at the left to see only those ads, and **All** on top to see
+everything again. Beside the search, **Offers** shows people who have something to give and **Wanted** those who are looking for it. The number
+beside each tag is how many ads you'd get by clicking it.
 
-Click a column header to sort, and once more to turn it round. When a player repeats an ad it stays one row, and the × column counts how often
+You can also ask for ads seen in the last few minutes, or in one channel. **Clear** takes it all off again.
+
+Click a column header to sort, and once more to turn it round. When a player repeats an ad it stays one row, and the # column counts how often
 it was said. Ads nobody has repeated for an hour are dimmed.
 
 New ads wait while your mouse is on the list, so nothing moves away under a click. A button at the bottom tells you how many there are.
 
 ### What you can do with an ad
 
-Click one to read all of it, and to see whether it is an offer or wanted. Links in it work as they do in chat. The buttons under it let you:
+Click one to read all of it. Links in it work as they do in chat. The buttons under it let you:
 
 - **Whisper** or **Invite** the player. Whisper only opens the chat box, and you write the message.
 - See the player in **Better Who**, if you have that addon.
@@ -51,7 +54,7 @@ Click one to read all of it, and to see whether it is an offer or wanted. Links 
 - **Test** it, which shows the rules that match it and the words that did it.
 - **Mute** the player, for this session or for good.
 
-In the small window, right-click an ad for the same choices.
+Right-click an ad in the list for the same choices.
 
 ### Choosing what stays in chat
 
@@ -128,10 +131,9 @@ If another addon uses `/cs` too, Chat Sorter takes it. That addon's other comman
 
 Everything is under **Settings → AddOns → Ka0s Chat Sorter**.
 
-- **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin.
+- **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin. **Ads** has buttons to the window's tabs.
 - **Chat** picks which chat is read, down to a single channel by its name. It also sets whether friends, guild and group are never hidden, and when a rule is suggested.
 - **Notifications** picks what the minimap button counts and in which colors, and turns the message and the sound on or off.
-- **Window** has the window's size, and buttons to its tabs.
 
 Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account, and the page says so.
 

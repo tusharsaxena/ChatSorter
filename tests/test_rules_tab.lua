@@ -314,7 +314,6 @@ end)
 
 test("tester_from_board_row", function()
     local iNS = fresh({ closed = true })
-    iNS.Window.SetLayout("compact")
     iNS.Window.Show()
     local raw = "WTS |cffa335ee|Hitem:1::::::::60|h[Sample Gem]|h|r"
     local msg = { sender = "Mocka", raw = raw, channel = "trade", kind = "chat" }
@@ -322,7 +321,7 @@ test("tester_from_board_row", function()
     local test_
     for _, r in ipairs(iNS.Board.MenuRows(row)) do if r.value == "test" then test_ = r end end
     test_.onClick()
-    assertEqual(iNS.Window.Layout() .. " " .. iNS.Tabs.Active(), "full rules")
+    assertEqual(iNS.Tabs.Active(), "rules")
     local p = editor(iNS)
     assertEqual(p.tester.box:GetText(), raw, "the message as it was, its links whole")
     assertEqual(p.name:GetText(), "Gems", "with the rule that matches it")

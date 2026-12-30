@@ -40,11 +40,14 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- token is declared here as `cs.<name>`, with its Ka0s Default value, never typed at a call site
 -- (skinning-§9, anti-pattern #107).
 -- cs.rowSel: the picked row's ground, black in every skin so that every tag's color reads on it (NS.UI.ListRow).
--- cs.chipOn: the words on a tag that is switched on, which is filled with the tag's own bright color (NS.UI.Chips).
+-- cs.chipOn: a number on a ground in a bright color (modules/NotifyDots.lua, modules/RulesTab.lua), and a dot's rim.
+-- cs.offer, cs.want: the two sides of an ad in the board's Side column (modules/BoardView.lua).
 NS.SKIN_TOKENS = {
     ["cs.rowSel"] = { default = { 0, 0, 0, 0.92 } },
     ["cs.chipOn"] = { default = { 0.09, 0.07, 0.05 } },
     ["cs.dotText"] = { default = { 1, 1, 1 } },
+    ["cs.offer"] = { default = { 0.94, 0.76, 0.42 } },
+    ["cs.want"] = { default = { 0.49, 0.77, 1 } },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

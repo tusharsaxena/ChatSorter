@@ -41,13 +41,12 @@ C.LAYERS = {
     LEVEL  = { OVERLAY = 4, CHROME = 10 },
 }
 
--- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry) and, for each of its two
--- sizes, what it first opens at and the least it may have (a screen smaller than that wins). The chrome heights (title bar,
--- strips, footer) are the library's (standalone-windows, *Window chrome geometry*), never restated here.
+-- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), what it first opens at and the
+-- least it may have (a screen smaller than that wins). The chrome heights (title bar, strips, footer) are the library's
+-- (standalone-windows, *Window chrome geometry*), never restated here.
 C.WINDOW = {
     NAME = "ChatSorterWindow",
-    FULL    = { WIDTH = 1160, HEIGHT = 600, MIN_W = 900, MIN_H = 460 },
-    COMPACT = { WIDTH = 430, HEIGHT = 560, MIN_W = 340, MIN_H = 360 },
+    WIDTH = 1160, HEIGHT = 600, MIN_W = 900, MIN_H = 460,
     INSET = 6,      -- the body's side margin
 }
 

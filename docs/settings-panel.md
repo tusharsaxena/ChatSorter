@@ -3,10 +3,9 @@
 | Page | Covers |
 |---|---|
 | Ka0s Chat Sorter (landing) | The logo, the tagline and the slash commands |
-| General | Master controls, the pause and how long ads are kept, the fade and the tool windows' size, the skin and the key binding |
+| General | Master controls, the pause, how long ads are kept and the ways to the window's tabs, the fade and the tool windows' size, the skin and the key binding |
 | Chat | Which chat is read, channels by name, who is never hidden, and learning |
 | Notifications | What the minimap button tells you about and in which color, the message on the screen and the sound |
-| Window | The window's size, and the ways to its tabs |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -16,7 +15,8 @@
   - *Master controls* (options-ui-§15): Enable Ka0s Chat Sorter, Master scale, Master opacity, Lock frame,
     Minimap button, Test mode, Sim mode, Debug console; then Reset position and Reset all settings. No General
     visibility row, because only the player opens the window.
-  - *Ads*: Pause hiding (the profile's; `/cs pause` and *Keep ads in chat* are the same switch) and Keep ads for (account-wide).
+  - *Ads*: Pause hiding (the profile's; `/cs pause` and *Keep ads in chat* are the same switch) and Keep ads for (account-wide); then buttons to the board, the rules, the
+    tags and the muted players. Those are edited in the window only.
   - *Window*: the fade, and the size of the library's own windows (options-ui-§24).
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
@@ -29,12 +29,7 @@
 - **Notifications**
   - *General*: for each of the four kinds a switch and its color; Show a message on the screen and Play a sound, for an ad you want; Open tags and
     Open rules, where alerts are set.
-- **Window**
-  - *General*: Window size (Full or Small); buttons to the board, the rules, the tags and the muted players. Those are edited in the window only.
 - **Profiles**: AceDBOptions.
-
-The Window tab on General and the Window page are two things: the tab is the fade every Ka0s addon has, the page
-is this window's own.
 
 ## The launcher
 
@@ -45,7 +40,7 @@ binding run one handler, `NS.Window.Toggle` (launcher-§6). The Minimap button r
 
 ## Whose a setting is
 
-Each tab of the three pages says it in its first line, and the Ads tab under each of its two headings. An account-wide setting (`global.*`) also
+Each tab of the two pages says it in its first line, and the Ads tab under each of its two headings. An account-wide setting (`global.*`) also
 says so first in its tooltip. *Reset all settings* resets the profile, so it leaves those alone; the Chat page's own Defaults resets the learning
 settings, and says so.
 
@@ -55,8 +50,9 @@ settings, and says so.
 
 ## Choices
 
-- Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The other
-  two pages' does not.
+- There is no page for the window. Its only setting was which of two sizes it had, and there is one now. The buttons that page had are on the Ads tab.
+- Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
+  Notifications page's does not.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a
   line whose sender the client does not name, have no switch.

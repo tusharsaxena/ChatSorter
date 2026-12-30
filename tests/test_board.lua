@@ -1,9 +1,9 @@
--- tests/test_board.lua — the Board tab in both sizes: what is listed and in which order, what a change does to it,
+-- tests/test_board.lua — the Board tab: what is listed and in which order, what a change does to it,
 -- and what a click on a row, a button or a link reaches. Every line and name here is made up.
 local T = _G.CS_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
-local NOW, MINUTE, HOUR = 1000000, 60, 3600
+local NOW, HOUR = 1000000, 3600
 
 -- An enabled addon with four tags of its own, one of which blocks; the client calls a click reaches are written down
 -- in `did`. file(sender, raw, seconds ago, more) puts a line on the board.
@@ -24,7 +24,7 @@ local function fresh(opts)
             { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
             { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "hide" },
             { id = "spam", name = "Spam", color = "ff7a6b", order = 3, chat = "block" },
-        }, lists = {}, rules = {},
+        }, lists = { { id = "offers", words = { "wts" } }, { id = "wanted", words = { "wtb" } } }, rules = {},
     }, {}, {}
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
@@ -38,13 +38,15 @@ local function fresh(opts)
     return iNS, file, did, clock, m
 end
 
--- Open the window with room for `n` rows in the list of the size it is in, and answer that size's view.
+-- Open the window with room for `n` rows in the list and for every tag at the left, and answer the board's view.
 local function open(iNS, n)
     iNS.Window.Show()
     local view = iNS.Board.CurrentView()
     view.listHost:__setGeom(700, (n or 10) * view.list.pitch)
     view.list.frame:__setGeom(700, (n or 10) * view.list.pitch)
     view.list:Resize()
+    view.rail.frame:__setGeom(150, 200)
+    view.rail:Resize()
     return view
 end
 
@@ -53,6 +55,19 @@ local function shown(iNS)
     local out = {}
     for i, row in ipairs(iNS.Board.Items()) do out[i] = row.raw end
     return table.concat(out, "; ")
+end
+
+-- The rail's rows as "name count", joined, the picked one in brackets.
+local function rail(view)
+    local out = {}
+    for i, row in ipairs(view.rail.rows) do
+        if row:IsShown() then
+            local text = row.name:GetText() .. " " .. row.count:GetText()
+            out[#out + 1] = row.mark:IsShown() and "[" .. text .. "]" or text
+        end
+        if i > 4 then break end
+    end
+    return table.concat(out, ", ")
 end
 
 local function click(b, button) b:GetScript("OnClick")(b, button or "LeftButton") end
@@ -70,28 +85,85 @@ end
 
 local LINK = "|cffa335ee|Hitem:1::::::::60|h[Sample Sword]|h|r"
 
-test("board_tag_filter_any", function()
+test("board_all_first_and_default", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts one", 30)
+    file("Mockb", "wts two", 20, { tags = { "gem" } })
+    file("Mockc", "wts three", 10, { tags = { "ware", "gem" } })
+    file("Mockd", "wts bad", 5, { tags = { "spam" } })
+    local view = open(iNS)
+    assertEqual(shown(iNS), "wts three; wts two; wts one")
+    -- red under: All counting an ad once for each of its tags, or the blocked one with them
+    assertEqual(rail(view), "[All 3], Ware 2, Gem 2, Spam 1")
+end)
+
+test("board_one_tag_at_a_time", function()
     local iNS, file = fresh()
     file("Mocka", "wts one", 30)
     file("Mockb", "wts two", 20, { tags = { "gem" } })
     file("Mockc", "wts three", 10, { tags = { "ware", "gem" } })
     local view = open(iNS)
-    assertEqual(shown(iNS), "wts three; wts two; wts one")
-    iNS.Board.ToggleTag("ware")
+    local all, ware, gem = view.rail.rows[1], view.rail.rows[2], view.rail.rows[3]
+    click(ware)
     assertEqual(shown(iNS), "wts three; wts one")
-    -- red under: every tag asked for instead of any of them
-    iNS.Board.ToggleTag("gem")
-    assertEqual(shown(iNS), "wts three; wts two; wts one")
-    iNS.Board.ToggleTag("ware")
+    -- red under: a second tag added to the first
+    click(gem)
     assertEqual(shown(iNS), "wts three; wts two")
-    -- the counts beside the tags are of the whole board, whatever is picked
-    local counts = iNS.Store.TagCounts()
-    assertEqual(counts.ware .. " " .. counts.gem .. " " .. tostring(counts.spam), "2 2 nil")
-    view.rail.frame:__setGeom(150, 200)
-    view.rail:Resize()
-    assertEqual(view.rail.rows[1].name:GetText() .. " " .. view.rail.rows[1].count:GetText(), "Ware 2")
-    click(view.rail.rows[2])
-    assertEqual(shown(iNS), "wts three; wts two; wts one", "a click on a tag's row takes it off")
+    assertEqual(rail(view), "All 3, Ware 2, [Gem 2], Spam 0")
+    click(gem)
+    assertEqual(shown(iNS), "wts three; wts two", "the picked one again changes nothing")
+    click(all)
+    assertEqual(shown(iNS), "wts three; wts two; wts one")
+    -- a tag that is removed while it is picked leaves All
+    click(gem)
+    iNS.Rules.Remove("tags", "gem")
+    iNS.Board.Refresh()
+    assertEqual(rail(view), "[All 3], Ware 2, Spam 0")
+    assertEqual(#iNS.Board.Items(), 3)
+end)
+
+test("board_side_filter_and_counts", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts sword", 40)
+    file("Mockb", "wtb sword", 30)
+    file("Mockc", "wtb gem", 20, { tags = { "gem" } })
+    file("Mockd", "a sword, whoever likes it", 10)
+    file("Mocke", "wtb spam", 5, { tags = { "spam" } })
+    local view = open(iNS)
+    local function on()
+        local out = {}
+        for key, b in pairs(view.side.buttons) do if b.on then out[#out + 1] = key end end
+        return table.concat(out, ",")
+    end
+    assertEqual(on(), "both")
+    local sides = {}
+    for i = 1, 4 do sides[i] = view.list.rows[i].side:GetText() or "" end
+    assertEqual(table.concat(sides, "|"), "|Wanted|Wanted|Offer", "an ad with no side says none")
+    click(view.side.buttons.want)
+    assertEqual(on() .. ": " .. shown(iNS), "want: wtb gem; wtb sword")
+    assertEqual(rail(view), "[All 2], Ware 1, Gem 1, Spam 1")
+    click(view.side.buttons.offer)
+    assertEqual(on() .. ": " .. shown(iNS), "offer: wts sword")
+    -- red under: a count of the whole board, which promises ads a click does not bring
+    assertEqual(rail(view), "[All 1], Ware 1, Gem 0, Spam 0")
+    click(view.side.buttons.both)
+    iNS.Board.SetSearch("sword")
+    assertEqual(rail(view), "[All 3], Ware 3, Gem 0, Spam 0", "and they follow the search")
+    click(view.rail.rows[3])
+    assertEqual(shown(iNS) .. rail(view), "All 3, Ware 3, [Gem 0], Spam 0", "but not the tag that is picked")
+    -- Clear takes the side off with the rest
+    click(view.side.buttons.want)
+    click(view.clear)
+    assertEqual(on() .. " " .. rail(view), "both [All 4], Ware 3, Gem 1, Spam 1")
+end)
+
+test("board_count_column_plain", function()
+    local iNS, file = fresh()
+    for i = 3, 1, -1 do file("Mocka", "wts one", i) end
+    file("Mockb", "wts two", 10)
+    local view = open(iNS)
+    assertEqual(view.headers.count.text:GetText(), "#")
+    assertEqual(view.list.rows[1].count:GetText() .. " " .. view.list.rows[2].count:GetText(), "3 1")
 end)
 
 test("board_search", function()
@@ -143,6 +215,10 @@ test("board_sort", function()
     assertEqual(by("price"), "wts gamma 1.5k; wts beta 2g; wts delta 1g; wts alpha", "and last the other way too")
     assertEqual(by("count"), "wts gamma 1.5k; wts alpha; wts beta 2g; wts delta 1g", "most repeats first, then newest")
     assertEqual(by("tags"), "wts gamma 1.5k; wts alpha; wts delta 1g; wts beta 2g", "in the order of the tags")
+    file("Mocke", "wtb epsilon", 50)
+    file("Mockf", "just zeta", 1)
+    -- red under: an ad with no side first, or a comparison with nil
+    assertEqual(by("side"), "wts gamma 1.5k; wts alpha; wts beta 2g; wts delta 1g; wtb epsilon; just zeta", "offers, wanted, neither")
 end)
 
 test("board_old_rows_dimmed", function()
@@ -167,50 +243,50 @@ test("board_blocked_only_when_tag_selected", function()
     file("Mockb", "wts bad", 5, { tags = { "spam", "ware" } })
     open(iNS)
     assertEqual(shown(iNS), "wts one")
-    iNS.Board.ToggleTag("ware")
+    iNS.Board.SetTag("ware")
     assertEqual(shown(iNS), "wts one", "another tag of it does not bring it out")
-    iNS.Board.ToggleTag("spam")
-    assertEqual(shown(iNS), "wts bad; wts one")
+    iNS.Board.SetTag("spam")
+    assertEqual(shown(iNS), "wts bad")
     local counts = iNS.Store.TagCounts()
     assertEqual(counts.ware .. " " .. counts.spam, "1 1", "it is counted only where a click would show it")
 end)
 
-test("board_sizes_keep_own_place", function()
-    local iNS = fresh()
-    iNS.Window.Show()
-    local f, win, C = iNS.Window.Frame(), iNS.db.profile.window, iNS.Constants.WINDOW
+test("board_old_compact_setting", function()
+    -- saved while the window had a second, small size
+    local iNS = fresh({ before = function(iNS)
+        local win = iNS.db.profile.window
+        win.layout, win.point = "compact", { "TOPLEFT", "TOPLEFT", 10, -10 }
+        win.compact = { point = { "BOTTOMRIGHT", "BOTTOMRIGHT", -20, 20 }, size = { 450, 640 } }
+    end })
+    local view = open(iNS)
+    local f, C = iNS.Window.Frame(), iNS.Constants.WINDOW
     local w, h, point
     rawset(f, "SetSize", function(_, x, y) w, h = x, y end)
     rawset(f, "SetPoint", function(_, p, _, _, x, y) point = ("%s %s %s"):format(p, x, y) end)
-    win.point, win.size = { "TOPLEFT", "TOPLEFT", 10, -10 }, { 1200, 700 }
-    win.compact = { point = { "BOTTOMRIGHT", "BOTTOMRIGHT", -20, 20 }, size = { 450, 640 } }
-    local views = {}
-    local function now() return ("%s %dx%d at %s"):format(iNS.Window.Layout(), w, h, point) end
     iNS.Window.ApplySettings()
-    assertEqual(now(), "full 1200x700 at TOPLEFT 10 -10")
-    views.full = iNS.Board.CurrentView()
-    click(f.sizeButton)
-    assertEqual(now(), "compact 450x640 at BOTTOMRIGHT -20 20")
-    views.compact = iNS.Board.CurrentView()
-    assertTrue(views.compact ~= views.full and views.compact.frame:IsShown() and not views.full.frame:IsShown(), "its own list")
-    assertFalse(f.tabStrip:IsShown(), "and no tabs")
-    -- a drag and a resize belong to the size they are made in
-    rawset(f, "GetPoint", function() return "TOP", nil, "TOP", 5, -5 end)
-    f.titleBar:GetScript("OnDragStop")(f.titleBar)
-    assertEqual(win.compact.point[1] .. " " .. win.point[1], "TOP TOPLEFT")
-    click(f.sizeButton)
-    assertEqual(now(), "full 1200x700 at TOPLEFT 10 -10")
-    assertTrue(f.tabStrip:IsShown() and views.full.frame:IsShown() and not views.compact.frame:IsShown())
-    -- it opens again in the size it was closed in
-    click(f.sizeButton)
-    iNS.Window.Hide()
-    iNS.Window.Show()
-    assertEqual(iNS.Window.Layout(), "compact")
-    iNS.Window.ResetPosition()
-    assertEqual(tostring(win.point) .. " " .. tostring(win.compact.point), "nil nil", "Reset position is for both")
-    win.size, win.compact = nil, nil
-    iNS.Window.ApplySettings()
-    assertEqual(w .. "x" .. h, C.COMPACT.WIDTH .. "x" .. C.COMPACT.HEIGHT)
+    -- red under: the small size or its place read once more
+    assertEqual(("%dx%d at %s"):format(w, h, point), ("%dx%d at TOPLEFT 10 -10"):format(C.WIDTH, C.HEIGHT))
+    assertTrue(f.tabStrip:IsShown() and view.rail.frame:IsShown() and view.detail:IsShown(), "the one window, with its tabs")
+    assertEqual(iNS.FindSchemaRow("window.layout"), nil)
+    assertEqual(iNS.Constants.WINDOW.COMPACT, nil)
+    iNS.Tabs.Select("rules")
+    assertTrue(iNS.Tabs.OnScreen("rules"))
+end)
+
+test("board: a narrow table gives up its tags, then the side, before the message", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts one", 5)
+    local view = open(iNS)
+    local row = view.list.rows[1]
+    local function cells(width)
+        view.tableHost:GetScript("OnSizeChanged")(view.tableHost, width)
+        return (row.tags:IsShown() and "tags " or "") .. (row.side:IsShown() and "side" or "")
+    end
+    assertEqual(cells(800), "tags side")
+    assertEqual(cells(560), "side")
+    assertEqual(cells(450), "", "the window at its least")
+    assertEqual(cells(800), "tags side")
+    assertTrue(view.headers.side:IsShown())
 end)
 
 test("board_mouse_over_holds_list", function()
@@ -233,7 +309,7 @@ test("board_mouse_over_holds_list", function()
     assertEqual(shown(iNS), "wts three; wts two; wts one", "the list stays as it is")
     assertTrue(view.newLine:IsShown())
     assertEqual(view.newLine.text:GetText(), "2 new")
-    assertEqual(view.list.rows[3].count:GetText(), "2\195\151", "a row that is there still tells the truth")
+    assertEqual(view.list.rows[3].count:GetText(), "2", "a row that is there still tells the truth")
     m.__fireTimers()
     assertEqual(view.newLine.text:GetText(), "2 new")
     over = false
@@ -329,27 +405,6 @@ test("board: a link in the message shows its tooltip and does what it does in ch
     assertEqual(linked, nil, "a player's name has no tooltip")
     box:GetScript("OnHyperlinkClick")(box, "item:1::::::::60", LINK, "LeftButton")
     assertEqual(did[1], ("link item:1::::::::60 %s LeftButton"):format(LINK))
-    -- the small window has no message pane, so there the rows themselves carry the links
-    iNS.Window.SetLayout("compact")
-    local small = open(iNS)
-    small.list.rows[1]:GetScript("OnHyperlinkClick")(small.list.rows[1], "item:1::::::::60", LINK, "LeftButton")
-    assertEqual(#did, 2)
-end)
-
-test("board: the small window has the search, the tags with their counts and two lines for each ad", function()
-    local iNS, file = fresh({ before = function(iNS) iNS.db.profile.window.layout = "compact" end })
-    file("Mocka", "wts one 2g", 5 * MINUTE)
-    file("Mocka", "wts one 2g", 2 * MINUTE)
-    file("Mockb", "wts two", MINUTE, { tags = { "gem" } })
-    local view = open(iNS)
-    local row = view.list.rows[2]
-    assertEqual(table.concat({ row.player:GetText(), row.seen:GetText(), row.price:GetText(), row.message:GetText() }, "|"),
-        "Mocka|2\195\151 \194\183 2m|2g|wts one 2g")
-    assertEqual(#view.chips.shown, 2, "a tag no ad has is left out")
-    assertEqual(view.chips.shown[1].text:GetText(), "Ware 1")
-    click(view.chips.shown[2])
-    assertEqual(shown(iNS), "wts two")
-    assertEqual(view.search.hint ~= nil, true)
 end)
 
 test("board: a muted player's ads go, and a line says so", function()

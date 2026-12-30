@@ -77,8 +77,7 @@ Choices the spec left open:
 
 ## The board
 
-`modules/Board.lua` decides what the Board tab lists and when it draws; `modules/BoardFull.lua` and `modules/BoardCompact.lua` draw
-it in the window's two sizes. `modules/Tabs.lua` holds the tabs. A tab shows once its file registers it.
+`modules/Board.lua` decides what the Board tab lists and when it draws; `modules/BoardView.lua` draws it. `modules/Tabs.lua` holds the tabs. A tab shows once its file registers it.
 
 **When it draws.** `ROWS_CHANGED` starts a timer of half a second, and only while the board can be seen: the window open, not folded, on
 that tab. All that comes until then is one draw. A search, a filter, another order or a menu's choice draws at once. With nothing new
@@ -87,23 +86,30 @@ it draws every 30 seconds, for the ages. Opening or unfolding the window draws, 
 **The list holds still under the mouse.** The rows keep their places while their numbers go on counting, and a line at the bottom says
 how many are waiting. They come in when the mouse leaves the list, or at a click on that line. What the player asks for never waits.
 
-**What is picked** (search, tags, filters, order, the ad that is looked at) lasts for the session and is the same in both sizes. Each size
-keeps its own place and dimensions (`window.compact`).
+**One tag at a time.** *All* stands over the tags and is what the board opens on. A click on another line moves the choice, and one on the line that is picked
+changes nothing. When the tag that is picked is removed, the choice goes back to All.
+
+**One side.** *Both*, *Offers* and *Wanted* beside the search ask for the row's side ([Offer or wanted](#offer-or-wanted)). An ad with no side is listed under *Both* alone.
+
+**The numbers at the left** say how many ads a click on that line would list with the search, the side and the other filters as they are. `NS.Store.Query`
+answers them with the rows, from one pass over the board.
+
+**What is picked** (search, tag, side, filters, order, the ad that is looked at) lasts for the session.
 
 **Drawing many.** Rows are pooled by LibKa0s's virtual list, so there are as many as fit the window. What a row says is made once and kept
 until its message changes.
 
-**Links** in the message work as in chat: `NS.Tip.ShowLink` on a hover and `NS.Compat.ClickChatLink` on a click. In the small window the
-rows themselves carry them, as it has no message pane.
+**Links** in the message work as in chat: `NS.Tip.ShowLink` on a hover and `NS.Compat.ClickChatLink` on a click, in the pane at the right.
 
 Choices the spec left open:
 
-- The small window has no tab strip, as the spec says it holds the board only; the mockup drew one.
-- The count beside a tag is of the whole board, whatever is searched or picked, as in the mockup. A blocked ad counts only under the
-  tag that blocks it, which is the only one that shows it.
-- The table drops its Tags column when the message would get less than 160 pixels. The pane at the right still has them.
+- All leaves out blocked ads, and its number with it: a gold seller shows only under the tag that blocks it, and counts only there.
+- The numbers follow *Seen* and *Channel* too, not the search and the side alone, so that none promises ads a click does not bring.
+- The second mockup drew no pane for the ad that is looked at and no *Clear*. Both stay: the pane has the whole message and what can be done with it.
+- The table drops its Tags column when the message would get less than 160 pixels, and then the Side column. The pane at the right still has both.
+- Ads sorted by side come as offers, wanted, neither; those with neither stay last when it is turned round.
+- The board once had a second, small size. The owner had it removed (2026-12-30). `window.layout` and `window.compact`, where a profile still has them, are not read.
 - An ad keeps at least one tag. Without one no filter could find it.
-- The small window shows one line of the message, and all of it as a tooltip. Tags without an ad are left out there.
 - Tags, muting and the rest are for players. An addon's line can only have its tags changed.
 - An ad without a price comes last whichever way the prices are sorted.
 
@@ -172,8 +178,8 @@ Choices the spec left open:
 `modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. There are no drafts: a tag hides
 nothing by itself, so a press or a name that is entered works at once.
 
-**The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads it has now, as on the
-board. The first two are saved per profile, the tag itself for the whole account. What an alert does: [Notifications](#notifications).
+**The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads of the whole
+board it lists. The first two are saved per profile, the tag itself for the whole account. What an alert does: [Notifications](#notifications).
 
 **Moving a tag** (`NS.Rules.Move`) gives it a place halfway between its new neighbors, so no other tag is changed and the rest go on following what an
 update ships. When there is no number between the two, all tags are numbered anew.
@@ -378,7 +384,7 @@ Choices the contract left open:
 
 - A class after `lf` alone is wanted, as for a mage with water. `lf mage` for a dungeon reads the same, since the words do not tell the two apart.
 - What another addon prints has no side.
-- The pane beside the board shows the side of the ad that is looked at.
+- The board shows the side in a column and in the pane at its right.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). Only *Boosts for sale* asks for offers.
 
 ## Regex conditions
@@ -498,7 +504,7 @@ give now, unless the player changed them (`NS.Store.SetTags`). Its side is the n
 
 At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
-rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for.
+rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for. Beside the rows it answers how many each tag would list, and how many there would be without one.
 
 ## Learning
 
@@ -614,4 +620,4 @@ Choices the plan left open:
 - The people are LibKa0s-Sim-1.0's. Without the library test mode shows the ads without a name, and there is no simulator.
 - Whisper, Invite and Better Who on a made-up ad only print a line that the player is made up (`modules/Board.lua`). `core/SimSetup.lua`'s guarded members stand behind that in a simulation.
 - A toast for a made-up ad begins with `TEST:` or `SIM:`, and goes when the demo does. *Open board* on a real ad's toast during a demo says that the board is back when the demo ends.
-- A simulation never folds, unfolds or resizes the window, since that would be saved. It opens the suggestions page only in the full window.
+- A simulation never folds, unfolds or resizes the window, since that would be saved. It opens the suggestions page only when the window is not folded.

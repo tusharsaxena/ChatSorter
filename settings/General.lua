@@ -186,7 +186,7 @@ local function build(mainCategory)
     ctx.panel.defaultsOnClick = confirmResetAll
     H.SetRenderer(ctx, function(c)
         H.ClearScroll(c)
-        H.RenderTabbedSchema(c, "general", { [H.MASTER_GROUP] = masterTail }, nil, TABS)
+        H.RenderTabbedSchema(c, "general", { [H.MASTER_GROUP] = masterTail, [NS.PageRows.ADS] = NS.PageRows.InTheWindow }, nil, TABS)
     end)
     return Settings.RegisterCanvasLayoutSubcategory(mainCategory, ctx.panel, "General")
 end
