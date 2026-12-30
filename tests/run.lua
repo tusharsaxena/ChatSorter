@@ -80,7 +80,18 @@ local function quietMoment(m)
     if not (S and S.__idleFrame) then return end
     S.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
     if S.__idle.timer then S.__idle.timer:Cancel() end
+    local from = #m.__timers
     while #S.__idle.order > 0 do S.__onIdleTimer() end
+    -- the library's fonts load a step a frame from here: every step they arm is run to the end
+    local i = from
+    while m.__timers[i + 1] do
+        i = i + 1
+        local step = m.__timers[i]
+        if step.delay == 0 and step.Cancel then
+            step.Cancel()      -- off the queue
+            step.fn()
+        end
+    end
 end
 
 _G.CS_TEST = Kit.expose{

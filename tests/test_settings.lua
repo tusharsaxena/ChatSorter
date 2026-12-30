@@ -41,6 +41,7 @@ local function fresh()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
     iNS.addon:OnEnable()
+    iNS.Float.Sync()      -- what the frame after the login does
     function w.hidden(where, text, guid, name)
         w.line = w.line + 1
         local event, zone = EVENTS[where] or "CHAT_MSG_CHANNEL", ZONES[where] or { 0, "" }
@@ -314,6 +315,18 @@ test("settings: a tooltip says its default, and first of all when a setting is s
         if row.type ~= "color" then assertTrue(row.desc:find("Default: ", 1, true) ~= nil, row.path .. " says its default") end
         if row.disabledIf then assertTrue(row.desc:find("Needs ", 1, true) ~= nil, row.path .. " says what it needs") end
     end
+end)
+
+test("settings: a tooltip's default has its unit, as the label has", function()
+    -- red under: "Default: 300." for a row whose label ends in (px)
+    local iNS, found = fresh(), 0
+    for _, row in ipairs(ownRows(iNS)) do
+        if row.label:find("(px)", 1, true) then
+            found = found + 1
+            assertTrue(row.desc:find(("Default: %d px."):format(row.default), 1, true) ~= nil, row.path .. ": " .. row.desc)
+        end
+    end
+    assertEqual(found, 1)
 end)
 
 test("settings: each page says which of its settings go with the profile and which are for the whole account", function()

@@ -47,3 +47,11 @@ end)
 test("pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings", function()
     assertEqual(tabsOf("general"), "Master controls|Ads|Window|Appearance|Keybindings")
 end)
+
+test("pages: the fonts of the pickers and of the skin picker wait for a quiet moment after the login", function()
+    -- red under: a descriptor without the two idle settings, so that the first page or picker shown starts loading every font
+    local _, _, m = T.newAddon()
+    local idle = m.LibStub("LibKa0s-Stepper-1.0")
+    assertEqual(idle.IdleState("LibKa0s-Options.fonts"), "queued")
+    assertEqual(idle.IdleState("LibKa0s-Options.skinPicker"), "queued")
+end)

@@ -34,6 +34,7 @@ local quiet = false
 local lastSeq = 0         -- of modules/Fresh.lua, at the last draw
 local stirred = 0         -- when an ad last came
 local timer
+local soon                -- the timer of a Sync that waits for the next frame
 
 --- One of the three. `spec`: { build = fn(f), layout = fn(f, config) (its size, and what in it depends on a setting),
 --- colors = fn(f), paint = fn(f, tag) (`tag` when an ad of it just came and it may move), click = fn(f),
@@ -422,13 +423,22 @@ local function stop()
     NS.Fresh.Stop()
 end
 
+local function forgetSoon()
+    if soon then NS.addon:CancelTimer(soon) end
+    soon = nil
+end
+
+local function hideUnwanted()
+    for _, key in ipairs(Float.KEYS) do if not isWanted(key) then hide(key) end end
+end
+
 --- Go by the settings and by where the player is: show, hide, size, place and draw each of them.
 function Float.Sync()
+    forgetSoon()
     if not Float.AnyOn() then NS.Fresh.Forget() end
     NS.Fresh.Refresh()
-    for _, key in ipairs(Float.KEYS) do
-        if isWanted(key) then show(key) else hide(key) end
-    end
+    hideUnwanted()
+    for _, key in ipairs(Float.KEYS) do if isWanted(key) then show(key) end end
     if not Float.AnyShown() then stop() end
 end
 
@@ -436,10 +446,18 @@ end
 -- WHEN
 -- ---------------------------------------------------------------------------------------------
 
+-- The same, in the frame after this one and once however often it is asked for. The login, a loading screen and the end of combat
+-- are frames every addon works in, so nothing is built or drawn in them (performance-§13).
+local function syncSoon()
+    if not soon then soon = NS.addon:ScheduleTimer(Float.Sync, 0) end
+end
+
+-- What has to go goes at once, the rest a frame later.
 NS.addon.OnFloatPlace = function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then combat = true
     elseif event == "PLAYER_REGEN_ENABLED" then combat = false end
-    Float.Sync()
+    hideUnwanted()
+    syncSoon()
 end
 
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
@@ -455,13 +473,15 @@ if NS.Skin and NS.Skin.OnLooksChanged then
     end)
 end
 
-NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = Float.Sync
+-- At the first login the skin picker starts test mode in the login's own frame, where a Sync waits already.
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function() if not soon then Float.Sync() end end
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     combat = NS.Compat.InCombatLockdown()
-    Float.Sync()
+    syncSoon()
 end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    forgetSoon()
     for _, key in ipairs(Float.KEYS) do hide(key) end
     stop()
 end

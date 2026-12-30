@@ -5,7 +5,7 @@
 LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/cs debug` toggles the window;
 `/cs debug on` and `/cs debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window.
-Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), `[Listen]` (hiding paused or on, a line left in chat by an error), `[Addon]` (an addon's chat setting changed, a line left in chat by an error), `[Learn]` (learning on or off, a suggestion made or answered, by id), plus the library's own `[Cmd]`, `[Cfg]`,
+Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), `[Listen]` (hiding paused or on, a line left in chat by an error), `[Addon]` (an addon's chat setting changed, a line left in chat by an error), `[Learn]` (learning on or off, a suggestion made or answered, by id), plus the library's own `[TIMING]` (how long the window's opening, a tab or the fold took), `[Cmd]`, `[Cfg]`,
 `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
@@ -28,10 +28,13 @@ The sections, in order:
 - **board**: how many rows there are, how long they are kept and how many players are muted. Never who or what.
 - **listening**: which chat events are read, whether hiding is paused, whether the client took the filters, and how many lines an
   error left in chat.
+- **chat menu**: whether *Filter* and *Mute* are switched on, and whether the client took them for its menus. Never whose menu it was.
 - **addon lines**: whether hiding them is switched on, how many windows are hooked, whether typed commands are heard, and how many lines
   were filed, taken out, too many at once, and left by an error. Never a line.
 - **learning**: whether it is on, how many messages, phrases and suggestions it holds, and its limits. Never a phrase or an example.
 - **notifications**: each kind's switch and how many are new, whether there is a minimap button, and how many toasts wait. Never what one says.
+- **floating buttons**: for each of the three whether it is on, on the screen and moved, how many ads are new and how many of the latest are held. Never an ad.
+- **timing**: for the window's opening, each tab that was opened and the fold, how often it was timed and the first, last and longest time.
 - **rejected**: any event the client refused to register.
 
 The library caps the report's lines and wraps each section in a `pcall`, so a section that raises

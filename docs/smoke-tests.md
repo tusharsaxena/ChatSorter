@@ -28,10 +28,10 @@ record each on its own `Result:` line.
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..12 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
+| FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
-| DIAG-1 | [Diagnostics](#diagnostics) | The report |
+| DIAG-1..2 | [Diagnostics](#diagnostics) | The report, how long the window takes |
 | DEGRADED-1 | [Degraded](#degraded) | An install without LibKa0s |
 | LOC-1 | [Non-English client](#non-english-client) | What a deDE or frFR client changes |
 
@@ -160,7 +160,7 @@ color → the dot takes it at once. In General → Ads each button opens its tab
 - Result (WoW Forever):
 
 **PANEL-10. The box that adds a channel.** Client: both. Chat → Watched chat: the box under Channels by name has a dim Add in its right end. Type a name you are not in → an orange edge and Add lit. Click
-elsewhere, open another tab and come back → the name is still there and not in the list. Press Add → it is in the list, and the box is empty with a green edge and Added for two seconds. Type `two words` and press
+elsewhere, open another tab and come back, close the settings and open them again → the name is still there and not in the list. Press Add → it is in the list, and the box is empty with a green edge and Added for two seconds. Type another name and press Enter → the same. Type `two words` and press
 Enter → the text stays, orange, and a line says that is no channel's name. Press Escape → the box is empty. In combat, type a name and press Enter → one line says it has to wait, and the name stays.
 
 - Result (Retail):
@@ -434,7 +434,7 @@ player is listed with the realm, and Unmute there works too. Pick This session b
 
 **TAGS-7. A name is saved on Enter or Save.** Client: both. On the Tags tab, open a tag → its name with a check mark and Saved in the right end of the box. Type another name → the edge turns
 orange and the button says Save. Click elsewhere, open another tag and come back, close the window and open it again, turn test mode on and off → the text is still there, still orange, never on another tag, and
-the table shows the old name. Press Save → a green edge for two seconds, Saved, and the table has the new name. Type again and press Escape → the saved name is back. The text is never under the button.
+the table shows the old name. Press Save → a green edge for two seconds, Saved, and the table has the new name. Type another and press Enter → the same. Type again and press Escape → the saved name is back. The text is never under the button.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -747,6 +747,12 @@ made-up ad under the sim strip.
 - Result (Retail):
 - Result (WoW Forever):
 
+**FLOAT-13. After a login, a loading screen and a fight.** Client: both. With all three on, log in, then take a portal or a boat, then fight something → each time they are there as soon as you can
+see the world or the fight ends, in their places, and none is seen for a moment in an instance it hides in.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Launcher
 
 **LAUNCH-1. The minimap button.** Client: both. Left-click → the settings open. Right-click → a menu with Enabled,
@@ -768,6 +774,12 @@ both change at once, and with a wide font no word in a rule on the Rules tab is 
 
 **DIAG-1. The report.** Client: both. `/cs diagnostics` → the debug console opens on a report between a start and
 an end marker, with the right client on its `client=` line, and Copy holds all of it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**DIAG-2. How long the window takes.** Client: both. `/reload`, `/cs debug on`, wait ten seconds, then open the window, click each tab and fold and unfold it → the console has a `[TIMING]` line for each:
+`window (first)`, `tab rules (first)` and so on, and `fold`. Note the numbers of the first ones, and any line that says it is over the budget. `/cs diagnostics` has them again under timing.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -12,8 +12,8 @@ tags the player can change.
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
 them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
-chat before the code that depends on it is written.
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, showed how each client treats
+chat before the code that depends on it was switched on, and can be run again.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.151.0, vendored
 into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a degradation stub
@@ -88,7 +88,7 @@ works: [slash-dispatch.md](slash-dispatch.md).
 ## Event Subscriptions
 
 `PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The same list has `PLAYER_REGEN_ENABLED`,
-`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels. `GLOBAL_MOUSE_DOWN` is heard only while the
+`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels, and show or draw in the frame after the event. `GLOBAL_MOUSE_DOWN` is heard only while the
 notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all

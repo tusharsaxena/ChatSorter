@@ -8,9 +8,10 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (6)
+### test_loadorder.lua (7)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: docs/testing.md lists every suite of the addon's own
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the dual-client shape (toc-file-§3): one Interface line with both numbers, no load gating
@@ -28,11 +29,12 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_pages.lua (3)
+### test_pages.lua (4)
 
 - pages: the panel lists its pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
+- pages: the fonts of the pickers and of the skin picker wait for a quiet moment after the login
 
 ### test_testmode.lua (3)
 
@@ -589,9 +591,12 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_float.lua (34)
+### test_float.lua (37)
 
 - float: the ring and the ticker are on as it comes, and each goes by its own switch
+- float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat
+- float: the first login's skin picker, which shows made-up ads, does not build them in that frame either
+- float: turned off before the next frame, nothing waits and nothing comes
 - float: hidden in an instance and, when asked, in combat, and shown there otherwise
 - float: none is protected, and none is made from a template that is
 - float: off, and with the addon off, nothing is on the screen and nothing waits
@@ -626,11 +631,12 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_settings.lua (26)
+### test_settings.lua (27)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
 - settings: a tooltip says its default, and first of all when a setting is shared by every profile
+- settings: a tooltip's default has its unit, as the label has
 - settings: each page says which of its settings go with the profile and which are for the whole account
 - settings: the limits of learning stay in their ranges, on /cs set too
 - settings: there are never more players than messages, whichever is changed
@@ -752,10 +758,12 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (4)
+### test_diagnostics.lua (6)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
+- diagnostics: docs/debug.md lists every section, in the report's order
+- diagnostics: the window's opening, a tab and the fold are timed, and the report says how long they took
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the integrations section names the client and the launcher
 
@@ -871,9 +879,9 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 6 |
+| test_loadorder.lua | 7 |
 | test_schema.lua | 8 |
-| test_pages.lua | 3 |
+| test_pages.lua | 4 |
 | test_testmode.lua | 3 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -906,15 +914,15 @@ Total.
 | test_tags_tab.lua | 15 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
-| test_float.lua | 34 |
-| test_settings.lua | 26 |
+| test_float.lua | 37 |
+| test_settings.lua | 27 |
 | test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 4 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -926,4 +934,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **696** |
+| **Total** | **704** |

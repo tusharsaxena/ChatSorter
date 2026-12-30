@@ -7,7 +7,8 @@
   (`/cs`, `/chatsorter`) and the settings category.
 - **`OnEnable` (PLAYER_LOGIN).** The `/cs` claim ([slash-dispatch.md](slash-dispatch.md)), whether the addon is
   on or off; the launcher; then the latch: the `disabled` hold follows the stored
-  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
+  `enabled`. When it is on, chat is listened to at once. The floating buttons come in the next frame ([The floating buttons](#the-floating-buttons)); old rows are taken out and the rules' index is
+  built some seconds later, out of combat (`NS.WhenIdle`). A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
 
 ## Event subscriptions
 
@@ -16,7 +17,7 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
-| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels ([The floating buttons](#the-floating-buttons)) |
+| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels. What has to hide does at once, the rest comes a frame later ([The floating buttons](#the-floating-buttons)) |
 | `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
@@ -67,7 +68,7 @@ first-run message's *Keep ads in chat* call it through `NS.SetByPath`. The board
 display, the rest are counted in the diagnostics report.
 
 **Rows changed.** `NS.Store` sends `ROWS_CHANGED` when what the board shows changed. It can come from inside the client's chat code,
-so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out at login and every five minutes.
+so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out some seconds after the login and every five minutes.
 
 Choices the spec left open:
 
@@ -443,6 +444,10 @@ drops it, and `Words` asks again. A whisper is never read, so none can show.
 
 **When they show.** Not in an instance as they come, and not in combat if the player asks for that. They fade when no ad came for 30 seconds, until the next or until the mouse is on them.
 In combat nothing moves by itself: no wave and no flash. In test mode they show whatever they hide for, but not one that is off.
+
+**Never in a busy frame.** Every addon works in the frames of the login, of a loading screen and of the end of combat, so nothing is built, placed or drawn in them (performance-§13). An
+event hides what has to go and asks for one `Float.Sync` in the next frame, however many events come. The stand-up asks for it the same way, and the first login's made-up ads, which the skin
+picker shows, wait for it too. A changed setting and the menu's switches are the player's own and work at once. The stand-down cancels the one that waits.
 
 **Where they stand.** Dragged, unless locked. The place is saved for each profile as the distance from the nearest corner of the screen, so a change of scale or of the screen's
 size leaves them there, and the client keeps them on the screen.

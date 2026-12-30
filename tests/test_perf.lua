@@ -16,6 +16,10 @@ test("perf: no bucket is declared without a case that reaches it", function()
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
     assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw")
+    f = assert(io.open("docs/module-map.md", "rb"))
+    local row = f:read("*a"):match("\n| `core/PerfSetup.lua` |[^\n]*")
+    f:close()
+    for _, key in ipairs(declared) do assertTrue(row:find("`" .. key .. "`", 1, true) ~= nil, key .. " is not in docs/module-map.md") end
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -109,6 +113,7 @@ test("perf: floatDraw is noted for a draw while a capture is on, and never while
     local iNS = T.enableAddon()
     local seen = 0
     iNS.Perf.Note = function(key) if key == "floatDraw" then seen = seen + 1 end end
+    iNS.Float.Sync()      -- what the frame after the login does
     iNS.Float.Paint()
     assertEqual(seen, 0)
     iNS.Perf.on = true

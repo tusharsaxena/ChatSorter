@@ -113,7 +113,7 @@ element("ticker", {
     lock = L["Lock the ticker"], locks = L["Stops the ticker being dragged."],
 }, function(put, switch, needs)
     add(put("width", LOOK, { type = "number", label = L["Ticker width (px)"], min = 180, max = 320, step = 5,
-        desc = PR.Tip(L["Width of the ticker, in pixels."], P.ticker.width, needs) }))
+        desc = PR.Tip(L["Width of the ticker, in pixels."], L["%d px"]:format(P.ticker.width), needs) }))
     switch("name", CONTENT, L["Show the player's name"], L["Shows who said it in front of the ad."])
     add(put("hold", CONTENT, { type = "number", widget = "Dropdown", label = L["Keep an ad for"],
         values = choices({ { 3, L["3 seconds"] }, { 5, L["5 seconds"] }, { 0, L["until the next one"] } }),
