@@ -392,17 +392,12 @@ local function buildFoot(p, f)
     p.reset:SetPoint("RIGHT", p.remove, "LEFT", -6, 0)
 end
 
-local function able(b, on)
-    b:SetEnabled(on)
-    b:SetAlpha(on and 1 or NS.Board.OLD_ALPHA)
-end
-
 local function paintFoot(p, d, gone)
     p.save:SetShown(d ~= nil)
     p.undo:SetShown(d ~= nil)
     if d then
-        able(p.save, d.dirty and not d.err)
-        able(p.undo, d.dirty)
+        UI.Able(p.save, d.dirty and not d.err)
+        UI.Able(p.undo, d.dirty)
         p.undo.text:SetText(d.new and L["Throw away"] or L["Undo changes"])
     end
     local item = d and not d.new and NS.Rules.Get(d.kind, d.item.id)

@@ -20,8 +20,8 @@
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); `["#name"]` sets one custom channel. No control sets it yet (CS-SET) |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on |
-| `tags` | empty | `modules/Judge.lua`: `[id] = { chat }`, a tag's chat setting where it differs from the tag's own start |
-| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. No control sets it yet (CS-TABS) |
+| `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
+| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
 
 ## Realm and faction
 
@@ -79,7 +79,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 - A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`.
 - A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
   returns if the tag is put back, even when the rule was edited in between: the item in use holds such tags in `lost`, and `Save`
-  keeps them. The order of a rule's tags means nothing.
+  keeps them. Such a rule with none left is also off in use, with `held` set, and still saved as being on. The order of a rule's tags means nothing.
 
 ## Rows and mutes
 
@@ -88,7 +88,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
 | `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
-| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them |
+| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty when the only one was removed |
 | `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
 

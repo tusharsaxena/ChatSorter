@@ -19,6 +19,7 @@ record each on its own `Result:` line.
 | WIN-1..4 | [Window](#window) | Opening, moving, the two sizes, folding, the lock, Escape |
 | BOARD-1..8 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
+| TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
@@ -227,6 +228,43 @@ the rule as it came. Remove one of your own → a question first.
 
 **RULES-8. Export and import.** Client: both. Make a rule, press Export, click the text, Ctrl+A and Ctrl+C. On another character with its own rules, or after removing the rule, press Import and Ctrl+V → what
 will change is listed and nothing has changed yet. Take it over → it is there. Take a letter out of the string and paste it → a sentence, and nothing changes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Tags and Muted tabs
+
+**TAGS-1. The table.** Client: both. Open the Tags tab, also with the window as small as it goes → each tag with its color, four settings, its alert and its number, nothing over anything
+else. Set Selling to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-2. Per profile.** Client: both. Change a setting, then switch to another profile in the settings → the setting is as it came, and the tags are the same.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-3. A tag of your own.** Client: both. Press + New tag, type a name over the marked one and press Enter → it is in the table. Change color, drag in the picker → the
+tag follows. Press Cancel there → the old color. Move it up and down → the board's left side is in the same order.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-4. Removing.** Client: both. Remove a tag that one rule gives alone → a question that says one rule is switched off. Yes → the tag is gone from the board and its ads, and the rule is dimmed on the Rules
+tab. Put it back → the rule works again. Remove one of your own → it is gone.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says their messages are still shown in chat. Set one to Show, `/reload` → it is
+still on Show.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
+name and press Enter → it is there with Always. Unmute → their ads are back on the board.
 
 - Result (Retail):
 - Result (WoW Forever):

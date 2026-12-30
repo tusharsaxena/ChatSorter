@@ -412,6 +412,19 @@ Total.
 - share_checks_everything
 - share_chat_settings_optional
 
+### test_tags_tab.lua (10)
+
+- tags_setting_per_profile
+- tags_delete_cleans_up
+- tags_switching_a_held_rule
+- tags_reorder
+- tags_new_and_changed
+- addons_list_toggle
+- tags_tab_draws_by_itself
+- mute_session_and_always
+- mute_undo
+- tags_and_muted_without_the_library
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -583,6 +596,7 @@ Total.
 | test_rules_tab.lua | 13 |
 | test_tester.lua | 4 |
 | test_share.lua | 10 |
+| test_tags_tab.lua | 10 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -598,4 +612,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **412** |
+| **Total** | **422** |

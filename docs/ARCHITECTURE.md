@@ -11,7 +11,8 @@ tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
 them on its Board tab, in a full size and a small one. The Rules tab changes the rules and the word lists, tries them on a message, and
-gives them away or takes them over as a string. An in-game check, `/cs probe`, measures how each client treats
+gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
+Muted tab holds the players who are muted. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -24,7 +25,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board and the rule editor, the tester, import and export, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the tags and the mute list, the tester, import and export, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -46,11 +47,11 @@ State no control sets, with its one owner (architecture-§5):
 | `window.layout` | `modules/Window.lua` | `W.SetLayout` (the title bar's size mark) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
-| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
+| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` |
-| `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat` |
+| `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat`, `Judge.SetTagAlert`, `Judge.ForgetTag` |
 | `profile.addons` | `modules/AddonLines.lua` | `AddonLines.SetChat` |
-| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
+| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.DropTag`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
 | `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
@@ -120,9 +121,11 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
 
-- The window has no Tags and no Muted tab yet (CS-TABS), so a mute for good can't be taken off in the game, and tags can only be made or changed by
-  importing them.
-- The Rules tab is in the full window only; the small one shows the board.
+- The Rules, Tags and Muted tabs are in the full window only; the small one shows the board.
+- A tag's alert is saved and does nothing yet (CS-NOTIFY). Its tooltip says so.
+- A tag's icon cannot be chosen, and nothing draws it yet.
+- A tag that is removed leaves the ads of this realm and faction. Saved ads elsewhere still name it, which shows nowhere; a shipped tag that is put
+  back is on them again.
 - A rule of words becomes a pattern only up to three rows, and a pattern never becomes words again.
 - The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.

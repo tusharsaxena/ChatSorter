@@ -5,7 +5,10 @@ local _, NS = ...
 -- The small window has room for the board alone, so it shows no strip and always the Board tab; going back to the full one
 -- shows the tab that was open. Which tab is open lasts for the session.
 --
--- LOAD ORDER. Before every file that registers a tab, which happens at FILE SCOPE.
+-- A TAB WITH `every` is drawn anew each so many seconds while it is on the screen. That is how one shows numbers that
+-- change from inside the client's chat code without hearing of each change.
+--
+-- LOAD ORDER. Before every file that registers a tab, and after core/ChatSorter.lua (NS.STAND_DOWN), at FILE SCOPE.
 
 NS.Tabs = NS.Tabs or {}
 local Tabs = NS.Tabs
@@ -18,10 +21,11 @@ local HOME = "board"
 local specs = {}
 local active = HOME
 local host           -- the window once built
+local timer
 
 --- @param key string one of ORDER
 --- @param spec table { label, tip, build = fn(pane) once before the first paint, paint = fn(pane) at each paint of the
----   window, footer = fn() -> left, right }
+---   window, footer = fn() -> left, right, every = seconds }
 function Tabs.Register(key, spec) specs[key] = spec end
 
 --- The tab on show, which in the small window is always the board.
@@ -79,6 +83,17 @@ function Tabs.PaintFooter()
     foot:SetRight(right or "")
 end
 
+--- Whether a tab can be seen: the window is open, not folded, and on it.
+function Tabs.OnScreen(key)
+    return host ~= nil and NS.Window.IsShown() and not NS.Window.IsFolded() and Tabs.Active() == key
+end
+
+local function onTimer()
+    timer = nil
+    local on = Tabs.Active()
+    if specs[on] and specs[on].every and Tabs.OnScreen(on) then Tabs.Paint() end
+end
+
 --- Show and paint the tab that is open.
 function Tabs.Paint()
     if not host then return end
@@ -102,6 +117,7 @@ function Tabs.Paint()
     pane:Show()
     spec.paint(pane)
     Tabs.PaintFooter()
+    if spec.every and not timer then timer = NS.addon:ScheduleTimer(onTimer, spec.every) end
 end
 
 --- Open a tab. In the small window it shows once the window is full size again.
@@ -111,4 +127,9 @@ function Tabs.Select(key)
     NS.CloseMenu()
     NS.Debug("UI", "tab %s", key)
     NS.Window.Render()
+end
+
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if timer then NS.addon:CancelTimer(timer) end
+    timer = nil
 end

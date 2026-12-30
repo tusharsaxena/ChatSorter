@@ -90,7 +90,7 @@ local tidy = {}
 
 function tidy.rules(item)
     return {
-        name = item.name, enabled = item.enabled ~= false, cond = tidyCond(item.cond), tags = allTags(item),
+        name = item.name, enabled = item.held or item.enabled ~= false, cond = tidyCond(item.cond), tags = allTags(item),
         channels = item.channels and #item.channels > 0 and copy(item.channels) or nil,
     }
 end
@@ -240,7 +240,8 @@ local function byOrder(a, b)
 end
 
 -- A rule loses the tags that are gone. They stay in `lost`, which Copy hands out and Save puts back, so they are
--- still saved with the rule and come back with the tag.
+-- still saved with the rule and come back with the tag. A rule left with none is off for as long (`held`), unless it
+-- was off already; it is saved as being on.
 local function dropMissingTags(rule)
     local tags, lost = {}, {}
     for _, id in ipairs(rule.tags or {}) do
@@ -248,6 +249,7 @@ local function dropMissingTags(rule)
         to[#to + 1] = id
     end
     rule.tags, rule.lost = tags, #lost > 0 and lost or nil
+    if rule.lost and #tags == 0 and rule.enabled then rule.enabled, rule.held = false, true end
 end
 
 local NO_CHANGE = {}
@@ -348,12 +350,65 @@ function Rules.Save(kind, item)
     return id
 end
 
---- Remove an item. A shipped one can be put back with Reset. Whether there was one.
+--- Remove an item. A shipped one can be put back with Reset. The ads on the board lose a tag for good. Whether there was one.
 function Rules.Remove(kind, id)
     local item = Rules.Get(kind, id)
     if not item then return false end
     saved(kind)[item.id] = item.shipped and { deleted = true } or nil
     changed(kind, item.id, "removed")
+    if kind == "tags" then
+        NS.Store.DropTag(item.id)
+        if not item.shipped then NS.Judge.ForgetTag(item.id) end
+    end
+    return true
+end
+
+--- The rules that give this tag and no other, so that they are off once it is removed: how many are on now.
+function Rules.OnlyWith(id)
+    local n = 0
+    for _, rule in ipairs(Rules.All("rules")) do
+        if rule.enabled and #rule.tags == 1 and rule.tags[1] == id then n = n + 1 end
+    end
+    return n
+end
+
+local function setOrder(id, order)
+    local tag = Rules.Copy("tags", id)
+    tag.order = order
+    Rules.Save("tags", tag)
+end
+
+-- Every tag gets a place of its own, in the order of `ids`.
+local function placeAll(ids)
+    for i, id in ipairs(ids) do setOrder(id, i * 10) end
+end
+
+-- A place between two tags, either of which may be missing; nil when their numbers leave none.
+local function between(above, below)
+    if not above then return below.order - 1 end
+    if not below then return above.order + 1 end
+    local order = (above.order + below.order) / 2
+    return above.order < order and order < below.order and order or nil
+end
+
+--- Move a tag one place up (-1) or down (1). Only that tag is changed, so the others still follow what an update ships,
+--- unless its new neighbors leave no number between them. Whether there was a place to go to.
+function Rules.Move(id, by)
+    local all, ids, at = Rules.All("tags"), {}, nil
+    for i, tag in ipairs(all) do
+        ids[i] = tag.id
+        if tag.id == id then at = i end
+    end
+    local to = at and at + by
+    if not all[to or 0] then return false end
+    local first = by < 0 and to - 1 or to
+    local order = between(all[first], all[first + 1])
+    if order then
+        setOrder(id, order)
+    else
+        table.insert(ids, to, table.remove(ids, at))
+        placeAll(ids)
+    end
     return true
 end
 

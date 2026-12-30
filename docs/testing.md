@@ -55,6 +55,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_rules_tab` | the Rules tab: builder and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
 | `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns |
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |
+| `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, drawing by itself; the Muted tab |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

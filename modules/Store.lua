@@ -173,6 +173,24 @@ function Store.SetTags(id, tags)
     return true
 end
 
+--- Take a tag that was removed off every row. One that is left without a tag stays, and gets the rules' tags when it is
+--- said again.
+function Store.DropTag(id)
+    open()
+    local any = false
+    for _, row in pairs(rows) do
+        local left, has = {}, false
+        for _, tag in ipairs(row.tags) do
+            if tag == id then has = true else left[#left + 1] = tag end
+        end
+        if has then
+            any, row.tags = true, left
+            if #left == 0 then row.tagged = nil end
+        end
+    end
+    if any then changed() end
+end
+
 --- Note whether chat has shown a row since it was last quiet. Whether there is such a row.
 function Store.SetShown(id, shown)
     local row = Store.Get(id)

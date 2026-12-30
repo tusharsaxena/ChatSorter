@@ -7,7 +7,8 @@ list them in a window of its own, tagged by what they are, so a player looking f
 player who is not never sees the ad. Which messages match, what their tags are and whether they stay in chat
 are rules the player can change.
 
-The Rules tab changes the rules and their word lists, tries them on a message, and puts them in a string to keep or give away.
+The Rules tab changes the rules and their word lists, tries them on a message, and puts them in a string to keep or give away. The Tags tab sets what chat does with each tag and
+each other addon, and the Muted tab holds the players you want to hear nothing of.
 
 This version reads the public channels, say and yell, hides what its rules match (the shipped ones are placeholders) and lists it on a board: searched, filtered by
 tag, channel and time, sorted, in a full window or a small one. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, to suggest a rule later. It never makes one by itself.

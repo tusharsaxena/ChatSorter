@@ -241,6 +241,8 @@ end
 
 function Draft.FlipTag(d, id)
     flip(d.item.tags, id)
+    -- a rule that is off only because its tags were removed works again with another one
+    if d.item.held then d.item.enabled = #d.item.tags > 0 end
     d.dirty = true
 end
 
@@ -252,16 +254,20 @@ function Draft.FlipChannel(d, key)
     d.dirty = true
 end
 
---- Switch a rule on or off. That is done at once for a saved one, and none of its other changes is saved with it.
+--- Switch a rule on or off. That is done at once for a saved one, and none of its other changes is saved with it. One
+--- whose tags were removed cannot be switched on before it has another.
 function Draft.SetEnabled(d, on)
+    if d.item.held and on and #d.item.tags == 0 then
+        return nil, L["This rule is off because its tag was removed. Give it another tag first."]
+    end
     if not d.new then
         local item = NS.Rules.Copy("rules", d.item.id)
         if not item then return nil, L["It is not there any more."] end
-        item.enabled = on
+        item.enabled, item.held = on, nil
         local id, err = NS.Rules.Save("rules", item)
         if not id then return nil, err end
     end
-    d.item.enabled = on
+    d.item.enabled, d.item.held = on, nil
     return true
 end
 

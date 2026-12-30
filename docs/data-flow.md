@@ -137,6 +137,40 @@ so the tab draws half a second later, and only while it is on the screen.
 **For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
 rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion is to use it with `NS.Learn.Accept`.
 
+## The Tags tab
+
+`modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. There are no drafts: a tag hides
+nothing by itself, so a press or a name that is entered works at once.
+
+**The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads it has now, as on the
+board. The first two are saved per profile, the tag itself for the whole account. The alert waits for the notifications (CS-NOTIFY), which are to
+ask `NS.Judge.TagAlert(id)`; until then its tooltip says that it does nothing.
+
+**Moving a tag** (`NS.Rules.Move`) gives it a place halfway between its new neighbors, so no other tag is changed and the rest go on following what an
+update ships. When there is no number between the two, all tags are numbered anew.
+
+**Removing a tag** always asks, because the ads lose it for good. It says how many rules are switched off.
+
+- Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
+  and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
+- Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
+- A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
+
+**The color** comes from the client's own picker (`NS.Compat.PickColor`). What is tried is saved after a fifth of a second, and Cancel brings the
+old one back.
+
+**Other addons** (the switch over the table) lists `NS.AddonLines.List()`, each addon with *Hide* or *Show*. A sentence over the list says what those do at the
+moment. While `NS.Constants.HIDE_ADDON_LINES` is off it says that their messages are listed on the board and still shown in chat. It also says when the Addons tag shows them all, or was removed.
+
+## The Muted tab
+
+`modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch
+in a row changes how long a mute lasts and keeps its count. *Unmute* works at once and brings the player's ads back to the board, since they were
+only left out. A name that is typed is muted for good.
+
+**When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
+`NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
+
 ## Import and export
 
 `NS.Share.Export(withChat)` puts the player's rules, tags and lists in one string; `Read` checks one, `Plan` says what it would change and

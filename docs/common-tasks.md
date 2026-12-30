@@ -33,6 +33,7 @@
 - Read the owner's probe records first: every probe from P-REMOVE to P-TAINT in `docs/retail-probes.md` and `docs/forever-probes.md`.
 - Set `C.HIDE_ADDON_LINES` to `true` in `core/Constants.lua`. The case *as shipped, hiding is off* in `tests/test_addon_lines.lua` says
   what ships, so change it in the same commit, with the notes in `docs/data-flow.md`, `docs/ARCHITECTURE.md` and `README.md`.
+- The Tags tab's sentence over the other addons changes by itself.
 
 ## Change what learning counts
 

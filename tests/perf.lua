@@ -35,11 +35,12 @@ NS.addon:OnEnable()
 -- profiles) plus about 2%, bytes rounded up to the next 100 and API calls up. The window's own rows were measured
 -- again when the board went into it (CS-BOARD): it opens with a table, a pane and two lists, and every repaint reads
 -- the rows. Its first opening grew again with the Rules tab (CS-EDIT), by that tab's button, its empty page and the board's
--- Test button; the tab itself is built when it is opened, which is a row of its own. A figure that has to grow moves
+-- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
+-- added their buttons and empty pages (CS-TABS). A figure that has to grow moves
 -- its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 988300, api = 284 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1090700, api = 313 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
@@ -116,6 +117,26 @@ NS.RulesTab.Undo()
 local shared
 B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1298600, api = 0 } })
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1830000, api = 0 } })
+-- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
+-- a tag moved. Then the Muted tab with 200 players on it.
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 472400, api = 150 } })
+local tagList = NS.Window.Frame().panes.tags.tags
+tagList.frame:__setGeom(640, 450)
+tagList:Resize()
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 14500, api = 0 } })
+B:frame("tagsTabMove2000", function()
+    turn = turn + 1
+    NS.Rules.Move("junk", turn % 2 * 2 - 1)
+    NS.TagsTab.Repaint()
+end, { iters = 20, ceilings = { bytes = 175800, api = 17 } })
+assert(tagList:Stats().built > 8, "tagsTabDraw2000 does not draw the rows it is there for")
+for i = 1, 200 do NS.Store.Mute("Mocknoise" .. i) end
+NS.Tabs.Select("muted")
+local muteList = NS.Window.Frame().panes.muted.list
+muteList.frame:__setGeom(640, 450)
+muteList:Resize()
+B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
+for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
 NS.Window.Hide()
 local budgetsOver = B:finish(true)
 print("")

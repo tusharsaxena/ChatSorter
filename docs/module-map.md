@@ -35,11 +35,11 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/RuleRegex.lua` | `NS.Rules.ToRegex`: a rule of words written as a pattern; pure |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
-| `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting |
+| `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting and alert |
 | `modules/Learn.lua` | `NS.Learn`: what no rule matched, counted; the search for suggestions, their answers and the limits |
 | `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the pause, and pruning on a timer |
 | `modules/AddonLines.lua` | `NS.AddonLines`: what other addons print, heard through a post-hook, filed and (once switched on) taken out of chat |
-| `modules/Tabs.lua` | `NS.Tabs`: the window's tabs and the footer's words |
+| `modules/Tabs.lua` | `NS.Tabs`: the window's tabs, the footer's words, and the timer of a tab that shows live numbers |
 | `modules/Board.lua` | `NS.Board`: what the Board tab lists and in which order, when it draws, and what can be done with an ad |
 | `modules/BoardFull.lua` | the board in the full window: tags, table and the ad that is looked at |
 | `modules/BoardCompact.lua` | the board in the small window |
@@ -49,6 +49,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/RulesTab.lua` | `NS.RulesTab`: the Rules tab's list, what is open, and what its buttons do |
 | `modules/RuleEditor.lua` | the open rule or list in its three views, and the tester under it |
 | `modules/ShareView.lua` | the export and import pages |
+| `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
+| `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
+| `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its two sizes and their places, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

@@ -1,0 +1,377 @@
+local _, NS = ...
+-- modules/TagsTab.lua — NS.TagsTab, the Tags tab: every tag with what chat does with its ads, its alert and how many there
+-- are, and at the right the one that is open (modules/TagPane.lua). Under a switch of its own the other addons that have
+-- printed something, each with Hide or Show.
+--
+-- NOTHING IS A DRAFT here: a press or a name that is entered works at once. A tag by itself hides nothing.
+--
+-- WHEN IT DRAWS. When the player does something, and every few seconds while it is on the screen (modules/Tabs.lua), for
+-- the numbers.
+--
+-- LOAD ORDER. After modules/Tabs.lua and core/ChatSorter.lua (NS.STAND_DOWN), both reached at FILE SCOPE.
+local Tab = {}
+NS.TagsTab = Tab
+
+local L = NS.L
+local UI = NS.UI
+
+local EVERY_S = 2
+local TOP, HEADER_H, ROW_H = 34, 22, 28          -- where the list's header begins, from the pane's top
+local PANE_W, SPLIT = 226, 8
+local PAD, GAP, BAR_W = 10, 8, 20                -- BAR_W: the list's scroll bar
+local ADS_W, ALERT_W, CHAT_W, CHIPS_W = 52, 48, 72, 180
+local ABOUT_H = 34
+
+local kind = "tags"
+local open                   -- the id of the tag that is open, one that was removed as well
+local note                   -- why the last press did nothing
+local tags, addons = {}, {}  -- what is listed: { tag, removed }, and NS.AddonLines.List()
+local counts = {}
+local pane
+
+-- The four settings a tag can have, and the two an addon can.
+local TAG_CHAT = {
+    { "show", L["Show"], L["Chat shows these ads as always, and the board lists them too."] },
+    { "once", L["Show once"], L["Chat shows an ad once, and again after it has been quiet for half an hour."] },
+    { "hide", L["Hide"], L["Out of chat, and on the board. When an ad has other tags, the most visible setting counts."] },
+    { "block", L["Block"], L["Out of chat whatever its other tags say. On the board only when you click this tag."] },
+}
+local ADDON_CHAT = {
+    { "show", L["Show"], L["What this addon prints stays in chat."] },
+    { "hide", L["Hide"], L["What this addon prints goes to the board only. Answers to a command you typed always stay in chat."] },
+}
+
+-- ── what is listed and open ─────────────────────────────────────────────────────────────────
+
+local function listTags()
+    local n = 0
+    local function add(tag, removed)
+        n = n + 1
+        local entry = tags[n] or {}
+        tags[n], entry.tag, entry.removed = entry, tag, removed
+    end
+    for _, tag in ipairs(NS.Rules.All("tags")) do add(tag, false) end
+    for _, tag in ipairs(NS.Rules.Removed("tags")) do add(tag, true) end
+    for i = n + 1, #tags do tags[i] = nil end
+end
+
+--- The tag that is open and whether it was removed; nil when there is none.
+function Tab.Current()
+    for _, entry in ipairs(tags) do
+        if entry.tag.id == open then return entry.tag, entry.removed end
+    end
+end
+
+--- Its id.
+function Tab.OpenId() return open end
+--- Why the last press did nothing, in words, or nil.
+function Tab.Note() return note end
+function Tab.Kind() return kind end
+
+-- ── drawing ─────────────────────────────────────────────────────────────────────────────────
+
+local function paintRow(row)
+    if row.id then UI.ListRow(row, row.index % 2 == 1, kind == "tags" and row.id == open) end
+end
+
+-- The parts at a row's right end, from the right: its number, then what `cells` holds.
+local function lay(row, cells)
+    row.ads = UI.Label(row, "muted", { justify = "RIGHT" })
+    row.ads:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
+    row.ads:SetWidth(ADS_W)
+    local x = PAD + ADS_W + GAP
+    for _, cell in ipairs(cells) do
+        cell:SetPoint("RIGHT", row, "RIGHT", -x, 0)
+        x = x + cell:GetWidth() + GAP
+    end
+end
+
+local function createTag(row)
+    row.ids = {}
+    row.alert = UI.Button(row, ALERT_W, "", function() Tab.FlipAlert(row.id) end,
+        { tip = L["Tell me about ads with this tag. The notifications are not built yet; your choice is kept for them."] })
+    row.chat = UI.Choice(row, TAG_CHAT, CHAT_W, function(chat) Tab.SetChat(row.id, chat) end)
+    lay(row, { row.alert, row.chat })
+    row.chips = UI.Chips(row)
+    row.chips:SetPoint("LEFT", row, "LEFT", PAD, 0)
+    row.chips:SetPoint("RIGHT", row.chat, "LEFT", -GAP, 0)
+    row.chips:SetClipsChildren(true)      -- a name may be long
+    row.name = UI.Label(row, "muted")
+    row.name:SetPoint("LEFT", row, "LEFT", PAD, 0)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
+    row:SetScript("OnClick", function(self) if self.id then Tab.Open(self.id) end end)
+    UI.HotRow(row, paintRow)
+end
+
+local function bindTag(row, index)
+    local entry = tags[index]
+    row.id, row.index = entry and entry.tag.id, index
+    if not entry then return end
+    local tag, there = entry.tag, not entry.removed
+    row.chips:SetShown(there)
+    row.chat:SetShown(there)
+    row.alert:SetShown(there)
+    row.ads:SetShown(there)
+    row.name:SetShown(not there)
+    if there then
+        row.ids[1] = tag.id
+        row.chips:SetTags(row.ids, CHIPS_W)
+        row.chat:Set(NS.Judge.TagChat(tag.id))
+        local alert = NS.Judge.TagAlert(tag.id)
+        row.alert.text:SetText(alert and L["On"] or L["Off"])
+        UI.SetOn(row.alert, alert)
+        row.ads:SetText(tostring(counts[tag.id] or 0))
+    elseif row.removed ~= tag.name then
+        row.removed = tag.name
+        row.name:SetText(L["%s (removed)"]:format(tag.name))
+    end
+    paintRow(row)
+end
+
+local function createAddon(row)
+    row.chat = UI.Choice(row, ADDON_CHAT, CHAT_W, function(chat) Tab.SetAddonChat(row.id, chat) end)
+    lay(row, { row.chat })
+    row.name = UI.Label(row, "body")
+    row.name:SetPoint("LEFT", row, "LEFT", PAD, 0)
+    row.name:SetPoint("RIGHT", row.chat, "LEFT", -GAP, 0)
+    UI.HotRow(row, paintRow)
+end
+
+local function bindAddon(row, index)
+    local addon = addons[index]
+    row.id, row.index = addon and addon.name, index
+    if not addon then return end
+    row.name:SetText(addon.name)
+    row.chat:Set(addon.chat)
+    row.ads:SetText(tostring(addon.rows))
+    paintRow(row)
+end
+
+-- What Hide and Show do at the moment, and whether that is less than they say.
+local function aboutAddons()
+    local chat = NS.Judge.TagChat("addons")
+    if not chat then
+        return L["The Addons tag was removed, so what other addons print stays in chat and is not listed. Put the tag back to change that."], true
+    end
+    if not NS.AddonLines.Status().hiding then
+        return L["What your other addons print is listed on the board and still shown in your chat. Taking it out of chat is not switched on yet; Hide and Show are kept for when it is."], true
+    end
+    if chat == "show" then
+        return L["The Addons tag is set to Show, so all of this stays in chat. Set the tag to Hide to choose for each addon."], true
+    end
+    return L["What an addon set to Hide prints is on the board only. Answers to a command you typed always stay in chat."], false
+end
+
+local function paintAddons()
+    addons = NS.AddonLines.List()
+    if pane.addons then pane.addons:SetCount(#addons) end
+    local text, warn = aboutAddons()
+    pane.about:SetText(text)
+    if pane.aboutWarns ~= warn then
+        pane.aboutWarns = warn
+        NS.Skin.Text(pane.about, warn and "sem.statusWarn" or "muted")
+    end
+    pane.none:SetShown(#addons == 0 or pane.addons == nil)
+end
+
+local function paintTags()
+    counts = NS.Store.TagCounts()
+    listTags()
+    if not Tab.Current() then open = tags[1] and tags[1].tag.id or nil end
+    if pane.tags then pane.tags:SetCount(#tags) end
+    Tab.PANE.paint(pane.edit)
+end
+
+local function paint()
+    local isTags = kind == "tags"
+    pane.kinds:Set(kind)
+    pane.new:SetShown(isTags)
+    pane.tagPage:SetShown(isTags)
+    pane.addonPage:SetShown(not isTags)
+    if isTags then paintTags() else paintAddons() end
+end
+
+--- Draw the tab again if it is on the screen.
+function Tab.Repaint()
+    if pane and NS.Tabs.OnScreen("tags") then NS.Tabs.Paint() end
+end
+
+-- ── what the player does ────────────────────────────────────────────────────────────────────
+
+--- Show why something was not done, or nil for nothing.
+function Tab.Say(text)
+    note = text
+    Tab.Repaint()
+end
+
+-- Something else is looked at: what was typed is taken first.
+local function leave()
+    NS.CloseMenu()
+    if pane then Tab.PANE.commit(pane.edit) end
+end
+
+--- "tags", or "addons" for what other addons print.
+function Tab.SetKind(to)
+    leave()
+    kind = to
+    Tab.Say(nil)
+end
+
+function Tab.Open(id)
+    leave()
+    open = id
+    Tab.Say(nil)
+end
+
+function Tab.SetChat(id, chat)
+    NS.Judge.SetTagChat(id, chat)
+    Tab.Repaint()
+end
+
+function Tab.FlipAlert(id)
+    NS.Judge.SetTagAlert(id, not NS.Judge.TagAlert(id))
+    Tab.Repaint()
+end
+
+function Tab.SetAddonChat(name, chat)
+    NS.AddonLines.SetChat(name, chat)
+    Tab.Repaint()
+end
+
+--- Whether another tag than `id` has this name.
+function Tab.IsTaken(name, id)
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if tag.id ~= id and tag.name:lower() == name:lower() then return true end
+    end
+    return false
+end
+
+--- Make a tag and open it, ready to be named.
+function Tab.New()
+    leave()
+    local name, n = L["New tag"], 1
+    while Tab.IsTaken(name) do
+        n = n + 1
+        name = L["New tag %d"]:format(n)
+    end
+    open = NS.Rules.Save("tags", { name = name })
+    Tab.Say(nil)
+    if not Tab.Current() then return end
+    if pane.tags then pane.tags:ScrollTo(#NS.Rules.All("tags")) end
+    pane.edit.name:SetFocus()
+    pane.edit.name:HighlightText()
+end
+
+-- ── the tab ─────────────────────────────────────────────────────────────────────────────────
+
+-- The words over the columns; `cells` = { { words, width } } from the right, as in lay.
+local function buildHeader(parent, first, cells)
+    local head = CreateFrame("Frame", nil, parent)
+    head:SetHeight(HEADER_H)
+    local texts, x = {}, PAD
+    local function word(text, justify)
+        local fs = head:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        fs:SetWordWrap(false)
+        fs:SetJustifyH(justify)
+        fs:SetText(text)
+        texts[#texts + 1] = fs
+        return fs
+    end
+    for i, cell in ipairs(cells) do
+        local fs = word(cell[1], i == 1 and "RIGHT" or "LEFT")
+        fs:SetPoint("RIGHT", head, "RIGHT", -x, 0)
+        fs:SetWidth(cell[2])
+        x = x + cell[2] + GAP
+    end
+    word(first, "LEFT"):SetPoint("LEFT", head, "LEFT", PAD, 0)
+    NS.Skin.SortHeaderBar(head, { texts = texts, arrows = {} })
+    return head
+end
+
+-- A header and the list under it, filling `host` from `top` down.
+local function buildList(host, top, head, opts)
+    head:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -top)
+    head:SetPoint("TOPRIGHT", host, "TOPRIGHT", -BAR_W, -top)
+    local body = CreateFrame("Frame", nil, host)
+    body:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -top - HEADER_H)
+    body:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", 0, 0)
+    return NS.MakeList(body, opts), body
+end
+
+local function newPage(p)
+    local page = CreateFrame("Frame", nil, p)
+    page:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -TOP)
+    page:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+    return page
+end
+
+local function middle(host, words)
+    local fs = UI.Label(host, "muted", { font = "GameFontHighlight", justify = "CENTER", wrap = true })
+    fs:SetPoint("LEFT", host, "LEFT", 20, 0)
+    fs:SetPoint("RIGHT", host, "RIGHT", -20, 0)
+    fs:SetText(words)
+    return fs
+end
+
+local function buildTags(p)
+    local page = newPage(p)
+    p.tagPage = page
+    local left = CreateFrame("Frame", nil, page)
+    left:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    left:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PANE_W - SPLIT, 0)
+    local head = buildHeader(left, L["Tag"], { { L["Ads now"], ADS_W }, { L["Alert"], ALERT_W }, { L["In chat"], #TAG_CHAT * CHAT_W } })
+    local host
+    p.tags, host = buildList(left, 0, head, { rowHeight = ROW_H, create = createTag, bind = bindTag })
+    if not p.tags then middle(host, L["%s, so the tags cannot be listed."]:format(NS.LIBKA0S_MISSING)) end
+    local line = page:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PANE_W - SPLIT / 2, 0)
+    line:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PANE_W - SPLIT / 2, 0)
+    line:SetWidth(NS.PixelSize(page, 1))
+    NS.Skin.Divider(line)
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, 0)
+    right:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+    right:SetWidth(PANE_W)
+    p.edit = Tab.PANE.build(right)
+end
+
+local function buildAddons(p)
+    local page = newPage(p)
+    p.addonPage = page
+    p.about = UI.Label(page, "muted", { wrap = true })
+    p.about:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -2)
+    p.about:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD, -2)
+    p.about:SetHeight(ABOUT_H)
+    p.about:SetJustifyV("TOP")
+    local head = buildHeader(page, L["Addon"], { { L["On board"], ADS_W }, { L["In chat"], #ADDON_CHAT * CHAT_W } })
+    local host
+    p.addons, host = buildList(page, ABOUT_H + 4, head, { rowHeight = ROW_H, create = createAddon, bind = bindAddon })
+    p.none = middle(host, p.addons and L["No other addon has printed anything yet."]
+        or L["%s, so the addons cannot be listed."]:format(NS.LIBKA0S_MISSING))
+end
+
+local function build(p)
+    pane = p
+    p.kinds = UI.Choice(p, {
+        { "tags", L["Tags"], L["What chat does with each kind of ad."] },
+        { "addons", L["Other addons"], L["What your other addons print, one by one."] },
+    }, 110, Tab.SetKind)
+    p.kinds:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6)
+    p.new = UI.Button(p, 90, L["+ New tag"], function() Tab.New() end,
+        { tip = L["Make a tag. Then let a rule give it, on the Rules tab."] })
+    p.new:SetPoint("LEFT", p.kinds, "RIGHT", 8, 0)
+    buildTags(p)
+    buildAddons(p)
+end
+
+local function footer()
+    if kind == "addons" then
+        return #addons == 1 and L["1 addon"] or L["%d addons"]:format(#addons), ""
+    end
+    return L["Click a setting to change it"], L["Settings and alerts are for this profile. The tags are for all your characters."]
+end
+
+NS.Tabs.Register("tags", {
+    label = L["Tags"], tip = L["What chat does with each kind of ad, and with what other addons print."],
+    build = build, paint = paint, footer = footer, every = EVERY_S,
+})

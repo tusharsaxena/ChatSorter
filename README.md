@@ -5,14 +5,14 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-412%2F412_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-422%2F422_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
 Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set of rules, and lists them in its
-window. You can change those rules and write your own. Setting up tags comes next.
+window. You can change those rules, write your own, and choose what your chat does with each kind of ad.
 
 Supports Retail and WoW Forever.
 
@@ -52,6 +52,23 @@ Click one to read all of it. Links in it work as they do in chat. The buttons un
 
 In the small window, right-click an ad for the same choices.
 
+### Choosing what stays in chat
+
+The **Tags** tab lists every tag. Pick what your chat does with its ads:
+
+- **Show** leaves them in chat as always.
+- **Show once** shows an ad one time, and again after half an hour of quiet.
+- **Hide** takes them out of chat.
+- **Block** hides them whatever their other tags say, and the board only shows them when you click that tag.
+
+When an ad has several tags, the one that shows the most wins, unless one of them blocks. These settings go with your profile, so your bank character can see
+trade ads while the rest don't.
+
+Click a tag to change its name, its color or its place, or to remove it. **+ New tag** makes one of your own; then give it to a rule.
+
+**Other addons** lists the addons that have printed something, each with Hide or Show. Their lines still show in your chat for now, whatever you
+pick. Your choice counts once hiding them is switched on.
+
 ### Changing the rules
 
 The **Rules** tab lists every rule. Click one to open it. A rule matches when a message has one word from each row, and none of the words under
@@ -64,6 +81,11 @@ already in it. Then pick the tags it gives.
 Paste a message at the bottom to see which rules match it and what your chat would do.
 
 **Word lists** holds the ready-made lists. You can change them and add your own.
+
+### Muting someone
+
+Press **Mute** beside an ad, or type a name on the **Muted** tab. That tab shows everyone you muted and how many of their messages were stopped. Change how
+long it lasts there, or press **Unmute** and their ads are listed again.
 
 ### Sharing rules
 
@@ -108,7 +130,7 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 | Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen. |
 | Where are the gold sellers? | Blocked ads only show when you click their tag. |
 | How do I get the ads back in my chat? | Type `/cs disable`. |
-| Why did my rule stop working? | If it says *stopped*, its pattern was too slow. Make it simpler and save it. |
+| Why did my rule stop working? | If it says *stopped*, its pattern was too slow. Make it simpler and save it. If you removed its only tag, give it another one. |
 | Will it read my whispers? | No, never. |
 | I use CombatStatus. What happens to `/cs`? | It opens Chat Sorter. Use `/combatstatus` for CombatStatus. |
 
@@ -141,7 +163,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; settings, commands, minimap button and skins |
+| 0.1.0 | Unreleased | - In development: ads are taken out of chat and listed in a window; a rule editor with import and export; tags with a chat setting each, and a mute list; settings, commands, minimap button and skins |
 
 ## Credits
 

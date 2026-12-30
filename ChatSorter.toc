@@ -110,7 +110,8 @@ modules\Learn.lua
 modules\Listen.lua
 # LOAD-BEARING: like them. After Listen, whose stand-up step gives the judge its seam.
 modules\AddonLines.lua
-# Conventional: NS.Tabs, the window's tabs; each tab's file registers into it at FILE SCOPE, so it is first of them.
+# LOAD-BEARING: NS.Tabs, the window's tabs; each tab's file registers into it at FILE SCOPE, so it is first of them, and it
+# adds its step to NS.STAND_DOWN (core\ChatSorter.lua) there.
 modules\Tabs.lua
 # LOAD-BEARING: after modules\Tabs.lua, which it registers the Board tab into, core\Bus.lua (its bus target) and
 # core\ChatSorter.lua (NS.STAND_DOWN), all at FILE SCOPE. The two sizes register into it, so they follow.
@@ -126,6 +127,10 @@ modules\RuleDraft.lua
 modules\RulesTab.lua
 modules\RuleEditor.lua
 modules\ShareView.lua
+# LOAD-BEARING: both register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side into the Tags tab.
+modules\TagsTab.lua
+modules\TagPane.lua
+modules\MutedTab.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

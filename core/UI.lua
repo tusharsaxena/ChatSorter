@@ -62,6 +62,21 @@ function UI.SetOn(b, on)
     NS.Skin.Button(b, on and ON_LOOK or nil)
 end
 
+--- Let a button be pressed, or gray it out.
+function UI.Able(b, on)
+    on = on == true
+    b:SetEnabled(on)
+    b:SetAlpha(on and 1 or NS.Board.OLD_ALPHA)
+end
+
+StaticPopupDialogs.CHATSORTER_ASK = {
+    text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
+    OnAccept = function(_, fn) fn() end,
+}
+
+--- Ask yes or no, and call `fn` on yes.
+function UI.Ask(text, fn) StaticPopup_Show("CHATSORTER_ASK", text, nil, fn) end
+
 -- ── edges of one screen pixel ───────────────────────────────────────────────────────────────
 
 -- Four textures along the inside of `frame`: left, right, top, bottom.

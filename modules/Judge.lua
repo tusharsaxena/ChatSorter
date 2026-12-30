@@ -3,7 +3,7 @@ local _, NS = ...
 -- hides it. The steps: docs/data-flow.md, "Judging a message". No frame and no client call: what only the client knows
 -- comes through the seam below.
 --
--- THE ONE WRITER of `profile.tags` (architecture-§5): SetTagChat.
+-- THE ONE WRITER of `profile.tags` (architecture-§5): SetTagChat, SetTagAlert, ForgetTag.
 local Judge = {}
 NS.Judge = Judge
 
@@ -42,15 +42,41 @@ function Judge.TagChat(id)
     return mine and mine.chat or tag.chat
 end
 
+-- Keep one part of what is saved for a tag, or with nil nothing of it.
+local function savePart(id, part, value)
+    local mine = NS.db.profile.tags[id] or {}
+    mine[part] = value
+    NS.db.profile.tags[id] = next(mine) ~= nil and mine or nil
+end
+
 --- Set it. Only what differs from the tag's own start is saved. False for a tag or a setting that is not there.
 function Judge.SetTagChat(id, chat)
     local tag = NS.Rules.Get("tags", id)
     if not tag or not RANK[chat] then return false end
-    local mine = NS.db.profile.tags[id] or {}
-    mine.chat = chat ~= tag.chat and chat or nil
-    NS.db.profile.tags[id] = next(mine) ~= nil and mine or nil
+    savePart(id, "chat", chat ~= tag.chat and chat or nil)
     NS.Debug("Judge", "tag %s: chat = %s", id, chat)
     return true
+end
+
+--- Whether the player wants to be told of ads with this tag, on this profile. The notifications ask.
+function Judge.TagAlert(id)
+    local mine = NS.db.profile.tags[id]
+    return mine ~= nil and mine.alert == true
+end
+
+--- Set it. False for a tag that is not there.
+function Judge.SetTagAlert(id, on)
+    if not NS.Rules.Get("tags", id) then return false end
+    savePart(id, "alert", on and true or nil)
+    NS.Debug("Judge", "tag %s: alert = %s", id, on)
+    return true
+end
+
+--- Forget what every profile has saved for a tag that will never come back.
+function Judge.ForgetTag(id)
+    for _, profile in pairs(NS.db.sv.profiles or {}) do
+        if profile.tags then profile.tags[id] = nil end
+    end
 end
 
 --- The setting that wins among these tags; "show" when there is none.

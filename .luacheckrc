@@ -24,6 +24,7 @@ read_globals = {
   "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
   -- core/CompatChat.lua: what a click on the board reaches
   "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit", "BetterWho", "SetItemRef",
+  "ColorPickerFrame",           -- core/CompatChat.lua: a tag's color
   "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)

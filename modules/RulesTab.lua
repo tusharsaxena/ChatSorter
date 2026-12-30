@@ -117,7 +117,7 @@ end
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
 
 function Tab.OnScreen()
-    return pane ~= nil and NS.Window.IsShown() and not NS.Window.IsFolded() and NS.Tabs.Active() == "rules"
+    return pane ~= nil and NS.Tabs.OnScreen("rules")
 end
 
 local function paintRow(row)
@@ -242,13 +242,6 @@ function Tab.Undo()
     end)
 end
 
-StaticPopupDialogs.CHATSORTER_RULES_ASK = {
-    text = "%s", button1 = YES, button2 = NO, timeout = 0, whileDead = true, hideOnEscape = true,
-    OnAccept = function(_, fn) fn() end,
-}
-
-local function ask(text, fn) StaticPopup_Show("CHATSORTER_RULES_ASK", text, nil, fn) end
-
 -- What the open item is once saved, without the draft's changes.
 local function savedItem()
     local d = Tab.Current()
@@ -265,7 +258,7 @@ function Tab.Remove()
         show("edit", item.shipped and { removed = item.id } or nil)
     end
     if not item.changed then return go() end
-    ask((item.shipped and L["Remove %s? Your changes to it are lost."] or L["Remove %s? It cannot be brought back."]):format(nameOf(item)), go)
+    NS.UI.Ask((item.shipped and L["Remove %s? Your changes to it are lost."] or L["Remove %s? It cannot be brought back."]):format(nameOf(item)), go)
 end
 
 --- Put a changed or removed shipped item back to how it came.
@@ -277,7 +270,7 @@ function Tab.Reset()
     end
     local item, d = savedItem()
     if not (item and item.shipped and item.changed) then return end
-    ask(L["Put %s back to how it came? Your changes to it are lost."]:format(nameOf(item)), function()
+    NS.UI.Ask(L["Put %s back to how it came? Your changes to it are lost."]:format(nameOf(item)), function()
         Draft.Drop(d)
         NS.Rules.Reset(kind, item.id)
         Tab.Repaint()

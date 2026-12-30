@@ -370,6 +370,20 @@ function Compat.ChatIcons(text)
     return type(out) == "string" and out or text
 end
 
+--- Open the client's color picker. `onPick(r, g, b)` comes with every color tried on it, `onCancel()` when the player
+--- backs out. Whether the client has it.
+--- @return boolean
+function Compat.PickColor(r, g, b, onPick, onCancel)
+    local picker = ColorPickerFrame
+    if not picker or type(picker.SetupColorPickerAndShow) ~= "function" then return false end
+    picker:SetupColorPickerAndShow({
+        r = r, g = g, b = b, hasOpacity = false,
+        swatchFunc = function() onPick(picker:GetColorRGB()) end,
+        cancelFunc = onCancel,
+    })
+    return true
+end
+
 -- ── The client's chat filters ──────────────────────────────────────────────────────────────────
 
 --- Put a filter on one chat event, or take it off. The client calls it with (frame, event, ...) and never
