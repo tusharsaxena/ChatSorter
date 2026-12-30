@@ -1,0 +1,8 @@
+Review of milestone M4 (CS-BOARD ce99392, CS-EDIT 390a47e, CS-TABS bcac603, CS-SUGGEST 3d96109), all fixed in 3a086db, test-first.
+1 medium, Share.lua: chat settings of a removed shipped tag raised an error or were dropped on import. CONFIRMED, fixed: the tag put back keeps its name and its own setting (Judge.ChatOf).
+2 medium, Share.lua: a rule that can be saved made the whole string unreadable. CONFIRMED, fixed: an empty pattern is read, control characters become spaces, Rules.Save refuses names and words over 500 bytes, and Export checks its content and says when it is too much.
+3 medium, MutedTab.lua: a mute without a realm could not be undone from another realm. CONFIRMED, fixed: rows go by the mute's key, and the realm is saved and shown.
+4 low, Store.lua: a removed tag stayed on ads of other realms and factions. CONFIRMED, fixed: DropTag walks every factionrealm.
+5 low, RuleRegex.lua: overlapping phrases made a pattern that finds less. CONFIRMED, fixed: refused with the sentence for shared words.
+Refuted: none.
+Gate: Retail 440 passed 0 failed 1 skipped; Forever 440 passed 0 failed 1 skipped; luacheck 0/0 in 101 files. Perf 23 checks, 0 over; shareExport200 byte ceiling re-pinned 1298600 to 1692000 for the check in Export.
