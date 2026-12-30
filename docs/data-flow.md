@@ -16,18 +16,19 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
+| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels ([The floating buttons](#the-floating-buttons)) |
 | `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-The first four rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+The first five rows are registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
 stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement, and has a post-hook on `FCF_DockFrame` ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended first, so that the rest is about the player's own board, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended first, so that the rest is about the player's own board, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the dots, the floating buttons with their timers, the notification list, the toasts and the first-run message taken down (what was new is shown again on the stand-up), the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -71,6 +72,7 @@ so a subscriber notes it and draws on a later frame, as [the board](#the-board) 
 Choices the spec left open:
 
 - A mute holds during a pause. It is about one person, not about ads.
+- A numbered copy of a game's channel, such as LookingForGroup 6, goes by the switch of its channel.
 - Officer, instance and community chat are not read, and no switch says so. Nor are the game's other channels, such as LocalDefense.
 - A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
   client hides the answer from addons.
@@ -226,10 +228,49 @@ moment: that they are on the board only, that the Addons tag shows them all, or 
 `modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch
 in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
 and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
-only left out. A name that is typed is muted for good.
+only left out. A name that is typed is muted for as long as the switch beside the box says, for good at first. *Mute* in [the chat menu](#the-chat-menu) fills the box and
+no more (`NS.MutedTab.Prefill`).
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
 `NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
+
+## The chat menu
+
+`modules/ChatMenu.lua` adds a divider, the title *Chat Sorter*, *Filter* and *Mute* to the menu the game opens on a right-click on a player's name in chat.
+*Show Filter and Mute in the chat menu* on the Chat page (`chatMenu`) turns them off.
+
+**Where.** `Menu.ModifyMenu` on `MENU_UNIT_FRIEND`, and on `MENU_UNIT_BN_FRIEND` for a Battle.net friend. The friends list and the who list open the same menus, so the
+entries need a line's id, a kind of chat or one of the game's chat windows in the menu's context. There is nothing on the player's own name. The addition is made once, a frame after
+the login, so that the other addons have made theirs. The client goes through additions in a table's order, which it does not promise, so being the last is likely and not certain. An addition cannot
+be taken back: each menu asks whether the addon is on and the setting is.
+
+**What is read.** The message is asked for by its line's id only when the menu says it is a channel's, say, yell, guild, party or raid. For every other kind, whispers and
+Battle.net whispers first of all, the text function is not called and there is no *Filter*. The client is asked first (`NS.Compat.ChatLineText`). When it no longer has the
+line, the listener may: it keeps the last 512 lines it took in, for this session and in memory only (`NS.Listen.Said`). A line hidden from addons, or one the client covered as
+offensive, is not read at all.
+
+**Filter** (`NS.RulesTab.NewFromMessage`) opens a new rule that is not saved and puts the message in the tester. Other drafts stay. The same message once more brings its unsaved rule
+back. While that message is in the tester, the page names the rules that are on and catch it.
+
+`modules/RuleFrom.lua` picks what the rule looks for:
+
+1. The name of the first item, craft or keystone the message links to, as a phrase.
+2. Else the telling words that stand together after an opening word such as `wts`, up to three, as a phrase; without an opening word the longest such run.
+3. Else, when no two stand together, up to three single telling words.
+4. Else its opening word, a few common words, or a number.
+
+A telling word is what learning would count ([Learning](#learning)), less some that stand in ads of every kind (`stack`, `offer`, `spot`). The rule asks for the message's
+[side](#offer-or-wanted) when it has one. It is tried on the message before it opens, and goes without the side if it only matches so. The tag is the one of the first rule that catches the message, else the
+one learning would guess when a single tag fits best. Without one the page says that a tag is needed.
+
+**No player's name becomes a condition**: not the sender's, the player's own, one in a player's link, one of those who spoke lately, or the one after `whisper`, `pst` and the like. When only names are left
+there is no *Filter*. On WoW Forever each word of a two-word name counts, also alone, unless it is in a word list or part of an item's name in a link. After `whisper` a realm joined with a hyphen goes with the name, and
+on WoW Forever so does the next word, unless a comma or the like is between or only the first of the two has a capital (`pst Mocka gems`). A name of someone who has not spoken, in the middle of a sentence, cannot be told from any other word; the player sees the words before saving.
+
+**Mute** opens the Muted tab with the name in its box, with the realm on Retail. Nobody is muted until the button there is pressed. A muted player has *Unmute*, which works at once. A Battle.net friend's
+name is hidden from addons, so the character they are on is used; without one there are no entries.
+
+Both are about the player's own chat, so a click ends test mode or a simulation first. Neither is refused in combat, since the window is not.
 
 ## Import and export
 
@@ -357,6 +398,53 @@ Choices the spec left open:
 - With the minimap button hidden the list opens in the middle of the screen.
 - What was new when the addon was turned off is shown again when it is back on.
 
+## The floating buttons
+
+Three plain buttons on the screen that say what comes in and open the board: a **ring** and a **ticker**, on as they come, and a **tag stack**, off. Each has its own switch,
+look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is the one model behind them, `modules/Float.lua` what they share, and
+`FloatRing.lua`, `FloatTicker.lua` and `FloatStack.lua` what each one draws.
+
+**What is new.** An ad that got a row of its own on the board while the board was not on the screen, until the board opens, by any way. The same ad said again is not new,
+but is the latest again. Not counted: an addon's lines, the player's own ads, muted players, blocked ads, and ads that only have tags the player took out
+under *Tags that count*. An ad with two tags is one ad, and counts under both in the stack. The model holds row ids, their tags and numbers, never an ad, and nothing is saved.
+A click on a tag of the stack leaves the other tags' ads new. They are seen once the player picks a tag, a search or another filter on the open board that lists them.
+
+**What stops counting** goes out of the number, the ticker, the ring and the stack: an ad that is said again with words that block it or give it other tags, a tag that is set to
+Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile. Each only notes that something changed. The next one to read the model counts anew.
+
+**Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started if one of the three can be seen, so a burst
+is one draw. With none on the screen there is no timer and no draw, and with all three switched off nothing is counted.
+
+**Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker it opens the board on the ad that is shown. A click on a tag of the stack opens
+the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
+(`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one opens the notification list beside it.
+
+**Plain words.** The ticker and the ring's list say a message without colors, links, pictures and raid signs (`NS.Fresh.Words`). A secret value never gets that far: the listener
+drops it, and `Words` asks again. A whisper is never read, so none can show.
+
+**When they show.** Not in an instance as they come, and not in combat if the player asks for that. They fade when no ad came for 30 seconds, until the next or until the mouse is on them.
+In combat nothing moves by itself: no wave and no flash. In test mode they show whatever they hide for, but not one that is off.
+
+**Where they stand.** Dragged, unless locked. The place is saved for each profile as the distance from the nearest corner of the screen, so a change of scale or of the screen's
+size leaves them there, and the client keeps them on the screen.
+
+**Colors.** All from the skin, and at once when it changes: the funnel is the accent, its ground the window's background, the ring's track and every edge the border color, the words the text
+color. Where the accent has less than 3 to 1 of contrast with the ground the funnel takes the text color (`Float.PictureColor`). Only a tag's and an alert's color are their own.
+
+**Sizes.** At 100% the ring is 56 pixels with a funnel of 26 that sits a little low, the ticker 28 high and the stack's head with a funnel of 18. The funnel is always a whole number of
+the screen's pixels and never more than the 64 its file has, so it stays sharp at every scale.
+
+**The ring's colors.** The client draws no arc. `media/ring/arc.tga` is one sixteenth of the ring, white. Sixteen of them lie on each other, each turned to its place and
+tinted: one for each of the latest sixteen ads, a tag's side by side. `tools/make_ring.py` made it ([DEPENDENCIES.md](../DEPENDENCIES.md)).
+
+Choices the design left open:
+
+- The launcher library's menu takes two entries of an addon's own and does not say who opened it. So *Floating buttons* there opens a small menu with the three switches,
+  the same for each, in place of a *Turn this off* for the one that was clicked.
+- In test mode everything on the made-up board counts as new, though the window is open beside it. A simulation is the real thing, so its ads are seen as they come.
+- A real ad that comes in during a demo counts on the player's own board and moves nothing on the screen.
+- The first-run place is over the chat window at the lower left, where the ads used to be.
+
 ## The first-run message
 
 `modules/FirstRun.lua` shows one message, once for the account: ads, and what other addons print, now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
@@ -430,7 +518,8 @@ Choices the contract left open:
 
 - A class after `lf` alone is wanted, as for a mage with water.
 - What another addon prints has no side.
-- The board shows the side in a column and in the pane at its right.
+- The board shows the side in a column and in the pane at its right, as a filled chip: light words on dark green for an offer, on dark blue for a wanted ad.
+  A tag's chip has an edge and no ground, so the two are never taken for each other.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
 ## Regex conditions
@@ -510,13 +599,16 @@ happened to. Word rules are never affected.
 ## The shipped rules
 
 The words in `defaults/Rules_Shared.lua` and `defaults/Rules_Forever.lua` were counted in one player's chat log of WoW Forever, public channels only, and
-filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. The rules for Retail alone are
-still placeholders.
+filled up with the common short names of dungeons, places and crafts. No message, player or guild from it is in this repo. Of the rules for Retail alone,
+those for runs that are sold and for `lfc` come from a small Retail log; the rest are still placeholders.
 
 **How well they do.** The log had 581 different messages in 3,260 lines. Its people were split in two halves: the rules were written on one half and
 measured on the other, judged by hand. The placeholders had 58% of that half's messages tagged, 8% of these wrongly; the first real rules 80%, 1.3% of
 these wrongly. What that half still showed then went into the rules as well, which gives 84% of its messages and 97% of its lines, so those two figures are
-no longer from messages the rules had not seen. The rest is talk and a few ads.
+no longer from messages the rules had not seen. The rest is talk and a few ads. The Retail log was small, 38 different messages in 616 lines, so all of
+it was read: 26 of the messages and 98% of the lines are tagged, and what is left is talk and one ad with its words run together. No message was kept apart to test on, so how well the Retail
+rules do on other chat is not known. How it is done again with more log, and what came of each run:
+[chatlog-rules.md](chatlog-rules.md).
 
 Choices behind them:
 
@@ -534,6 +626,8 @@ Choices behind them:
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
   (`{craft goods}`, `{service goods}`).
+- **On Retail a sold run is not Goods.** Mythic+ and leveling runs are Boosts (`{runs}`), and a raid that is sold is Boosts and Raids & delves
+  (`{raid sales}`), also from a team that only says what it offers. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
 - **A guild's ad is Recruiting**, a guild that looks for people for one run is Groups.
 - `lf` with only the name of a thing matches nothing: nothing tells it from talk but the name.
@@ -574,7 +668,8 @@ Choices the spec left open:
 
 `NS.Store.File(msg, cleaned, tags, now)` adds a message to the board. It is a repeat when the same sender has a row with at least
 80% of the same words: the different words both hold, over the different words of the longer one. So a changed price in a line
-of five words is a repeat, and another city in a line of four is a new offer. The closest row wins. Only the sender's 50 latest rows
+of five words is a repeat, and another city in a line of four is a new offer. For a long ad, both with at least 15 different words, of the same side and with the same tags, 70% is enough: its
+seller keeps most of it when they word it anew. Two long ads of one seller that differ in the raid alone are then one row, which shows the newer. The closest row wins. Only the sender's 50 latest rows
 are compared.
 
 **What an addon prints** is a repeat only when it is written the same, colors included, however far back. Once hidden, a word that is not on
@@ -655,7 +750,7 @@ Test mode and the simulator show ads that are made up, on a board where every bu
 player's own board is untouched. `core/World.lua` does this for both.
 
 **What a demo has of its own:** the rows, the mutes, the rules, tags and lists, the tags' chat settings and alerts, the addons' chat
-settings, what learning holds and suggests, the notifications, and what is picked, open or half written in the window. The modules
+settings, what learning holds and suggests, the notifications, what is new on the floating buttons, and what is picked, open or half written in the window. The modules
 that keep these read their saved data through `NS.World.Db()`, which is `NS.db` or, during a demo, a table with the same parts that no
 SavedVariable knows. Their session tables they hand over with `NS.World.Hold`, and a page's with `HoldPage`, as one function that puts one
 set in and answers the other. A demo ends by putting the player's sets back; the rest is dropped.

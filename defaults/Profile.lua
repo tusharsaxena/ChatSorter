@@ -36,6 +36,19 @@ NS.defaults = {
             addonColor = { 0.25, 0.56, 0.88, 1 }, suggestionColor = { 0.25, 0.62, 0.28, 1 },
             toast = true, sound = false,
         },
+        -- The floating ring, ticker and tag stack (modules/Float.lua). `dots`: the notifications' dots on them. `skip`: the
+        -- tags that do not count, id -> true. For each: on or off, its scale and opacity, whether it can be moved,
+        -- when it fades or hides, and what it alone has. `hold` is how long the ticker keeps an ad, in seconds; 0 is until
+        -- the next one. Where it stands, `point`, has no default: drag-only state, modules/Float.lua the one writer.
+        float = {
+            dots = true, skip = {},
+            ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
+                     number = true, wave = true, peek = 3 },
+            ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
+                       width = 300, name = true, hold = 0 },
+            stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
+                      rows = 6, order = "busy" },
+        },
         -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
         -- not saved (modules/AddonLines.lua, the one writer).
         addons = {},
@@ -47,6 +60,7 @@ NS.defaults = {
         },
         -- Whose ads are never hidden (modules/Listen.lua). The player's own messages never are, and that is no setting.
         neverHide = { friend = true, guild = true, group = true },
+        chatMenu = true,    -- Filter and Mute in the menu of a player's name in chat (modules/ChatMenu.lua)
         paused = false,     -- hiding is paused: ads are still filed, and chat shows them (modules/Listen.lua, the one writer)
     },
     -- The board of one realm and faction, the people this character can reach (modules/Store.lua, the one writer).

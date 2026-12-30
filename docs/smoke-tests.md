@@ -15,17 +15,19 @@ record each on its own `Result:` line.
 |---|---|---|
 | INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
-| PANEL-1..9 | [Settings panel](#settings-panel) | The four pages, Master controls, Reset all settings, the key binding, and what each new setting does |
+| PANEL-1..9 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
 | BOARD-1..10 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
+| MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
 | ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
+| FLOAT-1..12 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1 | [Diagnostics](#diagnostics) | The report |
@@ -98,8 +100,8 @@ in. `/cs learn` twice → off, then on.
 
 ## Settings panel
 
-**PANEL-1. The four pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
-Notifications, Profiles, in that order. Open each of the middle two and every tab → no text cut off or on top of
+**PANEL-1. The pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
+Notifications, Floating buttons, Profiles, in that order. Open each of the middle three and every tab → no text cut off or on top of
 another, and the first line says whether the settings go with your profile or are account-wide.
 
 - Result (Retail):
@@ -131,8 +133,9 @@ again. The same for Say.
 - Result (Retail):
 - Result (WoW Forever):
 
-**PANEL-6. A channel by name.** Client: both. In a channel you made, with an ad said in it: type its name under Channels by name and press Enter → it is listed,
-not ticked, and its ads stay in chat. Tick it → they go to the board. Remove it → it goes by Player channels. Type `two words` → a line says that is no channel's name.
+**PANEL-6. A channel by name.** Client: both. In a channel you made, open Chat → Watched chat → it is listed under Channels by name, ticked. Untick it → an ad said there
+stays in chat. Tick it → it goes to the board. Remove → it goes by Player channels, and is still listed. Type the name of a channel you are not in and press Enter → it is
+listed, not ticked. Type `two words` → a line says that is no channel's name.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -237,7 +240,7 @@ ads as the number beside it said. Click All → everything is back but blocked a
 - Result (WoW Forever):
 
 **BOARD-10. Offers and Wanted.** Client: both. Press Offers beside the search → only rows that say Offer, and the numbers at the left go down with them. Press Wanted → the
-other side. Type in the search → the numbers follow. The words Offer and Wanted read well in their colors, also under another skin and on the row that is picked. Both → ads
+other side. Type in the search → the numbers follow. Offer and Wanted are filled chips, green and blue, in the list and at the right, and read well, also under another skin and on the row that is picked. Both → ads
 with neither side are back.
 
 - Result (Retail):
@@ -393,6 +396,44 @@ still on Show.
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
 player is listed with the realm, and Unmute there works too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Chat menu
+
+**MENU-1. The menu and the game's own entries.** Client: both. Right-click a player's name in Trade → the game's entries, then a line, the title Chat Sorter, Filter and Mute. In that same menu, with only
+Chat Sorter and a bug catcher on, try Whisper, Invite, Copy Character Name and Report (cancel the report) → each does what it always did, with no "action blocked" message and no Lua error. With other addons that add
+entries, ours are at the end or near it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-2. Filter.** Client: both. Pick Filter on an ad with an item link → the window opens on the Rules tab with a new rule named after the ad's words; the message is in the try-box with its link, and the answer
+under it says the rule catches it. An ad that is on the board already shows which rule has it. Nothing is hidden and no rule is in the list as saved before Save. Pick Filter on small talk → the page says the rule has no tag.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-3. Mute.** Client: both. Pick Mute → the Muted tab with the name in the box, with the realm on Retail. Leave it → they still talk. Press Mute → their messages stop. Right-click an older line of theirs → Unmute, which works at once. This
+session, Mute and `/reload` → they are off the list.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-4. Whispers.** Client: both. Right-click the name in a whisper, sent and received, and in a Battle.net whisper → Mute and no Filter. The game's own entries there still work.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-5. Where it is not.** Client: both. Your own name in chat, a unit frame, the friends list and the who list → no Chat Sorter entries. Chat page → untick Show Filter and Mute in the chat menu → none in chat either; tick
+it → they are back without a reload.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**MENU-6. A draft stays, and combat.** Client: both. Start a rule and leave it unsaved, then Filter on a message → a second new rule opens, and the first is still in the list as you left it. In combat, right-click a name →
+Filter and Mute open the window as they do outside it.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -572,10 +613,92 @@ matches raises the gold dot. A new rule's Alert me is gray until it is saved.
 - Result (Retail):
 - Result (WoW Forever):
 
+## Floating buttons
+
+**FLOAT-1. The ring.** Client: both. Stand in a city with the window closed → the ring is over the chat window at the lower left: a funnel in the
+skin's accent color on a round ground, sharp and not cut off, sitting a little low. As ads come in, colored parts fill the ring clockwise from the top
+with no gap and no seam between them, the number at the lower right goes up, and a ring in the tag's color goes outward. An ad said again adds nothing
+to the number.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-2. The ring's list.** Client: both. Hold the mouse on the ring → up to three of the latest ads show beside it, newest first, each with its
+tag's color, in plain words with no codes and no cut-off frame. Move away → it goes. Near the bottom edge of the screen it opens upward.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-3. Clicks on the ring.** Client: both. Left-click → the board opens and the number goes. Left-click again → the window closes. Right-click →
+the minimap button's menu opens at the pointer; Floating buttons there opens three switches, each of which works at once.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-4. The ticker.** Client: both. Leave the board closed → the ticker shows the latest ad on one line, with a flash in its tag's color, the
+player's name in front and how many are new at the end. A long ad ends in dots inside the frame. Have a friend whisper you a word a rule knows → the
+whisper never shows. Click the ticker → the board opens on that ad.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-5. The tag stack.** Client: both. Type `/cs float stack` → a small list shows the tags with new ads, busiest first, each with its number.
+Click a tag → the board opens on that tag, its line goes and the others keep their numbers. Click the head → the board opens and the list is empty.
+Click a tag again and then All on the open board → every number goes. With new ads of two tags, set one to Block on the Tags tab → it leaves the stack, the ring
+and the ticker within a second. Give the other another color → all three take it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-6. Alert dots.** Client: both. Set an alert on a tag and wait for such an ad → a gold dot with a number shows on the ring, the ticker and the
+minimap button. Click it on the ring → the notification list opens beside the ring, inside the screen, and the dots go.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-7. Dragging and places.** Client: both. Drag each to another edge of the screen, then `/reload` → each is where you left it. Drag one past the
+edge → it stays on the screen whole. Lock the ring in its tab → it does not move and still takes clicks. Change the UI scale and the window's size →
+each stays by its edge. Switch the profile → they go to that profile's places. `/cs float reset` → back over the chat window.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-8. Every skin.** Client: both. With all three on, go through every skin in `/cs skin`, and EllesmereUI if you have it → funnel, ground, ring,
+borders and words change at once, the funnel is easy to see in each, and they look at home beside the window.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-9. Combat.** Client: both. Enter combat with all three on → no error and no blocked action, nothing waves or flashes, the numbers go on, and a
+click still opens the board. Tick Hide in combat for one and fight again → it goes at once and comes back after.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-10. Instances and quiet.** Client: both. Enter a dungeon → all three go; leave → they are back. Untick Hide in instances for one → it stays in
+the next. Wait half a minute with no ad → they go fainter; the mouse or an ad brings them back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-11. The settings.** Client: both. Open Floating buttons in the settings → tabs General, Ring, Ticker and Tag stack. Change every setting once
+→ each does what it says at once. At 60% and at 160% the funnel and the words are sharp. Untick every tag but one → only its ads count. Turn all three
+off → nothing is on the screen, and Disable in the menu takes them away too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-12. Test and sim mode.** Client: both. With the window closed, turn test mode on → the ring is full, the ticker and the stack have made-up
+ads, and each has the test strip. Turn it off → the strips and the made-up ads are gone. Run `/cs sim chat` → the ring and the ticker show each
+made-up ad under the sim strip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Launcher
 
 **LAUNCH-1. The minimap button.** Client: both. Left-click → the settings open. Right-click → a menu with Enabled,
-Locked, Test mode, Sim mode, Show window and Notifications, each doing what it says, and the first five ticked while they are on. Untick Minimap
+Locked, Test mode, Sim mode, Show window, Notifications and Floating buttons, each doing what it says, and the first five ticked while they are on. Untick Minimap
 button in the settings → it goes.
 
 - Result (Retail):

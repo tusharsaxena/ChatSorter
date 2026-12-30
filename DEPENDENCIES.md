@@ -25,10 +25,11 @@ The addon is not on CurseForge yet.
 
 | Tool | Version | Needed for | Evidence |
 |---|---|---|---|
-| `lua5.1` (+ `luac`) | **5.1 exactly** | the headless suite, `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever lua tests/run.lua` | `tests/_kit/loader.lua` uses `setfenv` |
+| `lua5.1` (+ `luac`) | **5.1 exactly** | the headless suite, `lua tests/run.lua` and `KA0S_KIT_CLIENT=forever lua tests/run.lua`; the chat log scripts in `tools/chatlog/` | `tests/_kit/loader.lua` uses `setfenv` |
 | `luacheck` | any recent | `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .`, part of the green gate | `.luacheckrc` at the repo root |
 | `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
-| `git` | any recent | the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths, ForeverDB-loads and vendor-sync suites read `git ls-files` | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
+| `git` | **2.36 or newer** | `tools/chatlog/leakcheck.lua` reads merges with `git show --remerge-diff`, and `tools/chatlog/lib.lua` asks git whether a folder is in a repo; the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths, ForeverDB-loads and vendor-sync suites read `git ls-files` | `tools/chatlog/leakcheck.lua`, `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
+| Claude Code | any with workflows | only for running `.claude/workflows/chatlog-rules.js`, which improves the shipped rules from a chat log | `docs/chatlog-rules.md` |
 | `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
 
 **Lua 5.1 is a requirement, not a preference.** The harness sandboxes each source file with
@@ -54,11 +55,12 @@ git --version
 
 ## Release / assets
 
-**One entry: Pillow**, and only for **regenerating** the logos. `media/logos/chatsorter.logo.tga`
+**One entry: Pillow**, and only for **regenerating** the logos and the floating ring's textures. `media/logos/chatsorter.logo.tga`
 (300x300), `chatsorter.logo.128.tga` (128x128, uncompressed 32-bit) and `chatsorter.logo.jpg` are
 committed, generated from `chatsorter.logo.png` (2000x2000) with layout-§4's recipe
 (`Image.open(src).convert("RGBA").resize((128, 128), Image.LANCZOS).save(out, format="TGA")`).
 The source is the collection's shield with this addon's name under it.
+`media/ring/arc.tga` and `track.tga` (128x128, white) are what `python3 tools/make_ring.py` writes; the script says how they are drawn.
 **None of this group is required to build, run or test the addon.**
 
 ```sh

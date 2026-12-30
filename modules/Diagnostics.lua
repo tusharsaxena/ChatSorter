@@ -67,6 +67,11 @@ local function listening(out)
     out:add(TAG, "listening: hiding paused=%s chat filters=%s lines left in chat by an error=%s", NS.Listen.IsPaused(), s.filters, s.errors)
 end
 
+-- Whether the menu can have our entries, never whose it was.
+local function chatMenu(out)
+    out:add(TAG, "chat menu: entries on=%s menus taken=%s", NS.GetSetting("chatMenu"), NS.ChatMenu.Status())
+end
+
 -- Counts, never an addon's line.
 local function addonLines(out)
     local s = NS.AddonLines.Status()
@@ -88,6 +93,17 @@ local function notifications(out)
     local N, toast = NS.Notify, NS.NotifyToast.instance:Stats()
     for _, kind in ipairs(N.KINDS) do out:add(TAG, "notifications: %s on=%s new=%s", kind, N.IsOn(kind), N.Count(kind)) end
     out:add(TAG, "notifications: minimap button=%s toasts waiting=%s held=%s", NS.NotifyDots.Button() ~= nil, toast.waiting, toast.held)
+end
+
+-- Counts, never what an ad says.
+local function floating(out)
+    local F, said = NS.Float, {}
+    for i, key in ipairs(F.KEYS) do
+        said[i] = ("%s on=%s shown=%s moved=%s"):format(key, tostring(F.Config(key).on), tostring(F.IsShown(key)),
+            tostring(F.Config(key).point ~= nil))
+    end
+    out:list(TAG, "floating buttons", said)
+    out:add(TAG, "floating buttons: new ads=%s latest held=%s", NS.Fresh.Count(), #NS.Fresh.Latest(NS.Fresh.LATEST))
 end
 
 local function rejected(out)
@@ -117,9 +133,11 @@ function NS.Diagnostics.Sections()
         { "rules", own(rules) },
         { "board", own(board) },
         { "listening", own(listening) },
+        { "chat menu", chatMenu },
         { "addon lines", own(addonLines) },
         { "learning", own(learning) },
         { "notifications", own(notifications) },
+        { "floating buttons", own(floating) },
         { "rejected", rejected },
     }
 end

@@ -107,7 +107,7 @@ end
 -- A message on one line: its signs as pictures, and without the pictures and breaks of its own, which would not fit.
 local function oneLine(raw)
     local text = raw:gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|n", " "):gsub("[\r\n]+", " ")
-    return (Compat.ChatIcons(text))
+    return (Compat.ChatIcons(NS.Clean.Shown(text)))
 end
 
 local looks = setmetatable({}, { __mode = "k" })      -- row -> what it says on the board
@@ -284,6 +284,7 @@ function Board.Refresh() draw(true) end
 local function redraw()
     if view and view.list then view.list:SetOffset(0) end
     draw(true)
+    if view and Board.OnScreen() then NS.Fresh.SeenRows(items) end
     if NS.State.debug then
         NS.Debug("UI", "board: %d of %d rows, by %s %s", #items, Store.Count(), picked.sort, picked.desc and "down" or "up")
     end
@@ -399,6 +400,11 @@ function Board.Reveal(id)
         end
     end
     return false
+end
+
+--- Open the board on one tag, as it is there, blocked or not. What is new under other tags stays new.
+function Board.OpenTag(id)
+    NS.Fresh.SeeOnly(id, function(tag) open(tag, "", nil) end)
 end
 
 --- Open the board on what an addon printed, the newest line looked at.

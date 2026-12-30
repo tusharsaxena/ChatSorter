@@ -1,0 +1,797 @@
+-- tests/test_float.lua — the floating ring, ticker and tag stack: what counts as new (modules/Fresh.lua), when each is on the
+-- screen, its clicks, place, size and colors (modules/Float.lua), and what each one shows. Every line and name is made up.
+local T = _G.CS_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Chat = dofile("tests/chat_client.lua")
+
+local TAGS = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
+               { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "hide" },
+               { id = "scam", name = "Scam", color = "ff0000", order = 3, chat = "block" },
+               { id = "addons", name = "Addons", color = "8899aa", order = 4, chat = "hide" } }
+local RULES = { { id = "ware", name = "Ware rule", when = "sampleware", tags = { "ware" } },
+                { id = "gem", name = "Gem rule", when = "moongem", tags = { "gem" } },
+                { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } } }
+
+-- An enabled addon with three rules, in a client whose clock is `w.at`. `w.say` says a line in trade, `w.tick` lets every
+-- timer that waits run once, `w.waves` counts what was set moving.
+local function fresh(opts)
+    opts = opts or {}
+    local w = { at = 1000000, line = 0, instance = false, waves = 0 }
+    local iNS, m = T.newAddon({ mock = function(m)
+        Chat.install(m)
+        m.GetServerTime = function() return w.at end
+        m.GetTime = function() return w.at end
+        m.UnitGUID = function() return "Player-1-00000001" end
+        m.InCombatLockdown = function() return w.combat == true end
+        m.IsInInstance = function() return w.instance end
+        local create = m.CreateFrame
+        m.CreateFrame = function(...)
+            local f = create(...)
+            rawset(f, "SetPoint", function(self, ...) self.__at = { ... } end)
+            rawset(f, "SetScale", function(self, s) self.__scale = s end)
+            rawset(f, "GetScale", function(self) return self.__scale or 1 end)
+            rawset(f, "SetSize", function(self, width, height) self.__high = height self.__wide = width end)
+            return f
+        end
+        m.__onWave = function() w.waves = w.waves + 1 end
+        if opts.mock then opts.mock(m, w) end
+    end })
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = { tags = TAGS, lists = {}, rules = RULES }, {}, {}
+    iNS.addon:OnInitialize()
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.db.global.welcomed = true
+    if opts.before then opts.before(iNS) end
+    iNS.addon:OnEnable()
+    w.m = m
+    function w.say(text, sender, guid)
+        w.line = w.line + 1
+        m.__fire("CHAT_MSG_CHANNEL", text, (sender or "Mocka") .. "-Samplerealm", "", "2. Trade - Sampletown", "", "", 2, 2,
+            "Trade - Sampletown", 0, w.line, guid or "Player-1-0000000A", 0, false)
+    end
+    function w.tick() m.__fireTimers() end
+    function w.fight(on)
+        w.combat = on
+        m.__fire(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+    end
+    return iNS, w, m
+end
+
+local function set(iNS, path, value) assertEqual(iNS.SetByPath("float." .. path, value), true, path) end
+local function onShow(iNS)
+    local out = {}
+    for _, key in ipairs(iNS.Float.KEYS) do if iNS.Float.IsShown(key) then out[#out + 1] = key end end
+    return table.concat(out, " ")
+end
+local function click(f, button) f:GetScript("OnClick")(f, button or "LeftButton") end
+local function counts(iNS, order)
+    local out = {}
+    for i, e in ipairs(iNS.Fresh.Tags(order)) do out[i] = e.tag.id .. "=" .. e.n end
+    return iNS.Fresh.Count() .. ": " .. table.concat(out, " ")
+end
+local function stackLines(iNS)
+    local out = {}
+    for _, line in ipairs(iNS.Float.Frame("stack").lines) do
+        if line:IsShown() then out[#out + 1] = line.name:GetText() .. "=" .. line.count:GetText() end
+    end
+    return table.concat(out, " ")
+end
+local function parts(iNS)
+    local n = 0
+    for _, part in ipairs(iNS.Float.Frame("ring").parts) do if part:IsShown() then n = n + 1 end end
+    return n
+end
+
+-- ── which of them, and when ─────────────────────────────────────────────────────────────────
+
+test("float: the ring and the ticker are on as it comes, and each goes by its own switch", function()
+    local iNS = fresh()
+    assertEqual(onShow(iNS), "ring ticker")
+    set(iNS, "stack.on", true)
+    set(iNS, "ring.on", false)
+    assertEqual(onShow(iNS), "ticker stack")
+    for _, key in ipairs({ "ticker", "stack" }) do set(iNS, key .. ".on", false) end
+    assertEqual(onShow(iNS), "")
+end)
+
+test("float: hidden in an instance and, when asked, in combat, and shown there otherwise", function()
+    local iNS, w, m = fresh()
+    set(iNS, "ring.hideCombat", true)
+    set(iNS, "ticker.hideInstance", false)
+    w.fight(true)
+    -- red under: the client's own answer, which is still no at PLAYER_REGEN_DISABLED
+    assertEqual(onShow(iNS), "ticker")
+    w.fight(false)
+    assertEqual(onShow(iNS), "ring ticker")
+    w.instance = true
+    m.__fire("PLAYER_ENTERING_WORLD")
+    assertEqual(onShow(iNS), "ticker")
+    w.instance = false
+    m.__fire("ZONE_CHANGED_NEW_AREA")
+    assertEqual(onShow(iNS), "ring ticker")
+end)
+
+test("float: none is protected, and none is made from a template that is", function()
+    local iNS, _, m = fresh({ mock = function(m)
+        local create = m.CreateFrame
+        m.CreateFrame = function(kind, name, parent, template, ...)
+            assertFalse(tostring(template):find("Secure", 1, true) ~= nil, tostring(template))
+            return create(kind, name, parent, template, ...)
+        end
+    end, before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    assertTrue(m.UIParent ~= nil)
+    for _, key in ipairs(iNS.Float.KEYS) do
+        -- red under: one that hangs on a protected frame, which would make it one too
+        assertTrue(iNS.Float.Frame(key):GetParent() == m.UIParent, key)
+        assertEqual(iNS.Float.Frame(key):GetFrameStrata(), "MEDIUM", key)
+    end
+end)
+
+test("float: off, and with the addon off, nothing is on the screen and nothing waits", function()
+    local iNS, w, m = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true iNS.db.profile.float.ticker.hold = 5 end })
+    w.say("sampleware 2g")
+    w.tick()
+    w.say("other sampleware 3g", "Mockb")
+    assertTrue(#m.__timers() > 0)
+    iNS.SetByPath("enabled", false)
+    assertEqual(onShow(iNS), "")
+    for _, key in ipairs(iNS.Float.KEYS) do assertFalse(iNS.Float.Frame(key):IsShown(), key) end
+    assertEqual(#m.__timers(), 0)
+    iNS.SetByPath("enabled", true)
+    assertEqual(onShow(iNS), "ring ticker stack")
+    -- each switched off by itself, with the addon on
+    w.tick()
+    w.say("third sampleware 4g", "Mockc")
+    local mine = {}
+    local cancel = iNS.addon.CancelTimer
+    iNS.addon.CancelTimer = function(self, t) mine[#mine + 1] = t return cancel(self, t) end
+    for _, key in ipairs(iNS.Float.KEYS) do set(iNS, key .. ".on", false) end
+    -- red under: a timer of the model, of the fading or of the ticker that is left to run out
+    assertEqual(#mine, 3, "their timers are canceled")
+    local before = #m.__timers()
+    w.say("fourth sampleware 5g", "Mockd")
+    assertEqual(#m.__timers(), before, "and an ad starts none")
+end)
+
+-- ── what is new ─────────────────────────────────────────────────────────────────────────────
+
+test("float: each new ad counts once, under each of its tags, and what is no ad does not", function()
+    local iNS, w, m = fresh()
+    w.say("sampleware 2g")
+    w.say("sampleware 2g")                       -- the same ad again
+    w.say("other sampleware and a moongem", "Mockb")
+    w.say("cheapgold now", "Mockc")              -- blocked
+    w.say("good morning", "Mockd")
+    m.__stack = "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>"
+    m.DEFAULT_CHAT_FRAME:AddMessage("report ready")
+    w.tick()
+    assertEqual(counts(iNS), "2: ware=2 gem=1")
+    assertEqual(#iNS.Fresh.Shares(), 2)
+    -- red under: the player's own ads counting as news
+    iNS.Store.File({ kind = "chat", channel = "trade", sender = iNS.db.keys.char, raw = "my sampleware" },
+        iNS.Clean.Text("my sampleware"), { "ware" }, w.at)
+    assertEqual(iNS.Fresh.Count(), 2)
+end)
+
+test("float: a muted player's ads, a tag that is taken off and a tag that does not count go out of it", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("sampleware and moongem", "Mockc")
+    assertEqual(counts(iNS), "3: ware=2 gem=2")
+    iNS.Store.Mute("Mocka-Samplerealm")
+    w.tick()
+    assertEqual(counts(iNS), "2: ware=1 gem=2")
+    iNS.Store.SetTags(3, { "gem" })
+    w.tick()
+    assertEqual(counts(iNS), "2: gem=2")
+    iNS.PageRows.SetTagCounts("gem", false)
+    assertEqual(counts(iNS), "0: ")
+    assertEqual(#iNS.Fresh.Latest(5), 0)
+    w.say("another moongem", "Mockd")
+    assertEqual(iNS.Fresh.Count(), 0)
+    iNS.PageRows.SetTagCounts("gem", true)
+    w.say("one more moongem", "Mocke")
+    assertEqual(iNS.Fresh.Count(), 1)
+end)
+
+test("float: what is new is seen once the board opens, by any way, and not with another tab", function()
+    local iNS, w = fresh()
+    local ways = {
+        function() iNS.Tabs.Open("board") end,
+        function() iNS.Tabs.Select("tags") iNS.Window.Show() assertEqual(iNS.Fresh.Count(), 1, "the Tags tab is not the board") iNS.Tabs.Select("board") end,
+        function() iNS.Window.Show() end,
+        function() click(iNS.Float.Frame("ring")) end,
+        function() iNS.Slash:OnSlash("toggle") end,
+    }
+    for i, open in ipairs(ways) do
+        w.say("sampleware number " .. i .. " of its own " .. ("x"):rep(i * 7), "Mock" .. i)
+        assertEqual(iNS.Fresh.Count(), 1, "way " .. i)
+        open()
+        assertEqual(iNS.Fresh.Count(), 0, "way " .. i)
+        w.say("sampleware while open " .. ("y"):rep(i * 7), "Mockz" .. i)
+        assertEqual(iNS.Fresh.Count(), 0, "seen as it comes, way " .. i)
+        iNS.Window.Hide()
+    end
+end)
+
+test("float: a burst is one draw, and with none of them on the screen there is none", function()
+    local iNS, w, m = fresh()
+    w.tick()
+    local draws, paint = 0, iNS.Float.Paint
+    iNS.Float.Paint = function(...) draws = draws + 1 return paint(...) end
+    local before = #m.__timers()
+    for i = 1, 40 do w.say("sampleware " .. ("z"):rep(i), "Mock" .. i) end
+    assertEqual(draws, 0)
+    assertEqual(#m.__timers(), before + 1, "one timer for all of it")
+    w.tick()
+    assertEqual(draws, 1)
+    for _, key in ipairs({ "ring", "ticker" }) do set(iNS, key .. ".hideInstance", true) end
+    w.instance = true
+    m.__fire("PLAYER_ENTERING_WORLD")
+    before = #m.__timers()
+    draws = 0
+    w.say("sampleware one more", "Mockz")
+    assertEqual(#m.__timers(), before, "and no timer")
+    w.tick()
+    assertEqual(draws, 0)
+    assertEqual(iNS.Fresh.Count(), 41, "still counted")
+end)
+
+-- A long ad, so that a word more or less leaves it the same ad.
+local LONG = "sampleware from the old workshop, every size and color, polished by hand, ask me for the price of a pair"
+
+test("float: an ad that is said again and is blocked now goes out of all three", function()
+    local iNS, w = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say(LONG)
+    w.tick()
+    assertEqual(counts(iNS), "1: ware=1")
+    w.say(LONG .. " cheapgold")
+    assertEqual(iNS.Store.Count(), 1, "the same row")
+    -- red under: a list on the ring that is opened before the next draw
+    assertEqual(#iNS.Fresh.Latest(5), 0, "at once")
+    w.tick()
+    assertEqual(counts(iNS), "0: ")
+    assertTrue(iNS.Float.Frame("ticker").rest:IsShown())
+    assertEqual(stackLines(iNS), "")
+    assertEqual(parts(iNS), 0)
+end)
+
+test("float: an ad that is said again with other tags counts under those", function()
+    local iNS, w = fresh()
+    w.say(LONG)
+    assertEqual(counts(iNS), "1: ware=1")
+    w.say(LONG .. " moongem")
+    assertEqual(iNS.Store.Count(), 1, "the same row")
+    assertEqual(counts(iNS), "1: ware=1 gem=1")
+end)
+
+test("float: a tag's new chat setting, color or name is on all three soon after", function()
+    local iNS, w = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    local function change(field, value)
+        local tag = iNS.Rules.Copy("tags", "ware")
+        tag[field] = value
+        iNS.Rules.Save("tags", tag)
+        w.tick()
+    end
+    iNS.Judge.SetTagChat("gem", "block")
+    w.tick()
+    assertEqual(counts(iNS), "1: ware=1")
+    assertEqual(iNS.Float.Frame("ticker").text:GetText(), "sampleware 2g")
+    assertEqual(parts(iNS), 1)
+    change("name", "Wares")
+    assertEqual(stackLines(iNS), "Wares=1")
+    change("color", "0000ff")
+    local r, g, b = iNS.Float.Frame("ring").parts[1]:GetVertexColor()
+    local tr, tg, tb = iNS.UI.TagColor(iNS.Rules.Get("tags", "ware"))
+    assertEqual(("%.2f %.2f %.2f"):format(r, g, b), ("%.2f %.2f %.2f"):format(tr, tg, tb))
+    iNS.Rules.Remove("tags", "ware")
+    w.tick()
+    assertEqual(counts(iNS), "0: ")
+    assertEqual(parts(iNS), 0)
+end)
+
+test("float: what the player picks on the open board is seen, and no more than that", function()
+    local iNS, w = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    local function openWare()
+        iNS.Window.Hide()
+        w.tick()
+        iNS.Board.OpenTag("ware")
+    end
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("another moongem here", "Mockc")
+    openWare()
+    assertEqual(counts(iNS), "2: gem=2")
+    iNS.Board.SetSearch("another")
+    assertEqual(counts(iNS), "2: gem=2", "none of them is listed")
+    iNS.Board.SetTag("gem")
+    assertEqual(counts(iNS), "1: gem=1", "the search leaves one")
+    assertEqual(stackLines(iNS), "Gem=1", "drawn at once")
+    iNS.Board.ClearFilters()
+    assertEqual(counts(iNS), "0: ")
+    -- red under: a pick on a closed window counting as a look
+    openWare()
+    iNS.Window.Hide()
+    w.say("moongem for today", "Mockd")
+    iNS.Board.SetTag(nil)
+    assertEqual(counts(iNS), "1: gem=1")
+end)
+
+test("float: another profile's tags that count and chat settings hold for what is there already", function()
+    local iNS, w = fresh()
+    iNS.MaybeShowSkinPicker = function() end      -- a new profile's, which would turn test mode on
+    iNS.PageRows.SetTagCounts("gem", false)
+    iNS.db:SetProfile("Sample")
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(counts(iNS), "2: ware=1 gem=1")
+    iNS.db:SetProfile("Default")
+    assertEqual(counts(iNS), "1: ware=1")
+    assertEqual(#iNS.Fresh.Latest(5), 1)
+    assertEqual(iNS.Float.Frame("ticker").text:GetText(), "sampleware 2g")
+end)
+
+-- ── the ring ────────────────────────────────────────────────────────────────────────────────
+
+test("float: the ring has a part for each of the latest sixteen ads, a tag's side by side, and a number", function()
+    local iNS, w = fresh()
+    local ring = iNS.Float.Frame("ring")
+    assertEqual(parts(iNS), 0)
+    assertFalse(ring.number:IsShown())
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("other sampleware 3g", "Mockc")
+    w.tick()
+    assertEqual(parts(iNS), 3)
+    local names = {}
+    for i, tag in ipairs(iNS.Fresh.Shares()) do names[i] = tag.id end
+    assertEqual(table.concat(names, " "), "ware ware gem")
+    assertEqual(ring.number.text:GetText(), "3")
+    for i = 1, 120 do w.say("sampleware " .. ("q"):rep(i), "Mock" .. i) end
+    w.tick()
+    assertEqual(parts(iNS), 16)
+    assertEqual(ring.number.text:GetText(), "99+")
+    set(iNS, "ring.number", false)
+    assertFalse(ring.number:IsShown())
+end)
+
+test("float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off", function()
+    local iNS, w = fresh()
+    set(iNS, "ticker.on", false)
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(w.waves, 1)
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(w.waves, 1)
+    w.fight(true)
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(w.waves, 1, "no movement in combat")
+    w.fight(false)
+    set(iNS, "ring.wave", false)
+    w.say("other sampleware 3g", "Mockc")
+    w.tick()
+    assertEqual(w.waves, 1)
+end)
+
+test("float: the ring lists the latest ads while the mouse is on it, in plain words", function()
+    local iNS, w = fresh()
+    local ring = iNS.Float.Frame("ring")
+    for i = 1, 4 do w.say("|cffff0000|Hitem:1::::|h[Sampleware]|h|r |TInterface\\x:0|t {star} no " .. i .. ("u"):rep(i * 9), "Mock" .. i) end
+    w.tick()
+    local function listed()
+        ring:GetScript("OnEnter")(ring)
+        assertTrue(ring.peek:IsShown())
+        local out = {}
+        for _, line in ipairs(ring.peek.lines) do if line:IsShown() then out[#out + 1] = line.text:GetText() end end
+        ring:GetScript("OnLeave")(ring)
+        assertFalse(ring.peek:IsShown())
+        return out
+    end
+    local lines = listed()
+    assertEqual(#lines, 3)
+    assertEqual(lines[1], "Mock4: [Sampleware] no 4" .. ("u"):rep(36), "the newest first, no color, link, picture or sign")
+    set(iNS, "ring.peek", 5)
+    assertEqual(#listed(), 4)
+    set(iNS, "ring.peek", 0)
+    assertEqual(#listed(), 0)
+end)
+
+test("float: a message the client hides is never read, and breaks nothing", function()
+    local iNS, w, m = fresh({ mock = function(m) m.issecretvalue = T.isSecret end })
+    w.say(T.secret("sampleware"), "Mocka")
+    w.tick()
+    assertEqual(iNS.Fresh.Count(), 0)
+    local name, text = iNS.Fresh.Words({ raw = T.secret("x"), sender = "Mocka", count = 1, tags = {} })
+    assertEqual(name .. text, "")
+    assertEqual(#m.__printed(), 0)
+end)
+
+-- ── the ticker ──────────────────────────────────────────────────────────────────────────────
+
+test("float: the ticker shows the latest ad, for as long as is set, and never a whisper", function()
+    local iNS, w, m = fresh()
+    local ticker = iNS.Float.Frame("ticker")
+    assertTrue(ticker.rest:IsShown())
+    w.say("|cffff0000sampleware|r 2g")
+    w.tick()
+    assertEqual(ticker.name:GetText() .. "/" .. ticker.text:GetText(), "Mocka/sampleware 2g")
+    assertFalse(ticker.rest:IsShown())
+    assertEqual(ticker.count:GetText(), "1 new")
+    m.__fire("CHAT_MSG_WHISPER", "sampleware for you", "Mockw-Samplerealm", "", "", "", "", 0, 0, "", 0, 900, "Player-1-0000000C", 0, false)
+    w.tick()
+    assertEqual(ticker.text:GetText(), "sampleware 2g")
+    set(iNS, "ticker.name", false)
+    assertEqual(ticker.name:GetText(), "")
+    w.at = w.at + 600
+    iNS.Float.Paint()
+    assertTrue(ticker.text:IsShown(), "until the next one, as it comes")
+    set(iNS, "ticker.hold", 3)
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(ticker.text:GetText(), "a moongem")
+    assertTrue(ticker.text:IsShown())
+    w.at = w.at + 4
+    w.tick()
+    assertFalse(ticker.text:IsShown())
+    assertTrue(ticker.rest:IsShown())
+end)
+
+test("float: a click on the ticker opens the board on that ad, and closes the board when it is open", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    local ticker = iNS.Float.Frame("ticker")
+    click(ticker)
+    assertTrue(iNS.Board.OnScreen())
+    assertEqual(iNS.Board.Picked().row, 2)
+    assertEqual(iNS.Fresh.Count(), 0)
+    click(ticker)
+    assertFalse(iNS.Window.IsShown())
+end)
+
+-- ── the tag stack ───────────────────────────────────────────────────────────────────────────
+
+test("float: the stack lists the tags with something new, in the order that is set, as many as are set", function()
+    local iNS, w = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("another moongem here", "Mockc")
+    w.say("other sampleware 3g", "Mockd")
+    w.say("third moongem of the day", "Mocke")
+    w.say("last sampleware of all of them", "Mockf")
+    w.say("a fourth moongem for the count", "Mockg")
+    w.say("sampleware for the last time today", "Mockh")
+    w.say("fifth moongem and that was it", "Mocki")
+    w.say("sampleware is the newest one", "Mockj")
+    w.say("moongem before", "Mockk")
+    w.say("sampleware after it", "Mockl")
+    w.tick()
+    assertEqual(stackLines(iNS), "Ware=6 Gem=6", "the same number: the tags' own order")
+    w.say("moongem one more", "Mockm")
+    w.tick()
+    assertEqual(stackLines(iNS), "Gem=7 Ware=6")
+    w.say("cheerful sampleware", "Mockn")
+    set(iNS, "stack.order", "newest")
+    assertEqual(stackLines(iNS), "Ware=7 Gem=7")
+    set(iNS, "stack.order", "tags")
+    assertEqual(stackLines(iNS), "Ware=7 Gem=7")
+    assertEqual(iNS.Float.Frame("stack").head:GetText(), "14 new")
+end)
+
+test("float: a click on a tag opens the board on it, and only its ads are seen; on the head, all of them", function()
+    local iNS, w = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("another moongem here", "Mockc")
+    w.tick()
+    local stack = iNS.Float.Frame("stack")
+    -- red under: the stack fading while the mouse is on a line of it
+    stack.lines[1]:GetScript("OnEnter")(stack.lines[1])
+    assertTrue(stack.hot)
+    stack.lines[1]:GetScript("OnLeave")(stack.lines[1])
+    assertFalse(stack.hot)
+    click(stack.lines[1])
+    assertTrue(iNS.Board.OnScreen())
+    assertEqual(iNS.Board.Picked().tag, "gem")
+    -- red under: the opening of the window clearing the count of every tag
+    assertEqual(counts(iNS), "1: ware=1")
+    assertEqual(stackLines(iNS), "Ware=1")
+    iNS.Window.Hide()
+    click(stack)
+    assertEqual(iNS.Fresh.Count(), 0)
+    assertEqual(stackLines(iNS), "")
+end)
+
+-- ── the alert dots ──────────────────────────────────────────────────────────────────────────
+
+test("float: the alert dots are the notifications', and open the list", function()
+    local iNS, w = fresh()
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local dot = iNS.Float.Frame("ring").dots.wanted
+    assertEqual(dot.text:GetText(), "1")
+    assertTrue(iNS.Float.Frame("ticker").dots.wanted:IsShown())
+    assertEqual(iNS.Notify.Count("wanted"), 1, "one store")
+    set(iNS, "dots", false)
+    assertFalse(dot:IsShown())
+    set(iNS, "dots", true)
+    assertTrue(dot:IsShown())
+    click(dot)
+    assertTrue(iNS.NotifyList.IsShown())
+    assertFalse(dot:IsShown(), "seen")
+    iNS.NotifyList.Hide()
+    iNS.Notify.Raise("wanted", { key = "sample", text = "Sample" })
+    w.tick()
+    assertTrue(dot:IsShown())
+    iNS.SetByPath("notify.wanted", false)
+    assertFalse(dot:IsShown(), "a kind that is off has none")
+end)
+
+-- ── clicks, dragging, the place ─────────────────────────────────────────────────────────────
+
+test("float: a right click opens the minimap button's menu, from which each can be turned off", function()
+    local iNS, _, m = fresh()
+    local labels, floating = {}, nil
+    m.MenuUtil = { CreateContextMenu = function(owner, generate)
+        labels.owner = owner
+        local root = {}
+        for _, kind in ipairs({ "CreateTitle", "CreateCheckbox", "CreateButton" }) do
+            root[kind] = function(_, label, a)
+                labels[#labels + 1] = label
+                if label == iNS.L["Floating buttons"] then floating = a end
+                return { SetEnabled = function() end }
+            end
+        end
+        generate(owner, root)
+    end }
+    local ring = iNS.Float.Frame("ring")
+    click(ring, "RightButton")
+    local text = table.concat(labels, "|")
+    assertEqual(labels.owner, ring)
+    for _, label in ipairs({ "Enabled", "Show window", "Notifications", "Floating buttons" }) do
+        assertTrue(text:find(label, 1, true) ~= nil, label .. " in " .. text)
+    end
+    local rows
+    iNS.ContextMenu = function(_, r) rows = r return true end
+    floating()
+    assertEqual(rows[2].label, "Ring")
+    assertTrue(rows[2].selected())
+    rows[2].onClick()
+    assertFalse(iNS.Float.IsShown("ring"))
+    assertFalse(rows[2].selected())
+end)
+
+-- A place for a frame, in its own units, on a screen of `width` by `height`.
+local function putAt(m, f, left, top, width, height)
+    rawset(m.UIParent, "GetWidth", function() return width end)
+    rawset(m.UIParent, "GetHeight", function() return height end)
+    rawset(f, "GetLeft", function() return left end)
+    rawset(f, "GetTop", function() return top end)
+end
+
+test("float: a drag is saved for the profile, from the nearest corner, and a locked one does not move", function()
+    local iNS, _, m = fresh()
+    local ring = iNS.Float.Frame("ring")
+    local moved = 0
+    rawset(ring, "StartMoving", function() moved = moved + 1 end)
+    putAt(m, ring, 1500, 900, 1600, 1000)
+    local function drag() ring:GetScript("OnDragStart")(ring) ring:GetScript("OnDragStop")(ring) end
+    set(iNS, "ring.lock", true)
+    drag()
+    assertEqual(moved, 0)
+    assertEqual(iNS.db.profile.float.ring.point, nil)
+    set(iNS, "ring.lock", false)
+    drag()
+    assertEqual(moved, 1)
+    assertEqual(table.concat(iNS.db.profile.float.ring.point, " "), "TOPRIGHT -100 -100")
+    assertEqual(ring.__at[1] .. " " .. ring.__at[3] .. " " .. ring.__at[4] .. " " .. ring.__at[5], "TOPLEFT TOPRIGHT -100 -100")
+    -- twice as large, the corner stays where it is
+    set(iNS, "ring.scale", 1.6)
+    assertEqual(ring.__at[4], math.floor(-100 / 1.6 + 0.5))
+    -- red under: a place that is written from a value the client hides, or from none
+    putAt(m, ring, T.secret(5), 900, 1600, 1000)
+    m.issecretvalue = T.isSecret
+    drag()
+    assertEqual(table.concat(iNS.db.profile.float.ring.point, " "), "TOPRIGHT -100 -100")
+    iNS.Slash:OnSlash("float reset")
+    assertEqual(iNS.db.profile.float.ring.point, nil)
+    assertEqual(ring.__at[3], "BOTTOMLEFT")
+end)
+
+test("float: they stay on the screen, and another profile has its own", function()
+    local clamped = {}
+    local iNS = fresh({ mock = function(m)
+        local create = m.CreateFrame
+        m.CreateFrame = function(...)
+            local f = create(...)
+            rawset(f, "SetClampedToScreen", function(self, on) clamped[self] = on end)
+            return f
+        end
+    end })
+    for _, key in ipairs({ "ring", "ticker" }) do assertTrue(clamped[iNS.Float.Frame(key)], key) end
+    iNS.db.profile.float.ring.point = { "TOPRIGHT", -50, -60 }
+    iNS.db:SetProfile("Sample")
+    assertEqual(iNS.db.profile.float.ring.point, nil)
+    assertEqual(iNS.Float.Frame("ring").__at[3], "BOTTOMLEFT", "the new profile's place at once")
+end)
+
+test("float: quiet for a while they fade, and an ad or the mouse brings them back", function()
+    local iNS, w = fresh()
+    local alpha = {}
+    for _, key in ipairs({ "ring", "ticker" }) do
+        iNS.Float.Frame(key).fader = { SetRestingAlpha = function(_, a) alpha[key] = a end }
+    end
+    set(iNS, "ring.opacity", 0.5)
+    set(iNS, "ticker.fade", false)
+    assertEqual(alpha.ring, 0.5)
+    w.at = w.at + 31
+    w.tick()
+    assertEqual(alpha.ring, 0.5 * iNS.Float.QUIET)
+    assertEqual(alpha.ticker, 1)
+    local ring = iNS.Float.Frame("ring")
+    ring:GetScript("OnEnter")(ring)
+    assertEqual(alpha.ring, 0.5)
+    ring:GetScript("OnLeave")(ring)
+    assertEqual(alpha.ring, 0.5 * iNS.Float.QUIET)
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(alpha.ring, 0.5)
+end)
+
+-- ── the picture and the skins ───────────────────────────────────────────────────────────────
+
+test("float: the funnel is the library's, in whole pixels and never more than it has", function()
+    local iNS, _, m = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    local px = 0.7
+    iNS.PixelSize = function(_, n) return n * px end
+    for _, scale in ipairs({ 0.6, 0.85, 1, 1.3, 1.6 }) do
+        for _, one in ipairs({ 1, 0.7, 0.533, 0.3 }) do
+            px = one / scale
+            for _, key in ipairs(iNS.Float.KEYS) do
+                set(iNS, key .. ".scale", scale)
+                iNS.Float.Sync()
+                local f = iNS.Float.Frame(key)
+                local pixels = f.picture:GetWidth() / px
+                local where = ("%s at %s, %s of a pixel"):format(key, scale, one)
+                assertTrue(math.abs(pixels - math.floor(pixels + 0.5)) < 1e-6, where .. ": " .. pixels)
+                assertTrue(pixels <= 64 + 1e-6, where .. ": " .. pixels)
+            end
+            local ring = iNS.Float.Frame("ring")
+            local apart = (ring.side - ring.picture:GetWidth()) / px
+            assertTrue(math.abs(apart / 2 - math.floor(apart / 2 + 0.5)) < 1e-6, "the funnel stands on whole pixels: " .. apart)
+        end
+    end
+    px = 1
+    for _, key in ipairs(iNS.Float.KEYS) do set(iNS, key .. ".scale", 1) end
+    assertEqual(iNS.Float.Frame("ring").side, 56)
+    assertEqual(iNS.Float.Frame("ring").picture:GetWidth(), 26)
+    assertEqual(iNS.Float.Frame("ticker").picture:GetWidth(), 18)
+    assertEqual(iNS.Float.Frame("ticker").__high, 28)
+    assertEqual(iNS.Float.Frame("stack").picture:GetWidth(), 18)
+    assertTrue(tostring(iNS.Float.Frame("ring").picture:GetTexture()):find("game-icons\\funnel", 1, true) ~= nil)
+    assertTrue(m ~= nil)
+end)
+
+test("float: in every skin the funnel stands out from its ground, and follows a change of skin at once", function()
+    local iNS, _, m = fresh()
+    local Skin = m.LibStub("LibKa0s-Skin-1.0")
+    local ring = iNS.Float.Frame("ring")
+    local seen, n = {}, 0
+    for _, def in ipairs(Skin:Skins()) do
+        iNS.WriteSkinChoice("ka0s", def.key)
+        local r, g, b = iNS.Float.PictureColor()
+        local br, bg, bb = iNS.Float.Ground()
+        assertTrue(iNS.Float.Contrast(r, g, b, br, bg, bb) >= 3, def.key .. ": " .. iNS.Float.Contrast(r, g, b, br, bg, bb))
+        local tr, tg, tb = iNS.Float.Text()
+        assertTrue(iNS.Float.Contrast(tr, tg, tb, br, bg, bb) >= 3, def.key .. ": its text")
+        -- red under: a color that is set when the frame is made and not again
+        local pr, pg, pb = ring.picture:GetVertexColor()
+        assertEqual(("%.3f %.3f %.3f"):format(pr, pg, pb), ("%.3f %.3f %.3f"):format(r, g, b), def.key)
+        local gr, gg, gb = ring.ground:GetVertexColor()
+        assertEqual(("%.3f %.3f %.3f"):format(gr, gg, gb), ("%.3f %.3f %.3f"):format(br, bg, bb), def.key)
+        seen[("%.2f %.2f %.2f"):format(r, g, b)] = true
+    end
+    for _ in pairs(seen) do n = n + 1 end
+    assertTrue(n > 3, "the skins' own accents: " .. n)
+end)
+
+test("float: an accent too close to the ground gives way to the text color", function()
+    local iNS = fresh()
+    local real = iNS.SkinColor
+    iNS.SkinColor = function(name)
+        if name == "text.accent" then return 0.1, 0.1, 0.12 end
+        if name == "win.bg" then return 0.05, 0.05, 0.05 end
+        if name == "text.body" then return 0.9, 0.9, 0.8 end
+        return real(name)
+    end
+    assertEqual((iNS.Float.PictureColor()), 0.9)
+    assertEqual(iNS.Float.Contrast(1, 1, 1, 0, 0, 0), 21)
+end)
+
+-- ── test mode ───────────────────────────────────────────────────────────────────────────────
+
+test("float: test mode fills them with made-up ads that count as new, says so, and leaves no trace", function()
+    local iNS, w, m = T.enableAddon({ mock = Chat.install })
+    assertTrue(w ~= nil)
+    iNS.db.profile.float.stack.on = true
+    iNS.Float.Sync()
+    iNS.ToggleTestMode()
+    assertTrue(iNS.Window.IsShown())
+    assertTrue(iNS.Fresh.Count() > 5, "opening the window by itself is not having seen them")
+    assertEqual(parts(iNS), 16)
+    assertTrue(#iNS.Fresh.Tags("busy") > 3)
+    for _, key in ipairs(iNS.Float.KEYS) do
+        local strips = iNS.Float.Frame(key).strips
+        assertTrue(strips.test:IsShown(), key)
+        assertFalse(strips.sim:IsShown(), key)
+    end
+    local first = iNS.Fresh.Latest(1)[1]
+    for _, row in ipairs(iNS.Fresh.Latest(16)) do assertTrue(row.last <= first.last, "the newest is the ticker's") end
+    iNS.ToggleTestMode()
+    assertEqual(iNS.Fresh.Count(), 0)
+    assertEqual(parts(iNS), 0)
+    assertFalse(iNS.Float.Frame("ring").strips.test:IsShown())
+    assertTrue(m ~= nil)
+end)
+
+test("float: a demo shows them in an instance too, but not one that is off", function()
+    local iNS, w, m = fresh()
+    set(iNS, "ticker.on", false)
+    w.instance = true
+    m.__fire("PLAYER_ENTERING_WORLD")
+    assertEqual(onShow(iNS), "")
+    iNS.ToggleTestMode()
+    assertEqual(onShow(iNS), "ring")
+    iNS.ToggleTestMode()
+    assertEqual(onShow(iNS), "")
+end)
+
+test("float: a real ad during test mode counts on the player's own board, and moves nothing", function()
+    local iNS, w = fresh()
+    iNS.ToggleTestMode()
+    iNS.Window.Hide()
+    w.tick()
+    local waves, count = w.waves, iNS.Fresh.Count()
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(w.waves, waves)
+    assertEqual(iNS.Fresh.Count(), count)
+    iNS.ToggleTestMode()
+    assertEqual(iNS.Fresh.Count(), 1)
+end)
+
+-- ── the command ─────────────────────────────────────────────────────────────────────────────
+
+test("float: /cs float turns one on or off, and says how they are", function()
+    local iNS, _, m = fresh()
+    iNS.Slash:OnSlash("float stack")
+    assertEqual(onShow(iNS), "ring ticker stack")
+    iNS.Slash:OnSlash("float ring")
+    assertEqual(onShow(iNS), "ticker stack")
+    m.__resetPrinted()
+    iNS.Slash:OnSlash("float")
+    local said = table.concat(m.__printed(), "\n")
+    assertTrue(said:find("Ring: off, Ticker: on, Tag stack: on", 1, true) ~= nil, said)
+end)
+
+test("float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it", function()
+    local iNS, w = fresh()
+    w.say(LONG)
+    w.tick()
+    iNS.ToggleTestMode()
+    iNS.Window.Hide()
+    w.say(LONG .. " cheapgold")
+    w.tick()
+    iNS.Fresh.Count()      -- red under: a mark that the demo's own recount takes away
+    iNS.ToggleTestMode()
+    assertEqual(counts(iNS), "0: ")
+end)

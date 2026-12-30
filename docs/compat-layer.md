@@ -44,11 +44,15 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `ClickChatLink(link, text, button)` | does what a click on a link in the main chat window does | `SetItemRef` |
 | `ChatIcons(text)` | a message with `{star}` and the like as pictures | `C_ChatInfo.ReplaceIconAndGroupExpressions` |
 | `PickColor(r, g, b, onPick, onCancel)` | opens the client's color picker; whether the client has it | `ColorPickerFrame:SetupColorPickerAndShow` |
+| `AddToMenus(tags, fn)` | has `fn` add to the client's menus with these tags, for the session; how many took it | `Menu.ModifyMenu` |
+| `IsChatFrame(frame)` | whether a frame is one of the game's chat windows, whisper windows too | the client |
+| `ChatLineText(lineID)` | what was said in a chat line; nil when there is none, and nil and `true` for one that is hidden or covered. Never asked about a whisper | `C_ChatInfo.IsChatLineCensored`, `C_ChatInfo.GetChatLineText` |
+| `BattleNetCharacter(account)` | the character a Battle.net friend is on, named as chat does; nil without one | the menu's own `accountInfo`, `RegionalUniqueNamesEnabled` |
 | `AddChatFilter`, `RemoveChatFilter` | one chat event's filter; whether the client has the call | `ChatFrameUtil` |
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
 the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`, `IsCommandStack`). A new member goes in a
 family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that). While a simulation runs, `SendTell`, `InviteByName` and `OpenPlayerCard` only say so in chat, and `KnownSender` answers for the made-up players from `modules/SimScenario.lua`.
 
-The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands; the board the calls behind its clicks; the Tags tab `PickColor`. The rest is the in-game probe's alone. What they assume of each client is in
+The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands; the board the calls behind its clicks; the Tags tab `PickColor`; the chat menu `AddToMenus`, `IsChatFrame`, `ChatLineText` and `BattleNetCharacter`. The rest is the in-game probe's alone. What they assume of each client is in
 [retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

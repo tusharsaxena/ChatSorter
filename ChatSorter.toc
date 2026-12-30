@@ -138,12 +138,23 @@ modules\ShareView.lua
 modules\TagsTab.lua
 modules\TagPane.lua
 modules\MutedTab.lua
+# Conventional: NS.RuleFrom, a rule made from one chat message; reached at CALL time.
+modules\RuleFrom.lua
+# LOAD-BEARING: the entries in the chat menu; adds its step to NS.STAND_UP (core\ChatSorter.lua) at FILE SCOPE.
+modules\ChatMenu.lua
 # LOAD-BEARING: the notifications add their steps and events to core\ChatSorter.lua's lists, and make a bus target and a toast, at
 # FILE SCOPE; Notify first, whose stand-up step comes before the toast's.
 modules\Notify.lua
 modules\NotifyDots.lua
 modules\NotifyList.lua
 modules\NotifyToast.lua
+# LOAD-BEARING: the floating ring, ticker and tag stack: Fresh, what is new, then Float, the frame each of them is, whose list
+# the three register into. They add their steps and events to core\ChatSorter.lua's lists at FILE SCOPE.
+modules\Fresh.lua
+modules\Float.lua
+modules\FloatRing.lua
+modules\FloatTicker.lua
+modules\FloatStack.lua
 # LOAD-BEARING: the first-run message; its event rows and stand-down step follow NotifyToast's, whose word it takes on combat.
 modules\FirstRun.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
@@ -170,9 +181,11 @@ settings\OptionsSetup.lua
 # LOAD-BEARING: NS.PageRows, the rows of the feature pages and of General's Ads tab, which the two files below register at
 # FILE SCOPE. It registers no page.
 settings\PageRows.lua
+# LOAD-BEARING: the rows of the Floating buttons page; they join NS.PageRows' list and read NS.Float's names at FILE SCOPE.
+settings\FloatRows.lua
 # LOAD-BEARING: registers FIRST among the pages, because page order is registration order.
 settings\General.lua
-# LOAD-BEARING: the three feature pages, between General and Profiles.
+# LOAD-BEARING: the feature pages, between General and Profiles.
 settings\Pages.lua
 # LOAD-BEARING: registers LAST, so Profiles is the last subcategory (options-ui-§3).
 settings\Profiles.lua

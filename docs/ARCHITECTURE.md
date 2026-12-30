@@ -12,7 +12,7 @@ tags the player can change.
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
 them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -25,14 +25,14 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the tester, import and export, the notifications with their dots, list and toast, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the floating ring, ticker and tag stack over one count of what is new, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, who is never hidden, each tag's and addon's chat setting, which tags and rules alert, and the notifications' switches and colors), the board's rows per realm and
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, who is never hidden, each tag's and addon's chat setting, which tags and rules alert, the notifications' switches and colors, and how the floating buttons look, when they show and where they stand), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
 list, how long ads are kept, whether the first-run message was answered, and learning mode's limits, counts and suggestions). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
@@ -45,6 +45,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 | `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
+| `float.ring.point`, `float.ticker.point`, `float.stack.point` | `modules/Float.lua` | `save` (a drag), `Float.ResetPosition` (the Reset position button on each one's tab, `/cs float reset`) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` (the Pause hiding row, `/cs pause`, the first-run message) |
@@ -60,15 +61,18 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 ## Message Bus
 
-Five messages. `NS.MSG` is strict, so a misspelled constant raises.
+Six messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
 - `NS.MSG.RULE_STOPPED` = `Ka0s_ChatSorter_RuleStopped`, sent with a rule's id when the step limit switches the rule
   off. The Rules tab subscribes and draws later, and the notifications raise a warning.
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
-  what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. The
-  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player.
+  what the board shows changed. After a message a second value says whether its row is new (`true`) or was there (`false`). It may come many times a second and from inside chat code, so a subscriber draws later. The
+  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player. `modules/Fresh.lua` counts what is new by it
+  ([data-flow.md](data-flow.md#the-floating-buttons)).
+- `NS.MSG.TAGS_CHANGED` = `Ka0s_ChatSorter_TagsChanged`, sent with a tag's id by `modules/Rules.lua` when the tag was made, saved, removed or put back, and by
+  `modules/Judge.lua` when it got another chat setting. An import sends one for each, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. The Rules tab subscribes and draws later. The notifications raise one for an id, and for nil drop those that are answered.
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
@@ -77,14 +81,14 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 ## Slash Commands
 
-`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-seven verbs. `/cs` is taken from any
+`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-eight verbs. `/cs` is taken from any
 addon that registered it first, by the owner's ruling (*Documented deviations*). Verbs, and how the claim
 works: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
 `PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The same list has `PLAYER_REGEN_ENABLED`,
-`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait. `GLOBAL_MOUSE_DOWN` is heard only while the
+`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels. `GLOBAL_MOUSE_DOWN` is heard only while the
 notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all
@@ -122,8 +126,14 @@ The board's clicks run the client's own calls from this addon's code, each throu
 with a name in it, `C_PartyInfo.InviteUnit` invites, and `SetItemRef` does what a click on a link in chat does. None of them is
 protected, and none runs without a click. SMOKE: BOARD-5 and BOARD-6.
 
+The chat menu's entries go in through `Menu.ModifyMenu`, the client's way for addons: it runs an addon's function after the game's own entries are made, in a secure call. Nothing is
+written on the menu's context or on a Blizzard frame. Whether Whisper, Invite, Report and Copy Character Name go on working is for the client to show. SMOKE: MENU-1.
+
 The dots are this addon's own frames with LibDBIcon's button as their parent. The button is not secure, nothing on it is hooked, and none of
 its fields or scripts is written. SMOKE: NOTIFY-1 and NOTIFY-2.
+
+The floating ring, ticker and tag stack are plain buttons on `UIParent` with no secure template and no secure child. They are shown, hidden, sized, moved and dragged in
+combat too, never through a protected frame, and nothing on them moves by itself then. Their right-click hands their own frame to the launcher library's menu. SMOKE: FLOAT-9.
 
 Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
@@ -132,6 +142,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The toast cannot be moved, and its sound cannot be chosen.
 - The first-run message is once for the account, and what it sets is the profile's: a profile made later hides ads from the start.
 - Whether an addon's line is an error is told from English words and Lua's own messages.
+- What is new on the floating buttons is counted for the session: after a `/reload` the count and the ring start empty, though the board is full.
+- A simulation's window is on the board, so its ads are seen as they come: the floating ring and ticker show them, and their count stays at none.
 - An addon that collects minimap buttons moves the dots with the button. Where it draws the button in another size or shape they may sit off its rim.
 - A tag's icon cannot be chosen, and nothing draws it yet.
 - A tag that is removed leaves the ads of this realm and faction. Saved ads elsewhere still name it, which shows nowhere; a shipped tag that is put
@@ -139,7 +151,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - A rule of words becomes a pattern only up to three rows, and a pattern never becomes words again.
 - The tester goes by the saved word lists, not by one that is being edited.
 - A battle pet's link has no tooltip on the board. A click on it opens the pet's own window, as in chat.
-- A channel by name is typed in; there is no list of the channels you are in to pick from.
+- The list of channels by name shows the player channels you are in when the page is drawn. One you join later comes the next time.
 - An addon's line is heard only from the login on. What an addon prints before Chat Sorter has started is missed.
 - An addon's line in a popped-out whisper's window or the combat log is not heard.
 - EllesmereUI's chat may keep its copy of a line that was taken out until the next line of chat.
@@ -180,12 +192,12 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `debug.md` | Present | The diagnostics dump is a debug surface (debug-logging-§14) |
 | `midnight-quirks.md` | Present | Clients includes Retail; holds the vendored Retail catalog |
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (27 on 2026-12-30) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (28 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (34 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | Five messages, not more than ten |
+| `message-bus.md` | Not applicable | Six messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
@@ -205,6 +217,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | Doc | Covers |
 |---|---|
 | `retail-probes.md` | `forever-probes.md`'s twin: the same in-game check and its steps on Retail |
+| `chatlog-rules.md` | How the shipped rules are improved from a chat log: the workflow, the scripts, what they never read, and the runs |
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
@@ -219,6 +232,7 @@ and the plan this addon is built from are kept outside the repo, in the collecti
 | The roster (`standards/ADDONS.md` in WowAddonStandards lists every addon of the collection) | Chat Sorter has no row | The owner's ruling: the addon is not added to the roster until they say so | 2026-12-30 | The owner asks for the row |
 | slash-commands-§2 (a slash must not collide with an existing well-known addon's) | Chat Sorter takes `/cs` even when another addon registered it, as CombatStatus does (`NS.ClaimSlash`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_claim_wins_over_earlier`). The other addon's own long command is untouched, and `/chatsorter` always reaches this one | The owner's ruling: `/cs` stays, and Chat Sorter should win it | 2026-12-30 | SLASH-2 fails in the game (then `/chatsorter` only), or the owner picks another command |
 | launcher-§2 (the library alone handles clicks on the launcher) and launcher-§1 (a launcher shows no live text) | Up to four count dots on the minimap button's rim take a click and open the notification list, and the broker object, still of type `launcher`, carries the number of new notifications as its `text` (`modules/NotifyDots.lua`, `modules/Notify.lua`). The button's own left and right click are the library's and unchanged | The owner approved the dots, that they can be clicked and the broker's number with the spec (§8, D14); the same list opens from `/cs alerts` and the menu | 2026-12-30 | A second addon wants dots: they move to LibKa0s. Or LibKa0s-Launcher gets a badge of its own |
+| standalone-windows (a display is moved in the addon's unlocked state, with its handle and strip) | The floating ring, ticker and tag stack are dragged as they are, each with a lock of its own (`float.<which>.lock`), and General's Lock frame is about the window alone (`modules/Float.lua`) | The approved design has them picked up like the minimap button and a lock for each. A handle on a 56 pixel button would cover it | 2026-12-30 (builder's call) | A player drags one by mistake, or the owner wants one lock for everything |
 
 ### Files over the 1500-line cap
 

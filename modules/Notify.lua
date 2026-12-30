@@ -121,6 +121,7 @@ end
 
 local function paintCounts()
     NS.NotifyDots.Paint()
+    NS.Float.PaintAlerts()
     local object = NS.Launcher:Object()
     if not object then return end
     local n = NS.IsStoodDown() and 0 or Notify.Total()

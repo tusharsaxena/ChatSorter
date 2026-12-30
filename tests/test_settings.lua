@@ -17,6 +17,14 @@ local function fresh()
     local iNS, m = T.newAddon({ mock = function(m)
         Chat.install(m)
         m.GetServerTime = function() return w.at end
+        m.GetTime = function() return w.at end
+        local create = m.CreateFrame
+        m.CreateFrame = function(...)
+            local f = create(...)
+            rawset(f, "SetScale", function(self, s) self.__scaled = s end)
+            rawset(f, "SetSize", function(self, width) self.__wide = width end)
+            return f
+        end
         m.UnitGUID = function() return "Player-1-00000001" end
         m.C_FriendList = { IsFriend = function(guid) return w.friends[guid] == true end }
         m.IsGuildMember = function(guid) return w.guild[guid] == true end
@@ -85,7 +93,8 @@ local function labeled(ctx, label)
 end
 local function words(ctx)
     local out = {}
-    for _, w in ipairs(find(ctx, function(x) return type(x.text) == "string" end)) do out[#out + 1] = w.text end
+    local said_ = find(ctx, function(x) return type(x.text) == "string" end)
+    for _, w in ipairs(said_) do out[#out + 1] = w.text end
     return table.concat(out, "\n")
 end
 
@@ -105,7 +114,67 @@ local function raises(kind)
 end
 local function color(kind) return function(iNS) return (iNS.Notify.Color(kind)) end end
 
+-- How many entries the menu of a name in chat gets from us.
+local function menuEntries(iNS)
+    local n = 0
+    local function add() n = n + 1 end
+    iNS.ChatMenu.OnMenu(nil, { CreateDivider = add, CreateTitle = add, CreateButton = add }, { chatType = "SAY", chatTarget = "Mocka Sampler" })
+    return n
+end
+
+-- The floating buttons: what each setting of theirs changes, all for the one frame it is for.
+local function floats(key, read)
+    return function(iNS, w)
+        if not iNS.Float.Config(key).on then set(iNS, "float." .. key .. ".on", true) end
+        return read(iNS.Float.Frame(key), iNS, w)
+    end
+end
+local function shown(key) return function(iNS) return iNS.Float.IsShown(key) end end
+local function scaled(f) return f.__scaled end
+local function resting(f) return f.fader:RestingAlpha() end
+local function dragged(f)
+    f:GetScript("OnDragStart")(f)
+    return f.moving == true
+end
+local function faded(f, _, w)
+    w.at = w.at + 40
+    w.m.__fireTimers()
+    return resting(f) < 1
+end
+local function inCombat(f, iNS, w)
+    w.m.__fire("PLAYER_REGEN_DISABLED")
+    return iNS.Float.IsShown(f.key)
+end
+local function inInstance(f, iNS, w)
+    w.m.IsInInstance = function() return true end
+    w.m.__fire("PLAYER_ENTERING_WORLD")
+    return iNS.Float.IsShown(f.key)
+end
+local function ad(w, text, name)
+    w.hidden("trade", text or "sampleware", nil, name)
+    w.m.__fireTimers()
+end
+-- Eight tags of the player's own, and an ad of all of them.
+local function manyTags(iNS, w)
+    local ids = {}
+    for i = 1, 8 do ids[i] = iNS.Rules.Save("tags", { name = "Sample " .. i }) end
+    iNS.Rules.Save("rules", { name = "Sample rule", tags = ids, cond = iNS.RuleText.Parse("moongem") })
+    ad(w, "moongem")
+end
+local function each(key)
+    return {
+        on = { key == "stack", shown(key), key ~= "stack", key == "stack" },
+        scale = { 1.5, floats(key, scaled), 1, 1.5 },
+        opacity = { 0.5, floats(key, resting), 1, 0.5 },
+        lock = { true, floats(key, dragged), true, false },
+        fade = { false, floats(key, faded), true, false },
+        hideCombat = { true, floats(key, inCombat), true, false },
+        hideInstance = { false, floats(key, inInstance), false, true },
+    }
+end
+
 local EFFECTS = {
+    chatMenu = { false, menuEntries, 3, 0 },
     paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
     ["global.keep"] = { 3600, function(iNS, w)
         w.hidden("trade", "sampleware")
@@ -142,6 +211,44 @@ local EFFECTS = {
     ["notify.wantedColor"] = { { 0.5, 0, 0, 1 }, color("wanted"), 0.94, 0.5 },
     ["notify.addonColor"] = { { 0.5, 0, 0, 1 }, color("addon"), 0.25, 0.5 },
     ["notify.suggestionColor"] = { { 0.5, 0, 0, 1 }, color("suggestion"), 0.25, 0.5 },
+    ["float.dots"] = { false, floats("ring", function(f, iNS)
+        iNS.Notify.Raise("warning", { key = "sample", text = "Sample" })
+        iNS.Notify.Sync()
+        return f.dots.warning ~= nil and f.dots.warning:IsShown() == true
+    end), true, false },
+    ["float.skip"] = { { ware = true }, function(iNS, w) ad(w) return iNS.Fresh.Count() end, 1, 0 },
+    ["float.ring.number"] = { false, floats("ring", function(f, _, w) ad(w) return f.number:IsShown() == true end), true, false },
+    ["float.ring.wave"] = { false, floats("ring", function(_, _, w)
+        local n = 0
+        w.m.__onWave = function() n = n + 1 end
+        ad(w)
+        return n
+    end), 2, 1 },      -- the ticker has one of its own
+    ["float.ring.peek"] = { 5, floats("ring", function(f, _, w)
+        for i = 1, 6 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
+        f:GetScript("OnEnter")(f)
+        return #f.peek.lines
+    end), 3, 5 },
+    ["float.ticker.width"] = { 200, floats("ticker", function(f) return f.__wide end), 300, 200 },
+    ["float.ticker.name"] = { false, floats("ticker", function(f, _, w) ad(w) return f.name:GetText() end), "Mocka", "" },
+    ["float.ticker.hold"] = { 3, floats("ticker", function(f, _, w)
+        ad(w)
+        w.at = w.at + 4
+        w.m.__fireTimers()
+        return f.text:IsShown() == true
+    end), true, false },
+    ["float.stack.rows"] = { 3, floats("stack", function(f, iNS, w)
+        manyTags(iNS, w)
+        local n = 0
+        for _, line in ipairs(f.lines) do if line:IsShown() then n = n + 1 end end
+        return n
+    end), 6, 3 },
+    ["float.stack.order"] = { "newest", floats("stack", function(f, iNS, w)
+        manyTags(iNS, w)
+        ad(w, "moongem again and more", "Mockb")
+        ad(w)
+        return f.lines[1].name:GetText()
+    end), "Sample 1", "Ware" },
     ["notify.toast"] = { false, function(iNS, w)
         iNS.Judge.SetTagAlert("ware", true)
         w.hidden("trade", "sampleware")
@@ -157,6 +264,10 @@ local EFFECTS = {
         return w.sounds
     end, 0, 1 },
 }
+
+for _, key in ipairs({ "ring", "ticker", "stack" }) do
+    for name, effect in pairs(each(key)) do EFFECTS["float." .. key .. "." .. name] = effect end
+end
 
 local function ownRows(iNS)
     local out = {}
@@ -209,7 +320,8 @@ test("settings: each page says which of its settings go with the profile and whi
     local iNS = fresh()
     local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]
     local want = { chat = { ["Watched chat"] = PROFILE, ["Never hidden"] = PROFILE, Learning = ACCOUNT },
-                   notifications = { General = PROFILE } }
+                   notifications = { General = PROFILE },
+                   floating = { General = PROFILE, Ring = PROFILE, Ticker = PROFILE, ["Tag stack"] = PROFILE } }
     for page, tabs in pairs(want) do
         for tab, words_ in pairs(tabs) do
             local ctx = showPage(iNS, page, tab)
@@ -313,6 +425,34 @@ test("settings: a channel added by name does the opposite of the others, until i
     assertEqual(channels(iNS), "sampleroom=true")
     assertTrue(w.reads("custom"))
     assertEqual(iNS.db.profile.watch.trade, true, "the other switches are not touched")
+end)
+
+test("settings: the channels you are in are listed, read from the start, and one can be left out", function()
+    local iNS, w, m = fresh()
+    m.GetChannelList = function()
+        return 1, "General", false, 3, "SampleRoom", false, 4, "LookingForGroup 6", false, 5, "Community:11:1", false,
+            6, "LocalDefense", false, 7, T.secret("Hidden"), false
+    end
+    m.C_ChatInfo = m.C_ChatInfo or {}
+    m.C_ChatInfo.GetChannelInfoFromIdentifier = function(name)
+        return { zoneChannelID = ({ General = 1, LocalDefense = 22 })[name] or 0 }
+    end
+    assertEqual(table.concat(iNS.Listen.Joined(), " "), "sampleroom")
+    local ctx = showPage(iNS, "chat", "Watched chat")
+    local box = labeled(ctx, "sampleroom")
+    assertEqual(box:GetValue(), true)
+    assertEqual(channels(iNS), "", "listed, and nothing saved")
+    assertTrue(w.reads("custom"))
+    assertFalse(iNS.PageRows.AddChannel("SampleRoom"), "it is listed already")
+    box:__fire("OnValueChanged", false)
+    assertEqual(channels(iNS), "sampleroom=false")
+    assertFalse(w.reads("custom"))
+    assertEqual(labeled(ctx, "sampleroom"):GetValue(), false)
+    labeled(ctx, "Remove"):__fire("OnClick")
+    assertEqual(labeled(ctx, "sampleroom"):GetValue(), true, "back to Player channels, and still listed")
+    assertTrue(w.reads("custom"))
+    m.GetChannelList = nil
+    assertEqual(#iNS.Listen.Joined(), 0, "a client without the list")
 end)
 
 test("settings: a name that is none is not added, and a name twice changes nothing", function()

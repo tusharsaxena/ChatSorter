@@ -88,6 +88,18 @@ test("clean_utf8_kept", function()
     assertEqual(text("wts \195 \255\128 summon"), "wts \195 \255\128 summon")
 end)
 
+test("clean: a message is shown without the signs that would be empty boxes", function()
+    local shown = T.NS.Clean.Shown
+    assertEqual(shown("\226\150\186 WTS \226\151\132 \226\150\172 SAMPLE RUN \226\150\172 now \240\159\148\165"), "WTS SAMPLE RUN now")
+    assertEqual(shown("go\226\128\139ld"), "gold")
+    assertEqual(shown("ilvl \226\137\165 680, 10g \226\134\146 5g"), "ilvl >= 680, 10g -> 5g")
+    assertEqual(shown("|cffffffff\226\152\133|r"), "|cffffffff\226\152\133|r", "only a star, in color")
+    -- letters, dashes, quotes, the bullet and a link stay
+    for _, line in ipairs({ "plain  text", "Mock\195\169 \226\128\148 \226\128\156sample\226\128\157 \226\128\162 5\226\130\172", "|cffffffff|Hitem:1|h[Sample]|h|r",
+        "\208\159\209\128\208\184" }) do assertEqual(shown(line), line) end
+    assertEqual(shown("\226\150\186"), "\226\150\186", "nothing else in it")
+end)
+
 test("clean_empty", function()
     for _, raw in ipairs({ "", "   ", "!!! ...", "{rt1}{rt2}", "|r", "★★" }) do
         local c = NS.Clean.Text(raw)

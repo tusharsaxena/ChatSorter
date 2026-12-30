@@ -55,6 +55,30 @@ local NOTHING = {
     ["\226\129\160"] = true, ["\239\187\191"] = true, ["\239\184\142"] = true, ["\239\184\143"] = true,
 }
 
+-- Signs the game's fonts have no picture of, which show as an empty box: arrows, lines, boxes, dingbats and
+-- emoji. Dashes, quotes, the bullet and the like are in the fonts.
+local function isBox(char)
+    local a, b = char:byte(1, 2)
+    return a == 0xE2 and b >= 0x86 and b <= 0xAF or a == 0xEF and b == 0xB8 or a == 0xF0 and b == 0x9F
+end
+
+-- Signs that say something are written in plain ones.
+local WRITTEN = { ["\226\134\146"] = "->", ["\226\134\144"] = "<-", ["\226\137\165"] = ">=", ["\226\137\164"] = "<=" }
+
+local function unbox(char)
+    if NOTHING[char] then return "" end
+    return WRITTEN[char] or isBox(char) and " " or nil
+end
+
+--- A message as it can be shown: without the signs that would be empty boxes. One of nothing else stays as it is.
+function Clean.Shown(raw)
+    if not raw:find("[\194\226\239\240]") then return raw end
+    local out, n = raw:gsub("[\194-\244][\128-\191]+", unbox)
+    if n == 0 or out == raw then return raw end
+    out = out:gsub("  +", " "):gsub("^ ", ""):gsub(" $", "")
+    return out:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):find("%S") and out or raw
+end
+
 -- What each character outside ASCII becomes, worked out the first time it is seen; false keeps it.
 local FOLD = setmetatable({}, { __index = function(t, char)
     local to

@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw")
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -73,6 +73,39 @@ test("perf: learnStep is noted for each step while a capture is on, and never wh
     m.__fire("CHAT_MSG_SAY", "good morning", "Mocka", "", "", "", "", 0, 0, "", 0, 5, "Player-1-0000000A")
     iNS.Perf.on = true
     tick()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)
+
+test("perf: every offline scenario is on the performance page, and every one there exists", function()
+    -- red under: a row added to tests/perf.lua and not written down, or one renamed or removed and still described
+    local function read(path)
+        local f = assert(io.open(path, "rb"))
+        local text = f:read("*a")
+        f:close()
+        return text
+    end
+    local source, page, scenarios = read("tests/perf.lua"), read("docs/performance.md"), {}
+    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
+        for name in source:gmatch(form) do
+            scenarios[name] = true
+            assertTrue(page:find("`" .. name .. "`", 1, true) ~= nil, name .. " is not in docs/performance.md")
+        end
+    end
+    for name in page:match("## Offline scenarios(.-)\n## "):gmatch("\n| `([%w_]+)`") do
+        assertTrue(scenarios[name], name .. " is not in tests/perf.lua")
+    end
+end)
+
+test("perf: floatDraw is noted for a draw while a capture is on, and never while it is off", function()
+    -- red under: a draw with no bracket, or a bracket that notes with capture off
+    local iNS = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "floatDraw" then seen = seen + 1 end end
+    iNS.Float.Paint()
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Float.Paint()
     iNS.Perf.on = false
     assertEqual(seen, 1)
 end)

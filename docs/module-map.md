@@ -56,10 +56,17 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
+| `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message |
+| `modules/ChatMenu.lua` | `NS.ChatMenu`: *Filter* and *Mute* in the menu of a player's name in chat |
 | `modules/Notify.lua` | `NS.Notify`: what the player is told about, how much of it is new, and where each line leads |
 | `modules/NotifyDots.lua` | `NS.NotifyDots`: the dots on the minimap button |
 | `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
+| `modules/Fresh.lua` | `NS.Fresh`: what is new since the board was last open: the count, each tag's, the latest ads and their plain words |
+| `modules/Float.lua` | `NS.Float`: what the floating buttons share: the frame, place, lock, clicks, menu, dots, fading, colors, and when each shows |
+| `modules/FloatRing.lua` | the floating ring, and the list of the latest ads under it |
+| `modules/FloatTicker.lua` | the floating ticker |
+| `modules/FloatStack.lua` | the floating tag stack |
 | `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its size and place, the key binding |
 | `modules/Demo.lua` | `NS.Demo`: test mode's made-up ads, and the lines the simulator says |
@@ -70,13 +77,17 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `settings/Schema.lua` | The schema instance and the one write seam |
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher |
 | `settings/OptionsSetup.lua` | LibKa0s-Options-1.0's instance and the landing page |
-| `settings/PageRows.lua` | `NS.PageRows`: the rows of the Ads tab and the three feature pages, and the channels by name |
+| `settings/PageRows.lua` | `NS.PageRows`: the rows of the Ads tab and of the Chat and Notifications pages, and the channels by name |
+| `settings/FloatRows.lua` | the rows of the Floating buttons page, and which tags count |
 | `settings/General.lua` | The General page: Master controls, Ads, Window, Skin, Keybindings |
-| `settings/Pages.lua` | The Chat and Notifications pages |
+| `settings/Pages.lua` | The Chat, Notifications and Floating buttons pages |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
 
 `Bindings.xml`, at the root, is the key binding's declaration; the client reads it on its own, so the TOC does
 not name it.
+
+Beside the addon and never in the package: `tools/chatlog/` holds the scripts that read a chat log, `extract.lua`, `measure.lua` and `leakcheck.lua` with what they
+share in `lib.lua` and the leak check's `allow.txt`, and `.claude/workflows/chatlog-rules.js` is the workflow that runs them ([chatlog-rules.md](chatlog-rules.md)).
 
 ## Per-client features
 

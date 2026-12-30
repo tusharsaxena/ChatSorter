@@ -49,6 +49,23 @@ test("store_merges_80_percent", function()
     assertEqual(#iNS.Store.Query(), 1)
 end)
 
+test("store: a long ad worded anew is a repeat, a short one with another word is not", function()
+    local iNS, file = fresh()
+    local long = "wts saved run one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"
+    local row = file("Mocka", long)                  -- 18 words; 13 of 18 are left below
+    assertTrue(file("Mocka", (long:gsub("eleven.*$", "aa bb cc dd ee"))) == row)
+    assertTrue(select(2, file("Mocka", (long:gsub("eight.*$", "ff gg hh ii jj kk ll mm")))), "half of it is another ad")
+    -- the other side, or other tags, is another ad
+    assertTrue(select(2, file("Mockc", long)))
+    assertTrue(select(2, file("Mockc", (long:gsub("^wts", "wtb"):gsub("twelve.*$", "aa bb cc dd")))))
+    assertTrue(select(2, file("Mockd", long)))
+    assertTrue(select(2, file("Mockd", (long:gsub("eleven.*$", "aa bb cc dd ee")), NOW, { tags = { "boosts" } })))
+    -- the same share of a shorter ad
+    assertTrue(select(2, file("Mockb", "wts a b c d e f g h i")))
+    assertTrue(select(2, file("Mockb", "wts a b c d e f x y z")))
+    assertEqual(#iNS.Store.Query(), 8)
+end)
+
 test("store_new_offer_new_row", function()
     local iNS, file = fresh()
     local row = file("Mocka", "wts summon tanaris 2g")

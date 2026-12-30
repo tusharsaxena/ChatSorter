@@ -1,6 +1,6 @@
 local _, NS = ...
--- settings/Pages.lua — the feature pages between General and Profiles: Chat (what is read, who is never hidden, learning)
--- and Notifications. Their rows are settings/PageRows.lua's. Rules, tags and muted players are changed in the window
+-- settings/Pages.lua — the feature pages between General and Profiles: Chat (what is read, who is never hidden, learning),
+-- Notifications and Floating buttons. Their rows are settings/PageRows.lua's and settings/FloatRows.lua's. Rules, tags and muted players are changed in the window
 -- itself, so the settings only lead there.
 --
 -- LOAD-BEARING: after settings/General.lua and before settings/Profiles.lua, because page order is registration order.
@@ -56,7 +56,9 @@ local function addBox(ctx)
     return line(box)
 end
 
-local function channelLine(ctx, name, on)
+-- `own` is whether the channel has a switch of its own already. One the player is only in goes by Player channels until
+-- its box is clicked.
+local function channelLine(ctx, name, on, own)
     local function locked() return type(H.RefuseInCombat) == "function" and H.RefuseInCombat("write", "watch.channels") end
     local box = acquire("CheckBox", name)
     box:SetValue(on)
@@ -65,6 +67,7 @@ local function channelLine(ctx, name, on)
         change(ctx, function() PR.SetChannel(name, value and true or false) end)
     end)
     H.AttachTooltip(box, name, L["Sorts what is said in this channel."])
+    if not own then return line(box) end
     local remove = acquire("Button", L["Remove"], 0.24)
     remove:SetCallback("OnClick", function()
         if locked() then return end
@@ -81,12 +84,58 @@ local function channelsByName(ctx)
     scroll:AddChild(addBox(ctx))
     if refused then H.TextRow(ctx, refused) end
     refused = nil      -- said once
-    local channels, names = NS.Listen.Channels(), {}
-    for name in pairs(channels) do names[#names + 1] = name end
+    H.TextRow(ctx, L["The player channels you are in, and those you added. Untick one to leave it out."], { gapBelow = true })
+    local own, all, names = NS.Listen.Channels(), NS.GetSetting("watch.custom"), {}
+    local reads = {}
+    for _, name in ipairs(NS.Listen.Joined()) do reads[name] = all end
+    for name, on in pairs(own) do reads[name] = on end
+    for name in pairs(reads) do names[#names + 1] = name end
     table.sort(names)
-    for _, name in ipairs(names) do scroll:AddChild(channelLine(ctx, name, channels[name])) end
-    if #names == 0 then H.TextRow(ctx, L["No channel has a switch of its own."], { fontObject = "GameFontDisable" }) end
+    for _, name in ipairs(names) do scroll:AddChild(channelLine(ctx, name, reads[name], own[name] ~= nil)) end
+    if #names == 0 then H.TextRow(ctx, L["You are in no player channel, and have added none."], { fontObject = "GameFontDisable" }) end
 end
+
+-- ── Floating buttons: which tags count, and a button on each one's tab ───────────────────────
+
+local function tagBox(ctx, tag)
+    local box = acquire("CheckBox", tag.name)
+    box:SetValue(NS.Fresh.Counts(tag.id))
+    box:SetCallback("OnValueChanged", function(_, _, value)
+        if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("write", "float.skip") then
+            box:SetValue(NS.Fresh.Counts(tag.id))
+            return
+        end
+        change(ctx, function() PR.SetTagCounts(tag.id, value and true or false) end)
+    end)
+    H.AttachTooltip(box, tag.name, L["Counts ads with this tag, and shows them on the floating buttons."])
+    return box
+end
+
+local function tagsThatCount(ctx)
+    local scroll = H.EnsureScroll(ctx)
+    if not scroll then return end
+    H.Section(ctx, L["Tags that count"])
+    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does."], { gapBelow = true })
+    local tags = NS.Rules.All("tags")
+    for i = 1, #tags, 2 do
+        scroll:AddChild(tags[i + 1] and line(tagBox(ctx, tags[i]), tagBox(ctx, tags[i + 1])) or line(tagBox(ctx, tags[i])))
+    end
+end
+
+local function floatPage()
+    local before = { [PR.GENERAL] = says(PR.PROFILE_LINE,
+        L["Three small buttons for the screen that show what comes in. A left click opens the board, a right click the menu, and you can drag them where you want."]) }
+    local after = { [PR.GENERAL] = tagsThatCount }
+    for tab, key in pairs(PR.FLOAT_TABS) do
+        before[tab] = says(PR.PROFILE_LINE)
+        after[tab] = function(ctx)
+            H.InlineButtonPair(ctx, { text = L["Reset position"], tooltip = L["Moves it back to where it started."],
+                onClick = function() NS.Float.ResetPosition(key) end }, nil)
+        end
+    end
+    return before, after
+end
+local floatBefore, floatAfter = floatPage()
 
 -- ── Chat's Defaults asks first (options-ui-§13): it empties the list of channels, which the player built ─────────
 
@@ -133,6 +182,9 @@ NS.FEATURE_PAGES = {
           H.TextRow(ctx, L["Pick what you want to be told about on the window's Tags and Rules tabs."], { gapBelow = true })
           H.InlineButtonPair(ctx, PR.Link("tags"), PR.Link("rules"))
       end } },
+    { key = "floating", name = L["Floating buttons"],
+      tip = L["Restore every Floating buttons setting on this profile to its default: which of them are on, how they look, when they show and which tags count. They stay where you dragged them."],
+      before = floatBefore, after = floatAfter },
 }
 
 local function builder(page)

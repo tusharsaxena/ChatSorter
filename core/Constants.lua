@@ -31,13 +31,16 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the Chat Sorter window (modules/Window.lua), toplevel, clamped;
 --              its title-bar marks + CHROME and its test and sim strips + OVERLAY over the window's own level
+--   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped; the numbers and dots on them
+--              + OVERLAY over their own level, their test and sim strips the library's five
+--   T3 popup   HUD_POPUP, HIGH: the ring's list of the latest ads (modules/FloatRing.lua), clamped, takes no mouse
 --   T8 popup   POPUP, FULLSCREEN_DIALOG: the notification list (modules/NotifyList.lua), clamped, gone at the next press outside
 --   on the minimap button, in its strata, + OVERLAY over its level: the dots (modules/NotifyDots.lua)
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console, the perf
 -- panel and the sim panel DIALOG, toplevel; the skin picker and menus FULLSCREEN_DIALOG; the Settings
 -- panel and the toast HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
-    STRATA = { WINDOW_PERSISTENT = "MEDIUM", POPUP = "FULLSCREEN_DIALOG" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW_PERSISTENT = "MEDIUM", POPUP = "FULLSCREEN_DIALOG" },
     LEVEL  = { OVERLAY = 4, CHROME = 10 },
 }
 

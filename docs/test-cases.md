@@ -30,7 +30,7 @@ Total.
 
 ### test_pages.lua (3)
 
-- pages: the panel lists the four pages in the design's order
+- pages: the panel lists its pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
 
@@ -157,7 +157,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (6)
+### test_perf.lua (8)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -165,6 +165,8 @@ Total.
 - perf: addonLine and addonBatch are noted while a capture is on, and never while it is off
 - perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
+- perf: every offline scenario is on the performance page, and every one there exists
+- perf: floatDraw is noted for a draw while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
 
@@ -186,7 +188,7 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
-### test_clean.lua (8)
+### test_clean.lua (9)
 
 - clean_strips_icons_colors
 - clean_link_name_kept
@@ -194,6 +196,7 @@ Total.
 - clean_glued_opening
 - clean_prices
 - clean_utf8_kept
+- clean: a message is shown without the signs that would be empty boxes
 - clean_empty
 - clean_reuses_a_table
 
@@ -259,9 +262,38 @@ Total.
 - defaults_retail_table
 - defaults_no_cross_client_content
 
-### test_store.lua (16)
+### test_chatlog_tools.lua (25)
+
+- chatlog: no line but a public channel's comes out
+- chatlog: every player is a number, where they speak and where they are named
+- chatlog: a custom channel is read only when it is named
+- chatlog: a numbered copy of a game's channel is that channel, and a name that only looks like one is not
+- chatlog: a channel that is dropped is told by its players too, in every form of line
+- chatlog: a name is found beside any mark, and when it opens like an ad
+- chatlog: an invite to somebody's server is taken out, however it is written
+- chatlog: a short name cannot be read back from its fingerprint
+- chatlog: no extract goes in a repo or beside the log, and nothing is left behind there
+- chatlog: a folder that git cannot tell about is refused
+- chatlog: a folder with somebody's own files is refused, and nothing in it is touched
+- chatlog: a second run takes the place of the first in the same folder
+- chatlog: an error says where, never what was read
+- chatlog: clearing takes a run's files and leaves a stranger's
+- chatlog: neither a player nor a wording is in both parts, and the parts stay the same
+- chatlog: the shares are those of the shipped rules
+- chatlog: the addon the command loads has the rules of the client asked for
+- chatlog: the judges' word counts when both say a tag is wrong
+- chatlog: judges who reject different tags do not agree, and only the rule behind a wrong tag is named
+- chatlog: the judges get every wording that changed, and not what the rules said
+- chatlog: before, the judges' sample and the score, one after the other
+- chatlog: the leak check passes made-up lines and what the repo had already
+- chatlog: the leak check finds a sentence, a broken one, a name, a message, a note, and what a later commit took out
+- chatlog: the leak check lets through what stands in the allow list, and no comment of it
+- chatlog: the leak check reads what is staged, and is never clean when it cannot look
+
+### test_store.lua (17)
 
 - store_merges_80_percent
+- store: a long ad worded anew is a repeat, a short one with another word is not
 - store_new_offer_new_row
 - store_compares_the_latest_of_a_sender
 - store: an addon's line repeats only what is written the same, however far back
@@ -527,7 +559,44 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_settings.lua (22)
+### test_float.lua (34)
+
+- float: the ring and the ticker are on as it comes, and each goes by its own switch
+- float: hidden in an instance and, when asked, in combat, and shown there otherwise
+- float: none is protected, and none is made from a template that is
+- float: off, and with the addon off, nothing is on the screen and nothing waits
+- float: each new ad counts once, under each of its tags, and what is no ad does not
+- float: a muted player's ads, a tag that is taken off and a tag that does not count go out of it
+- float: what is new is seen once the board opens, by any way, and not with another tab
+- float: a burst is one draw, and with none of them on the screen there is none
+- float: an ad that is said again and is blocked now goes out of all three
+- float: an ad that is said again with other tags counts under those
+- float: a tag's new chat setting, color or name is on all three soon after
+- float: what the player picks on the open board is seen, and no more than that
+- float: another profile's tags that count and chat settings hold for what is there already
+- float: the ring has a part for each of the latest sixteen ads, a tag's side by side, and a number
+- float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
+- float: the ring lists the latest ads while the mouse is on it, in plain words
+- float: a message the client hides is never read, and breaks nothing
+- float: the ticker shows the latest ad, for as long as is set, and never a whisper
+- float: a click on the ticker opens the board on that ad, and closes the board when it is open
+- float: the stack lists the tags with something new, in the order that is set, as many as are set
+- float: a click on a tag opens the board on it, and only its ads are seen; on the head, all of them
+- float: the alert dots are the notifications', and open the list
+- float: a right click opens the minimap button's menu, from which each can be turned off
+- float: a drag is saved for the profile, from the nearest corner, and a locked one does not move
+- float: they stay on the screen, and another profile has its own
+- float: quiet for a while they fade, and an ad or the mouse brings them back
+- float: the funnel is the library's, in whole pixels and never more than it has
+- float: in every skin the funnel stands out from its ground, and follows a change of skin at once
+- float: an accent too close to the ground gives way to the text color
+- float: test mode fills them with made-up ads that count as new, says so, and leaves no trace
+- float: a demo shows them in an instance too, but not one that is off
+- float: a real ad during test mode counts on the player's own board, and moves nothing
+- float: /cs float turns one on or off, and says how they are
+- float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
+
+### test_settings.lua (23)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -538,6 +607,7 @@ Total.
 - settings: with learning off its limits are gray
 - settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
 - settings: a channel added by name does the opposite of the others, until it is switched or removed
+- settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
 - settings: someone known in two ways stays in chat while either is ticked, and you always do
@@ -551,6 +621,30 @@ Total.
 - settings: /cs try opens the tester on a message, and without one says how
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
+
+### test_chat_menu.lua (21)
+
+- context_menu_order
+- context: a client without the menu call goes without the entries
+- context_filter_opens_draft
+- context: a message no rule knows opens a rule without a tag, which says that it needs one
+- context_rule_matches_its_message
+- context: the words are the telling ones
+- context_no_names
+- context_no_names: all of the name after whisper and the like
+- context_no_names: a first name or a surname alone
+- context: a link after whisper is no name
+- context: part of a speaker's name keeps its meaning in the lists and in an item's name
+- context: a name that is not in the message is read once and no more
+- context_whisper_never_read
+- context_mute_prefills
+- context_unmute
+- context_only_in_chat
+- context_keeps_open_draft
+- context_hidden_line
+- context: a rule kept to some channels catches it only when it was said there
+- context_off
+- context: test mode ends first, as the message is from the player's own chat
 
 ### test_first_run.lua (9)
 
@@ -702,7 +796,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (10)
+### test_skin_switch.lua (18)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -712,6 +806,14 @@ Total.
 - skin switch: the Chat Sorter window in test mode changes with the Scope ignored
 - skin switch: the notification list changes
 - skin switch: the notification list changes with the Scope ignored
+- skin switch: the floating ring changes
+- skin switch: the floating ring changes with the Scope ignored
+- skin switch: the ring's list changes
+- skin switch: the ring's list changes with the Scope ignored
+- skin switch: the floating ticker changes
+- skin switch: the floating ticker changes with the Scope ignored
+- skin switch: the floating tag stack changes
+- skin switch: the floating tag stack changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -751,14 +853,15 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 6 |
+| test_perf.lua | 8 |
 | test_probe.lua | 17 |
-| test_clean.lua | 8 |
+| test_clean.lua | 9 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
 | test_defaults.lua | 4 |
-| test_store.lua | 16 |
+| test_chatlog_tools.lua | 25 |
+| test_store.lua | 17 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
 | test_learn.lua | 43 |
@@ -770,7 +873,9 @@ Total.
 | test_tags_tab.lua | 11 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
-| test_settings.lua | 22 |
+| test_float.lua | 34 |
+| test_settings.lua | 23 |
+| test_chat_menu.lua | 21 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
@@ -783,9 +888,9 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 10 |
+| test_skin_switch.lua | 18 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **570** |
+| **Total** | **663** |

@@ -67,7 +67,7 @@ return function()
     function aceDB.New(self, sv, defaults, ...)
         local db = newDB(self, sv, defaults, ...)
         local realm = M.GetRealmName()
-        db.keys = { realm = realm, factionrealm = (M.__faction or "Alliance") .. " - " .. realm }
+        db.keys = { char = os.getenv("KA0S_KIT_CLIENT") == "forever" and "Mockself Sampler" or "Mockself - " .. realm, realm = realm, factionrealm = (M.__faction or "Alliance") .. " - " .. realm }
         local all = db.sv.factionrealm or {}
         db.sv.factionrealm = all
         all[db.keys.factionrealm] = all[db.keys.factionrealm] or {}
@@ -80,5 +80,23 @@ return function()
     installLayers(M)
     -- Distinct, recording regions: the console's title is read back.
     installPaint(M)
+    -- A texture's animation group, which the kit does not model: `M.__onWave()` hears each one that is played.
+    local create = M.CreateFrame
+    local ANIMATION = setmetatable({}, { __index = function() return function() end end })
+    M.CreateFrame = function(...)
+        local f = create(...)
+        local texture = f.CreateTexture
+        rawset(f, "CreateTexture", function(...)
+            local t = texture(...)
+            if type(t) == "table" then
+                rawset(t, "CreateAnimationGroup", function()
+                    return { CreateAnimation = function() return ANIMATION end, Stop = function() end,
+                             Play = function() if M.__onWave then M.__onWave() end end }
+                end)
+            end
+            return t
+        end)
+        return f
+    end
     return M
 end

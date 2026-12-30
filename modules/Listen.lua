@@ -36,10 +36,19 @@ local NAMES = { { "general", "general" }, { "trade (services)", "services" }, { 
                 { "services", "services" }, { "lookingforgroup", "lfg" } }
 
 local function zoneKey(id, name)
-    if ZONES[id] then return ZONES[id] end
+    if id and ZONES[id] then return ZONES[id] end
     name = name:lower()
     for _, row in ipairs(NAMES) do
         if name:sub(1, #row[1]) == row[1] then return row[2] end
+    end
+end
+
+-- A busy realm has numbered copies of the game's channels, such as "LookingForGroup 6". One counts as the channel it is a
+-- copy of, also when the client gives it no id. No player can name a channel so: a name has no space.
+local function copyKey(name)
+    local base = name:lower():match("^(.-) %d+$")
+    for _, row in ipairs(NAMES) do
+        if base == row[1] then return row[2] end
     end
 end
 
@@ -50,7 +59,7 @@ local function channelKey(zoneID, name)
     if type(zoneID) == "number" and zoneID > 0 then return zoneKey(zoneID, name) end
     local key = customKeys[name]
     if not key then
-        key = "#" .. name:lower()
+        key = copyKey(name) or "#" .. name:lower()
         customKeys[name] = key
     end
     return key
@@ -134,6 +143,32 @@ local function hides(verdict)
     return false
 end
 
+-- The latest lines, by the client's id: what was said, where and by whom, for the chat menu (modules/ChatMenu.lua). For
+-- this session only, and never a whisper, since none comes in here.
+local REMEMBERED = 512
+local heardIds, heardRaw, heardIn, heardBy = {}, {}, {}, {}
+
+local function remember(line)
+    if not line.lineID then return end
+    local slot = line.lineID % REMEMBERED
+    heardIds[slot], heardRaw[slot], heardIn[slot], heardBy[slot] = line.lineID, line.raw, line.channel, line.sender
+end
+
+--- What was said in one of the latest lines that were read, and the key of where; nil when it is not among them.
+--- @return string|nil raw, string|nil channel
+function Listen.Said(lineID)
+    local slot = lineID % REMEMBERED
+    if heardIds[slot] ~= lineID then return nil end
+    return heardRaw[slot], heardIn[slot]
+end
+
+--- Who said the latest lines: a set of names as chat writes them.
+function Listen.Speakers()
+    local out = {}
+    for _, sender in pairs(heardBy) do out[sender] = true end
+    return out
+end
+
 local msg = { kind = "chat" }    -- filled again for every line; nobody keeps it
 
 local function judge()
@@ -152,6 +187,7 @@ local function take(event, ...)
     current = lineID
     msg.channel = event == "CHAT_MSG_CHANNEL" and channelKey(zoneID, name) or EVENTS[event]
     msg.raw, msg.sender, msg.guid, msg.lineID = text, sender, guid, lineID
+    remember(msg)
     local verdict, cleaned = judge()
     if cleaned and not verdict.filed then NS.Learn.See(msg, cleaned) end      -- no rule matched it
     if cleaned and verdict.alert then NS.Notify.Wanted(verdict) end
@@ -189,9 +225,10 @@ end
 
 -- A demo's lines have numbers of their own (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { errors = errors, failed = failed }
-    to = to or { errors = 0 }
+    local was = { errors = errors, failed = failed, ids = heardIds, raw = heardRaw, where = heardIn, by = heardBy }
+    to = to or { errors = 0, ids = {}, raw = {}, where = {}, by = {} }
     errors, failed = to.errors, to.failed
+    heardIds, heardRaw, heardIn, heardBy = to.ids, to.raw, to.where, to.by
     return was
 end)
 
@@ -244,6 +281,23 @@ function Listen.Channels()
     for key, read in pairs(NS.db.profile.watch) do
         if key:sub(1, 1) == "#" then out[key:sub(2)] = read == true end
     end
+    return out
+end
+
+--- The players' channels this character is in, by name in lower case and in order. The game's own are not among them, nor
+--- communities, which are not read.
+--- @return table
+function Listen.Joined()
+    local out = {}
+    for _, channel in ipairs(Compat.JoinedChannels() or {}) do
+        local name, zoneID = channel.name, channel.info and channel.info.zoneChannelID
+        if not anySecret(name, zoneID) and type(name) == "string" and not name:find("^Community:") then
+            -- without the client's record only the name tells the game's own
+            local key = (channel.info or not zoneKey(nil, name)) and channelKey(zoneID, name)
+            if key and key:sub(1, 1) == "#" then out[#out + 1] = key:sub(2) end
+        end
+    end
+    table.sort(out)
     return out
 end
 

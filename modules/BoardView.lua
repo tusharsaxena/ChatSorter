@@ -15,14 +15,8 @@ local PAD, GAP = 10, 8
 -- The table's columns from the right; the message takes what is left. When it would get under MESSAGE_MIN, the tags give
 -- way, and then the side.
 local RIGHT = { { "age", 38 }, { "count", 34 }, { "price", 48 }, { "tags", 172 } }
-local PLAYER_W, SIDE_W, MESSAGE_MIN = 100, 58, 160
+local PLAYER_W, SIDE_W, MESSAGE_MIN = 100, 60, 160
 local MESSAGE_ONLY, WITH_SIDE, WITH_ALL = 0, 1, 2      -- what there is room for
-
--- A side's word in the table and its color, and nothing for an ad with none.
-local SIDES = {
-    offer = { word = L["Offer"], token = "cs.offer" },
-    want  = { word = L["Wanted"], token = "cs.want" },
-}
 
 local HEADERS = {
     { key = "player", label = L["Player"], tip = L["Sort by who said it."] },
@@ -72,7 +66,7 @@ end
 
 local function createRow(view, row)
     row.player = NS.UI.Label(row, "heading")
-    row.side = NS.UI.Label(row, "body")
+    row.side = NS.UI.SideChip(row)
     row.message = NS.UI.Label(row, "body")
     row.price = NS.UI.Label(row, "body", { justify = "RIGHT" })
     row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })
@@ -83,21 +77,13 @@ local function createRow(view, row)
     NS.UI.HotRow(row, paintRow)
 end
 
-local function bindSide(cell, side)
-    if cell.of == side then return end
-    cell.of = side
-    local s = SIDES[side]
-    cell:SetText(s and s.word or "")
-    if s then NS.Skin.Text(cell, s.token) end
-end
-
 local function bindRow(view, row, index)
     local ad = Board.Items()[index]
     row.ad = ad
     if not ad then return end
     local look, old, age = Board.Look(ad), Board.AgeOf(ad)
     row.player:SetText(look.name)
-    bindSide(row.side, ad.side)
+    row.side:SetSide(ad.side)
     row.message:SetText(look.line)
     row.price:SetText(ad.price or "")
     row.count:SetText(look.count)
@@ -300,6 +286,8 @@ local function buildDetail(view, pane)
         value:SetPoint("RIGHT", d.box, "RIGHT", 0, 0)
         d.facts[def[1]] = value
     end
+    d.side = NS.UI.SideChip(on)
+    d.side:SetPoint("LEFT", d.facts.side, "LEFT", 0, 0)
     buildButtons(view, on)
 end
 
@@ -320,10 +308,11 @@ local function paintDetail(view)
     if not row then return end
     local look, _, age = Board.Look(row), Board.AgeOf(row)
     d.name:SetText(look.full)
-    d.message:SetText(NS.Compat.ChatIcons(row.raw))
+    d.message:SetText(NS.Compat.ChatIcons(NS.Clean.Shown(row.raw)))
     fitMessage(d)
     d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
-    d.facts.side:SetText(SIDES[row.side] and SIDES[row.side].word or L["not clear"])
+    d.side:SetSide(row.side)
+    d.facts.side:SetText(row.side and "" or L["not clear"])
     d.facts.price:SetText(row.price or L["not given"])
     d.facts.seen:SetText(Board.SeenIn(row))
     d.facts.times:SetText(row.count == 1 and L["1 time"] or L["%d times"]:format(row.count))

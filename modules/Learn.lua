@@ -751,9 +751,10 @@ local function wordsShared(cond, ads)
     return words
 end
 
+-- The second answer is true when other tags fit as well.
 local function guessTag(cond, ads)
     readTagWords()
-    local words, best, most = wordsShared(cond, ads), nil, 0
+    local words, best, most, tied = wordsShared(cond, ads), nil, 0, false
     for _, tag in ipairs(NS.Rules.All("tags")) do
         local score = 0
         for text in pairs(tagWords[tag.id] or {}) do
@@ -763,9 +764,26 @@ local function guessTag(cond, ads)
             end
             if all and text ~= "" then score = score + (plain and 2 or 1) end
         end
-        if score > most then best, most = tag.id, score end
+        if score > most then best, most, tied = tag.id, score, false elseif score == most then tied = true end
     end
-    return best
+    return best, tied
+end
+
+--- What each word of a cleaned message is: { { word, class } }, the classes as above. `name` is the words of the sender's
+--- name. For a rule made from one message (modules/RuleFrom.lua).
+function Learn.WordsOf(c, name)
+    classify(c, name)
+    local out = {}
+    for i, word in ipairs(c.words) do out[i] = { word = word, class = classes[i] } end
+    return out
+end
+
+--- The tag that is there and fits a condition made from one cleaned message, or nil: also when others fit as well, since
+--- one message with "wts" in it says no more than that.
+function Learn.TagFor(cond, c)
+    deadline = math.huge      -- outside the search nothing may pause
+    local tag, tied = guessTag(cond, { c })
+    return not tied and tag or nil
 end
 
 -- 6. The side: when all the ads a candidate is about are on one, its rule asks for that side, and an opening word that says no
@@ -959,7 +977,7 @@ local function offer(candidate, entries)
     if isTaken(w.ads) or not makeRoom(candidate.caught - w.alsoCatches) then return end
     if candidate.words > 0 then absorb(candidate.cond, entries) end
     local s = {
-        id = newId(), name = candidate.name, cond = candidate.cond, ad = candidate.words == 0 or nil, tag = guessTag(candidate.cond, w.ads),
+        id = newId(), name = candidate.name, cond = candidate.cond, ad = candidate.words == 0 or nil, tag = (guessTag(candidate.cond, w.ads)),
         caught = candidate.caught, players = w.players, alsoCatches = w.alsoCatches, examples = examplesOf(w.ads), last = w.last,
     }
     table.insert(openList(), s)

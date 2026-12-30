@@ -8,6 +8,7 @@ test("bus: each message is declared once, PascalCase on the wire", function()
     assertEqual(NS.MSG.RULE_STOPPED, "Ka0s_ChatSorter_RuleStopped")
     assertEqual(NS.MSG.ROWS_CHANGED, "Ka0s_ChatSorter_RowsChanged")
     assertEqual(NS.MSG.SUGGESTIONS_CHANGED, "Ka0s_ChatSorter_SuggestionsChanged")
+    assertEqual(NS.MSG.TAGS_CHANGED, "Ka0s_ChatSorter_TagsChanged")
     assertEqual(NS.MSG.ADDON_LINES, "Ka0s_ChatSorter_AddonLines")
 end)
 

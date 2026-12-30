@@ -1,5 +1,5 @@
 local _, NS = ...
--- settings/PageRows.lua — NS.PageRows: the settings of the Chat and Notifications pages and of General's Ads tab,
+-- settings/PageRows.lua — NS.PageRows: the settings of the Chat and Notifications pages (the Floating buttons page's are settings/FloatRows.lua's) and of General's Ads tab,
 -- the words that say whose they are, the channels a player names, and the buttons that lead to the window's tabs. The pages
 -- are settings/General.lua's and settings/Pages.lua's, which register the rows.
 --
@@ -34,6 +34,7 @@ local function tip(what, default, needs, account)
     out = out .. " " .. L["Default: %s."]:format(default)
     return needs and (out .. " " .. L["Needs %s."]:format(needs)) or out
 end
+PR.Tip = tip
 
 local LINKS = {
     board = { L["Open board"], L["Open the window on the board."] },
@@ -63,6 +64,7 @@ local function switch(row, what, needs)
     row.desc = tip(what, onOff(row.default), needs, row.path:sub(1, 7) == "global.")
     return row
 end
+PR.Switch = switch
 
 -- ---------------------------------------------------------------------------------------------
 -- TIMES
@@ -152,6 +154,10 @@ add({ path = "watch.channels", page = "chat", group = PR.WATCHED, subgroup = CLO
     set = function(v) NS.Listen.SetChannels(type(v) == "table" and v or {}) end,
     onChange = onWatch })
 
+add(switch({ path = "chatMenu", page = "chat", group = PR.WATCHED, subgroup = L["Right-click menu"], default = P.chatMenu,
+    label = L["Show Filter and Mute in the chat menu"] },
+    L["Adds two entries to the menu you get by right-clicking a player's name in chat. Filter makes a rule from the message, and Mute hides the player. A whisper is never read, so it has no Filter."]))
+
 local function never(key, label, what)
     add(switch({ path = "neverHide." .. key, page = "chat", group = PR.NEVER, default = P.neverHide[key], label = label }, what))
 end
@@ -214,6 +220,9 @@ function PR.AddChannel(text)
     if not name then return false, L["That is no channel's name."] end
     local channels = NS.Listen.Channels()
     if channels[name] ~= nil then return false, L["That channel is in the list already."] end
+    for _, joined in ipairs(NS.Listen.Joined()) do      -- listed with a box to untick
+        if joined == name then return false, L["That channel is in the list already."] end
+    end
     channels[name] = not NS.GetSetting("watch.custom")
     return NS.SetByPath("watch.channels", channels) == true
 end

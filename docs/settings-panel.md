@@ -6,6 +6,7 @@
 | General | Master controls, the pause, how long ads are kept and the ways to the window's tabs, the fade and the tool windows' size, the skin and the key binding |
 | Chat | Which chat is read, channels by name, who is never hidden, and learning |
 | Notifications | What the minimap button tells you about and in which color, the message on the screen and the sound |
+| Floating buttons | The ring, the ticker and the tag stack: which are on, how they look, when they show and which tags count |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -22,25 +23,31 @@
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
 - **Chat** (`settings/Pages.lua`, its rows in `settings/PageRows.lua`)
   - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one, and
-    for each a switch and Remove.
+    a switch for each player channel you are in and each you added, with Remove where it was changed. Between them, Right-click menu: Show Filter and Mute in the chat menu.
   - *Never hidden*: Friends, Guild members, Group members.
   - *Learning* (account-wide): Enable learning; The same ad: Repeats, Repeats within; The same phrase: Messages, Different players, Messages
     within.
 - **Notifications**
   - *General*: for each of the four kinds a switch and its color; Show a message on the screen and Play a sound, for an ad you want; Open tags and
     Open rules, where alerts are set.
+- **Floating buttons** (its rows in `settings/FloatRows.lua`)
+  - *General*: Show the alert dots; Tags that count, a switch for each tag.
+  - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width), What it shows (the ring's number, wave and list; the ticker's
+    name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
+    instances); then Reset position. All but Show wait for Show.
 - **Profiles**: AceDBOptions.
 
 ## The launcher
 
 The minimap button and the broker object (`core/LauncherSetup.lua`). Left-click opens the settings. Right-click
-opens a menu with Enabled, Locked, Test mode, Sim mode, Show window and Notifications. Notifications runs `/cs alerts`' handler. Dots on the
+opens a menu with Enabled, Locked, Test mode, Sim mode, Show window, Notifications and Floating buttons. Notifications runs `/cs alerts`' handler. Dots on the
 button and the broker's text count what is new ([data-flow.md](data-flow.md#notifications)). Show window, `/cs toggle` and the key
-binding run one handler, `NS.Window.Toggle` (launcher-§6). The Minimap button row shows and hides it.
+binding run one handler, `NS.Window.Toggle` (launcher-§6). Floating buttons opens a small menu with a switch for each of the three
+(`NS.Float.OpenSwitches`). A right-click on any of the three opens this same menu. The Minimap button row shows and hides it.
 
 ## Whose a setting is
 
-Each tab of the two pages says it in its first line, and the Ads tab under each of its two headings. An account-wide setting (`global.*`) also
+Each tab of the three pages says it in its first line, and the Ads tab under each of its two headings. An account-wide setting (`global.*`) also
 says so first in its tooltip. *Reset all settings* resets the profile, so it leaves those alone; the Chat page's own Defaults resets the learning
 settings, and says so.
 
@@ -53,11 +60,13 @@ settings, and says so.
 - There is no page for the window. Its only setting was which of two sizes it had, and there is one now. The buttons that page had are on the Ads tab.
 - Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
   Notifications page's does not.
+- A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a
   line whose sender the client does not name, have no switch.
 - Different players is never more than Messages. It follows when Messages is lowered, and cannot be raised past it.
 - A shorter Keep ads for asks nothing, though it takes older ads off the board at once. They would be gone within days anyway.
+- Floating buttons has a tab for each of the three, so that none has to be read past. Its Defaults leaves them where they were dragged, as Reset position is for that.
 - What an open window shows follows every one of these at once.
 
 ## Fixed by design
@@ -67,7 +76,7 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
 | Whispers | `modules/Listen.lua` `EVENTS` | never read | A rule of this addon, and the reason there is no switch | never | 2026-12-30 (the owner's spec) |
-| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
+| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words, 70% for an ad of 15 words or more; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
 | Show once shows again | `modules/Judge.lua` | after 30 minutes of quiet | The spec's number | A player asks | 2026-12-30 (the owner's spec) |
 | The same ad alerts again | `modules/Notify.lua` `AGAIN_S` | after 30 minutes | As above | A player asks | 2026-12-30 (builder's call) |
 | The most ads held | `modules/Store.lua` `MAX_ROWS` | 2,000 | It bounds the saved file and the cost of a search | The board is seen to run full | 2026-12-30 (the owner's spec) |
@@ -76,3 +85,7 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Where the messages on the screen show | `modules/NotifyToast.lua`, `modules/FirstRun.lua` | the top of the screen; the first message a little above the middle | They last seconds, or are seen once | A player asks to move the toast | 2026-12-30 (builder's call) |
 | Which sound | `modules/NotifyToast.lua` `soundKit` | the game's whisper sound | It means the same: somebody has something for you | A player asks | 2026-12-30 (builder's call) |
 | Board filters and order | `modules/Board.lua` | last for the session | They are a look at the board, not a preference | A player asks | 2026-12-30 (builder's call) |
+| The picture on the floating buttons | `modules/Float.lua` `MakePicture` | the funnel | The owner picked it from a gallery | The owner wants another | 2026-12-30 (the owner) |
+| Their colors | `modules/Float.lua` | the skin's: accent, window background, border, text | They have to go with every skin, and a tag's color is set on the Tags tab | A player asks | 2026-12-30 (the owner) |
+| When they count as quiet, and how far they fade | `modules/Float.lua` `QUIET_S`, `QUIET` | after 30 seconds, to 40% of their opacity | Part of how they read | A player asks | 2026-12-30 (builder's call) |
+| The parts of the ring | `modules/Fresh.lua` `LATEST` | 16, one for each of the latest ads | The texture is a sixteenth of the circle | A busier picture is wanted | 2026-12-30 (builder's call) |

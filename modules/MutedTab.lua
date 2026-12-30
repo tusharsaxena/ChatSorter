@@ -23,6 +23,7 @@ local HOW_LONG = {
 }
 
 local mutes = {}
+local newLong = "always"   -- how long the next one that is added is muted
 local note                 -- why the last press did nothing, or what it did
 local pane
 
@@ -70,6 +71,7 @@ end
 local function paint()
     mutes = Store.Mutes()
     pane.note:SetText(note or "")
+    pane.long:Set(newLong)
     pane.none:SetShown(#mutes == 0 or pane.list == nil)
     if pane.list then pane.list:SetCount(#mutes) end
 end
@@ -81,11 +83,12 @@ end
 
 -- ── what the player does ────────────────────────────────────────────────────────────────────
 
---- Mute a player by the name that was typed, for good. False when it is no name; the tab says so.
+--- Mute a player by the name that was typed, for as long as the buttons beside it say. False when it is no name; the tab
+--- says so.
 --- @return boolean
 function Tab.Mute(name)
     name = name:gsub("|", " ")
-    local ok = Store.Mute(name) and true or false
+    local ok = Store.Mute(name, newLong == "session") and true or false
     note = not ok and L["That is no player's name."] or nil
     Tab.Repaint()
     return ok
@@ -94,6 +97,15 @@ end
 --- Unmute one of the list, by the mute's key; `name` is for saying so.
 function Tab.Unmute(key, name)
     if Store.Unmute(key) then note = L["%s is not muted any more."]:format(name) end
+    Tab.Repaint()
+end
+
+--- Open the tab with a player's name in the box. Nobody is muted until the player presses Mute.
+function Tab.Prefill(name)
+    note = L["Pick how long, then press Mute."]
+    NS.Tabs.Open("muted")
+    if not pane then return end
+    pane.name:Fill(name)
     Tab.Repaint()
 end
 
@@ -110,7 +122,12 @@ local function buildBar(p)
     p.name:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6)
     p.name:SetWidth(200)
     p.mute = UI.Button(p, 60, L["Mute"], mute, { tip = L["Hide everything this player says, in chat and here."] })
-    p.mute:SetPoint("LEFT", p.name, "RIGHT", 6, 0)
+    p.long = UI.Choice(p, HOW_LONG, LONG_W, function(long)
+        newLong = long
+        Tab.Repaint()
+    end)
+    p.long:SetPoint("LEFT", p.name, "RIGHT", 6, 0)
+    p.mute:SetPoint("LEFT", p.long, "RIGHT", 6, 0)
     p.note = UI.Label(p, "muted")
     p.note:SetPoint("LEFT", p.mute, "RIGHT", 10, 0)
     p.note:SetPoint("RIGHT", p, "RIGHT", 0, 0)

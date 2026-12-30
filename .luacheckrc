@@ -23,7 +23,7 @@ read_globals = {
   -- core/CompatChat.lua: who said a line, the time, the client's error display
   "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
   -- core/CompatChat.lua: what a click on the board reaches
-  "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit", "BetterWho", "SetItemRef",
+  "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit", "BetterWho", "SetItemRef", "Menu", "RegionalUniqueNamesEnabled",
   "ColorPickerFrame",           -- core/CompatChat.lua: a tag's color
   "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps
   "PlaySound", "SOUNDKIT",      -- modules/NotifyToast.lua

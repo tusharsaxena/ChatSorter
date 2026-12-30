@@ -28,7 +28,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 |---|---|
 | `test_loadorder` | the runner's load lists, the TOC's dual-client shape, the client read in Compat alone |
 | `test_schema` | the Master controls, every row against the defaults tree, the write seam, the minimap inversion, Reset all in combat |
-| `test_pages` | the four pages in order, and each page's tabs |
+| `test_pages` | the five pages in order, and each page's tabs |
 | `test_testmode` | test mode's one switch and its message |
 | `test_locale` | enUS carries every routed key and nothing else |
 | `test_database` | the migration runner, the store's own name, the per-client default skin |
@@ -46,9 +46,11 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
 | `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
 | `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content |
+| `test_chatlog_tools` | the scripts in `tools/chatlog/`, over a made-up log: only public lines come out and no name, the two parts, the judges' score, the leak check over a repo of its own |
 | `test_store` | `modules/Store.lua`: repeats and new offers, pruning, the cap, realm and faction, the player's tags, queries, mutes |
 | `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage |
 | `test_listen` | `modules/Listen.lua` over `tests/chat_client.lua`: one line in many windows or none, which chat is watched, custom channels, hidden values, no whisper, the pause, the stand-down, errors, pruning |
+| `test_chat_menu` | `modules/ChatMenu.lua` and `modules/RuleFrom.lua`: where the entries stand, the rule made from each of 40 messages, no names, whispers never asked for, hidden lines, muting and unmuting, drafts kept, off |
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
 | `test_addon_lines` | `modules/AddonLines.lua` over `tests/chat_client.lua`, hiding on and off: which lines are never claimed, the owner, command replies, equal and stamped lines, a window opened later or again, a burst, each addon's setting, errors, the stand-down |
 | `test_board` | the Board tab: one tag at a time, the side, the numbers at the left, search, order, dimmed and blocked rows, the held list, a profile from when it had two sizes, what a click reaches, links, simulation, no draw while closed |
@@ -59,6 +61,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, drawing by itself; the Muted tab |
 | `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
+| `test_float` | the floating buttons: which show and when, what counts as new and when it is seen, one draw for a burst, no timer and no frame while off, the ring, the ticker and the stack, the dots, the menu, dragging and the saved place, whole pixels, contrast in every skin, test mode |
 | `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
 | `test_first_run` | the first-run message: once, its two buttons, closing it, its waits, no library |
 | `test_demo` | test mode and the simulator beside the player's own board: nothing saved, real chat goes on, nobody made up is acted on, the scenario through the real path |

@@ -125,6 +125,7 @@ function Tabs.Select(key)
     NS.CloseMenu()
     NS.Debug("UI", "tab %s", key)
     NS.Window.Render()
+    NS.Fresh.OnBoard()
 end
 
 --- Bring a tab on the screen from anywhere: the window opened and unfolded.

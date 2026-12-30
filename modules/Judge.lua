@@ -68,6 +68,7 @@ function Judge.SetTagChat(id, chat)
     if not tag or not RANK[chat] then return false end
     savePart(id, "chat", chat ~= tag.chat and chat or nil)
     NS.Debug("Judge", "tag %s: chat = %s", id, chat)
+    NS.bus:SendMessage(NS.MSG.TAGS_CHANGED, id)
     return true
 end
 

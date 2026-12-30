@@ -8,7 +8,9 @@ Thumbs.db
 *.swp
 
 # Claude Code
-.claude/
+# only the workflows of this repo are tracked (docs/chatlog-rules.md)
+.claude/*
+!.claude/workflows/
 
 # WoW addon packaging
 *.zip

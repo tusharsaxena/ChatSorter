@@ -187,7 +187,7 @@ local function fillCard(card, s, width)
     for i = 1, math.max(#s.examples, #card.lines) do
         local line, raw = card.lines[i] or UI.Label(card, "muted", { wrap = true }), s.examples[i]
         card.lines[i] = line
-        if raw then put(line, L["\226\128\156%s\226\128\157"]:format(raw)) else line:Hide() end
+        if raw then put(line, L["\226\128\156%s\226\128\157"]:format(NS.Clean.Shown(raw))) else line:Hide() end
     end
     card.warning:SetShown(s.alsoCatches > 0)
     if s.alsoCatches > 0 then

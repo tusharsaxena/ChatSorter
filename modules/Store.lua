@@ -9,6 +9,9 @@ NS.Store = Store
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
+--- The same for a long ad of the same side and tags: when both have as many different words as LONG. A seller who words a long ad anew keeps most
+--- of it, while two short ones may differ in the one word that counts.
+Store.SAME_LONG, Store.LONG = 0.7, 15
 --- How many of a player's latest rows a message is compared with.
 Store.LOOK_BACK = 50
 --- The most rows of one addon. One that prints a new line every second would push the players' ads off the board.
@@ -100,19 +103,24 @@ local function differentWords(row)
     return known
 end
 
--- Two lines without a word are the same when they are written the same.
-local function likeness(row, raw, c, n)
+-- How alike a row and a message are, or nil when it is not enough for a repeat. Two lines without a word are the same
+-- when they are written the same.
+local function likeness(row, raw, c, n, akin)
     local theirs = differentWords(row)
-    return NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
+    local like = NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
+    local enough = math.min(theirs.n, n) >= Store.LONG and akin(row) and Store.SAME_LONG or Store.SAME
+    return like >= enough and like or nil
 end
 
 -- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
-local function closest(list, raw, c)
+local function closest(list, raw, c, tags)
     local n, best, most = 0, nil, 0
+    local side, wanted = NS.Side.Of(c), table.concat(tags, " ")
+    local function akin(row) return row.side == side and (row.tagged or table.concat(row.tags, " ") == wanted) end
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
-        local like = likeness(list[i], raw, c, n)
-        if like >= Store.SAME and like > most then best, most = i, like end
+        local like = likeness(list[i], raw, c, n, akin)
+        if like and like > most then best, most = i, like end
     end
     return best
 end
@@ -123,11 +131,11 @@ local function identical(list, raw)
 end
 
 -- The sender's row this message repeats. It moves to the end.
-local function findRepeat(key, msg, c)
+local function findRepeat(key, msg, c, tags)
     local list = bySender[key]
     if not list then return nil end
     local best
-    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c) end
+    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c, tags) end
     if not best then return nil end
     local row = table.remove(list, best)
     list[#list + 1] = row
@@ -156,8 +164,8 @@ local function newRow(key, msg, now)
     return row
 end
 
--- What the board shows changed: one row, or with no id more than one.
-local function changed(id) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id) end
+-- What the board shows changed: one row, or with no id more than one. `isNew` only for a message that was filed.
+local function changed(id, isNew) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id, isNew) end
 
 --- File a message under its tags: as a repeat of a row its sender has, or as a new row. The row then says what was
 --- said last. Answers the row, whether it is new, and for a repeat the seconds since the one before. `cleaned` may be
@@ -166,7 +174,7 @@ function Store.File(msg, cleaned, tags, now)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
-    local row = findRepeat(key, msg, cleaned)
+    local row = findRepeat(key, msg, cleaned, tags)
     local isNew, quiet = row == nil, row and now - row.last
     if isNew then row = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
@@ -176,7 +184,7 @@ function Store.File(msg, cleaned, tags, now)
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
     if isNew then link(row) end
-    changed(row.id)
+    changed(row.id, isNew)
     return row, isNew, quiet
 end
 
@@ -406,6 +414,9 @@ end
 local function keyOf(who)
     return (NS.World.Db().global.mutes[who] or muted[who]) and who or personKey(who)
 end
+
+--- Whether a name as chat writes it is the player's own character.
+function Store.IsOwn(name) return personKey(name) == personKey(NS.db.keys.char) end
 
 --- Mute a player, by name or by the key of their mute, for good, or with `brief` for this session; the later choice
 --- holds. False when that is no name.

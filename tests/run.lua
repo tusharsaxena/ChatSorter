@@ -104,6 +104,10 @@ Kit.skinValues = {
     rows  = {
         { file = "modules/NotifyDots.lua", substring = "TempPortraitAlphaMask", category = "white base for tinting",
             why = "a white disc for a notification's dot, in the color the player gave the kind, with its rim in a skin token" },
+        { file = "modules/FloatTicker.lua", substring = "WHITE8X8", category = "white base for tinting",
+            why = "a flat white flash for an ad that just came, tinted by Float.Wave in the color of its tag" },
+        { file = "modules/FloatStack.lua", substring = "WHITE8X8", category = "white base for tinting",
+            why = "a flat white flash for an ad that just came, tinted by Float.Wave in the color of its tag" },
     },
 }
 
@@ -125,12 +129,32 @@ Kit.skinSwitch = {
             NS.NotifyList.Show()
             return NS.NotifyList.Frame()
         end, reset = function() NS.NotifyList.Hide() NS.Notify.Clear() end },
+        { name = "the floating ring", build = function()
+            NS.Float.Sync()
+            return NS.Float.Frame("ring")
+        end },
+        { name = "the ring's list", build = function()
+            local ring = NS.Float.Frame("ring")
+            ring:GetScript("OnEnter")(ring)
+            return ring.peek
+        end, reset = function() NS.Float.Frame("ring").peek:Hide() end },
+        { name = "the floating ticker", build = function()
+            NS.Float.Sync()
+            return NS.Float.Frame("ticker")
+        end },
+        { name = "the floating tag stack", build = function()
+            NS.SetByPath("float.stack.on", true)
+            return NS.Float.Frame("stack")
+        end, reset = function() NS.SetByPath("float.stack.on", false) end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
         end, reset = function() NS.DebugLog:Hide() end },
     },
 }
+
+-- The missing-globals gate reads what the client loads; the chat log scripts run on a plain Lua and never ship.
+Kit.clientGlobals = { skip = { "tools/" } }
 
 Kit.run{
     dir = "tests/",
@@ -157,6 +181,7 @@ Kit.run{
         "test_rules",
         "test_side",
         "test_defaults",
+        "test_chatlog_tools",
         "test_store",
         "test_judge",
         "test_listen",
@@ -169,7 +194,9 @@ Kit.run{
         "test_tags_tab",
         "test_suggest",
         "test_notify",
+        "test_float",
         "test_settings",
+        "test_chat_menu",
         "test_first_run",
         "test_demo",
         "test_surface_parity",
