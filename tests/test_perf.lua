@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine learnStep")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep")
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -30,6 +30,22 @@ test("perf: chatLine is noted for each line while a capture is on, and never whi
     m.__fire("CHAT_MSG_SAY", "good morning", "Mocka")
     iNS.Perf.on = false
     assertEqual(seen, 1)
+end)
+
+test("perf: addonLine and addonBatch are noted while a capture is on, and never while it is off", function()
+    -- red under: a hook or a batch with no bracket, or one that notes with capture off
+    local iNS, _, m = T.enableAddon{ mock = dofile("tests/chat_client.lua").install }
+    m.__stack = "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>"
+    local seen = {}
+    iNS.Perf.Note = function(key) seen[#seen + 1] = key end
+    m.DEFAULT_CHAT_FRAME:AddMessage("sample line one")
+    m.__fireTimers()
+    assertEqual(#seen, 0)
+    iNS.Perf.on = true
+    m.DEFAULT_CHAT_FRAME:AddMessage("sample line two")
+    m.__fireTimers()
+    iNS.Perf.on = false
+    assertEqual(table.concat(seen, " "), "addonLine addonBatch")
 end)
 
 test("perf: learnStep is noted for each step while a capture is on, and never while it is off", function()

@@ -46,3 +46,9 @@ C.WINDOW = {
     NAME = "ChatSorterWindow", WIDTH = 1000, HEIGHT = 600, MIN_W = 760, MIN_H = 420,
     INSET = 6,      -- the body's side margin
 }
+
+-- WHETHER ANOTHER ADDON'S LINE MAY BE TAKEN OUT OF CHAT (modules/AddonLines.lua). Off until `/cs probe` has been run
+-- on both clients and shows that the game's own lines are never taken for an addon's (docs/retail-probes.md and
+-- docs/forever-probes.md, P-REMOVE to P-TAINT). Off, such a line is still traced to its addon and filed, and stays in
+-- chat. To turn it on, set it to true: nothing else depends on it, and the tests cover both.
+C.HIDE_ADDON_LINES = false

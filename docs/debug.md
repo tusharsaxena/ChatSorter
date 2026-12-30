@@ -5,7 +5,7 @@
 LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/cs debug` toggles the window;
 `/cs debug on` and `/cs debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window.
-Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), `[Listen]` (hiding paused or on, a line left in chat by an error), `[Learn]` (learning on or off, a suggestion made or answered, by id), plus the library's own `[Cmd]`, `[Cfg]`,
+Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), `[Listen]` (hiding paused or on, a line left in chat by an error), `[Addon]` (an addon's chat setting changed, a line left in chat by an error), `[Learn]` (learning on or off, a suggestion made or answered, by id), plus the library's own `[Cmd]`, `[Cfg]`,
 `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
@@ -28,6 +28,8 @@ The sections, in order:
 - **board**: how many rows there are, how long they are kept and how many players are muted. Never who or what.
 - **listening**: which chat events are read, whether hiding is paused, whether the client took the filters, and how many lines an
   error left in chat.
+- **addon lines**: whether hiding them is switched on, how many windows are hooked, whether typed commands are heard, and how many lines
+  were filed, taken out, too many at once, and left by an error. Never a line.
 - **learning**: whether it is on, how many messages, phrases and suggestions it holds, and its limits. Never a phrase or an example.
 - **rejected**: any event the client refused to register.
 

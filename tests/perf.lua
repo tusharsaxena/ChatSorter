@@ -192,6 +192,41 @@ repeat
 until finished
 rows[#rows + 1] = { name = "learn_search_step", iters = steps, ms = longest, api = 0, bytes = 0, limit = 4 * NS.Learn.STEP_MS * PB.FACTOR }
 
+-- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
+-- STEP_MS. Each step may run past that by one line and the last one also empties the window, so four times it holds.
+local LineChat = dofile("tests/chat_client.lua")
+local am, aNS = buildMocks(), {}
+LineChat.install(am)
+_G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
+Loader.loadAll(Loader.libKa0sFiles(), aNS, am)
+Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), aNS, am)
+aNS.addon:OnInitialize()
+aNS.db.profile.skin.pickerSeen = true
+aNS.addon:OnEnable()
+aNS.Constants.HIDE_ADDON_LINES = true
+am.debugprofilestop = function() return os.clock() * 1000 end
+am.__stack = ("[Interface/AddOns/Blizzard_SharedXML/a.lua]:9: in function <x>\n"):rep(6)
+    .. "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>\n" .. ("[C]: in function `pcall'\n"):rep(8)
+local addonLine = 0
+local function printLine()
+    addonLine = addonLine + 1
+    am.DEFAULT_CHAT_FRAME:AddMessage(("|cff33ff99Mock|r: sample%d loaded with %d things and %s more, ready to go"):format(addonLine,
+        addonLine, words[addonLine % 3000 + 1]))
+end
+aNS.AddonLines.MAX_WAITING = 5000
+local noted = judged("addon_line_noted", 2000, 0.1, printLine)
+repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
+for _ = 1, 100 do printLine() end
+local burstSteps, burstLongest, burstTotal = 0, 0, 0
+repeat
+    local t0 = os.clock()
+    am.__fireTimers()
+    local ms = (os.clock() - t0) * 1000
+    burstSteps, burstLongest, burstTotal = burstSteps + 1, math.max(burstLongest, ms), burstTotal + ms
+until #am.DEFAULT_CHAT_FRAME.store == 0
+rows[#rows + 1] = noted
+rows[#rows + 1] = { name = "addon_burst_100_step", iters = burstSteps, ms = burstLongest, api = 0, bytes = 0, limit = 4 * aNS.AddonLines.STEP_MS * PB.FACTOR }
+
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
@@ -203,6 +238,7 @@ for _, r in ipairs(rows) do
 end
 print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
 print(("one search for suggestions: %.0f ms in %d steps, the longest %.1f ms, %d found"):format(total, steps, longest, #NS.Learn.Suggestions()))
+print(("a hundred addon lines at once: %.1f ms in %d steps, the longest %.1f ms"):format(burstTotal, burstSteps, burstLongest))
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
 

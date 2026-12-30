@@ -102,6 +102,8 @@ modules\Judge.lua
 # and NS.STAND_DOWN they add their steps to at FILE SCOPE. Learn first: chat is listened to once everything else is up.
 modules\Learn.lua
 modules\Listen.lua
+# LOAD-BEARING: like them. After Listen, whose stand-up step gives the judge its seam.
+modules\AddonLines.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

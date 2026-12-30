@@ -19,6 +19,7 @@
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); `["#name"]` sets one custom channel. No control sets it yet (CS-SET) |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat }`, a tag's chat setting where it differs from the tag's own start |
+| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. No control sets it yet (CS-TABS) |
 
 ## Realm and faction
 
@@ -31,7 +32,7 @@ AceDB's `factionrealm` part: the people a character can reach. No profile switch
 
 ## Session-only state
 
-`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the messages learning
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, the addon lines that wait for the next frame, the messages learning
 holds and who said them, and the rows and open suggestions when `keep` is `0`. Never saved.
 
 ## Global
@@ -83,7 +84,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | Field of a row | Holds |
 |---|---|
 | `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
-| `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon` |
+| `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
 | `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them |
 | `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |

@@ -31,6 +31,8 @@ NS.Perf = lib:New({
     -- Each is reached by a real bracket (tests/test_perf.lua):
     buckets   = {
         { key = "chatLine" },   -- modules/Listen.lua, one chat line read, once for the event and once a window
+        { key = "addonLine" },  -- modules/AddonLines.lua, one line without a chat event traced to its addon
+        { key = "addonBatch" }, -- modules/AddonLines.lua, one step of filing them and taking them out
         { key = "learnStep" },  -- modules/Learn.lua, one step of looking for suggestions
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.

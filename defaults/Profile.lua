@@ -26,6 +26,9 @@ NS.defaults = {
         -- Each tag's chat setting where it differs from the tag's own start: id -> { chat = "show" | "once" | "hide" |
         -- "block" } (modules/Judge.lua, the one writer).
         tags = {},
+        -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
+        -- not saved (modules/AddonLines.lua, the one writer).
+        addons = {},
         -- Which chat is read (modules/Listen.lua). `custom` is every channel a player made; one of them can be set on
         -- its own as ["#name"], the name in lower case. Whispers are not here because they are never read.
         watch = {

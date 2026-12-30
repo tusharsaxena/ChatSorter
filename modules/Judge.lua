@@ -101,6 +101,15 @@ local function hides(row, show, known, quiet)
     return hidden
 end
 
+-- Judged by the row's own tags, which the player may have changed.
+local function verdictOf(row, known, quiet)
+    local show = Judge.Decide(row.tags)
+    return {
+        tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
+        muted = false, known = known,
+    }
+end
+
 local cleaned      -- filled again for every message
 
 local function judge(msg)
@@ -115,11 +124,19 @@ local function judge(msg)
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
     local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
-    local show = Judge.Decide(row.tags)      -- the row's own, which the player may have changed
-    return {
-        tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
-        muted = false, known = known,
-    }, cleaned
+    return verdictOf(row, known, quiet), cleaned
+end
+
+-- The tag of what other addons print; the lines have no rules, so nothing else gives it.
+local ADDON_TAG = "addons"
+
+--- Judge a line another addon printed: { kind = "addon", addon, raw }. It is always filed, under the Addons tag, as long as
+--- there is that tag. With `keep` chat shows it whatever the tag says. Answers a verdict, as Judge.Message does.
+function Judge.AddonLine(msg, keep)
+    if not seam or hasSecret(msg) or not NS.Rules.Get("tags", ADDON_TAG) then return PASS end
+    cleaned = NS.Clean.Text(msg.raw, cleaned)
+    local row, _, quiet = NS.Store.File(msg, cleaned, { ADDON_TAG }, seam.now())
+    return verdictOf(row, keep and "kept" or nil, quiet)
 end
 
 --- Judge a message { lineID, channel, sender, guid, raw, kind }. Answers { tags, show, hidden, filed, row, muted, known }:

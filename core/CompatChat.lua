@@ -72,6 +72,12 @@ function Compat.DefaultChatFrame() return DEFAULT_CHAT_FRAME end
 
 local MAX_CHAT_WINDOWS = 10   -- the client's Constants.ChatFrameConstants.MaxChatWindows, on both clients
 
+local function isOpenWindow(frame, i)
+    local active = FCF_IsChatWindowIndexActive
+    return type(frame) == "table" and frame ~= COMBATLOG and not frame.isTemporary
+        and (frame == DEFAULT_CHAT_FRAME or active == nil or active(i))
+end
+
 --- The chat windows the player has open. Three kinds are left out:
 ---  - one that is not open: the client copies lines into it when it pops a conversation out, and a hook
 ---    there makes that copy fail half way;
@@ -79,60 +85,102 @@ local MAX_CHAT_WINDOWS = 10   -- the client's Constants.ChatFrameConstants.MaxCh
 ---  - the combat log, which gets a line for every blow.
 --- @return table
 function Compat.OpenChatFrames()
-    local out, active = {}, FCF_IsChatWindowIndexActive
+    local out = {}
     for i = 1, MAX_CHAT_WINDOWS do
         local frame = _G["ChatFrame" .. i]
-        if type(frame) == "table" and frame ~= COMBATLOG and not frame.isTemporary
-            and (frame == DEFAULT_CHAT_FRAME or active == nil or active(i)) then
-            out[#out + 1] = frame
-        end
+        if isOpenWindow(frame, i) then out[#out + 1] = frame end
     end
     if #out == 0 and DEFAULT_CHAT_FRAME then out[1] = DEFAULT_CHAT_FRAME end
     return out
 end
 
+--- Whether this is one of them now. A hook outlives its window, which the client may use again for whispers.
+--- @return boolean
+function Compat.IsOpenChatFrame(frame)
+    if frame == DEFAULT_CHAT_FRAME then return true end
+    for i = 1, MAX_CHAT_WINDOWS do
+        if _G["ChatFrame" .. i] == frame then return isOpenWindow(frame, i) and true or false end
+    end
+    return false
+end
+
 --- Hear every line a chat window is given, after the window has it: a post-hook, so AddMessage itself is
 --- never replaced. There is no way to take a hook out again, so `armed` is asked first and a line costs
---- one call while nothing listens. `fn` gets the window, the text (which may be secret), the chat event
+--- one call while nothing listens. It is handed the chat event and the client's chat history id, which only the
+--- game's own chat lines carry (either may be secret), so a line can be passed over before its stack is read. `fn` gets the window, the text (which may be secret), the chat event
 --- the game's own handler passes with a player's line (nil for anything else) and the call stack.
 --- @return boolean hooked
 function Compat.HookChatLines(frame, armed, fn)
     if hooksecurefunc == nil or type(frame) ~= "table" or type(frame.AddMessage) ~= "function" then return false end
-    hooksecurefunc(frame, "AddMessage", function(self, text, _, _, _, _, _, _, event)
+    hooksecurefunc(frame, "AddMessage", function(self, text, _, _, _, _, accessID, _, event)
         -- level 2 leaves this function out of the stack
-        if armed() then fn(self, text, event, debugstack and debugstack(2, 30, 10)) end
+        if armed(event, accessID) then fn(self, text, event, debugstack and debugstack(2, 30, 10)) end
     end)
     return true
 end
 
---- Call fn(text, r, g, b) for every line a window holds, oldest first. A secret line is skipped.
+local function canRead(frame)
+    return type(frame.GetNumMessages) == "function" and type(frame.GetMessageInfo) == "function"
+end
+
+--- The newest line a window holds as it is stored, and its chat event; either may be secret. Nil when there is none.
+function Compat.NewestChatLine(frame)
+    if not canRead(frame) then return nil end
+    local text, _, _, _, _, _, _, event = frame:GetMessageInfo(frame:GetNumMessages())
+    return text, event
+end
+
+--- Call fn(text, r, g, b, event) for every line a window holds, oldest first. A secret line is skipped; `event` may be
+--- secret.
 --- @return boolean whether the window can be read
 function Compat.EachChatLine(frame, fn)
-    if type(frame.GetNumMessages) ~= "function" or type(frame.GetMessageInfo) ~= "function" then return false end
+    if not canRead(frame) then return false end
     for i = 1, frame:GetNumMessages() do
-        local text, r, g, b = frame:GetMessageInfo(i)
-        if not isSecret(text) and type(text) == "string" then fn(text, r, g, b) end
+        local text, r, g, b, _, _, _, event = frame:GetMessageInfo(i)
+        if not isSecret(text) and type(text) == "string" then fn(text, r, g, b, event) end
     end
     return true
+end
+
+-- What may stand between the time another addon puts in front of a stored line and the line itself.
+local STAMP_REST = "[%d%s:.%])|rcAPMapm-]"
+local STAMP_MOST = 16
+
+-- Which of the wanted texts a stored line is: the same text, or the same behind a time ("[12:05] text", EllesmereUI's
+-- chat does that after the line was written). Never a secret line, and never one with a chat event: that is chat.
+local function wantedText(wants, text, event)
+    if isSecret(text) or type(text) ~= "string" or isSecret(event) or event ~= nil then return nil end
+    if wants[text] then return text end
+    local start = text:match("^|c%x%x%x%x%x%x%x%x()") or 1
+    local from = text:match("^[%[(]?%d%d?:%d%d()", start)
+    if not from then return nil end
+    for at = from, from + STAMP_MOST do
+        local rest = text:sub(at)
+        if wants[rest] then return rest end
+        if not rest:find("^" .. STAMP_REST) then return nil end
+    end
 end
 
 --- Take lines out of a chat window through its own RemoveMessagesByPredicate, in one pass. `wants` says how
 --- many of each exact text to take; the newest go, so an older line with the same text stays. The client
 --- walks the lines oldest first on both clients (Blizzard_SharedXML's CircularBufferMixin:RemoveIf). A
---- secret line is never compared and never goes.
+--- secret line is never compared and never goes, and neither does one that carries a chat event. A line that got a
+--- time in front of it after it was written still counts as the same text.
 --- @param wants table { [text] = count }
 --- @return number|nil removed nil where the window cannot do it
 function Compat.RemoveNewestLines(frame, wants)
     if type(frame.RemoveMessagesByPredicate) ~= "function" then return nil end
     local left, removed = {}, 0
-    if not Compat.EachChatLine(frame, function(text)
-        if wants[text] then left[text] = (left[text] or 0) + 1 end
+    if not Compat.EachChatLine(frame, function(text, _, _, _, event)
+        local key = wantedText(wants, text, event)
+        if key then left[key] = (left[key] or 0) + 1 end
     end) then return nil end
-    frame:RemoveMessagesByPredicate(function(text)
-        if isSecret(text) or text == nil or not wants[text] then return false end
-        local n = left[text] or 0
-        left[text] = n - 1
-        if n > wants[text] then return false end
+    frame:RemoveMessagesByPredicate(function(text, _, _, _, _, _, _, event)
+        local key = wantedText(wants, text, event)
+        if not key then return false end
+        local n = left[key] or 0
+        left[key] = n - 1
+        if n > wants[key] then return false end
         removed = removed + 1
         return true
     end)
@@ -179,18 +227,51 @@ local function isChatHandler(line)
     return line:find("ChatFrameOverrides.lua", 1, true) ~= nil or line:find("MessageEventHandler", 1, true) ~= nil
 end
 
+-- A function called AddMessage, such as the one an addon that changes chat puts in the window's place. Every line goes
+-- through it, the game's too, so it says nothing about who wrote one.
+local function isRelay(line) return line:find("in function .?[%w_.:]*AddMessage") ~= nil end
+
 --- Read a call stack: the first addon on it that is neither Blizzard's nor a library, and whether it goes
---- through the game's chat event handler.
---- @return string|nil addon, boolean handler
+--- through the game's chat event handler. An addon that only passed the line on is named when there is no other, and
+--- then `relayed` is true.
+--- @return string|nil addon, boolean handler, boolean relayed
 function Compat.StackOwner(stack)
-    if isSecret(stack) or type(stack) ~= "string" then return nil, false end
-    local addon, handler = nil, false
+    if isSecret(stack) or type(stack) ~= "string" then return nil, false, false end
+    local addon, relay, handler = nil, nil, false
     for line in stack:gmatch("[^\r\n]+") do
         handler = handler or isChatHandler(line)
         local folder = not addon and line:match("AddOns[/\\]([^/\\%]:]+)[/\\]")
-        if folder and not folder:find("^Blizzard_") and not isLibrary(folder, line) then addon = folder end
+        if folder and not folder:find("^Blizzard_") and not isLibrary(folder, line) then
+            if isRelay(line) then relay = relay or folder else addon = folder end
+        end
     end
-    return addon, handler
+    return addon or relay, handler, addon == nil and relay ~= nil
+end
+
+--- Whether a call stack goes through the game's chat edit box, which runs every slash command, a macro's too.
+--- @return boolean
+function Compat.IsCommandStack(stack)
+    return not isSecret(stack) and type(stack) == "string" and stack:find("ChatFrameEditBox", 1, true) ~= nil
+end
+
+local PRE_SEND = "ChatFrame.OnEditBoxPreSendText"
+
+--- Call fn each time the player sends off a slash command, after it ran; nil takes the call out again. The client
+--- announces every line that is sent, for addons to hear, and a command has emptied the edit box by then. Only whether
+--- it is empty is asked. One owner at a time. Answers whether the client has the announcement.
+--- @return boolean
+function Compat.OnTypedCommand(owner, fn)
+    local registry = EventRegistry
+    if type(registry) ~= "table" or type(registry.RegisterCallback) ~= "function" then return false end
+    if not fn then
+        registry:UnregisterCallback(PRE_SEND, owner)
+        return true
+    end
+    registry:RegisterCallback(PRE_SEND, function(_, editBox)
+        local text = editBox and editBox.GetText and editBox:GetText()
+        if not isSecret(text) and text == "" then fn() end
+    end, owner)
+    return true
 end
 
 -- ── Who said it, and when ──────────────────────────────────────────────────────────────────────

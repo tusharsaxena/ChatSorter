@@ -23,14 +23,14 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, learning mode, the listener, the addon lines, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched and each tag's chat setting), the board's rows per realm and
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched and each tag's and addon's chat setting), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
 list, how long ads are kept, and learning mode's limits, counts and suggestions). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
@@ -47,6 +47,7 @@ State no control sets, with its one owner (architecture-§5):
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` |
 | `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat` |
+| `profile.addons` | `modules/AddonLines.lua` | `AddonLines.SetChat` |
 | `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
 | `global.learned`, `global.learn.on` | `modules/Learn.lua` | counting and the search; `Learn.Accept`, `Learn.Dismiss`, `Learn.Allow`, `Learn.SetOn`, `Learn.Clear`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
@@ -54,7 +55,7 @@ State no control sets, with its one owner (architecture-§5):
 
 ## Message Bus
 
-Four messages. `NS.MSG` is strict, so a misspelled constant raises.
+Five messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
@@ -65,6 +66,8 @@ Four messages. `NS.MSG` is strict, so a misspelled constant raises.
   subscribes yet; the board will (CS-BOARD).
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. Nothing subscribes yet; the Rules tab and the notifications will (CS-SUGGEST, CS-NOTIFY).
+- `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
+  `{ taken, rows }`: how many went out of chat and the ids of their rows. Nothing subscribes yet; the notifications will (CS-NOTIFY).
 
 ## Slash Commands
 
@@ -78,7 +81,8 @@ works: [slash-dispatch.md](slash-dispatch.md).
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all
 and the stand-up registers them again (slash-commands-§7). `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`
-are heard only while `/cs probe watch` runs. The lifecycle and the latch: [data-flow.md](data-flow.md).
+are heard only while `/cs probe watch` runs. The client's `ChatFrame.OnEditBoxPreSendText` announcement tells when a slash command was
+typed (`NS.Compat.OnTypedCommand`). The lifecycle and the latch: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
@@ -92,12 +96,13 @@ files them itself while its chat code loads, before any addon runs, so none is w
 filed then are other addons' commands. SMOKE: SLASH-2 checks the clash and SLASH-3 that the secure commands
 still work.
 
-`/cs probe lines` and `/cs probe watch` post-hook `AddMessage` on the chat windows that are open
-(`NS.Compat.HookChatLines`). Nothing is hooked at login. A hook cannot be taken out, so each asks one question and
-returns while no step runs. A window that is not open is never hooked: the client copies a conversation into
+At login `modules/AddonLines.lua` post-hooks `AddMessage` on the chat windows that are open (`NS.Compat.HookChatLines`), and the
+probe's steps add a hook of their own. A hook cannot be taken out, so each asks one question and
+returns while the addon is off or no step runs. The hook touches only this addon's own data; lines are taken out on the next frame, and only once
+`NS.Constants.HIDE_ADDON_LINES` is on. A window that is not open is never hooked: the client copies a conversation into
 one when it is popped out, comparing values as it goes, and a hook there would make them secret and stop the copy
 (EllesmereUI's chat documents the same). A window hooked while open and later closed keeps its hook until the next
-`/reload`. The watch also puts a filter that lets everything through on channel, say and yell for its ten
+`/reload`, so popping a conversation out into it can fail until then. The watch also puts a filter that lets everything through on channel, say and yell for its ten
 minutes. Removing a line runs the window's own `RemoveMessagesByPredicate`. Whether any of this taints chat is probe
 P-TAINT ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 
@@ -111,6 +116,10 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 - What is taken out of chat is kept but not listed yet. The window says so, and `/cs disable` puts chat back as it was.
 - Which chat is watched, the pause and learning mode's switch and limits have no control yet (CS-SET).
+- What other addons print is filed but not taken out of chat until the probe's records are in (`NS.Constants.HIDE_ADDON_LINES`).
+- An addon's line is heard only from the login on, and only in the chat windows open by then. What an addon prints before Chat Sorter
+  has started is missed.
+- When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
 - Learning mode finds suggestions, but nothing shows them yet (CS-SUGGEST). Its list of common words is English.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
@@ -145,10 +154,10 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (24 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (28 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | Four messages, not more than ten |
+| `message-bus.md` | Not applicable | Five messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

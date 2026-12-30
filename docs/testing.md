@@ -50,6 +50,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage |
 | `test_listen` | `modules/Listen.lua` over `tests/chat_client.lua`: one line in many windows or none, which chat is watched, custom channels, hidden values, no whisper, the pause, the stand-down, errors, pruning |
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
+| `test_addon_lines` | `modules/AddonLines.lua` over `tests/chat_client.lua`, hiding on and off: which lines are never claimed, the owner, command replies, equal and stamped lines, a burst, each addon's setting, errors, the stand-down |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

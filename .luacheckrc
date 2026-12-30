@@ -18,8 +18,8 @@ read_globals = {
   "CreateFrame", "UIParent", "UISpecialFrames", "tinsert", "GameTooltip",
   -- core/CompatChat.lua: the slash import, the chat windows, their lines and the channels
   "ChatFrameUtil", "DEFAULT_CHAT_FRAME", "CHAT_FRAMES", "COMBATLOG", "FCF_IsChatWindowIndexActive", "hooksecurefunc",
-  "debugstack", "EnumerateFrames", "GetChannelList", "C_ChatInfo",
-  "GetTime",                    -- modules/Probe.lua, modules/Listen.lua
+  "debugstack", "EnumerateFrames", "GetChannelList", "C_ChatInfo", "EventRegistry",
+  "GetTime",                    -- modules/Probe.lua, modules/Listen.lua, modules/AddonLines.lua
   -- core/CompatChat.lua: who said a line, the time, the client's error display
   "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
   "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps

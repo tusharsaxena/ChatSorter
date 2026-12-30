@@ -8,7 +8,7 @@ player who is not never sees the ad. Which messages match, what their tags are a
 are rules the player can change.
 
 This version reads the public channels, say and yell, hides what its placeholder rules match and keeps it. The window cannot list
-the ads yet. It also looks for messages that keep coming and that no rule matches, to suggest a rule later. It never makes one by itself.
+the ads yet. It files what other addons print as well, and leaves that in chat for now. It also looks for messages that keep coming and that no rule matches, to suggest a rule later. It never makes one by itself.
 
 `/cs probe` is a check the owner runs once on each client. It writes and removes five lines of its own, and for ten minutes
 counts what kind of lines arrive, never what they say or who wrote them.
@@ -16,8 +16,8 @@ counts what kind of lines arrive, never what they say or who wrote them.
 ## What it deliberately does not do
 
 - **It never reads whispers**, from players or Battle.net friends. No option turns that on.
-- **It never replaces the chat window's own code.** Hiding goes through the client's chat message filters,
-  and no field is written on a Blizzard frame.
+- **It never replaces the chat window's own code.** Hiding goes through the client's chat message filters, or the
+  window's own way of removing a line, and no field is written on a Blizzard frame.
 - **It never touches a secret value.** A 12.0 secret is not compared, joined, indexed or stored.
 - **It never sends chat.** Nothing goes out unless the player types it.
 

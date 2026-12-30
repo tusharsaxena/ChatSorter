@@ -67,6 +67,13 @@ local function listening(out)
     out:add(TAG, "listening: hiding paused=%s chat filters=%s lines left in chat by an error=%s", NS.Listen.IsPaused(), s.filters, s.errors)
 end
 
+-- Counts, never an addon's line.
+local function addonLines(out)
+    local s = NS.AddonLines.Status()
+    out:add(TAG, "addon lines: hiding switched on=%s windows heard=%s commands heard=%s", s.hiding, s.windows, s.commands)
+    out:add(TAG, "addon lines: filed=%s taken out=%s too many at once=%s left by an error=%s", s.filed, s.taken, s.dropped, s.errors)
+end
+
 -- Counts and limits, never a phrase or an example.
 local function learning(out)
     local s, l = NS.Learn.Status(), NS.Learn.Limits()
@@ -98,6 +105,7 @@ function NS.Diagnostics.Sections()
         { "rules", rules },
         { "board", board },
         { "listening", listening },
+        { "addon lines", addonLines },
         { "learning", learning },
         { "rejected", rejected },
     }

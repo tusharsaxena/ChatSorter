@@ -28,6 +28,12 @@
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - `test_rules` checks that every rule works on its client and names a tag that client has.
 
+## Switch hiding of addon lines on
+
+- Read the owner's probe records first: every probe from P-REMOVE to P-TAINT in `docs/retail-probes.md` and `docs/forever-probes.md`.
+- Set `C.HIDE_ADDON_LINES` to `true` in `core/Constants.lua`. The case *as shipped, hiding is off* in `tests/test_addon_lines.lua` says
+  what ships, so change it in the same commit, with the notes in `docs/data-flow.md`, `docs/ARCHITECTURE.md` and `README.md`.
+
 ## Change what learning counts
 
 - The limits' defaults are in `defaults/Profile.lua`, their ranges in `NS.Learn.LIMITS`. Common words and opening words are the `STOP` and

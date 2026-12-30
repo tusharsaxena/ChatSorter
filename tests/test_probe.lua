@@ -337,7 +337,8 @@ test("probe_watch_stops: ten minutes end it, and nothing is heard, filtered or r
     assertEqual(#m.__registrations(), before)
     local total, stacks = r.totals.lines, 0
     m.debugstack = function() stacks = stacks + 1 return "" end
-    m.DEFAULT_CHAT_FRAME:AddMessage("SampleLine")
+    -- a chat event's line, which the addon's own hook passes over (modules/AddonLines.lua)
+    m.DEFAULT_CHAT_FRAME:AddMessage("SampleLine", 1, 1, 1, 5, 6, 7, "CHAT_MSG_SAY")
     -- red under: a hook that goes on working once the watch is over
     assertEqual(stacks, 0)
     assertEqual(ns.Probe.WatchTotals(r).lines, total)

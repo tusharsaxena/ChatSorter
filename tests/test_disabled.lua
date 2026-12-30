@@ -137,7 +137,8 @@ test("disabled 6: firing every baseline event writes nothing, says nothing, show
     -- bus target.
     local events = {}
     for _, r in ipairs(M.__registrations()) do
-        if r.kind ~= "message" then
+        -- an EventRegistry callback has no target; test_addon_lines holds that one's silence
+        if r.kind ~= "message" and r.kind ~= "callback" then
             events[r.event] = events[r.event] or {}
             events[r.event][r.target] = true
         end

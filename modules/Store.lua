@@ -214,6 +214,16 @@ function Store.Count()
     return count
 end
 
+--- The addons that have rows, name -> how many.
+function Store.Addons()
+    open()
+    local out = {}
+    for _, row in pairs(rows) do
+        if row.addon then out[row.addon] = (out[row.addon] or 0) + 1 end
+    end
+    return out
+end
+
 local function blockedTags()
     local out = {}
     for _, tag in ipairs(NS.Rules.All("tags")) do out[tag.id] = NS.Judge.TagChat(tag.id) == "block" end

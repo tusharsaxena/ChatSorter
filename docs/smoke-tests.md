@@ -17,6 +17,9 @@ record each on its own `Result:` line.
 | SLASH-1..4 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe` |
 | PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
 | WIN-1..3 | [Window](#window) | Opening, moving, sizing, folding, the lock, Escape |
+| LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
+| ADDON-1..3 | [Addon lines](#addon-lines) | What other addons print: filed, still in chat, never a player's line |
+| LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..3 | [State](#state) | Off and on again, test mode, sim mode and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
@@ -144,6 +147,26 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 - Result (WoW Forever):
 
 **LISTEN-5. In an instance.** Client: both. Enter a dungeon and talk in say and party chat → every line shows and there is no Lua error.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Addon lines
+
+**ADDON-1. They stay in chat for now.** Client: both. Log in with your usual addons → what they print at login is in chat as always, with no Lua
+error. `/cs diagnostics` → under addon lines, hiding switched on is false, commands heard is true, filed is above zero and taken out is 0.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-2. Chat is untouched.** Client: both. Whisper someone and get an answer, talk in guild and party, loot something, type `/played` → every line
+shows, and filed under addon lines in `/cs diagnostics` did not grow because of them.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**ADDON-3. Answers to a command.** Client: both. Note the filed number in `/cs diagnostics`, type another addon's help command, and look again → the help
+is in chat and the number is the same.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -18,12 +18,12 @@
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
 `PLAYER_REGEN_DISABLED` is registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
-stand-down drops them.
+stand-down drops them. `modules/AddonLines.lua` also hears the client's `ChatFrame.OnEditBoxPreSendText` announcement ([Addon lines](#addon-lines)).
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, a running probe step stopped with its record kept, the chat filters taken out, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended, a running probe step stopped with its record kept, the chat filters taken out, addon lines that wait left in chat, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Listening
@@ -68,6 +68,53 @@ Choices the spec left open:
 - A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
   client hides the answer from addons.
 - Everything said in guild, party or raid counts as known. System lines have no sender, so once watched they can be hidden.
+
+## Addon lines
+
+What other addons print never passes the client's chat filters, so `modules/AddonLines.lua` post-hooks `AddMessage` on the chat windows
+that are open at login.
+
+**Hiding is switched off.** `NS.Constants.HIDE_ADDON_LINES` (`core/Constants.lua`) is `false` until the owner's `/cs probe` records are in. Lines are
+traced to their addon and filed, and stay in chat. Setting it to `true` is all it takes; the tests cover both.
+
+**Whose line it is.** Asked in this order, and the first yes leaves the line alone, unfiled:
+
+1. It carries a chat event or a chat history id. The game puts them on what players say, whispers among it. The line is passed over
+   before its text or its call stack is read.
+2. Its text or its call stack is hidden from addons.
+3. The call stack goes through the game's chat handler, which also covers system lines.
+4. The call stack names no addon. Blizzard's folders and shared libraries do not count (`NS.Compat.StackOwner`). An addon that only passes lines
+   on, through its own function called `AddMessage`, is skipped too: everything goes through it, the game's lines as well.
+5. It is this addon's own.
+6. It answers a slash command (below).
+7. It holds a link to a player or a channel. An addon may write saved chat back into the window, with whispers in it.
+8. It is blank, or the window has been closed or became a whisper's since it was hooked.
+
+**On the next frame** the lines that came are filed, each as a row of kind `addon` with the Addons tag, through `NS.Judge.AddonLine`. The
+rules are not asked. Then each window is gone over once, however many lines go. Filing takes about 4 ms a frame
+(`STEP_MS`); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
+
+**A line stays in chat** when hiding is switched off or paused, when its addon is set to *Show* (`NS.AddonLines.SetChat`, saved in the
+profile), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
+
+**Finding it again.** A line is looked for as the window stored it, also behind a time that was put in front later, as EllesmereUI's
+chat does. Only the newest with that text goes, and none that carries a chat event. A line that is not in the window as it was
+printed stays, so that no other is taken for it.
+
+**Slash commands.** What any addon prints while a slash command runs and for two seconds after stays in chat. The client announces
+every line the player sends (`ChatFrame.OnEditBoxPreSendText`), and a command has emptied the edit box by then; nothing else of it is read. A
+macro's command is seen on the call stack.
+
+**EllesmereUI's chat** draws its own copy of each line. From its source, the copy of a line that was taken out goes when the next
+line of chat arrives. Chat Sorter does not touch it. Probe P-COPY checks it.
+
+Choices the spec left open:
+
+- An answer to a command is not filed either: the player has just read it.
+- A line longer than 300 bytes (`MAX_TEXT`) is filed cut short, never inside a link, a color or a letter.
+- The same line printed into two windows counts once.
+- If the player removes the Addons tag, addon lines stay in chat and are not filed.
+- At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
 
 ## Cleaning a line
 

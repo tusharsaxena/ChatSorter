@@ -65,4 +65,7 @@ NS.MSG = Bus.Catalog(addonName, {
     ROWS_CHANGED = "Ka0s_ChatSorter_RowsChanged",
     -- modules/Learn.lua when the open suggestions changed. Payload: the id of a new one, or nil for any other change.
     SUGGESTIONS_CHANGED = "Ka0s_ChatSorter_SuggestionsChanged",
+    -- modules/AddonLines.lua once for each batch of lines other addons printed, however many came. Payload: a table
+    -- { taken, rows }: how many went out of chat, and the ids of the rows they were filed under, each once.
+    ADDON_LINES = "Ka0s_ChatSorter_AddonLines",
 })

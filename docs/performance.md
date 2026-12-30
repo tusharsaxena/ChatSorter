@@ -4,8 +4,9 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ChatSo
 
 ## Buckets
 
-Two. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
-notes it four times. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions. A bucket is bracketed in the gated shape (performance-§2):
+Four. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
+notes it four times. `addonLine` (`modules/AddonLines.lua`) is a line without a chat event traced to its addon, inside the hook, and
+`addonBatch` one step of filing such lines and taking them out. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions. A bucket is bracketed in the gated shape (performance-§2):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -42,6 +43,10 @@ about 0.03 ms.
 and talk, `learn_busy_longest` a line of full length from a new sender. They took about 0.07 and 0.11 ms, about 0.02 and 0.03 ms of
 it for cleaning, which the judge has done by then. `learn_search_step` is the longest step of a whole search over that, held to
 four times the 1 ms it aims for: a step ends at the next place it can stop. The search took about 80 ms in 80 steps.
+
+**Addon lines** have 0.1 ms in the hook (`addon_line_noted`; it took about 0.02 ms, without the client's own call stack, which only an
+in-game capture can tell). `addon_burst_100_step` is the longest step of a hundred different lines at once, held to four times
+`STEP_MS`. The hundred took about 30 ms in 7 steps, the longest 4.5 ms.
 
 ## Large data
 

@@ -75,6 +75,47 @@ test("compat chat: a stack through the game's chat handler says so, whoever else
     assertEqual(select(2, ns.Compat.StackOwner("...in function `MessageEventHandler'")), true)
 end)
 
+test("compat chat: an addon that only passes a line on is not its owner", function()
+    local ns = boot()
+    local relay = "[Interface/AddOns/MockSkin/chat.lua]:4: in function `AddMessage'"
+    local addon, _, relayed = ns.Compat.StackOwner(relay .. "\n[Interface/AddOns/MockTalker/core.lua]:4: in function <x>")
+    assertEqual(addon, "MockTalker")
+    assertEqual(relayed, false)
+    -- red under: a line of the game's own code blamed on the addon that changed the window
+    addon, _, relayed = ns.Compat.StackOwner(relay .. "\n[Interface/AddOns/Blizzard_ChatFrameBase/Shared/SlashCommands.lua]:852: x")
+    assertEqual(addon, "MockSkin")
+    assertEqual(relayed, true)
+end)
+
+test("compat chat: a line with a chat event never goes, and one that got a time in front does", function()
+    local ns, m = boot()
+    local f = Chat.window(m, "Mock")
+    local function chatLine(text) return { text, 1, 1, 1, 5, nil, nil, "CHAT_MSG_SAY" } end
+    f.store = { { "12:05 a", 1 }, { "|cff888888[12:06:07 PM]|r a", 2 }, { "Mocka: a", 3 }, chatLine("a"), chatLine("12:07 a"),
+                { "12:05 Mocka: a", 5 }, { "12:07 |cff00ff00b|r", 6 } }
+    assertEqual(ns.Compat.RemoveNewestLines(f, { a = 1, ["|cff00ff00b|r"] = 1 }), 2)
+    assertEqual(texts(f), "12:05 a1,Mocka: a3,a1,12:07 a1,12:05 Mocka: a5")
+end)
+
+test("compat chat: a typed command is announced, talk is not, and a hidden text raises nothing", function()
+    local ns, m = boot()
+    local restore = T.installSecretValue(m)
+    local heard, owner = 0, {}
+    assertTrue(ns.Compat.OnTypedCommand(owner, function() heard = heard + 1 end))
+    local function send(text) m.EventRegistry:TriggerEvent("ChatFrame.OnEditBoxPreSendText", { GetText = function() return text end }) end
+    send("good morning")
+    send(T.secret(""))
+    assertEqual(heard, 0)
+    send("")
+    assertEqual(heard, 1)
+    ns.Compat.OnTypedCommand(owner, nil)
+    send("")
+    restore()
+    assertEqual(heard, 1)
+    m.EventRegistry = nil
+    assertEqual(ns.Compat.OnTypedCommand(owner, function() end), false)
+end)
+
 test("compat chat: no stack, or a secret one, has no owner and raises nothing", function()
     local ns, m = boot()
     local restore = T.installSecretValue(m)

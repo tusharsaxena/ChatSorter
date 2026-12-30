@@ -25,19 +25,23 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `LoadedAddOns` | every loaded addon's name and version | `C_AddOns` |
 | `JoinedChannels` | the player's channels, each with the client's record of it; nil when there is no list | `GetChannelList`, `C_ChatInfo.GetChannelInfoFromIdentifier` |
 | `DefaultChatFrame`, `OpenChatFrames` | the main chat window; the open ones, less the combat log and temporary (whisper) windows | the client |
-| `HookChatLines(frame, armed, fn)` | a post-hook on one window's `AddMessage`; `armed` is asked before anything else | `hooksecurefunc`, `debugstack` |
+| `IsOpenChatFrame(frame)` | whether a window is one of those now | the client |
+| `HookChatLines(frame, armed, fn)` | a post-hook on one window's `AddMessage`; `armed(event, accessID)` is asked before the call stack is read | `hooksecurefunc`, `debugstack` |
 | `EachChatLine(frame, fn)` | a window's readable lines, oldest first; a secret one is skipped | `GetNumMessages`, `GetMessageInfo` |
-| `RemoveNewestLines(frame, wants)` | takes the newest lines with given texts out, in one pass; nil when it cannot | `RemoveMessagesByPredicate` |
+| `NewestChatLine(frame)` | the newest line as stored, and its chat event | `GetNumMessages`, `GetMessageInfo` |
+| `RemoveNewestLines(frame, wants)` | takes the newest lines with given texts out, in one pass, also behind a time; never one with a chat event; nil when it cannot | `RemoveMessagesByPredicate` |
 | `OtherMessageFrames` | message windows that are not the game's; walks every frame, so for a typed command only | `EnumerateFrames` |
-| `StackOwner(stack)` | the first addon on a call stack that is neither Blizzard's nor a library, and whether the game's chat handler is on it | text only |
+| `StackOwner(stack)` | the first addon on a call stack that is neither Blizzard's nor a library, whether the game's chat handler is on it, and whether that addon only passed the line on | text only |
+| `IsCommandStack(stack)` | whether a call stack goes through the chat edit box | text only |
+| `OnTypedCommand(owner, fn)` | calls `fn` after each slash command the player sends; nil takes it out; whether the client has it | `EventRegistry` |
 | `KnownSender(guid)` | `self`, `friend`, `guild`, `group`, nil for a stranger, `unsure` without a guid; a hidden answer counts as yes | `UnitGUID`, `C_FriendList.IsFriend`, `C_BattleNet.GetAccountInfoByGUID`, `IsGuildMember`, `IsGUIDInGroup` |
 | `ServerTime` | seconds that go on counting between sessions | `GetServerTime`, else `time` |
 | `ReportError(err)` | nothing; hands a caught error to the client's error display | `geterrorhandler` |
 | `AddChatFilter`, `RemoveChatFilter` | one chat event's filter; whether the client has the call | `ChatFrameUtil` |
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
-the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`). A new member goes in a
+the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`, `IsCommandStack`). A new member goes in a
 family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that).
 
-The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the other chat members are the in-game probe's alone so far. What they assume of each client is in
+The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the addon lines use the windows, the hook, the stack and the commands. The rest is the in-game probe's alone. What they assume of each client is in
 [retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

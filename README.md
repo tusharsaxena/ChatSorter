@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-333%2F333_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-361%2F361_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -54,6 +54,8 @@ It reads trade, services, group finder, general and player-made channels, plus s
 message with a list of rules. A rule gives a message one
 or more tags, like Summons or Gold selling, and decides whether it stays in your chat. You'll be able to change
 the rules and write your own.
+
+It also keeps a copy of what your other addons print. Those lines stay in your chat for now.
 
 Your own messages always stay in your chat, and so do those from friends, your guild and your group. If something goes
 wrong while a message is being checked, it stays too.

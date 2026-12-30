@@ -82,13 +82,16 @@ Total.
 - compat: the combat read answers a plain boolean, and the API's absence answers no
 - compat: the guard tells a secret from a plain value
 
-### test_compat_chat.lua (10)
+### test_compat_chat.lua (13)
 
 - compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
 - compat chat: a window that cannot remove lines answers nil
 - compat chat: open windows only; not the combat log, a closed window or a whisper's
 - compat chat: the owner is the first addon that is not Blizzard's and not a library
 - compat chat: a stack through the game's chat handler says so, whoever else is on it
+- compat chat: an addon that only passes a line on is not its owner
+- compat chat: a line with a chat event never goes, and one that got a time in front does
+- compat chat: a typed command is announced, talk is not, and a hidden text raises nothing
 - compat chat: no stack, or a secret one, has no owner and raises nothing
 - compat chat: a hook costs nothing while it is not armed, and hands on the event
 - compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over
@@ -152,11 +155,12 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (4)
+### test_perf.lua (5)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
 - perf: chatLine is noted for each line while a capture is on, and never while it is off
+- perf: addonLine and addonBatch are noted while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
@@ -318,6 +322,33 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
+### test_addon_lines.lua (24)
+
+- addons: as shipped, hiding is off: a line is traced and filed, and stays in chat
+- addons: with hiding on, the line goes on the next frame and is on the board
+- addons_player_lines_never_claimed
+- addons_game_handler_on_stack_kept
+- addons_blames_first_addon_folder
+- addons_skips_shared_libraries
+- addons_command_reply_kept_two_seconds
+- addons: a macro's slash command counts as one
+- addons_own_lines_kept
+- addons_newest_identical_only
+- addons_secret_kept
+- addons_burst_one_pass
+- addons: a burst that takes too long is filed over several frames and still goes in one pass
+- addons: past the most that may wait, a line stays in chat and is counted
+- addons_per_addon_show
+- addons: the Addons tag's own setting counts too, and without the tag nothing is filed
+- addons: a pause shows the lines and still files them
+- addons: a line printed into two windows goes from both and counts once; one printed twice counts twice
+- addons: a line another addon stamped before or after our hook is found as it is stored
+- addons: a closed window or a whisper's is never hooked, nor heard once it becomes one
+- addons: a long line is filed cut short, never inside a link, a letter or a color, and still taken out whole
+- addons: an error leaves the line in chat and is reported once
+- addons: while the addon is off a line costs one question, and what waited stays
+- addons: a client that lacks the calls is left alone
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -469,13 +500,13 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 10 |
 | test_compat.lua | 4 |
-| test_compat_chat.lua | 10 |
+| test_compat_chat.lua | 13 |
 | test_launcher.lua | 5 |
 | test_window.lua | 19 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 4 |
+| test_perf.lua | 5 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
@@ -484,6 +515,7 @@ Total.
 | test_judge.lua | 12 |
 | test_listen.lua | 22 |
 | test_learn.lua | 33 |
+| test_addon_lines.lua | 24 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -499,4 +531,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **333** |
+| **Total** | **361** |
