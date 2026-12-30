@@ -768,6 +768,13 @@ function Rules.Match(c, channel, again)
     return hits or NONE, partly
 end
 
+--- Whether a rule, saved or not, gives a tag that is there. A draft may name one that was removed since.
+function Rules.GivesTag(rule)
+    if rule.newTag then return true end
+    for _, id in ipairs(rule.tags) do if Rules.Get("tags", id) then return true end end
+    return false
+end
+
 --- Why a rule finds nothing, or less than it says; nil when all is well. Whether it is switched on is not a problem.
 function Rules.Problem(id)
     local rule = Rules.Get("rules", id)
@@ -779,6 +786,6 @@ function Rules.ProblemOf(rule)
     if isTooSlow(rule) then
         return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
     end
-    if #rule.tags == 0 and not rule.newTag then return L["This rule has no tag, so what it finds would go nowhere."] end
+    if not Rules.GivesTag(rule) then return L["This rule has no tag, so what it finds would go nowhere."] end
     return (select(2, Rules.Compile(rule.cond)))
 end

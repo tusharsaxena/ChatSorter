@@ -62,6 +62,26 @@ test("tester_uses_the_edited_rule", function()
     assertEqual(say(iNS, "sample portal", rule), "Chat hides it, and the board lists it. | This rule matches because of “portal”")
 end)
 
+-- red under: the ids a draft names being counted, whether there is such a tag or not
+test("tester_draft_whose_tag_was_removed", function()
+    local iNS = fresh()
+    local d = iNS.Draft.Open("rules", "gems")
+    iNS.Draft.AddWord(d, 1, "sample")
+    local function verdict() return (iNS.Tester.Verdict(iNS.Tester.Explain("sample gem", d.item), d.item)) end
+    assertEqual(verdict(), "This rule catches it.")
+    assertEqual(iNS.Draft.Problem(d), nil)
+    iNS.Rules.Remove("tags", "gem")
+    assertEqual(verdict(), "This rule would catch it, but it has no tag.")
+    assertTrue(iNS.Draft.Problem(d):find("has no tag") ~= nil, "the editor says so before it is saved")
+    -- one that is only made with the rule counts, and so does one of two that is left
+    d.item.newTag = "Sample tag"
+    assertEqual(verdict(), "This rule catches it.")
+    d.item.newTag = nil
+    iNS.Draft.FlipTag(d, "ware")
+    assertEqual(verdict(), "This rule catches it.")
+    assertEqual(iNS.Draft.Problem(d), nil)
+end)
+
 test("tester_says_where_a_rule_counts", function()
     local iNS = fresh({ { "Summons", "summon", "ware", { channels = { "trade", "#samplechannel" } } } })
     assertEqual(say(iNS, "summon"),

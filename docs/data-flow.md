@@ -152,7 +152,7 @@ with a name that is taken is refused.
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
-rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
+rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing; a tag that was removed while the draft was open does not count. No channel is
 looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
 prints has its tag from no rule, so there is no *Test* on it.

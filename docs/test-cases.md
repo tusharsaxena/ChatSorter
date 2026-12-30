@@ -482,10 +482,11 @@ Total.
 - rules_sentence_takes_the_height_it_needs
 - rules_tab_without_the_library
 
-### test_tester.lua (4)
+### test_tester.lua (5)
 
 - tester_explains
 - tester_uses_the_edited_rule
+- tester_draft_whose_tag_was_removed
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
@@ -879,7 +880,7 @@ Total.
 | test_addon_lines.lua | 32 |
 | test_board.lua | 19 |
 | test_rules_tab.lua | 21 |
-| test_tester.lua | 4 |
+| test_tester.lua | 5 |
 | test_share.lua | 15 |
 | test_tags_tab.lua | 14 |
 | test_suggest.lua | 13 |
@@ -904,4 +905,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **674** |
+| **Total** | **675** |
