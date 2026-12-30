@@ -21,12 +21,17 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
 reopening, a repaint and a settings change on it, test mode's start and end, the diagnostics report, and the rules'
 index built again with 200 rules on (`rulesRebuild200`, what the first message after a change to a rule pays).
-Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
+`boardQuery2000` and `boardPrune2000` search and prune a full board. Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
 in the file. Then the orientation table: `settingsRead`, `windowRender`,
 `cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `rulesNoMatch200` and
 `rulesMatch200` (a message against 200 rules, matched by none and by some), `regexNoMatch` (an ordinary
 pattern looking through a whole line for nothing) and `regexStepLimit` (a pattern that uses up all 5,000 steps,
 the most one regex can cost).
+
+**Judging has a budget of its own** (spec §4): with 200 rules on, 0.2 ms for a typical message and 1 ms for the worst. Four rows of
+the table are held to it, times the kit's machine factor, and one over fails the run: `judge_200_rules` (no rule matches),
+`judge_200_repeat`, `judge_200_worst` (a line of full length from a new sender while the board is full) and `judge_200_one_sender`
+(a sender with many long ads, all different). On 2026-12-30 they took about 0.01, 0.03, 0.25 and 0.35 ms.
 
 ## Large data
 

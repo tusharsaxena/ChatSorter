@@ -1,0 +1,310 @@
+local _, NS = ...
+-- modules/Store.lua — the rows of the board, one for each ad, and the mute list. No frame and no client call: the
+-- caller hands over the time. What a row holds: docs/schema.md, "Rows and mutes"; how repeats merge: docs/data-flow.md.
+--
+-- THE ONE WRITER of `factionrealm.rows`, `factionrealm.lastRow` and `global.mutes` (architecture-§5).
+local Store = {}
+NS.Store = Store
+
+Store.MAX_ROWS = 2000
+--- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
+Store.SAME = 0.8
+--- How many of a sender's latest rows a message is compared with. An addon may print hundreds of different lines.
+Store.LOOK_BACK = 50
+
+-- ---------------------------------------------------------------------------------------------
+-- WHO: a sender in one form, "name-realm", lower case, so that "Mocka" and "Mocka-Samplerealm" are one player.
+-- ---------------------------------------------------------------------------------------------
+
+local MAX_KEYS = 1000
+local keys, keyCount = {}, 0       -- sender as the client wrote it -> key, so a busy channel builds none twice
+
+local function makeKey(sender)
+    local name, realm = sender:match("^([^%-]*)%-?(.*)$")
+    name = NS.Clean.Text(name).text
+    if name == "" then return "" end
+    return name .. "-" .. NS.Clean.Text(realm ~= "" and realm or NS.db.keys.realm).text:gsub(" ", "")
+end
+
+-- "" for no name at all.
+local function personKey(sender)
+    if type(sender) ~= "string" then return "" end
+    local key = keys[sender]
+    if not key then
+        if keyCount >= MAX_KEYS then keys, keyCount = {}, 0 end
+        key = makeKey(sender)
+        keys[sender], keyCount = key, keyCount + 1
+    end
+    return key
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE ROWS IN USE, by id: the saved ones, or, when ads are kept for this session only, a table that is not saved
+-- ---------------------------------------------------------------------------------------------
+
+local session = {}
+local rows                         -- one of the two, once opened
+local bySender, count = {}, 0      -- a sender's key -> its rows, the last seen at the end; how many rows
+local wordsOf = setmetatable({}, { __mode = "k" })      -- row -> { set, n }: its different words
+
+local function link(row)
+    local list = bySender[row.key]
+    if not list then
+        list = {}
+        bySender[row.key] = list
+    end
+    list[#list + 1] = row
+    count = count + 1
+end
+
+local function drop(row)
+    local list = bySender[row.key]
+    for i, other in ipairs(list) do
+        if other == row then table.remove(list, i) break end
+    end
+    if #list == 0 then bySender[row.key] = nil end
+    rows[row.id] = nil
+    count = count - 1
+end
+
+-- Asked before every use, because the setting, a new session or a wiped store can change which table it is.
+local function open()
+    local saved, brief = NS.db.factionrealm.rows, NS.db.global.keep == 0
+    local home, other = brief and session or saved, brief and saved or session
+    if rows == home then return end
+    for id, row in pairs(other) do home[id], other[id] = row, nil end
+    rows, bySender, count = home, {}, 0
+    local byTime = {}
+    for _, row in pairs(rows) do byTime[#byTime + 1] = row end
+    table.sort(byTime, function(a, b)
+        if a.last ~= b.last then return a.last < b.last end
+        return a.id < b.id
+    end)
+    for _, row in ipairs(byTime) do link(row) end
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- FILING
+-- ---------------------------------------------------------------------------------------------
+
+local function differentWords(row)
+    local known = wordsOf[row]
+    if known then return known end
+    known = { set = {}, n = 0 }
+    for word in row.text:gmatch("[^ ]+") do
+        if not known.set[word] then known.set[word], known.n = true, known.n + 1 end
+    end
+    wordsOf[row] = known
+    return known
+end
+
+-- The share of the longer one's different words that both hold. Two lines without a word are the same when they are
+-- written the same.
+local function likeness(row, raw, c, n)
+    local theirs = differentWords(row)
+    local most = math.max(n, theirs.n)
+    if most == 0 then return row.raw == raw and 1 or 0 end
+    local shared = 0
+    for word in pairs(theirs.set) do
+        if c.set[word] then shared = shared + 1 end
+    end
+    return shared / most
+end
+
+-- The sender's row this message repeats: the closest one, and the latest of two as close. It moves to the end.
+local function findRepeat(key, raw, c)
+    local list = bySender[key]
+    if not list then return nil end
+    local n, best, most = 0, nil, 0
+    for _ in pairs(c.set) do n = n + 1 end
+    for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
+        local like = likeness(list[i], raw, c, n)
+        if like >= Store.SAME and like > most then best, most = i, like end
+    end
+    if not best then return nil end
+    local row = table.remove(list, best)
+    list[#list + 1] = row
+    return row
+end
+
+local function dropOldest()
+    local oldest
+    for _, row in pairs(rows) do
+        if not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id) then oldest = row end
+    end
+    drop(oldest)
+end
+
+local function newRow(key, msg, now)
+    while count >= Store.MAX_ROWS do dropOldest() end
+    local home = NS.db.factionrealm
+    home.lastRow = home.lastRow + 1
+    local row = {
+        id = home.lastRow, key = key, sender = msg.sender, kind = msg.kind, addon = msg.addon,
+        count = 0, channels = {}, first = now, last = now,
+    }
+    rows[row.id] = row
+    return row
+end
+
+--- File a message under its tags: as a repeat of a row its sender has, or as a new row. The row then says what was
+--- said last. Answers the row, whether it is new, and for a repeat the seconds since the one before. `cleaned` may be
+--- used again by the caller; `tags` is kept, so it must not be changed later.
+function Store.File(msg, cleaned, tags, now)
+    open()
+    -- a character's name holds no colon, so an addon is never taken for a player
+    local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
+    local row = findRepeat(key, msg.raw, cleaned)
+    local isNew, quiet = row == nil, row and now - row.last
+    if isNew then row = newRow(key, msg, now) end
+    if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
+    row.raw, row.price, row.guid = msg.raw, cleaned.price, msg.guid or row.guid
+    if not row.tagged then row.tags = tags end
+    row.count, row.last = row.count + 1, math.max(row.last, now)
+    if msg.channel ~= nil then row.channels[msg.channel] = true end
+    if isNew then link(row) end
+    return row, isNew, quiet
+end
+
+--- Give a row other tags, which later repeats of it keep. Whether there is such a row.
+function Store.SetTags(id, tags)
+    local row = Store.Get(id)
+    if not row then return false end
+    row.tags, row.tagged = {}, true
+    for i, tag in ipairs(tags) do row.tags[i] = tag end
+    return true
+end
+
+--- Take out the rows not seen for as long as ads are kept, and answer how many went.
+function Store.Prune(now)
+    open()
+    local keep, gone = NS.db.global.keep, 0
+    if keep == 0 then return 0 end
+    for _, row in pairs(rows) do
+        if now - row.last > keep then
+            drop(row)
+            gone = gone + 1
+        end
+    end
+    return gone
+end
+
+local muted = {}        -- this session's mutes, below
+
+-- ---------------------------------------------------------------------------------------------
+-- READING. A row is READ ONLY.
+-- ---------------------------------------------------------------------------------------------
+
+--- One row by id, or nil.
+function Store.Get(id)
+    open()
+    return rows[id]
+end
+
+--- How many rows there are, the blocked and the muted ones with them.
+function Store.Count()
+    open()
+    return count
+end
+
+local function blockedTags()
+    local out = {}
+    for _, tag in ipairs(NS.Rules.All("tags")) do out[tag.id] = NS.Judge.TagChat(tag.id) == "block" end
+    return out
+end
+
+-- Whether a row's tags let it through. A blocked one shows only when a tag that blocks it is asked for.
+local function tagsAllow(row, wanted, blocked)
+    local any, isBlocked = wanted == nil, false
+    for _, id in ipairs(row.tags) do
+        if wanted and wanted[id] then
+            if blocked[id] then return true end
+            any = true
+        end
+        isBlocked = isBlocked or blocked[id]
+    end
+    return any and not isBlocked
+end
+
+local function holds(row, needle)
+    if row.text:find(needle, 1, true) then return true end
+    if row.addon then return row.addon:lower():find(needle, 1, true) ~= nil end
+    -- the player's name without the realm, which nearly everyone shares
+    local _, last = row.key:find(needle, 1, true)
+    return last ~= nil and last < row.key:find("-", 1, true)
+end
+
+local function newestFirst(a, b)
+    if a.last ~= b.last then return a.last > b.last end
+    return a.id > b.id
+end
+
+--- The rows a filter lets through, newest first, in a table of the caller's own. Every part of `filter` may be left
+--- out: `tags` (a set of ids, any of them), `search` (in the player's name and the words), `since` (a time) and `channel`.
+function Store.Query(filter)
+    open()
+    filter = filter or {}
+    local wanted = filter.tags and next(filter.tags) and filter.tags or nil
+    local needle = filter.search and NS.Clean.Text(filter.search).text or ""
+    local blocked, always, out = blockedTags(), NS.db.global.mutes, {}
+    for _, row in pairs(rows) do
+        if tagsAllow(row, wanted, blocked)
+            and (not filter.since or row.last >= filter.since)
+            and (not filter.channel or row.channels[filter.channel])
+            and (needle == "" or holds(row, needle))
+            and not (muted[row.key] or always[row.key]) then
+            out[#out + 1] = row
+        end
+    end
+    table.sort(out, newestFirst)
+    return out
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- MUTES: by key, for good (saved, for the whole account) or for this session
+-- ---------------------------------------------------------------------------------------------
+
+local function muteOf(sender)
+    local always = NS.db.global.mutes
+    if next(always) == nil and next(muted) == nil then return nil end
+    local key = personKey(sender)
+    return always[key] or muted[key]
+end
+
+--- Whether this player is muted.
+function Store.IsMuted(sender) return muteOf(sender) ~= nil end
+
+--- Note that a muted player's message was stopped.
+function Store.CountMuted(sender)
+    local mute = muteOf(sender)
+    if mute then mute.stopped = mute.stopped + 1 end
+end
+
+--- Mute a player for good, or with `brief` for this session; the later choice holds. False when that is no name.
+function Store.Mute(name, brief)
+    local key = personKey(name)
+    if key == "" then return false end
+    local old = muteOf(name)
+    local mute = { name = old and old.name or name:match("^%s*(.-)%s*$"), stopped = old and old.stopped or 0 }
+    NS.db.global.mutes[key] = not brief and mute or nil
+    muted[key] = brief and mute or nil
+    return true
+end
+
+--- Whether there was one to take off.
+function Store.Unmute(name)
+    if not muteOf(name) then return false end
+    local key = personKey(name)
+    NS.db.global.mutes[key], muted[key] = nil, nil
+    return true
+end
+
+--- The mute list by name: { { name, stopped, session } }.
+function Store.Mutes()
+    local out = {}
+    for brief, list in pairs({ [true] = muted, [false] = NS.db.global.mutes }) do
+        for _, mute in pairs(list) do out[#out + 1] = { name = mute.name, stopped = mute.stopped, session = brief } end
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
+end

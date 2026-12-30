@@ -31,6 +31,8 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
+| `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
+| `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

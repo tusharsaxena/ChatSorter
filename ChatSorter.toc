@@ -94,6 +94,10 @@ modules\Regex.lua
 modules\RuleText.lua
 # Conventional: NS.Rules, the rules in use and what they match; reads the store and NS.SHIPPED at CALL time.
 modules\Rules.lua
+# Conventional: NS.Store, the rows of the board and the mute list; reads the store at CALL time.
+modules\Store.lua
+# Conventional: NS.Judge, one message in and a verdict out; its client questions come through a seam.
+modules\Judge.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

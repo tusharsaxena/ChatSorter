@@ -23,12 +23,20 @@ NS.defaults = {
             source = "ka0s", skin = NS.DEFAULT_SKIN, ignorePanel = true, ignoreFonts = false,
             font = "", texture = "", outline = "hud", pickerSeen = false,
         },
+        -- Each tag's chat setting where it differs from the tag's own start: id -> { chat = "show" | "once" | "hide" |
+        -- "block" } (modules/Judge.lua, the one writer).
+        tags = {},
     },
+    -- The board of one realm and faction, the people this character can reach (modules/Store.lua, the one writer).
+    -- `lastRow` is the newest row's id; no id is used twice.
+    factionrealm = { rows = {}, lastRow = 0 },
     global = {
         schemaVersion = 0,             -- raised by the migration runner (core/Database.lua)
         minimap = { hide = false },    -- LibDBIcon's own table (launcher-§3)
         -- What the player changed in the shipped rules, tags and lists, and their own (modules/Rules.lua, the one
         -- writer). `lastId` numbers the player's own rules and tags.
         content = { rules = {}, tags = {}, lists = {}, lastId = 0 },
+        keep = 86400,                  -- how long an ad stays after it was last seen, in seconds; 0 = this session only
+        mutes = {},                    -- players muted for good (modules/Store.lua, the one writer)
     },
 }

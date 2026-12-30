@@ -49,6 +49,16 @@ local function rules(out)
     out:list(TAG, "rules stopped by the step limit", stopped)
 end
 
+-- Counts, never a player or a line.
+local function board(out)
+    local brief, always = 0, 0
+    for _, mute in ipairs(NS.Store.Mutes()) do
+        if mute.session then brief = brief + 1 else always = always + 1 end
+    end
+    out:add(TAG, "board: rows=%s kept for=%ss", NS.Store.Count(), NS.db.global.keep)
+    out:add(TAG, "muted: always=%s this session=%s", always, brief)
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -69,6 +79,7 @@ function NS.Diagnostics.Sections()
         { "integrations", integrations },
         { "skin", skin },
         { "rules", rules },
+        { "board", board },
         { "rejected", rejected },
     }
 end

@@ -24,15 +24,16 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade and the skin) and a global part
-(`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules). Every write goes through
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin and each tag's chat setting), the board's rows per realm and
+faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
+list and how long ads are kept). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
 migration: [schema.md](schema.md).
 
@@ -45,6 +46,9 @@ State no control sets, with its one owner (architecture-§5):
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
+| `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat` |
+| `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.Prune`; no profile reset touches them |
+| `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
 
 ## Message Bus
@@ -94,7 +98,7 @@ No chat event is registered. Whispers are never read, in this version or any lat
 
 ## Known Limitations
 
-- Nothing is sorted, hidden or listed yet. The window says so.
+- Nothing is sorted, hidden or listed yet. The window says so. The judge and the board's rows are there, but no chat reaches them.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
 - Chat, Notifications and Window are settings pages with a sentence and no settings.
 - Test mode opens the empty window under its strip, and the simulator has one scenario, which does the same.

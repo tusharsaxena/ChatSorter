@@ -16,10 +16,21 @@
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's tool-window size |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
+| `tags` | empty | `modules/Judge.lua`: `[id] = { chat }`, a tag's chat setting where it differs from the tag's own start |
+
+## Realm and faction
+
+AceDB's `factionrealm` part: the people a character can reach. No profile switch or reset touches it.
+
+| Path | Default | Written by |
+|---|---|---|
+| `rows` | empty | `modules/Store.lua`: the board, by id ([below](#rows-and-mutes)) |
+| `lastRow` | `0` | `modules/Store.lua`: the newest row's id; an id is never used twice |
 
 ## Session-only state
 
-`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), never saved.
+`NS.State.debug` and `NS.State.testMode` (`core/State.lua`), the judge's remembered lines, the mutes for this session, and the rows
+when `keep` is `0`. Never saved.
 
 ## Global
 
@@ -29,6 +40,8 @@
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
 | `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
+| `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. No control sets it yet (CS-SET) |
+| `mutes` | empty | players muted for good, `[key] = { name, stopped }`; `modules/Store.lua` alone writes it |
 | `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
 
 ## Rules, tags and lists
@@ -48,12 +61,27 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
   or `{ regex = pattern }`. A shipped rule is written as text (`when`) or as `regex`.
 - A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
   or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
-  profile and comes with the judge (CS-JUDGE).
+  profile (`tags`, above) and `NS.Judge.TagChat` answers it.
 - The change is kept per field on purpose: switching a shipped rule off, or renaming it, does not stop its words from
   improving. Once the player edits the words themselves, an update leaves them alone.
 - A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`.
 - A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
   returns if the tag is put back.
+
+## Rows and mutes
+
+| Field of a row | Holds |
+|---|---|
+| `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
+| `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon` |
+| `raw`, `text`, `price` | the message as it came last, its clean text and its price |
+| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them |
+| `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
+
+- `text` is saved so that a search and a comparison after a login do not clean 2,000 lines again.
+- Switching `keep` to `0` moves the rows out of the saved file, and back again when it changes back.
+- A mute goes by the same `key`, so a bare name means the player's own realm. A mute for this session is never saved.
+- On WoW Forever AceDB's realm is the ruleset (`PvE`, `PvP`), since names there are unique in a region.
 
 ## Migrations
 

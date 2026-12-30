@@ -43,6 +43,31 @@ return function()
         Hide = function(_, name) local b = M.__minimapButtons[name] if b then b.shown = false end end,
         GetMinimapButton = function(_, name) return M.__minimapButtons[name] end,
     }
+    -- AceDB's `factionrealm` part and its `keys`, which the kit's fake does not have: made on the saved table under
+    -- "Faction - Realm" and filled with the defaults, as AceDB-3.0's initSection does. `M.__faction` picks the side.
+    local aceDB = M.__libs["AceDB-3.0"]
+    local newDB = aceDB.New
+    local function fill(dest, src)
+        for k, v in pairs(src or {}) do
+            if type(v) == "table" then
+                if type(dest[k]) ~= "table" then dest[k] = {} end
+                fill(dest[k], v)
+            elseif dest[k] == nil then
+                dest[k] = v
+            end
+        end
+    end
+    function aceDB.New(self, sv, defaults, ...)
+        local db = newDB(self, sv, defaults, ...)
+        local realm = M.GetRealmName()
+        db.keys = { realm = realm, factionrealm = (M.__faction or "Alliance") .. " - " .. realm }
+        local all = db.sv.factionrealm or {}
+        db.sv.factionrealm = all
+        all[db.keys.factionrealm] = all[db.keys.factionrealm] or {}
+        db.factionrealm = all[db.keys.factionrealm]
+        fill(db.factionrealm, defaults and defaults.factionrealm)
+        return db
+    end
     installBindings(M)
     -- Real parents and levels, so a suite can tell a top-level frame from a child.
     installLayers(M)

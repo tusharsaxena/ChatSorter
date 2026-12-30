@@ -221,6 +221,34 @@ Total.
 - rules_shipped_rules_work
 - rules_shipped_ids_and_tags
 
+### test_store.lua (11)
+
+- store_merges_80_percent
+- store_new_offer_new_row
+- store_compares_the_latest_of_a_sender
+- store_lines_without_a_word
+- store_prunes_one_day
+- store_this_session_only
+- store_cap_2000_oldest_first
+- store_per_realm_and_faction
+- store_change_tags_stays_with_the_row
+- store_query_filters
+- store_mutes
+
+### test_judge.lua (11)
+
+- judge_block_always_wins
+- judge_most_visible_wins
+- judge_no_tags_not_filed
+- judge_passes_before_it_is_wired
+- judge_secret_untouched
+- judge_friends_guild_group_self_never_hidden
+- judge_muted_not_filed_counted
+- judge_show_once_after_30_min
+- judge_remembered_by_line
+- judge_uses_the_players_tags_for_a_row
+- judge_no_match_no_garbage
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -383,6 +411,8 @@ Total.
 | test_clean.lua | 8 |
 | test_regex.lua | 8 |
 | test_rules.lua | 19 |
+| test_store.lua | 11 |
+| test_judge.lua | 11 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -398,4 +428,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **248** |
+| **Total** | **270** |

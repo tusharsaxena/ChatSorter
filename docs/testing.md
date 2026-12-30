@@ -46,6 +46,8 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
 | `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
 | `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content |
+| `test_store` | `modules/Store.lua`: repeats and new offers, pruning, the cap, realm and faction, the player's tags, queries, mutes |
+| `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

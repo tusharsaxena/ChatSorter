@@ -27,7 +27,7 @@ re-registers from current state (slash-commands-§7).
 ## Cleaning a line
 
 `NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price }`. The rules
-clean their own words with it, and the judge will clean the messages. The steps, in order:
+clean their own words with it, and the judge cleans the messages. The steps, in order:
 
 1. The client's codes go: colors, textures, link codes and the raid icon tags. A link keeps its name, and any
    other `{word}` keeps its word.
@@ -74,7 +74,7 @@ The cleaned text holds no punctuation but the dot in a number, so a pattern that
 ## Rules
 
 `NS.Rules.Match(cleaned, channel)` answers every rule a message matches, in the rules' order, as `{ { rule, why } }`; `why`
-holds the words that did it, one for each group. Nothing calls it yet; the judge will. A message no rule matches gets one
+holds the words that did it, one for each group. The judge calls it. A message no rule matches gets one
 shared empty table, so it costs no memory.
 
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
@@ -102,6 +102,50 @@ tried on every message. The index is built again on the first message after a ch
 **The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
 `RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
 `Match` counts; `NS.Rules.Compile` and `NS.Rules.Test`, which try a condition without saving it, do not.
+
+## Judging a message
+
+`NS.Judge.Message(msg)` answers a verdict: `{ tags, show, hidden, filed, row, muted, known }`. `show` is the chat setting that
+won, and `hidden` says whether chat hides the message this time. Nothing calls it yet; the listener will (CS-LISTEN). The steps:
+
+1. A message with any secret field passes, unread and unremembered.
+2. A line judged before gets the same verdict, so three chat windows count it once. The latest 512 line ids are remembered. Id 0
+   is the client's "no line" and is never remembered.
+3. Chat that is not watched passes.
+4. A muted sender's message is hidden, counted on the mute and not filed.
+5. The text is cleaned and matched against the rules. With no match it passes and is not filed.
+6. It is filed (*Filing a row* below).
+7. The row's tags decide: any *block* hides, else *show*, *show once*, *hide*, in that order. *Show once* shows a row when it is new and
+   again after 30 minutes without it (`NS.Judge.QUIET`), counted from the last time it was said.
+8. A message of yours, a friend's, the guild's or the group's is filed and never hidden, whatever the tags say.
+
+**The seam.** The judge asks the client nothing. `NS.Judge.SetSeam{ watched, known, now }` hands it three functions: whether a
+message's chat is watched, whether its sender is `"self"`, `"friend"`, `"guild"` or `"group"`, and the time. `now` has to go on
+counting between sessions, because rows are saved with it. Without a seam every message passes. `known` is asked only for a
+message that matched a rule or came from a muted player.
+
+**The clean text** is a second answer, there only when the message was read now and good until the next one. A message no rule
+matched comes with it, which is what the learning mode will need.
+
+Choices the spec left open:
+
+- A mute holds for a friend, a guild member or someone in the group too, since the player chose it. It never hides the player's
+  own messages.
+- A row whose tags the player changed is judged by those tags.
+
+## Filing a row
+
+`NS.Store.File(msg, cleaned, tags, now)` adds a message to the board. It is a repeat when the same sender has a row with at least
+80% of the same words: the different words both hold, over the different words of the longer one. So a changed price in a line
+of five words is a repeat, and another city in a line of four is a new offer. The closest row wins. Only the sender's 50 latest rows
+are compared, so an addon that prints hundreds of different lines stays cheap.
+
+A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
+give now, unless the player changed them (`NS.Store.SetTags`).
+
+At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
+`global.keep`; the listener will call it. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
+rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for.
 
 ## Test mode
 

@@ -55,6 +55,18 @@ B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
 end, { iters = 20, ceilings = { bytes = 1220000, api = 0 } })
+-- A full board, and a search of it.
+local clock = 1000000
+NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
+local nextLine = 0
+local function say(sender, raw)
+    nextLine = nextLine + 1
+    return NS.Judge.Message({ lineID = nextLine, channel = "trade", sender = sender, raw = raw, kind = "chat" })
+end
+for i = 1, NS.Store.MAX_ROWS do say("Mock" .. i, "wts sample gem number " .. i .. " and other things for you") end
+B:frame("boardQuery2000", function() NS.Store.Query({ search = "number 19", tags = { selling = true } }) end,
+    { iters = 20, ceilings = { bytes = 3700, api = 0 } })
+B:frame("boardPrune2000", function() NS.Store.Prune(clock) end, { iters = 20, ceilings = { bytes = 100, api = 0 } })
 local budgetsOver = B:finish(true)
 print("")
 
@@ -73,6 +85,16 @@ NS.Window.Show()
 local cleaned = NS.Clean.Text("")
 local LINE = "{rt4}WTSSummon|cffa335ee|Hitem:1::::::::60:::::|h[Sample Sword]|h|r Tanaris/Gadgetzan ★ 1,500g, whisper INV!"
 local ORDINARY = NS.Regex.Compile("\\b(wts|wtb|selling)\\b.*\\b(port|portal)s?\\b")
+-- JUDGING, held to its own budget (spec §4): at 200 rules, 0.2 ms for a typical message and 1 ms for the worst: a line
+-- of 255 characters from a new sender, with the board full. Times the kit's machine factor, as every budget here.
+local MANY = ("wts sample gems and herbs from every city, fresh today, 1.5k each, whisper me: "):rep(4):sub(1, 240)
+local MIX = {}      -- lines of one sender that share a little and are never repeats
+for i = 1, 200 do MIX[i] = (("wts herb%d gem%d city%d "):rep(12)):gsub("%%d", function() MIX.n = (MIX.n or 0) + 1 return MIX.n end) end
+local function judged(name, iters, limit, fn)
+    local row = measure(name, iters, fn)
+    row.limit = limit * PB.FACTOR
+    return row
+end
 local RUNAWAY, REPEATED = NS.Regex.Compile("(a+)+b"), ("a"):rep(40)
 local rows = {
     -- A settings read through the seam, the shape the lock and the drag take.
@@ -84,6 +106,12 @@ local rows = {
     -- One message against 200 rules: one no rule matches, and one that opens like half of them and matches two.
     measure("rulesNoMatch200", 10000, function() NS.Rules.Match(quiet) end),
     measure("rulesMatch200", 10000, function() NS.Rules.Match(cleaned) end),
+    -- One message judged with 200 rules on and the board full: nothing matches, a repeat, the
+    -- worst, and a sender with many long ads that are all different.
+    judged("judge_200_rules", 5000, 0.2, function() say("Mock7", "anyone else see the big sample fish near the bank today") end),
+    judged("judge_200_repeat", 5000, 0.2, function() say("Mock7", LINE) end),
+    judged("judge_200_worst", 500, 1, function() say("Mocknew" .. nextLine, MANY .. nextLine) end),
+    judged("judge_200_one_sender", 200, 1, function() say("Mockbusy", MIX[nextLine % #MIX + 1]) end),
     -- One pattern looking through that line for nothing, and one that runs into the step limit.
     measure("regexNoMatch", 10000, function() NS.Regex.Find(ORDINARY, cleaned.text) end),
     measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),
@@ -93,7 +121,10 @@ print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
 for _, r in ipairs(rows) do
-    print(("%-22s %8d %12.5f %12.1f %12.1f"):format(r.name, r.iters, r.ms, r.api, r.bytes))
+    local over = r.limit and r.ms > r.limit
+    if over then budgetsOver = budgetsOver + 1 end
+    print(("%-22s %8d %12.5f %12.1f %12.1f%s"):format(r.name, r.iters, r.ms, r.api, r.bytes,
+        r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
 end
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
@@ -110,6 +141,6 @@ if opts.out then
 end
 
 if budgetsOver > 0 then
-    io.stderr:write(("perf: %d frame-budget checks over\n"):format(budgetsOver))
+    io.stderr:write(("perf: %d budget checks over\n"):format(budgetsOver))
     os.exit(1)
 end
