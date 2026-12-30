@@ -59,6 +59,8 @@ end
 NS.Window.Show()
 local cleaned = NS.Clean.Text("")
 local LINE = "{rt4}WTSSummon|cffa335ee|Hitem:1::::::::60:::::|h[Sample Sword]|h|r Tanaris/Gadgetzan ★ 1,500g, whisper INV!"
+local ORDINARY = NS.Regex.Compile("\\b(wts|wtb|selling)\\b.*\\b(port|portal)s?\\b")
+local RUNAWAY, REPEATED = NS.Regex.Compile("(a+)+b"), ("a"):rep(40)
 local rows = {
     -- A settings read through the seam, the shape the lock and the drag take.
     measure("settingsRead", 10000, function() return NS.GetSetting("locked") end),
@@ -66,6 +68,9 @@ local rows = {
     measure("windowRender", 2000, function() NS.Window.Render() end),
     -- One chat line cleaned, filling the same table again as the judge will.
     measure("cleanMessage", 10000, function() NS.Clean.Text(LINE, cleaned) end),
+    -- One pattern looking through that line for nothing, and one that runs into the step limit.
+    measure("regexNoMatch", 10000, function() NS.Regex.Find(ORDINARY, cleaned.text) end),
+    measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),
 }
 
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

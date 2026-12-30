@@ -21,8 +21,10 @@ if t0 then Perf.Note("bucketName", debugprofilestop() - t0) end
 `tests/_kit/perf_budget.lua` first (performance-§13): the window's first opening, a
 reopening, a repaint and a settings change on it, test mode's start and end, and the diagnostics report.
 Each prints one `budget:` line, held to the owner's 16 ms times the kit's machine factor and to the ceilings
-in the file. Then the orientation table: `settingsRead`, `windowRender` and
-`cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again).
+in the file. Then the orientation table: `settingsRead`, `windowRender`,
+`cleanMessage` (one chat line through `NS.Clean.Text`, filling the same table again), `regexNoMatch` (an ordinary
+pattern looking through a whole line for nothing) and `regexStepLimit` (a pattern that uses up all 5,000 steps,
+the most one regex can cost).
 
 ## Large data
 

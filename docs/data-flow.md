@@ -43,6 +43,34 @@ and the judge will. The steps, in order:
 
 `into` is an earlier answer to fill again, so a busy channel builds no new tables.
 
+## Regex conditions
+
+`NS.Regex.Compile(pattern)` answers a compiled pattern, or nil and a sentence saying what is wrong and where.
+`NS.Regex.Find(prog, text, maxSteps)` answers the first and last byte of the first match, as `string.find` does.
+Nothing calls them yet; the rules will, on the cleaned text.
+
+What a pattern may hold: plain characters, `.`, classes (`[a-z]`, `[^0-9]`), `\b \d \w \s` and their opposites
+`\B \D \W \S`, groups, `|`, `? * + {m,n}`, `^` and `$`. A `\` before any mark makes it a plain character. A match
+is the one Python's `re` finds: the leftmost, repeats taking as much as they can, choices tried in the order written.
+
+Choices, and where they differ from Python:
+
+- Case is ignored, for the letters the cleaner lowers: ASCII, accented Latin and Cyrillic.
+- `.` and a class take a whole character, never half of one. Every character outside ASCII counts as `\w`,
+  because the cleaner leaves only letters there. `\d` is `0` to `9` alone.
+- `$` holds only at the very end, and `\B` holds in an empty text (as in Python 3.14).
+- `(?:...)` is read as a plain group. Everything else that starts with `(?` is refused, and so are back-references,
+  `*?`, `*+` and unknown letters after a `\`: each is an error with a message, never a different meaning.
+- A `{` that holds no numbers is a plain character. A pattern is at most 500 characters.
+- A pattern that can take nothing, such as `a*`, finds an empty match in every text: the last byte is then one
+  before the first. The caller has to turn that away.
+
+**Steps.** Each part tried is one step, and so is each character a repeat takes. After 5,000 (`NS.Regex.MAX_STEPS`)
+`Find` answers `nil, nil, "steps"`. Places where a match cannot start are skipped and cost nothing, and a pattern
+that starts with `.*` is tried once a line, so ordinary patterns stay well below the limit on the longest message.
+
+The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
+
 ## Test mode
 
 `NS.ToggleTestMode` is the one handler behind `/cs test`, the launcher entry and the settings checkbox. It opens

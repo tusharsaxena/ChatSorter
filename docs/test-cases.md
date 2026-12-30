@@ -188,6 +188,17 @@ Total.
 - clean_empty
 - clean_reuses_a_table
 
+### test_regex.lua (8)
+
+- regex_table
+- regex_whole_characters
+- regex_ignores_case
+- regex_bad_patterns_explained
+- regex_step_limit
+- regex_ordinary_rules_stay_under_the_limit
+- regex_one_pattern_many_texts
+- regex_no_garbage
+
 ### test_surface_parity.lua (10)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
@@ -348,6 +359,7 @@ Total.
 | test_perf.lua | 2 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
+| test_regex.lua | 8 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -363,4 +375,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **221** |
+| **Total** | **229** |

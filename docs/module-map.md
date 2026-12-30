@@ -27,6 +27,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/LauncherSetup.lua` | LibKa0s-Launcher-1.0: the broker object and the minimap button |
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
+| `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

@@ -44,6 +44,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_perf` | the harness is wired and no bucket is declared without a case that reaches it |
 | `test_probe` | `/cs probe` and its steps: what is saved, that no text, sender or secret is, the removal, the end of the watch |
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
+| `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

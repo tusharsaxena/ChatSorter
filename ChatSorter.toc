@@ -84,6 +84,8 @@ defaults\Profile.lua
 # Modules
 # Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
 modules\Clean.lua
+# Conventional: NS.Regex, the pattern engine of advanced rules; reads NS.L (locales\enUS.lua) at FILE SCOPE.
+modules\Regex.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua
