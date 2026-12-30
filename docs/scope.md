@@ -8,7 +8,10 @@ player who is not never sees the ad. Which messages match, what their tags are a
 are rules the player can change.
 
 The scaffold (CS-SCAF) ships the shell only: an empty window, the settings, the slash commands, the launcher,
-the key binding, test mode, the simulator and the diagnostics report. It reads no chat and hides nothing.
+the key binding, test mode, the simulator and the diagnostics report. It hides nothing.
+
+`/cs probe` is a check the owner runs once on each client. It writes and removes five lines of its own, and for ten minutes
+counts what kind of lines arrive, never what they say or who wrote them.
 
 ## What it deliberately does not do
 

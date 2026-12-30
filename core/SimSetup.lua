@@ -10,9 +10,9 @@ local addonName, NS = ...
 -- family stays the only caller (compat). A member added to NS.Compat after this file loads escapes the
 -- wrap; the seam's Unwrapped() lists it.
 --
--- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient), the secret guard (IsSecret) and
--- the slash import (ImportSlashCommands, which runs once at login) are facts of the install, not of the
--- simulated world.
+-- PURE. Which client this is (IsForever, IsRetail, ClientKey, ForClient), the secret guard (IsSecret),
+-- the slash import (ImportSlashCommands, which runs once at login), what the client has (Resolve) and the
+-- reader of a call stack (StackOwner) are facts of the install, not of the simulated world.
 --
 -- GUARDED. Every outward member answers the guard while a session runs, never the client, so a
 -- simulation sends nothing and acts on no player (preview-mode, *MUST NOT send anything*). None exists
@@ -32,7 +32,7 @@ NS.SimHost = NS.SimHost or {}
 -- The members that answer for nobody. Never wrapped.
 local PURE = {
   IsForever = true, IsRetail = true, ClientKey = true, ForClient = true,
-  IsSecret = true, ImportSlashCommands = true,
+  IsSecret = true, ImportSlashCommands = true, Resolve = true, StackOwner = true,
 }
 
 -- The guarded answers. Empty: see GUARDED above.

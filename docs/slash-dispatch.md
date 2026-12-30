@@ -34,6 +34,7 @@ from slash-commands-§2 by the owner's ruling (`ARCHITECTURE.md`, *Documented de
 | `debug` | `DebugVerb` (`diagnostics`, `on`, `off`), else the console toggle | answers |
 | `diagnostics` | `NS.DebugLog:RunDiagnostics` | answers |
 | `perf` | `NS.Perf.OnCommand` | answers |
+| `probe` | `NS.Probe.Verb` (nothing, `lines`, `seen yes` or `seen no`, `watch`) | refused |
 | `version` | the library's version line | answers |
 
 Under the `perf` hold alone, a feature verb answers "Not available during a performance capture."

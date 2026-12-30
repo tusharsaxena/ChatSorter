@@ -81,6 +81,19 @@ Total.
 - compat: the combat read answers a plain boolean, and the API's absence answers no
 - compat: the guard tells a secret from a plain value
 
+### test_compat_chat.lua (10)
+
+- compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
+- compat chat: a window that cannot remove lines answers nil
+- compat chat: open windows only; not the combat log, a closed window or a whisper's
+- compat chat: the owner is the first addon that is not Blizzard's and not a library
+- compat chat: a stack through the game's chat handler says so, whoever else is on it
+- compat chat: no stack, or a secret one, has no owner and raises nothing
+- compat chat: a hook costs nothing while it is not armed, and hands on the event
+- compat chat: another addon's message window is found, the game's are not, a forbidden frame is passed over
+- compat chat: the channels with the client's record of each, and no question about a hidden name
+- compat chat: the filter calls answer whether the client has them
+
 ### test_launcher.lua (5)
 
 - launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
@@ -142,6 +155,26 @@ Total.
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared before a hot path exists to bracket
+
+### test_probe.lua (17)
+
+- probe: step 1 saves the client, the chat addons, the channels and what exists, and says what is next
+- probe_missing_api_is_absent: a client with none of it still saves a whole record
+- probe: a part that raises is saved as its error, and the rest still run
+- probe_secret_never_stored: a secret becomes the word, wherever it sits
+- probe_lines_removed_newest_only: the five lines go, the older of two equal ones last, and nothing else
+- probe lines: lines another addon has put a time in front of are still found and taken out
+- probe lines: a copy in another addon's window is counted at each stage
+- probe seen: the answer lands on the newest run, before and after a reload
+- probe lines: a stage that raises is noted and the question still comes
+- probe lines: the body of a macro is not kept in a stack
+- probe_no_text_or_names: a watch keeps counts, never a text or a sender, and a whisper is only private
+- probe_watch_stops: ten minutes end it, and nothing is heard, filtered or registered after
+- probe watch: what is counted is in the store from the first line, so a reload keeps it
+- probe: turning the addon off ends every step, keeps the record and leaves nothing on
+- probe: an unknown word answers the usage line, and only the newest five runs are kept
+- probe: without LibKa0s it still saves
+- probe: a profile reset leaves the records alone
 
 ### test_surface_parity.lua (10)
 
@@ -294,12 +327,14 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 10 |
 | test_compat.lua | 4 |
+| test_compat_chat.lua | 10 |
 | test_launcher.lua | 5 |
 | test_window.lua | 19 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 2 |
+| test_probe.lua | 17 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -315,4 +350,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **185** |
+| **Total** | **212** |

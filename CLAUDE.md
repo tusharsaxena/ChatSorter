@@ -44,8 +44,9 @@ Never auto-stage/commit/push and never bump the version without an explicit inst
 
 - **Whispers are never read.** No `CHAT_MSG_WHISPER*` and no `CHAT_MSG_BN_*` event is registered, filtered
   or logged, and no option turns that on.
-- **`AddMessage` is never replaced**, and no field is written on a Blizzard frame. Hiding goes through the
-  client's own chat message filters.
+- **`AddMessage` is never replaced**, only post-hooked, and no field is written on a Blizzard frame. Hiding goes
+  through the client's own chat message filters, or the window's own `RemoveMessagesByPredicate` for a line an
+  addon wrote.
 - **A secret value is never compared, joined, indexed or stored.** Every client read goes through `NS.Compat`,
   whose `IsSecret` is asked first.
 - **No real player, guild or message in this repo**, in code, tests or docs. Samples are `Sample...` or `Mock...`.

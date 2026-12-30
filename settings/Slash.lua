@@ -64,6 +64,9 @@ NS.COMMANDS = {
                                                                   function() NS.DebugLog:RunDiagnostics() end},
     {"perf",        L["Measure performance \226\128\148 try `/cs perf` for the workflow"],
                                                                   function(rest) runPerf(rest) end},
+    -- The in-game check of how this client treats chat (modules/Probe.lua, docs/*-probes.md).
+    {"probe",       L["Check how this client handles chat \226\128\148 then `/cs probe lines` and `/cs probe watch`"],
+                                                                  function(rest) NS.Probe.Verb(rest) end},
     {"version",     L["Print the addon version"],                 function() cli:CliVersion() end},
 }
 

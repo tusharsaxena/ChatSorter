@@ -14,13 +14,14 @@
 | Event | Handler | Why |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
+| `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-Every event is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
+Every event but the probe's is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended, a running probe step stopped with its record kept, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
 
 ## Test mode

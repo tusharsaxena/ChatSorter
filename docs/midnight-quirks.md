@@ -326,4 +326,5 @@ Each needs an in-game probe, recorded with the build, before any section of this
 
 ## ChatSorter-specific quirks
 
-None yet. The in-game probe (CS-PROBE) is the first thing that measures the client for this addon.
+None measured yet. What the code assumes, and the in-game check for each, is in
+[retail-probes.md](retail-probes.md).

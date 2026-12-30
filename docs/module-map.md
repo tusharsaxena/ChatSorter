@@ -8,7 +8,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `locales/enUS.lua` | `NS.L` and its key-on-miss fallback; every routed string |
 | `core/Namespace.lua` | Version, chat prefix, `NS.Print`'s early form, the LibKa0s-missing line |
 | `core/Compat.lua` | The client questions, the secret guard, the combat, instance and group reads |
-| `core/CompatChat.lua` | The chat half of the compat family: the slash command import |
+| `core/CompatChat.lua` | The chat half of the compat family: the slash command import, the chat windows and their lines, the call stack, the channels, the filters |
 | `core/SimSetup.lua` | LibKa0s-Sim-1.0's seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
 | `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's sizes |
@@ -28,6 +28,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
+| `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |
 | `modules/Diagnostics.lua` | This addon's sections of the diagnostics report |
 | `settings/Schema.lua` | The schema instance and the one write seam |
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher |

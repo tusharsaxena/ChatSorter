@@ -21,9 +21,20 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `InCombatLockdown` | the combat lockdown | the client; no when the API is absent |
 | `IsInInstance`, `IsInGroup` | where the player is, for the simulator's refusals | the client; no when absent |
 | `ImportSlashCommands` (`core/CompatChat.lua`) | has the client file every waiting slash command; whether it could | `ChatFrameUtil.ImportAllListsToHash`, the same on both clients |
+| `Resolve(name)` | a global or one member of a table, nil when absent | the client |
+| `LoadedAddOns` | every loaded addon's name and version | `C_AddOns` |
+| `JoinedChannels` | the player's channels, each with the client's record of it; nil when there is no list | `GetChannelList`, `C_ChatInfo.GetChannelInfoFromIdentifier` |
+| `DefaultChatFrame`, `OpenChatFrames` | the main chat window; the open ones, less the combat log and temporary (whisper) windows | the client |
+| `HookChatLines(frame, armed, fn)` | a post-hook on one window's `AddMessage`; `armed` is asked before anything else | `hooksecurefunc`, `debugstack` |
+| `EachChatLine(frame, fn)` | a window's readable lines, oldest first; a secret one is skipped | `GetNumMessages`, `GetMessageInfo` |
+| `RemoveNewestLines(frame, wants)` | takes the newest lines with given texts out, in one pass; nil when it cannot | `RemoveMessagesByPredicate` |
+| `OtherMessageFrames` | message windows that are not the game's; walks every frame, so for a typed command only | `EnumerateFrames` |
+| `StackOwner(stack)` | the first addon on a call stack that is neither Blizzard's nor a library, and whether the game's chat handler is on it | text only |
+| `AddChatFilter`, `RemoveChatFilter` | one chat event's filter; whether the client has the call | `ChatFrameUtil` |
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
-the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`). A new member goes in a
+the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`). A new member goes in a
 family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that).
 
-The chat reads come with the in-game probe (CS-PROBE), in `core/CompatChat.lua`.
+The chat members are used by the in-game probe alone so far. What they assume of each client is in
+[retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

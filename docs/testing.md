@@ -35,12 +35,14 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_bus` | the message catalog |
 | `test_slash` | `NS.COMMANDS`, the reserved verbs, `slash_both_registered`, `slash_claim_wins_over_earlier` over a model of the client's slash import |
 | `test_compat` | the client key per profile, the combat read, the secret guard |
+| `test_compat_chat` | the chat half of the compat family over `tests/chat_client.lua`, a model of the client's chat windows |
 | `test_launcher` | the logo files, the broker object and its five-entry menu |
 | `test_window` | the window's shell: marks, lock, drag, fold, place, size, strips, test mode |
 | `test_keybinds` | `Bindings.xml`, the binding's button, its refusal while off |
 | `test_sim` | the Sim mode pair, the refusals, the scenario, the seam |
 | `test_skinsetup` | the skin owner, the picker's preview, `/cs skin` |
 | `test_perf` | the harness is wired and no bucket is declared without a case that reaches it |
+| `test_probe` | `/cs probe` and its steps: what is saved, that no text, sender or secret is, the removal, the end of the watch |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |
 | `test_vendor_sync` | `libs/LibKa0s/` and `tests/_kit/` byte-identical to the tag (testing-§11) |
 | `test_disabled` | slash-commands-§7's ten steps |

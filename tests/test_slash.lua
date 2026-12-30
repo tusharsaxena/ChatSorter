@@ -23,7 +23,7 @@ end)
 
 test("slash: the reserved verbs and the window's are all present, `skin` directly after `config`", function()
     for _, verb in ipairs({ "help", "config", "skin", "get", "set", "list", "reset", "resetall",
-        "version", "debug", "perf", "diagnostics", "enable", "disable", "show", "hide", "toggle", "lock", "unlock", "test", "sim" }) do
+        "version", "debug", "perf", "diagnostics", "enable", "disable", "show", "hide", "toggle", "lock", "unlock", "test", "sim", "probe" }) do
         assertTrue(indexOf(verb) ~= nil, "missing verb " .. verb .. ": " .. table.concat(names(), ","))
     end
     assertEqual(indexOf("skin"), indexOf("config") + 1, "skin follows config (skinning-§3)")

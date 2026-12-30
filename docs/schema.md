@@ -27,6 +27,7 @@
 |---|---|---|
 | `schemaVersion` | `0` | raised by the migration runner to `NS.SCHEMA_VERSION` (1) |
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
+| `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
 
 ## Migrations
 

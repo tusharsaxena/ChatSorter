@@ -41,7 +41,7 @@ locales\enUS.lua
 core\Namespace.lua
 # LOAD-BEARING: NS.Compat, the client questions and the secret guard; before every file that asks the client.
 core\Compat.lua
-# LOAD-BEARING: the compat family's chat half (the slash command tables), directly after core\Compat.lua and
+# LOAD-BEARING: the compat family's chat half, directly after core\Compat.lua and
 # before core\SimSetup.lua, which wraps every NS.Compat member once.
 core\CompatChat.lua
 # LOAD-BEARING: straight after the compat family, before any file can read a member. It wraps NS.Compat in
@@ -87,6 +87,8 @@ defaults\Profile.lua
 modules\Window.lua
 # LOAD-BEARING: after core\SimSetup.lua (NS.SimSeam); builds NS.Sim at FILE SCOPE.
 modules\Sim.lua
+# LOAD-BEARING: `/cs probe`; adds its step to NS.STAND_DOWN (core\ChatSorter.lua) at FILE SCOPE.
+modules\Probe.lua
 # Conventional: the report's sections, read at RUN time by core\DebugLogSetup.lua's descriptor.
 modules\Diagnostics.lua
 

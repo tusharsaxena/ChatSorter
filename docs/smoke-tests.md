@@ -14,7 +14,7 @@ record each on its own `Result:` line.
 | ID range | Theme | What it covers |
 |---|---|---|
 | INSTALL-1..2 | [Install](#install) | Load, reload, the logo, the first-run skin picker |
-| SLASH-1..3 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands |
+| SLASH-1..4 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe` |
 | PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
 | WIN-1..3 | [Window](#window) | Opening, moving, sizing, folding, the lock, Escape |
 | STATE-1..3 | [State](#state) | Off and on again, test mode, sim mode and combat |
@@ -57,6 +57,12 @@ very first command → Chat Sorter's settings open. Type `/cs` again, then `/rel
 **SLASH-3. The game's own commands.** Client: both. After a login with Chat Sorter enabled, use a macro with
 `/target` and `/cast`, in and out of combat, and type `/dance` → each works, and no "action blocked" message
 appears.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-4. The probe.** Client: both. Follow the steps at the top of [retail-probes.md](retail-probes.md) or
+[forever-probes.md](forever-probes.md) → every step says it is saved and what to type next, with no Lua error.
 
 - Result (Retail):
 - Result (WoW Forever):

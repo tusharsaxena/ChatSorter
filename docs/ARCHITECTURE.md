@@ -11,7 +11,8 @@ tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. This scaffold (CS-SCAF) is the shell the pieces land in: an
 empty window, the settings, the slash commands, the launcher, the key binding, test mode, the simulator and
-the diagnostics report. It reads no chat and hides nothing yet.
+the diagnostics report. It hides nothing yet. An in-game check, `/cs probe`, measures how each client treats
+chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
 into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a degradation stub
@@ -23,7 +24,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the window, the
-simulator's host and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -31,7 +32,7 @@ simulator's host and the diagnostics sections; `settings/` the schema, the slash
 ## Settings Schema
 
 `ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade and the skin) and a global part
-(`schemaVersion`, the minimap table). Every write goes through `NS.SetByPath`. Every key, writer and
+(`schemaVersion`, the minimap table, the probe's records). Every write goes through `NS.SetByPath`. Every key, writer and
 migration: [schema.md](schema.md).
 
 State no control sets, with its one owner (architecture-§5):
@@ -41,6 +42,7 @@ State no control sets, with its one owner (architecture-§5):
 | `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
+| `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.minimap.minimapPos` | LibDBIcon-1.0 | a drag of the minimap button |
 
 ## Message Bus
@@ -52,7 +54,7 @@ strict, so a misspelled constant raises.
 
 ## Slash Commands
 
-`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-one verbs. `/cs` is taken from any
+`/cs` and `/chatsorter`, over one LibKa0s-Slash-1.0 dispatcher with twenty-two verbs. `/cs` is taken from any
 addon that registered it first, by the owner's ruling (*Documented deviations*). Verbs, and how the claim
 works: [slash-dispatch.md](slash-dispatch.md).
 
@@ -60,12 +62,12 @@ works: [slash-dispatch.md](slash-dispatch.md).
 
 `PLAYER_REGEN_DISABLED` alone, through `NS.FEATURE_EVENTS`: combat ends test mode and a
 running simulation. The stand-down drops it
-and the stand-up re-registers it (slash-commands-§7). The lifecycle and the latch:
-[data-flow.md](data-flow.md).
+and the stand-up re-registers it (slash-commands-§7). `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`
+are heard only while `/cs probe watch` runs. The lifecycle and the latch: [data-flow.md](data-flow.md).
 
 ## Taint Notes
 
-Nothing secure, and nothing hooks a Blizzard function. The settings panel and Reset all settings refuse in
+Nothing secure. The settings panel and Reset all settings refuse in
 combat through the library (options-ui-§2). The window is not secure and opens and closes in combat.
 
 One call runs Blizzard's code: `NS.Compat.ImportSlashCommands` (`core/CompatChat.lua`) calls
@@ -75,6 +77,15 @@ files them itself while its chat code loads, before any addon runs, so none is w
 filed then are other addons' commands. SMOKE: SLASH-2 checks the clash and SLASH-3 that the secure commands
 still work.
 
+`/cs probe lines` and `/cs probe watch` post-hook `AddMessage` on the chat windows that are open
+(`NS.Compat.HookChatLines`). Nothing is hooked at login. A hook cannot be taken out, so each asks one question and
+returns while no step runs. A window that is not open is never hooked: the client copies a conversation into
+one when it is popped out, comparing values as it goes, and a hook there would make them secret and stop the copy
+(EllesmereUI's chat documents the same). A window hooked while open and later closed keeps its hook until the next
+`/reload`. The watch also puts a filter that lets everything through on channel, say and yell for its ten
+minutes. Removing a line runs the window's own `RemoveMessagesByPredicate`. Whether any of this taints chat is probe
+P-TAINT ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
+
 No chat event is registered. Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
@@ -82,6 +93,8 @@ No chat event is registered. Whispers are never read, in this version or any lat
 - Nothing is sorted, hidden or listed yet. The window says so.
 - Chat, Notifications and Window are settings pages with a sentence and no settings.
 - Test mode opens the empty window under its strip, and the simulator has one scenario, which does the same.
+- What the clients do with a removed line, a call stack and another addon's chat window is not measured yet
+  ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 - An addon loaded on demand after the login that registers `/cs` takes it for that session. `/chatsorter`
   still works.
 
@@ -106,11 +119,11 @@ No chat event is registered. Whispers are never read, in this version or any lat
 | `debug.md` | Present | The diagnostics dump is a debug surface (debug-logging-§14) |
 | `midnight-quirks.md` | Present | Clients includes Retail; holds the vendored Retail catalog |
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (21 on 2026-12-30) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (9 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (21 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `forever-probes.md` | Not applicable | No WoW Forever probe is written yet; CS-PROBE adds the chat ones |
+| `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
 | `message-bus.md` | Not applicable | One message, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
@@ -128,7 +141,9 @@ No chat event is registered. Whispers are never read, in this version or any lat
 
 ### Addon-specific (documentation-§3, Tier 3)
 
-None yet.
+| Doc | Covers |
+|---|---|
+| `retail-probes.md` | `forever-probes.md`'s twin: the same in-game check and its steps on Retail |
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,

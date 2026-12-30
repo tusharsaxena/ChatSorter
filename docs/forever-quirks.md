@@ -314,4 +314,5 @@ is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harv
 
 ## ChatSorter-specific quirks
 
-None yet. The in-game probe (CS-PROBE) is the first thing that measures the client for this addon.
+None measured yet. What the code assumes, and the in-game check for each, is in
+[forever-probes.md](forever-probes.md).
