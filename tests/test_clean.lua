@@ -70,8 +70,24 @@ test("clean_prices", function()
         { "port 2g50s", "2g50s" }, { "port 5-10g", "10g" }, { "first 3g then 9g", "3g" },
         { "8% off", nil }, { "8% gold", nil }, { "in 2h", nil }, { "30 min", nil }, { "lvl 20 mage", nil },
         { "LF 5 - gold run", nil }, { "3 good sellers", nil }, { "mock2g", nil }, { "no price", nil },
-        { "2.5k rio", nil }, { "need 3k+ score, 40g", "40g" },
+        { "2.5k rio", nil }, { "need 3k+ score, 40g", "40g" }, { "3.5k gs", nil }, { "3.5k gearscore, 20g", "20g" },
     }, price)
+end)
+
+test("clean: a price with spaces, dots or a comma in it", function()
+    -- red under: only the last part of the number read
+    each({
+        { "sword 20 000g", "20000g" }, { "sword 1 500 000g", "1500000g" }, { "sword 2.500.000g", "2500000g" }, { "sword 20.000g", "20000g" },
+        { "sword 1 500 gold", "1500g" }, { "(20 000 g)", "20000g" }, { "20 000k", "20000k" }, { "sword 1,5g", "1.5g" }, { "sword 1,25 gold", "1.25g" },
+        { "sword 1.500k", "1.500k" }, { "sword 1.5g", "1.5g" }, { "1,5 k", "1.5k" },
+        { "port 2g 50s", "2g50s" }, { "port 2 gold 50 silver", "2g50s" }, { "port 2g 50 stacks", "2g" }, { "port 2g, 50s cast", "2g" },
+        -- two numbers, not one
+        { "sword x20 200g", "200g" }, { "boost lvl 60 100g", "100g" }, { "boost 1 to 60 100g", "100g" }, { "boost 1-60 100g", "100g" },
+        { "20 stacks 200g", "200g" }, { "1 60 100g", "100g" }, { "ore 20 20g", "20g" }, { "ports 1,2,3g", "3g" }, { "sword 0 500g", "500g" },
+    }, price)
+    -- the words agree with the price, so a rule or a search finds it
+    assertEqual(text("WTS sword 20 000g or 2.500.000 gold, 1,5g"), "wts sword 20000g or 2500000 gold 1.5g")
+    assertEqual(text("LF 2 300 raiders, version 1.234"), "lf 2 300 raiders version 1.234")
 end)
 
 test("clean_utf8_kept", function()

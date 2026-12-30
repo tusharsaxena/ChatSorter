@@ -473,9 +473,11 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
 2. `LFTank` becomes `lf tank`. This one reads the capitals: `LFGuild` is `lf guild`, and `lfguild` stays whole.
 3. Lower case, for accented Latin and Cyrillic letters too. Typographic marks, symbols and emoji become
    spaces, and characters of no width vanish. Any other letter is kept as written.
-4. Numbers lose their thousands commas, and `1,5k` becomes `1.5k`.
-5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`. A `k` before a rating word such
-   as `rio` or `score` is not money.
+4. Numbers lose their thousands commas. In an amount of gold the spaces and dots between thousands go too, and `1,5g` becomes `1.5g`: `20 000g` and
+   `2.500.000g` are one number. Not after `lvl`, `level`, `to` or `x`, nor when another number, a `-` or a `/` stands before it, and `1.500k` keeps its dot.
+   `20 200g` for twenty things cannot be told from a price of 20,200.
+5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`, also as `2g 50s`. A `k` before a rating word such
+   as `rio`, `score` or `gs` is not money.
 6. All other punctuation becomes a space, except a dot between two digits. So `m+` is `m` and `don't` is `don t`,
    for a rule as much as for a message.
 7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy`, `wttrade` and their

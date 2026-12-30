@@ -188,13 +188,14 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
-### test_clean.lua (9)
+### test_clean.lua (10)
 
 - clean_strips_icons_colors
 - clean_link_name_kept
 - clean_punctuation_to_spaces
 - clean_glued_opening
 - clean_prices
+- clean: a price with spaces, dots or a comma in it
 - clean_utf8_kept
 - clean: a message is shown without the signs that would be empty boxes
 - clean_empty
@@ -864,7 +865,7 @@ Total.
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 8 |
 | test_probe.lua | 17 |
-| test_clean.lua | 9 |
+| test_clean.lua | 10 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 15 |
@@ -902,4 +903,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **672** |
+| **Total** | **673** |
