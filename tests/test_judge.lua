@@ -154,6 +154,34 @@ test("judge_show_once_after_30_min", function()
     assertEqual(say("once other raid tonight").hidden, false)
 end)
 
+test("judge_show_once_needs_to_have_been_shown", function()
+    -- red under: an ad hidden from its first line on never appearing, because it is not new
+    local iNS, say, seam = fresh()
+    local function at(minutes, raw, sender)
+        seam.at = 1000000 + minutes * 60
+        return say(raw or "hidden sample gems", sender).hidden
+    end
+    assertEqual(at(0), true)
+    iNS.Judge.SetTagChat("hidden", "once")
+    assertEqual(at(10), false, "chat has not shown it yet")
+    assertEqual(at(20), true)
+    -- hidden again, then said after a long silence: that showing is over
+    iNS.Judge.SetTagChat("hidden", "hide")
+    assertEqual(at(60), true)
+    iNS.Judge.SetTagChat("hidden", "once")
+    assertEqual(at(70), false)
+    assertEqual(at(80), true)
+    -- a showing under another setting counts
+    assertEqual(at(80, "shown sample herbs", "Mockb"), false)
+    iNS.Judge.SetTagChat("shown", "once")
+    assertEqual(at(90, "shown sample herbs", "Mockb"), true)
+    -- the same for one row the player moves to another tag
+    assertEqual(at(90, "blocked sample ore", "Mockc"), true)
+    iNS.Store.SetTags(iNS.Store.Query({ tags = { blocked = true } })[1].id, { "once" })
+    assertEqual(at(95, "blocked sample ore", "Mockc"), false)
+    assertEqual(at(96, "blocked sample ore", "Mockc"), true)
+end)
+
 test("judge_remembered_by_line", function()
     local iNS, say, seam = fresh()
     local v = say("once", nil, { lineID = 77 })

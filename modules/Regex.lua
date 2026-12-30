@@ -474,7 +474,83 @@ local function fromLineStart(node)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- THE TWO CALLS
+-- WHAT A MATCH NEEDS: pieces of plain text without which the pattern cannot match, so that most texts are turned
+-- away by a plain search. A need is a list of pieces, one of which has to be there.
+-- ---------------------------------------------------------------------------------------------
+
+-- The bytes of a character as decode read it.
+local function encode(c)
+    if c >= STRAY then return string.char(c - STRAY) end
+    if c < 0x80 then return string.char(c) end
+    local tail, lead = "", c < 0x800 and 0xC0 or c < 0x10000 and 0xE0 or 0xF0
+    for _ = 1, c < 0x800 and 1 or c < 0x10000 and 2 or 3 do
+        tail = string.char(0x80 + c % 64) .. tail
+        c = math.floor(c / 64)
+    end
+    return string.char(lead + c) .. tail
+end
+
+local function shortest(need)
+    local least = INF
+    for _, piece in ipairs(need) do least = math.min(least, #piece) end
+    return least
+end
+
+-- The one likelier to be missing: longer pieces, then fewer of them.
+local function rarer(a, b)
+    local x, y = shortest(a), shortest(b)
+    if x ~= y then return x > y end
+    return #a < #b
+end
+
+-- Adds the needs of a node to a list.
+local addNeeds = {}
+
+function addNeeds.char(node, needs) needs[#needs + 1] = { encode(lower(node[2])) } end
+function addNeeds.set() end
+function addNeeds.assert() end
+
+function addNeeds.rep(node, needs)
+    if node[3] > 0 then addNeeds[node[2][1]](node[2], needs) end
+end
+
+function addNeeds.seq(seq, needs)
+    local piece = ""
+    for i = 2, #seq + 1 do
+        local node = seq[i]
+        if node and node[1] == "char" then
+            piece = piece .. encode(lower(node[2]))
+        else
+            if piece ~= "" then needs[#needs + 1] = { piece } end
+            piece = ""
+            if node then addNeeds[node[1]](node, needs) end
+        end
+    end
+end
+
+-- Several ways need one piece of any of them, when each has one.
+function addNeeds.alt(alt, needs)
+    if #alt == 2 then return addNeeds.seq(alt[2], needs) end
+    local any = {}
+    for i = 2, #alt do
+        local way = {}
+        addNeeds.seq(alt[i], way)
+        if #way == 0 then return end
+        table.sort(way, rarer)
+        for _, piece in ipairs(way[1]) do any[#any + 1] = piece end
+    end
+    needs[#needs + 1] = any
+end
+
+local function holdsOne(s, need)
+    for i = 1, #need do
+        if s:find(need[i], 1, true) then return true end
+    end
+    return false
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE CALLS
 -- ---------------------------------------------------------------------------------------------
 
 --- Compile a pattern. Answers the compiled pattern, or nil and a sentence saying what is wrong with it.
@@ -490,7 +566,19 @@ function Regex.Compile(pattern)
     if p.i <= p.n then return nil, L["The ) at character %d closes nothing."]:format(p.i) end
     local first = {}
     if addFirst.alt(tree, first) then first = nil end
-    return { match = build.alt(tree, finish), first = first, lineStart = fromLineStart(tree) }
+    local needs = {}
+    addNeeds.alt(tree, needs)
+    table.sort(needs, rarer)
+    return { match = build.alt(tree, finish), first = first, lineStart = fromLineStart(tree), needs = needs }
+end
+
+--- Whether a text could hold a match at all: false when plain text the pattern needs is not in it. Far cheaper than
+--- Find. `s` is in lower case, as NS.Clean.Text leaves it.
+function Regex.MayMatch(prog, s)
+    for i = 1, #prog.needs do
+        if not holdsOne(s, prog.needs[i]) then return false end
+    end
+    return true
 end
 
 local function read(s)
@@ -505,19 +593,27 @@ local function canStart(prog, i)
     return not prog.first or c >= 128 or prog.first[c]
 end
 
+local spent = 0
+
+--- What the last Find cost: its steps, and one for each place it looked at, which takes about as long.
+function Regex.Spent() return spent end
+
 --- The first match of a compiled pattern in `s`: its first and last byte, as string.find gives them (a match of
 --- nothing ends one before it starts), or nil. A third answer of "steps" means the search was given up after
 --- `maxSteps` (Regex.MAX_STEPS by default) without finding out.
 function Regex.Find(prog, s, maxSteps)
     if s ~= text then read(s) end
-    steps = maxSteps or Regex.MAX_STEPS
+    local most = maxSteps or Regex.MAX_STEPS
+    steps = most
     local match = prog.match
     for i = 1, n + 1 do
         if canStart(prog, i) then
             local e = match(i)
+            spent = most - steps + i
             if e then return at[i], at[e] - 1 end
             if steps < 0 then return nil, nil, "steps" end
         end
     end
+    spent = most - steps + n + 1
     return nil
 end

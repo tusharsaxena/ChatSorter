@@ -39,7 +39,8 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
    as `rio` or `score` is not money.
 6. All other punctuation becomes a space, except a dot between two digits. So `m+` is `m` and `don't` is `don t`,
    for a rule as much as for a message.
-7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy` and `wttrade` stay whole.
+7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy`, `wttrade` and their
+   `-s` and `-ing` forms stay whole.
 
 `into` is an earlier answer to fill again, so a busy channel builds no new tables.
 
@@ -68,6 +69,11 @@ Choices, and where they differ from Python:
 **Steps.** Each part tried is one step, and so is each character a repeat takes. After 5,000 (`NS.Regex.MAX_STEPS`)
 `Find` answers `nil, nil, "steps"`. Places where a match cannot start are skipped and cost nothing, and a pattern
 that starts with `.*` is tried once a line, so ordinary patterns stay well below the limit on the longest message.
+`NS.Regex.Spent()` answers what the last `Find` cost: its steps, and one for each place it looked at.
+
+**What a match needs.** Compiling also notes the plain text a pattern cannot match without: `\b(wts|selling)\b.*\bport` needs
+`port`, and `wts` or `selling`. `NS.Regex.MayMatch(prog, text)` answers false when some of it is missing, at a small part of the
+cost of `Find`. It never turns away a text that has a match. The text has to be in lower case, as the cleaner leaves it.
 
 The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
 
@@ -97,11 +103,16 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
 
 **The index.** Each rule that is on is filed under the words of one of its groups, the group whose words the fewest rules
 share. So fifty rules that all begin with `{selling}` are not tried on every `wts`. Regex rules have no words to file, so each is
-tried on every message. The index is built again on the first message after a change.
+asked about every message, but only run when the text it needs is there. The index is built again on the first message after a change.
 
 **The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
 `RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
 `Match` counts; `NS.Rules.Compile` and `NS.Rules.Test`, which try a condition without saving it, do not.
+
+**Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
+them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
+pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
+happened to. Word rules are never affected.
 
 ## Judging a message
 
@@ -115,8 +126,9 @@ won, and `hidden` says whether chat hides the message this time. Nothing calls i
 4. A muted sender's message is hidden, counted on the mute and not filed.
 5. The text is cleaned and matched against the rules. With no match it passes and is not filed.
 6. It is filed (*Filing a row* below).
-7. The row's tags decide: any *block* hides, else *show*, *show once*, *hide*, in that order. *Show once* shows a row when it is new and
-   again after 30 minutes without it (`NS.Judge.QUIET`), counted from the last time it was said.
+7. The row's tags decide: any *block* hides, else *show*, *show once*, *hide*, in that order. *Show once* shows a row that
+   chat has not shown yet, and again after 30 minutes without it (`NS.Judge.QUIET`), counted from the last time it was said. A
+   row that was hidden so far, because its tag was on *hide*, is shown the next time it is said.
 8. A message of yours, a friend's, the guild's or the group's is filed and never hidden, whatever the tags say.
 
 **The seam.** The judge asks the client nothing. `NS.Judge.SetSeam{ watched, known, now }` hands it three functions: whether a

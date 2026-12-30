@@ -175,6 +175,14 @@ function Store.SetTags(id, tags)
     return true
 end
 
+--- Note whether chat has shown a row since it was last quiet. Whether there is such a row.
+function Store.SetShown(id, shown)
+    local row = Store.Get(id)
+    if not row then return false end
+    row.shown = shown or nil
+    return true
+end
+
 --- Take out the rows not seen for as long as ads are kept, and answer how many went.
 function Store.Prune(now)
     open()

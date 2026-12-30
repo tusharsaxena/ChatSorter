@@ -55,7 +55,10 @@ test("clean_glued_opening", function()
         { "LFTank LFMTank LFGuild LFMage LFGDungeon", "lf tank lfm tank lf guild lf mage lfg dungeon" },
         -- whole words that only start like one
         { "wts wtss lfg lfm lf2m LFR LFGs", "wts wtss lfg lfm lf2m lfr lfgs" },
-        { "wtsell WTSelling wtbuying wttrade", "wtsell wtselling wtbuying wttrade" },
+        { "wtsell WTSelling wtbuying wttrade WTTrading", "wtsell wtselling wtbuying wttrade wttrading" },
+        -- red under: a thing whose first letters look like the rest of "selling", "buying" or "trading"
+        { "WTSElixir WTSElemental wtselixir", "wts elixir wts elemental wts elixir" },
+        { "WTBUyen WTTRare", "wtb uyen wtt rare" },
     }, text)
 end)
 

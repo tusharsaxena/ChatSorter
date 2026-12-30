@@ -66,7 +66,8 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
   improving. Once the player edits the words themselves, an update leaves them alone.
 - A shipped id is for good. It is never given to something else, and an item is retired with `enabled = false`.
 - A rule whose tag was removed loses that tag in use, and with none left it finds nothing. The saved rule still names the tag, so it
-  returns if the tag is put back.
+  returns if the tag is put back, even when the rule was edited in between: the item in use holds such tags in `lost`, and `Save`
+  keeps them. The order of a rule's tags means nothing.
 
 ## Rows and mutes
 
@@ -76,6 +77,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon` |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
 | `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them |
+| `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
 
 - `text` is saved so that a search and a comparison after a login do not clean 2,000 lines again.

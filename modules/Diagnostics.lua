@@ -47,6 +47,7 @@ local function rules(out)
         out:add(TAG, "%s: in use=%s player's own=%s shipped and changed=%s removed=%s", kind, #R.All(kind), own, changed, #R.Removed(kind))
     end
     out:list(TAG, "rules stopped by the step limit", stopped)
+    out:add(TAG, "messages with too many patterns to try=%s", R.Crowded())
 end
 
 -- Counts, never a player or a line.

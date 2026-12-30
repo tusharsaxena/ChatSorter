@@ -40,7 +40,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 1700, api = 0 } })
 NS.Window.Hide()
 B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1100, api = 2 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 167500, api = 6 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -117,6 +117,27 @@ local rows = {
     measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),
 }
 
+-- The same with the player's rules as patterns: a short line and a full one that none matches, one that opens like all
+-- of them, and patterns that need nothing the line does not have, where the steps for one message are the limit.
+local function patterns(form)
+    for i, rule in ipairs(NS.Rules.All("rules")) do
+        if not rule.shipped then
+            NS.Rules.Save("rules", { id = rule.id, name = rule.name, tags = rule.tags, cond = { regex = form:format(i) } })
+        end
+    end
+    local t0 = os.clock()
+    NS.Rules.Match(quiet)
+    return (os.clock() - t0) * 1000
+end
+local FULL = (("wts herbs 12 and gems 34 from the city "):rep(7)):sub(1, 255)
+local rebuildMs = patterns("\\b(wts|selling)\\b.*\\bsample%d\\b")
+rows[#rows + 1] = judged("judge_200_regex", 5000, 0.2, function() say("Mock7", "anyone else see the big sample fish near the bank today") end)
+rows[#rows + 1] = judged("judge_200_regex_ad", 5000, 0.2, function() say("Mock7", "wts sample gems, whisper me") end)
+rows[#rows + 1] = judged("judge_200_regex_full", 500, 1, function() say("Mocknew" .. nextLine, MANY .. nextLine) end)
+patterns("\\b(wts|selling)\\b.*\\b\\d+[a-z]{%d}\\b.*\\d{9}")
+rows[#rows + 1] = judged("judge_200_regex_worst", 500, 1, function() say("Mocknew" .. nextLine, FULL) end)
+assert(NS.Rules.Crowded() > 0, "judge_200_regex_worst does not reach the limit it is there for")
+
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
@@ -126,6 +147,7 @@ for _, r in ipairs(rows) do
     print(("%-22s %8d %12.5f %12.1f %12.1f%s"):format(r.name, r.iters, r.ms, r.api, r.bytes,
         r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
 end
+print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
 print("")
 print("timings are for orientation only — compare scenarios within a run, never across machines")
 

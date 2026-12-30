@@ -28,10 +28,13 @@ in the file. Then the orientation table: `settingsRead`, `windowRender`,
 pattern looking through a whole line for nothing) and `regexStepLimit` (a pattern that uses up all 5,000 steps,
 the most one regex can cost).
 
-**Judging has a budget of its own** (spec §4): with 200 rules on, 0.2 ms for a typical message and 1 ms for the worst. Four rows of
+**Judging has a budget of its own** (spec §4): with 200 rules on, 0.2 ms for a typical message and 1 ms for the worst. Eight rows of
 the table are held to it, times the kit's machine factor, and one over fails the run: `judge_200_rules` (no rule matches),
 `judge_200_repeat`, `judge_200_worst` (a line of full length from a new sender while the board is full) and `judge_200_one_sender`
-(a sender with many long ads, all different). On 2026-12-30 they took about 0.01, 0.03, 0.25 and 0.35 ms.
+(a sender with many long ads, all different). On 2026-12-30 they took about 0.01, 0.03, 0.25 and 0.4 ms.
+The other four have a pattern in most of the 200 rules: `judge_200_regex` (a line none could match), `judge_200_regex_ad` (a short ad
+that opens like all of them), `judge_200_regex_full` (a full line that does) and `judge_200_regex_worst` (patterns that need nothing the
+full line lacks, so the message uses up `NS.Rules.PATTERN_STEPS`). They took about 0.06, 0.06, 0.3 and 0.8 ms.
 
 ## Large data
 

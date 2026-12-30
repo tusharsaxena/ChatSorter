@@ -14,6 +14,10 @@ end
 local function spans(rows)
     for _, r in ipairs(rows) do
         local first, last, why = find(r[1], r[2])
+        -- what a match needs is in every text that has one
+        if first and not r[2]:find("[A-Z\195\208]") then
+            assertTrue(NS.Regex.MayMatch(NS.Regex.Compile(r[1]), r[2]), ("/%s/ on %q"):format(r[1], r[2]))
+        end
         local got = ("%s-%s %s"):format(tostring(first), tostring(last), tostring(why))
         assertEqual(got, ("%s-%s nil"):format(tostring(r[3]), tostring(r[4])), ("/%s/ on %q"):format(r[1], r[2]))
     end
@@ -144,6 +148,23 @@ test("regex_ordinary_rules_stay_under_the_limit", function()
         local first, _, why = find(pattern, line)
         assertEqual(first, nil, pattern)
         assertEqual(why, nil, pattern)
+    end
+end)
+
+test("regex_knows_what_it_needs", function()
+    for _, r in ipairs({
+        { "\\b(wts|selling)\\b.*\\bsample7\\b", "wts sample7", "wts sample8" },
+        { "\\b(WTS|selling)\\b.*\\bsample7\\b", "selling sample7", "buying sample7" },
+        { "(port|(sum|x)mon(er)?)", "summon", "sum" },
+        { "ab?c+", "ac", "ab" },
+        { "(gem){2,}", "gemgem", "ge" },
+        { "\195\137p\195\169e", "\195\169p\195\169e", "epee" },
+        -- what may be left out is not needed, nor a choice with a way that needs nothing
+        { "(gem)*\\d", "7" }, { "gem|\\d", "7" }, { "[gx]m?", "g" }, { "(gem|)", "" },
+    }) do
+        local prog = NS.Regex.Compile(r[1])
+        assertEqual(NS.Regex.MayMatch(prog, r[2]), true, r[1] .. " on " .. r[2])
+        if r[3] then assertEqual(NS.Regex.MayMatch(prog, r[3]), false, r[1] .. " on " .. r[3]) end
     end
 end)
 

@@ -105,8 +105,11 @@ local function splitGroupCall(s)
     return (s:gsub("%f[%w](LF[MG]?)(%u%l%l)", "%1 %2"))
 end
 
--- Words that start like a glued "wts", "wtb" or "wtt" and are not one: "wtselling", "wtbuy", "wttrade".
-local WHOLE = { wtsel = true, wtbuy = true, wttra = true }
+-- Words that start like a glued "wts", "wtb" or "wtt" and are not one. Whole words: "wtselixir" is glued.
+local WHOLE = {
+    wtsell = true, wtsells = true, wtselling = true, wtbuy = true, wtbuys = true, wtbuying = true,
+    wttrade = true, wttrades = true, wttrading = true,
+}
 
 local function add(c, n, word)
     n = n + 1
@@ -131,7 +134,7 @@ function Clean.Text(raw, into)
     s = s:gsub("(%d)%.(%d)", "%1\1%2"):gsub("[^a-z0-9\1\128-\255]+", " "):gsub("\1", ".")
     for word in s:gmatch("[^ ]+") do
         local opening, rest = word:match("^(wt[sbt])(..+)$")
-        if opening and not WHOLE[word:sub(1, 5)] then
+        if opening and not WHOLE[word] then
             n = add(c, n, opening)
             word = rest
         end

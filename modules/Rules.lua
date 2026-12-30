@@ -11,6 +11,8 @@ local L = NS.L
 
 --- How many times a session one pattern may run into the step limit before its rule is switched off (spec §5).
 Rules.MAX_STOPS = 3
+--- How many steps all patterns together may take on one message (NS.Regex.Spent), so that judging keeps its budget.
+Rules.PATTERN_STEPS = 8000
 
 local dirty = true    -- something changed, so the index has to be built again
 
@@ -66,11 +68,22 @@ local function tidyCond(cond)
     return NS.RuleText.Parse(NS.RuleText.Format(cond))
 end
 
+-- A rule's tags, with those it has that are gone at the moment (`lost`, from dropMissingTags).
+local function allTags(item)
+    local out, has = {}, {}
+    for _, tags in ipairs({ item.tags or {}, item.lost or {} }) do
+        for _, id in ipairs(tags) do
+            if not has[id] then out[#out + 1], has[id] = id, true end
+        end
+    end
+    return out
+end
+
 local tidy = {}
 
 function tidy.rules(item)
     return {
-        name = item.name, enabled = item.enabled ~= false, cond = tidyCond(item.cond), tags = copy(item.tags or {}),
+        name = item.name, enabled = item.enabled ~= false, cond = tidyCond(item.cond), tags = allTags(item),
         channels = item.channels and #item.channels > 0 and copy(item.channels) or nil,
     }
 end
@@ -124,10 +137,22 @@ end
 
 local function saved(kind) return NS.db.global.content[kind] end
 
+-- Tags count as the same in any order.
+local function asSet(ids)
+    local set = {}
+    for _, id in ipairs(ids) do set[id] = true end
+    return set
+end
+
+local function sameField(field, a, b)
+    if field == "tags" then return same(asSet(a), asSet(b)) end
+    return same(a, b)
+end
+
 local function difference(kind, base, item)
     local diff
     for _, field in ipairs(FIELDS[kind]) do
-        if not same(base[field], item[field]) then
+        if not sameField(field, base[field], item[field]) then
             diff = diff or {}
             if item[field] == nil then diff[field] = false else diff[field] = item[field] end
         end
@@ -207,13 +232,15 @@ local function byOrder(a, b)
     return byNumber(a.id, b.id)
 end
 
--- A rule loses the tags that are gone; they are still saved with it and come back with the tag.
+-- A rule loses the tags that are gone. They stay in `lost`, which Copy hands out and Save puts back, so they are
+-- still saved with the rule and come back with the tag.
 local function dropMissingTags(rule)
-    local tags = {}
+    local tags, lost = {}, {}
     for _, id in ipairs(rule.tags or {}) do
-        if Rules.Get("tags", id) then tags[#tags + 1] = id end
+        local to = Rules.Get("tags", id) and tags or lost
+        to[#to + 1] = id
     end
-    rule.tags = tags
+    rule.tags, rule.lost = tags, #lost > 0 and lost or nil
 end
 
 local NO_CHANGE = {}
@@ -259,7 +286,7 @@ function Rules.Get(kind, id)
     return use(kind).byId[kind == "lists" and listId(id) or id]
 end
 
---- A copy to edit and hand to Save.
+--- A copy to edit and hand to Save. A rule's `lost` holds its tags that are gone: leave it as it is.
 function Rules.Copy(kind, id) return copy(Rules.Get(kind, id)) end
 
 --- The shipped items the player removed, for Reset to put back.
@@ -405,10 +432,11 @@ local function findIn(group, c)
 end
 
 --- Whether a cleaned message meets a compiled condition: the words that made it so, one for each group, or nil. A
---- second answer of "steps" means a pattern was given up on (NS.Regex.MAX_STEPS).
-function Rules.Test(compiled, c)
+--- second answer of "steps" means a pattern was given up on, after `maxSteps` (NS.Regex.MAX_STEPS by default).
+function Rules.Test(compiled, c, maxSteps)
     if compiled.regex then
-        local first, last, stopped = NS.Regex.Find(compiled.regex, c.text)
+        if not NS.Regex.MayMatch(compiled.regex, c.text) then return nil end
+        local first, last, stopped = NS.Regex.Find(compiled.regex, c.text, maxSteps)
         if not first or last < first then return nil, stopped end
         return { c.text:sub(first, last) }
     end
@@ -469,13 +497,6 @@ local function countWords(usage, compiled)
     end
 end
 
-local function channelSet(channels)
-    if not channels then return nil end
-    local set = {}
-    for _, key in ipairs(channels) do set[key] = true end
-    return set
-end
-
 local function build()
     index, unindexed, place, dirty = {}, {}, {}, false
     local entries, usage = {}, {}
@@ -483,7 +504,7 @@ local function build()
         place[rule] = i
         local compiled = rule.enabled and #rule.tags > 0 and not Rules.IsStopped(rule.id) and Rules.Compile(rule.cond)
         if compiled then
-            local entry = { rule = rule, test = compiled, channels = channelSet(rule.channels), seen = 0 }
+            local entry = { rule = rule, test = compiled, channels = rule.channels and asSet(rule.channels), seen = 0 }
             if compiled.regex then
                 unindexed[#unindexed + 1] = entry
             else
@@ -525,14 +546,48 @@ local NONE = {}     -- what a message no rule matches answers, so that it costs 
 
 local function byPlace(a, b) return place[a.rule] < place[b.rule] end
 
--- Tries one rule and adds it to `hits`, made when the first one matches.
-local function try(entry, c, channel, hits)
-    if entry.channels and channel ~= nil and not entry.channels[channel] then return hits end
-    local why, stopped = Rules.Test(entry.test, c)
-    if stopped then noteStop(entry.rule) end
+local function counts(entry, channel)
+    return not entry.channels or channel == nil or entry.channels[channel]
+end
+
+-- Adds a rule that matched to `hits`, made when the first one does.
+local function hit(hits, entry, why)
     if not why then return hits end
     hits = hits or {}
     hits[#hits + 1] = { rule = entry.rule, why = why }
+    return hits
+end
+
+local crowded = 0
+
+--- How many messages this session had more patterns to try than PATTERN_STEPS allows, so that some were left out.
+function Rules.Crowded() return crowded end
+
+local function noteCrowded()
+    crowded = crowded + 1
+    if crowded == 1 then NS.Debug("Rules", "over %d steps on one message: the rest of the patterns left out", Rules.PATTERN_STEPS) end
+end
+
+-- Tries the rules with a pattern, in the rules' order, until the message has cost its steps. Only a pattern that had
+-- all of its own steps to use is to blame for running out of them.
+local function tryPatterns(c, channel, hits)
+    local left, own = Rules.PATTERN_STEPS, NS.Regex.MAX_STEPS
+    for _, entry in ipairs(unindexed) do
+        if counts(entry, channel) and NS.Regex.MayMatch(entry.test.regex, c.text) then
+            if left <= 0 then
+                noteCrowded()
+                return hits
+            end
+            local why, stopped = Rules.Test(entry.test, c, math.min(left, own))
+            if stopped and left < own then
+                noteCrowded()
+                return hits
+            end
+            if stopped then noteStop(entry.rule) end
+            left = left - NS.Regex.Spent()
+            hits = hit(hits, entry, why)
+        end
+    end
     return hits
 end
 
@@ -547,11 +602,11 @@ function Rules.Match(c, channel)
         for _, entry in ipairs(index[word] or NONE) do
             if entry.seen ~= tick then
                 entry.seen = tick
-                hits = try(entry, c, channel, hits)
+                if counts(entry, channel) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
             end
         end
     end
-    for _, entry in ipairs(unindexed) do hits = try(entry, c, channel, hits) end
+    hits = tryPatterns(c, channel, hits)
     if hits and #hits > 1 then table.sort(hits, byPlace) end
     return hits or NONE
 end

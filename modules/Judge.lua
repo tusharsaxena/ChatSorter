@@ -93,9 +93,12 @@ local function tagsOf(hits)
     return tags
 end
 
-local function hides(show, isNew, quiet)
-    if show == "once" then return not isNew and quiet < Judge.QUIET end
-    return show ~= "show"
+-- Whether chat hides a row this time, and the note on the row of whether chat has shown it since it was last quiet.
+local function hides(row, show, known, quiet)
+    local seen = row.shown == true and quiet ~= nil and quiet < Judge.QUIET
+    local hidden = not known and show ~= "show" and (show ~= "once" or seen)
+    NS.Store.SetShown(row.id, seen or not hidden)
+    return hidden
 end
 
 local cleaned      -- filled again for every message
@@ -111,10 +114,10 @@ local function judge(msg)
     if #hits == 0 then return PASS, cleaned end
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
-    local row, isNew, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
     local show = Judge.Decide(row.tags)      -- the row's own, which the player may have changed
     return {
-        tags = row.tags, show = show, hidden = not known and hides(show, isNew, quiet), filed = true, row = row.id,
+        tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
         muted = false, known = known,
     }, cleaned
 end

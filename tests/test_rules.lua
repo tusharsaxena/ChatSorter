@@ -241,7 +241,7 @@ test("rules_step_limit_switches_off_after_three", function()
     local iNS = only({}, { { "slow", regex = "(a+)+b" }, { "fine", "gem" } })
     local told = {}
     iNS.NewBusTarget():RegisterMessage(iNS.MSG.RULE_STOPPED, function(_, id) told[#told + 1] = id end)
-    local bad = ("a"):rep(40) .. " gem"
+    local bad = ("a"):rep(40) .. " gem b"      -- without the b the pattern is not tried
     -- trying it in the editor does not count
     for _ = 1, 5 do
         local _, why = iNS.Rules.Test(iNS.Rules.Compile({ regex = "(a+)+b" }), iNS.Clean.Text(bad))
@@ -265,6 +265,48 @@ test("rules_step_limit_switches_off_after_three", function()
     iNS.Rules.Save("rules", rule)
     assertEqual(iNS.Rules.IsStopped("slow"), false)
     assertEqual(match(iNS, "aab"), "slow: aab")
+end)
+
+test("rules_regex_skips", function()
+    local iNS = only({}, { { "a", regex = "(wts|selling).*sample1" }, { "b", regex = "(wts|selling).*sample2" } })
+    match(iNS, "")      -- compiled, which looks for an empty match
+    local tried, real = 0, iNS.Regex.Find
+    iNS.Regex.Find = function(...)
+        tried = tried + 1
+        return real(...)
+    end
+    -- red under: every pattern run on every message
+    assertEqual(match(iNS, "sample words of no rule"), "")
+    assertEqual(match(iNS, "wts something else"), "")
+    assertEqual(tried, 0)
+    assertEqual(match(iNS, "wts sample2"), "b: wts sample2")
+    assertEqual(tried, 1)
+end)
+
+test("rules_regex_steps_per_message", function()
+    -- forty patterns, each well under its own limit, that all go through the whole line
+    local rules = {}
+    for i = 1, 40 do rules[i] = { "rule" .. i, regex = "\\bwts\\b.*\\d+x{" .. i .. "}" } end
+    rules[41] = { "word", "gem" }
+    local iNS = only({}, rules)
+    local spent, real = 0, iNS.Regex.Find
+    iNS.Regex.Find = function(...)
+        local first, last, why = real(...)
+        spent = spent + iNS.Regex.Spent()
+        return first, last, why
+    end
+    local line = "wts gem " .. ("12 and 34 "):rep(24) .. "x"
+    -- red under: a message that costs as much as there are patterns
+    for _ = 1, 5 do
+        spent = 0
+        assertEqual(match(iNS, line), "word: gem", "the other rules are not touched")
+        assertTrue(spent > 0 and spent <= iNS.Rules.PATTERN_STEPS + 300, spent .. " steps")
+    end
+    assertEqual(iNS.Rules.Crowded(), 5)
+    -- it is no rule's own fault, so none is switched off, and the next message starts afresh
+    for i = 1, 40 do assertEqual(iNS.Rules.IsStopped("rule" .. i), false) end
+    assertEqual(match(iNS, "wts 5xxx"), "rule1: wts 5x; rule2: wts 5xx; rule3: wts 5xxx")
+    assertEqual(iNS.Rules.Crowded(), 5)
 end)
 
 -- ---------------------------------------------------------------------------------------------
@@ -388,6 +430,41 @@ test("rules_removed_tag_leaves_its_rules", function()
     assertTrue(R.Problem(id) ~= nil)
     R.Reset("tags", "junk")
     assertEqual(match(iNS, "herb"), id .. ": herb")
+end)
+
+test("rules_saved_without_a_tag_get_it_back", function()
+    -- red under: a save while a tag is gone that saves the shorter list of tags
+    local iNS = fresh()
+    local R, saved = iNS.Rules, iNS.db.global.content
+    local own = R.Save("rules", { name = "Mine", cond = parse("herb"), tags = { "junk", "selling" } })
+    R.Remove("tags", "junk")
+    for _, id in ipairs({ "junk", own }) do
+        local rule = R.Copy("rules", id)
+        rule.name = "Renamed"
+        R.Save("rules", rule)
+    end
+    assertEqual(show(saved.rules.junk), show({ name = "Renamed" }), "the tags still follow the shipped rule")
+    -- an editor opened while the tag was gone and saved when it is back
+    local late = R.Copy("rules", own)
+    R.Reset("tags", "junk")
+    assertEqual(show(R.Get("rules", "junk").tags), show({ "junk" }))
+    assertEqual(R.Problem("junk"), nil)
+    R.Save("rules", late)
+    local tags = R.Copy("rules", own).tags
+    table.sort(tags)
+    assertEqual(show(tags), show({ "junk", "selling" }))
+    -- other tags chosen meanwhile stand beside it, and a tag the player takes off stays off
+    R.Remove("tags", "junk")
+    local rule = R.Copy("rules", own)
+    rule.tags = { "buying" }
+    R.Save("rules", rule)
+    R.Reset("tags", "junk")
+    rule = R.Copy("rules", own)
+    table.sort(rule.tags)
+    assertEqual(show(rule.tags), show({ "buying", "junk" }))
+    rule.tags = { "buying" }
+    R.Save("rules", rule)
+    assertEqual(show(R.Get("rules", own).tags), show({ "buying" }))
 end)
 
 test("rules_not_in_the_profile", function()

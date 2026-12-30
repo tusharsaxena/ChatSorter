@@ -188,7 +188,7 @@ Total.
 - clean_empty
 - clean_reuses_a_table
 
-### test_regex.lua (8)
+### test_regex.lua (9)
 
 - regex_table
 - regex_whole_characters
@@ -196,10 +196,11 @@ Total.
 - regex_bad_patterns_explained
 - regex_step_limit
 - regex_ordinary_rules_stay_under_the_limit
+- regex_knows_what_it_needs
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (19)
+### test_rules.lua (22)
 
 - text_reads
 - text_round_trip
@@ -211,11 +212,14 @@ Total.
 - rules_index_skips
 - rules_no_match_no_garbage
 - rules_step_limit_switches_off_after_three
+- rules_regex_skips
+- rules_regex_steps_per_message
 - rules_edit_survives_shipped_update
 - rules_reset_to_default
 - rules_save_refuses
 - rules_keep_nothing_they_are_handed
 - rules_removed_tag_leaves_its_rules
+- rules_saved_without_a_tag_get_it_back
 - rules_not_in_the_profile
 - rules_client_content
 - rules_shipped_rules_work
@@ -235,7 +239,7 @@ Total.
 - store_query_filters
 - store_mutes
 
-### test_judge.lua (11)
+### test_judge.lua (12)
 
 - judge_block_always_wins
 - judge_most_visible_wins
@@ -245,6 +249,7 @@ Total.
 - judge_friends_guild_group_self_never_hidden
 - judge_muted_not_filed_counted
 - judge_show_once_after_30_min
+- judge_show_once_needs_to_have_been_shown
 - judge_remembered_by_line
 - judge_uses_the_players_tags_for_a_row
 - judge_no_match_no_garbage
@@ -409,10 +414,10 @@ Total.
 | test_perf.lua | 2 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
-| test_regex.lua | 8 |
-| test_rules.lua | 19 |
+| test_regex.lua | 9 |
+| test_rules.lua | 22 |
 | test_store.lua | 11 |
-| test_judge.lua | 11 |
+| test_judge.lua | 12 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -428,4 +433,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **270** |
+| **Total** | **275** |
