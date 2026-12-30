@@ -405,7 +405,11 @@ look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is
 
 **What is new.** An ad that got a row of its own on the board while the board was not on the screen, until the board opens, by any way. The same ad said again is not new,
 but is the latest again. Not counted: an addon's lines, the player's own ads, muted players, blocked ads, and ads that only have tags the player took out
-under *Tags that count*. An ad with two tags is one ad, and counts under both in the stack. The model holds row ids and numbers, never an ad, and nothing is saved.
+under *Tags that count*. An ad with two tags is one ad, and counts under both in the stack. The model holds row ids, their tags and numbers, never an ad, and nothing is saved.
+A click on a tag of the stack leaves the other tags' ads new. They are seen once the player picks a tag, a search or another filter on the open board that lists them.
+
+**What stops counting** goes out of the number, the ticker, the ring and the stack: an ad that is said again with words that block it or give it other tags, a tag that is set to
+Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile. Each only notes that something changed. The next one to read the model counts anew.
 
 **Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started if one of the three can be seen, so a burst
 is one draw. With none on the screen there is no timer and no draw, and with all three switched off nothing is counted.

@@ -61,7 +61,7 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 ## Message Bus
 
-Five messages. `NS.MSG` is strict, so a misspelled constant raises.
+Six messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
@@ -71,6 +71,8 @@ Five messages. `NS.MSG` is strict, so a misspelled constant raises.
   what the board shows changed. After a message a second value says whether its row is new (`true`) or was there (`false`). It may come many times a second and from inside chat code, so a subscriber draws later. The
   board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player. `modules/Fresh.lua` counts what is new by it
   ([data-flow.md](data-flow.md#the-floating-buttons)).
+- `NS.MSG.TAGS_CHANGED` = `Ka0s_ChatSorter_TagsChanged`, sent with a tag's id by `modules/Rules.lua` when the tag was made, saved, removed or put back, and by
+  `modules/Judge.lua` when it got another chat setting. An import sends one for each, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. The Rules tab subscribes and draws later. The notifications raise one for an id, and for nil drop those that are answered.
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
@@ -195,7 +197,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | Five messages, not more than ten |
+| `message-bus.md` | Not applicable | Six messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

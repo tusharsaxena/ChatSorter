@@ -284,6 +284,7 @@ function Board.Refresh() draw(true) end
 local function redraw()
     if view and view.list then view.list:SetOffset(0) end
     draw(true)
+    if view and Board.OnScreen() then NS.Fresh.SeenRows(items) end
     if NS.State.debug then
         NS.Debug("UI", "board: %d of %d rows, by %s %s", #items, Store.Count(), picked.sort, picked.desc and "down" or "up")
     end

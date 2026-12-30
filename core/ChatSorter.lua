@@ -189,6 +189,7 @@ local function reloadProfile()
     NS.Listen.Sync()            -- the new profile may watch other chat
     NS.ApplySkinChoice()
     NS.Notify.Sync()            -- ... and want to be told of other things
+    NS.Fresh.Recount()          -- ... and lets other tags count
     NS.Float.Sync()             -- ... with other floating buttons, elsewhere
     NS.Window.ApplySettings()
     -- under a view switch (LibKa0s#160): a shown page re-shows its kept body and runs its refreshers

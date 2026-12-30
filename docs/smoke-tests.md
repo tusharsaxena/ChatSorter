@@ -643,6 +643,8 @@ whisper never shows. Click the ticker → the board opens on that ad.
 
 **FLOAT-5. The tag stack.** Client: both. Type `/cs float stack` → a small list shows the tags with new ads, busiest first, each with its number.
 Click a tag → the board opens on that tag, its line goes and the others keep their numbers. Click the head → the board opens and the list is empty.
+Click a tag again and then All on the open board → every number goes. With new ads of two tags, set one to Block on the Tags tab → it leaves the stack, the ring
+and the ticker within a second. Give the other another color → all three take it.
 
 - Result (Retail):
 - Result (WoW Forever):

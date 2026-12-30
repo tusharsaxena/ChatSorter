@@ -64,6 +64,9 @@ NS.MSG = Bus.Catalog(addonName, {
     -- was filed, whether its row is new (nil when no message came). It may come from
     -- inside the client's chat code and many times a second, so a subscriber notes it and draws later.
     ROWS_CHANGED = "Ka0s_ChatSorter_RowsChanged",
+    -- modules/Rules.lua when a tag was made, saved, removed or put back, and modules/Judge.lua when it got another chat
+    -- setting. Payload: the tag's id. An import sends one for each, so a subscriber draws later.
+    TAGS_CHANGED = "Ka0s_ChatSorter_TagsChanged",
     -- modules/Learn.lua when the open suggestions changed. Payload: the id of a new one, or nil for any other change.
     SUGGESTIONS_CHANGED = "Ka0s_ChatSorter_SuggestionsChanged",
     -- modules/AddonLines.lua once for each batch of lines other addons printed, however many came. Payload: a table
