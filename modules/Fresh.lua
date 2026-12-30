@@ -294,6 +294,11 @@ function Fresh.OnBoard()
     if current().count > 0 and not seeing and NS.Board.OnScreen() then Fresh.Seen() end
 end
 
+-- An ad may have come while a demo's board was on the screen, and now the player's own is there.
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
+    if not NS.World.Demo() then Fresh.OnBoard() end
+end
+
 --- Open the board on one tag with `open(tag)`, so that only this tag's count goes.
 function Fresh.SeeOnly(tag, open)
     seeing = tag

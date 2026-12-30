@@ -782,6 +782,13 @@ test("float: a real ad during test mode counts on the player's own board, and mo
     iNS.Window.Hide()
     iNS.ToggleTestMode()
     assertEqual(iNS.Fresh.Count(), 2)
+    -- red under: a count that stays while the player looks at the ad: the window was open before and after the demo
+    iNS.Window.Show()
+    iNS.ToggleTestMode()
+    w.say("sampleware once more, all of it 7g", "Mockc")
+    iNS.ToggleTestMode()
+    assertTrue(iNS.Board.OnScreen())
+    assertEqual(iNS.Fresh.Count(), 0)
 end)
 
 -- ── the command ─────────────────────────────────────────────────────────────────────────────

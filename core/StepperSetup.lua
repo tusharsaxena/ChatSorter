@@ -21,7 +21,9 @@ function NS.NewStepper(name, budget, step, combat)
         local function no() return false end
         return { Start = no, Cancel = no, IsRunning = no }
     end
-    return lib:New({ name = name, budget = budget, step = step, combat = combat, lifecycle = NS.Lifecycle, debug = NS.Debug })
+    -- a step that took too long is worth a line, each run that ended well is not
+    local function slow(tag, message) if message:find("(over the", 1, true) then NS.Debug(tag, "%s", message) end end
+    return lib:New({ name = name, budget = budget, step = step, combat = combat, lifecycle = NS.Lifecycle, debug = slow })
 end
 
 --- Run `fn` once this session, some seconds after the login and out of combat, unless the addon is off by then.

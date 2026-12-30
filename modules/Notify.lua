@@ -277,9 +277,9 @@ local function onSuggestions(_, id)
     end
 end
 
--- More than one row changed: a player may have been muted, or old ads taken out.
+-- More than one row changed, as when a player was muted or old ads were taken out, or one is gone.
 local function onRowsChanged(_, id)
-    if not id and (next(held.wanted) or next(held.warning)) then drawSoon() end
+    if (not id or not NS.Store.Get(id)) and (next(held.wanted) or next(held.warning)) then drawSoon() end
 end
 
 Notify.__ev = NS.NewBusTarget()

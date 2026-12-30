@@ -627,7 +627,7 @@ Choices behind them:
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
   (`{craft goods}`, `{service goods}`).
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
-  only says what it offers. They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
+  only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and
   their kind are enough by themselves.
 - **Raids and battlegrounds are Groups** on WoW Forever, which has no tag of their own. Groups show once, so these rules may be a little wider.
@@ -673,7 +673,7 @@ Choices the spec left open:
 of five words is a repeat, and another city in a line of four is a new offer. For a long ad, both with at least 15 different words, of the same side and with the same tags, 70% is enough: its
 seller keeps most of it when they word it anew. Two long ads of one seller that differ in the raid alone are then one row, which shows the newer. The closest row wins. Only the sender's 50 latest rows
 are compared. A call for a group (`{looking}`) that names another role or class than the row is never a repeat: "LF1M tank" and then "LF1M healer" is news, and
-show once would have hidden it.
+show once would have hidden it. "tank" and "tanks" are the same. A row older than ads are kept is no match either.
 
 **What an addon prints** is a repeat only when it is written the same, colors included, however far back. Once hidden, a word that is not on
 the board could be read nowhere. An addon has at most 500 rows (`MAX_ADDON_ROWS`), and its oldest makes room, so that one which prints a new line every

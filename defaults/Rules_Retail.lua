@@ -17,30 +17,32 @@ NS.SHIPPED.retail = {
         { id = "raid", words = { "raid", "normal raid", "heroic raid", "saved heroic", "delve", "delves" } },
         { id = "raid runs", words = { "normal raid", "heroic raid", "raid run", "raid runs", "delve run", "delve runs" } },
         -- whom or what a group asks for: "looking for" stands in plain talk too, and needs one of these
-        { id = "company", words = { "group", "groups", "party", "team", "members", "raiders", "people", "players", "more", "tank", "tanks", "healer", "healers",
+        { id = "company", words = { "group", "groups", "party", "people", "players", "more", "tank", "tanks", "healer", "healers",
             "heal", "heals", "dps" } },
         -- how sellers of raid runs write, also those who never say "wts"
         { id = "raid sales", words = { "saved heroic", "pay in raid", "trade in raid", "loot trade" } },
         -- what sellers of Mythic+ and leveling runs name. "timed", "keystone" and "mythic plus" alone also stand in ads for goods
         { id = "runs", words = { "mythic runs", "mythic plus runs", "wts mythic plus", "wtb mythic plus", "selling mythic plus", "buying mythic plus", "mythic m",
             "keystones for", "wts keystone", "wts keystones", "wtb keystone", "wtb keystones", "ksm", "ksh", "ksl", "timed run", "timed runs", "timed key",
-            "timed keys", "armor stack", "afk leveling" } },
+            "timed keys", "armor stack", "afk leveling", "key run", "key runs" } },
         { id = "dungeon", words = { "dungeon", "dungeons", "heroic dungeon", "timewalking" } },
         { id = "city", words = { "stormwind", "sw", "orgrimmar", "org", "dornogal", "silvermoon" } },
     },
     rules = {
         { id = "goods", name = L["Things for sale or wanted"], when = '{trade words} -{boost} -{runs} -{raid runs} -"saved heroic"', tags = { "goods" } },
-        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -everything -{talk}', tags = { "goods" } },
+        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk}', tags = { "goods" } },
         -- "lf" and "lfm" are an ad whatever else is said; "looking for" is plain talk as well
         { id = "groups", name = L["Dungeon groups"], when = "{dungeon} + lf / {group calls} -{selling}", tags = { "groups" } },
-        { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} -{selling} -{talk}', tags = { "groups" } },
+        { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} / {class} -{selling} -{talk}', tags = { "groups" } },
         { id = "orders", name = L["Crafting orders wanted or taken"], when = '"crafting order" / "crafting orders" / "work order" / "work orders" -{talk}', tags = { "orders" } },
-        { id = "mythic", name = L["Mythic+ groups"], when = "{keystone} + lf / {group calls} -{selling}", tags = { "mythic" } },
-        { id = "mythic_spoken", name = L["Mythic+ groups, in plain words"], when = '{keystone} + "looking for" + {company} -{selling} -{talk}', tags = { "mythic" } },
-        { id = "raids", name = L["Raid and delve groups"], when = "{raid} + lf / {group calls} -{selling}", tags = { "raids" } },
-        { id = "raids_spoken", name = L["Raid and delve groups, in plain words"], when = '{raid} + "looking for" + {company} -{selling} -{talk}', tags = { "raids" } },
+        { id = "mythic", name = L["Mythic+ groups"], when = '{keystone} + lf / {group calls} -{selling} -{recruit} -guild -guilds -raiders -"raid team"', tags = { "mythic" } },
+        { id = "mythic_spoken", name = L["Mythic+ groups, in plain words"], when = '{keystone} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk}', tags = { "mythic" } },
+        { id = "raids", name = L["Raid and delve groups"], when = '{raid} + lf / {group calls} -{selling} -{recruit} -guild -guilds -raiders -"raid team"', tags = { "raids" } },
+        { id = "raids_spoken", name = L["Raid and delve groups, in plain words"], when = '{raid} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk}', tags = { "raids" } },
+        -- Neither takes a guild that recruits for its raids: that is Recruiting, which is hidden.
         -- A run that is sold is a boost alone. Groups show once and boosts are hidden, and of a row's tags the one that shows more wins.
         { id = "raid_sales", name = L["Raid runs for sale"], when = '{raid sales} + selling / buying / offers / "gold only" -{group calls} -{talk}', tags = { "boosts" } },
+        { id = "raid_runs", name = L["Raid runs for sale, in plain words"], when = "{raid runs} + selling / buying -{group calls} -{talk}", tags = { "boosts" } },
         { id = "raid_sales_wts", name = L["Raid runs, with WTS or WTB"], when = "{raid sales} / {raid runs} + {trade words}", tags = { "boosts" } },
         -- goods leave these out, so both the plain words and the opening words have a rule
         { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying -{talk}", tags = { "boosts" } },

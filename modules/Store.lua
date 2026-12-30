@@ -104,8 +104,19 @@ local function readAsked()
     end
 end
 
+-- The other ways to write one: "need tank" and then "need tanks" asks for the same.
+local ONE = { tanks = "tank", healer = "heal", healers = "heal", heals = "heal", pally = "paladin", lock = "warlock", sham = "shaman",
+              shammy = "shaman", rshammy = "rsham", boomkin = "moonkin" }
+
+local function asksFor(set, who)
+    for word in pairs(set) do if asked[word] and (ONE[word] or word) == who then return true end end
+    return false
+end
+
 local function lacksAsked(a, b)
-    for word in pairs(a) do if asked[word] and not b[word] then return true end end
+    for word in pairs(a) do
+        if asked[word] and not b[word] and not asksFor(b, ONE[word] or word) then return true end
+    end
     return false
 end
 
@@ -140,29 +151,31 @@ local function likeness(row, raw, c, n, akin)
 end
 
 -- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
-local function closest(list, raw, c, tags)
+local function closest(list, raw, c, tags, since)
     local n, best, most = 0, nil, 0
     local side, wanted = NS.Side.Of(c), table.concat(tags, " ")
     local function akin(row) return row.side == side and (row.tagged or table.concat(row.tags, " ") == wanted) end
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
-        local like = likeness(list[i], raw, c, n, akin)
+        local like = list[i].last >= since and likeness(list[i], raw, c, n, akin)
         if like and like > most then best, most = i, like end
     end
     return best
 end
 
 -- An addon's line has to be written the same: it leaves chat, so a word that is not on the board would be nowhere.
-local function identical(list, raw)
-    for i = #list, 1, -1 do if list[i].raw == raw then return i end end
+local function identical(list, raw, since)
+    for i = #list, 1, -1 do if list[i].raw == raw and list[i].last >= since then return i end end
 end
 
--- The sender's row this message repeats. It moves to the end.
-local function findRepeat(key, msg, c, tags)
+-- The sender's row this message repeats. It moves to the end. One that is too old to be kept is none, though it may be there still.
+local function findRepeat(key, msg, c, tags, now)
     local list = bySender[key]
     if not list then return nil end
     local best
-    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c, tags) end
+    local keep = NS.World.Db().global.keep
+    local since = keep > 0 and now - keep or -math.huge
+    if msg.kind == "addon" then best = identical(list, msg.raw, since) else best = closest(list, msg.raw, c, tags, since) end
     if not best then return nil end
     local row = table.remove(list, best)
     list[#list + 1] = row
@@ -206,7 +219,7 @@ function Store.File(msg, cleaned, tags, now)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
-    local row = findRepeat(key, msg, cleaned, tags)
+    local row = findRepeat(key, msg, cleaned, tags, now)
     local isNew, quiet, went = row == nil, row and now - row.last, nil
     if isNew then row, went = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end

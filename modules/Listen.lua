@@ -16,6 +16,8 @@ local Compat, Perf = NS.Compat, NS.Perf
 
 --- How often old rows are taken out, in seconds.
 Listen.PRUNE_EVERY = 300
+--- When what waits for a quiet moment after the login is done at the latest, in seconds, unless there is a fight.
+Listen.WARM_LATEST = 30
 
 -- ---------------------------------------------------------------------------------------------
 -- WHERE A LINE WAS SAID: one key for each kind of chat, the same in `profile.watch`, in a rule's channels and in a
@@ -50,12 +52,6 @@ local function copyKey(name)
     for _, row in ipairs(NAMES) do
         if base == row[1] then return row[2] end
     end
-end
-
---- Whether a name, in lower case, is that of a channel of the game's own, which has a switch of its own.
-function Listen.IsGameChannel(name)
-    for _, row in ipairs(NAMES) do if name == row[1] then return true end end
-    return false
 end
 
 local customKeys = {}      -- name -> key, so a busy channel builds none twice
@@ -290,6 +286,25 @@ function Listen.Channels()
     return out
 end
 
+-- What the client calls a channel of the game's own that the player is in, in lower case and without the zone; nil for a player's.
+local function gameName(channel)
+    local name, zoneID = channel.name, channel.info and channel.info.zoneChannelID
+    if anySecret(name, zoneID) or type(name) ~= "string" or type(zoneID) ~= "number" or zoneID <= 0 then return nil end
+    name = name:lower()
+    return name:match("^(.-) %- ") or name
+end
+
+--- Whether a name, in lower case, is that of a channel of the game's own. A switch by name would do nothing for it.
+function Listen.IsGameChannel(name)
+    for _, row in ipairs(NAMES) do if name == row[1] then return true end end
+    if name == "localdefense" or name == "worlddefense" then return true end      -- not read, whatever the player ticks
+    -- in the client's own language
+    for _, channel in ipairs(Compat.JoinedChannels() or {}) do
+        if gameName(channel) == name then return true end
+    end
+    return false
+end
+
 --- The players' channels this character is in, by name in lower case and in order. The game's own are not among them, nor
 --- communities, which are not read.
 --- @return table
@@ -328,9 +343,13 @@ local function prune()
     if not Compat.InCombatLockdown() then NS.World.Live(NS.Store.Prune, Compat.ServerTime()) end
 end
 
+local warmed = false      -- once this session
+
 -- What would be slow in the frame of the login, or about the first line: old ads go, on every realm's board, and the
--- rules' index is built. A line that comes sooner does its part of this by itself.
+-- rules' index is built. A line that comes sooner builds the index by itself, and is no repeat of an ad that is too old.
 local function warm()
+    if warmed or Compat.InCombatLockdown() then return end
+    warmed = true
     NS.World.Live(function()
         local now = Compat.ServerTime()
         NS.Store.Prune(now)
@@ -342,8 +361,11 @@ end
 
 -- Listening comes last, so should any of it raise, chat is left alone. The timer goes with the stand-down's.
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
-    NS.WhenIdle("warm", warm)
-    NS.addon:ScheduleRepeatingTimer(prune, Listen.PRUNE_EVERY)
+    if not warmed then
+        NS.WhenIdle("warm", warm)
+        NS.addon:ScheduleTimer(warm, Listen.WARM_LATEST)      -- that moment may have come while the addon was off
+    end
+    NS.addon:ScheduleRepeatingTimer(function() prune() warm() end, Listen.PRUNE_EVERY)
     NS.Judge.SetSeam(seam)
     Listen.Sync()
 end

@@ -333,9 +333,19 @@ test("store: a group call that asks for somebody else is a new row", function()
     -- red under: likeness alone, with which the second call would be a repeat that show once hides
     assertTrue(select(2, file("Mocka", "LF1M healer for sample keep run then go")))
     assertTrue(file("Mocka", "LF1M tank for sample keep run then go now") == row, "the same call again")
+    -- one word written another way asks for the same
+    local tanks = file("Mockc", "LFM sample keep need tank then go right now fast")
+    assertTrue(file("Mockc", "LFM sample keep need tanks then go right now fast") == tanks)
     -- no call: a seller who names another class still says the same
     local sale = file("Mockb", "wts one two three four five six mage robes")
     assertTrue(file("Mockb", "wts one two three four five six priest robes") == sale)
+end)
+
+test("store: an ad that is too old to be kept is no repeat, though nothing has taken it out yet", function()
+    local iNS, file = fresh()
+    local old = file("Mocka", "wts gem", NOW)
+    assertTrue(select(2, file("Mocka", "wts gem", NOW + iNS.db.global.keep + 1)), "it is a new row")
+    assertEqual(old.count, 1)
 end)
 
 test("store: a row that goes for a new one is told of as well", function()

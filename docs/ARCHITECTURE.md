@@ -166,8 +166,9 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
   log had no such ad.
 - The made-up ads of test mode and the simulator are English in every language, as the shipped rules are.
 - While test mode or a simulation is on, the dots and the list show its notifications. Real ones are counted, and are there when it ends.
-- What the clients do with a removed line and a call stack was tried with `/cs probe` on both clients on 2026-12-30, and hiding what addons print was switched on
-  after it. The owner's results are not written down yet ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
+- What the clients do with a removed line and a call stack was tried with `/cs probe` on both clients on 2026-12-30: the test lines left the game's chat, each was traced
+  to its addon, and no line of the game's was taken for one. A chat addon that draws its own copy may show a line until the next one comes. Not covered: whispers, guild chat and instances, which ADDON-1 to 8 of
+  [smoke-tests.md](smoke-tests.md) ask about ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 - An addon loaded on demand after the login that registers `/cs` takes it for that session. `/chatsorter`
   still works.
 

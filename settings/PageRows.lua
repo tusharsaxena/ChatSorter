@@ -218,7 +218,7 @@ end
 function PR.AddChannel(text)
     local name = channelName(text)
     if not name then return false, L["That is no channel's name."] end
-    if NS.Listen.IsGameChannel(name) then return false, L["That is one of the game's channels. It has a switch of its own above."] end
+    if NS.Listen.IsGameChannel(name) then return false, L["That is one of the game's channels. Those that are read have a switch of their own above."] end
     local channels = NS.Listen.Channels()
     if channels[name] ~= nil then return false, L["That channel is in the list already."] end
     for _, joined in ipairs(NS.Listen.Joined()) do      -- listed with a box to untick

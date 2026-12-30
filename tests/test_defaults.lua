@@ -246,10 +246,11 @@ test("defaults_retail_table", function()
     local iNS = shippedFor("retail")
     checkRules(iNS, with({
         orders = { { "LF crafting order for a Sample Blade", "work order, sample robe" }, { "my work order is stuck", "in good order", "crafting is slow" } },
-        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "LFM +10 key, who wants to come", "LF1M dps keystone, keep it chill" }, { "I lost my key", "you know keystones are bad when everyone is selling them", "LFM sample raid", "my keystones are low", "wts mythic plus", "looking for a key to that door" } },
-        mythic_spoken = { { "looking for a healer, +10 key", "looking for group, any keystone" }, { "looking for a key to that door", "selling mythic plus, any week", "why is he looking for a group for his key" } },
-        raids = { { "LFM normal raid, two healers", "lf1m tank heroic raid" }, { "looking for the raid entrance", "wts heroic raid", "WTS saved heroic, Sample Keep", "WTB raid flasks", "the raid is long", "LFM +10 key", "my lockout is a saved heroic" } },
-        raids_spoken = { { "looking for two healers, normal raid", "looking for people for delves" }, { "looking for the raid entrance", "why is everyone looking for raiders for this raid" } },
+        mythic = { { "LF 2 dps for a +10 key", "tank LFG keystone", "LFM +10 key, who wants to come", "LF1M dps keystone, keep it chill" }, { "LF healer for mythic plus and raid guild", "I lost my key", "you know keystones are bad when everyone is selling them", "LFM sample raid", "my keystones are low", "wts mythic plus", "looking for a key to that door" } },
+        mythic_spoken = { { "looking for a healer, +10 key", "looking for group, any keystone", "looking for a ret pally for +10 key" }, { "looking for a key to that door", "selling mythic plus, any week", "why is he looking for a group for his key" } },
+        raids = { { "LFM normal raid, two healers", "lf1m tank heroic raid" }, { "LF raiders for heroic raid Tue 8pm", "Mock Guild is recruiting healers, lfm heroic raid", "LF guild heroic raid", "looking for the raid entrance", "wts heroic raid", "WTS saved heroic, Sample Keep", "WTB raid flasks", "the raid is long", "LFM +10 key", "my lockout is a saved heroic" } },
+        raids_spoken = { { "looking for two healers, normal raid", "looking for people for delves", "looking for warlock for heroic raid" }, { "looking for the raid entrance", "why is everyone looking for raiders for this raid" } },
+        raid_runs = { { "selling heroic raid spots, gold only", "we are selling heroic raid runs, whisper for price", "buying heroic raid run" }, { "why is he selling heroic raid runs", "LFM heroic raid, not selling anything" } },
         goods_spoken = { { "buying sample ore", "Selling old maps, 5g" }, { "why is he selling that", "thanks for buying lunch", "are you buying that", "I am done selling for today", "selling mythic plus" } },
         groups_spoken = { { "looking for a tank, any dungeon" }, { "looking for the dungeon entrance", "selling dungeon runs, looking for more" } },
         goods = { { "WTS Sample Blade 20g", "WTS linen cloth, cheap, gold only", "WTS Sample Robe, afk 5 min", "WTS Sample Robe, timed auction ends soon", "WTS flasks for mythic plus", "WTB raid flasks" },
@@ -266,7 +267,8 @@ test("defaults_retail_table", function()
         crafting_lfc = { { "LFC Sample Blade", "LFC [Sample Robe] r5", "lfrc sample belt" }, { "LFC won again today", "anyone watching LFC tonight", "where do I find an lfc channel", "Sample Blade is nice", "LF tank" } },
     }))
     -- a sold run is not under Goods as well
-    for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts",
+    for line, want in pairs({ ["WTS KSM and armor stack, gold only"] = "boosts", ["wtb afk leveling"] = "boosts", ["WTS +10 key run 100k gold"] = "boosts",
+        ["selling heroic raid spots, gold only"] = "boosts", ["LF raiders for heroic raid Tue 8pm"] = "recruiting",
         ["WTS Sample Robe"] = "goods", ["LFC Sample Blade"] = "crafting" }) do
         local _, tags = judged(iNS, line)
         assertEqual(next(tags), want, line)

@@ -485,6 +485,7 @@ L["Reset this profile to defaults"] = true
 L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."] = true
 L["Reset to default"] = true
 L["Raid runs for sale"] = true
+L["Raid runs for sale, in plain words"] = true
 L["Raid runs, with WTS or WTB"] = true
 L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, and the learning settings, which every profile shares."] = true
 L["Restore every Chat setting to its default? Your channels by name are removed, and the learning settings change for every profile."] = true
@@ -628,7 +629,7 @@ L["That ad is on your own board, which is back when test mode or the simulation 
 L["That channel is in the list already."] = true
 L["That is no channel's name."] = true
 L["That is no player's name."] = true
-L["That is one of the game's channels. It has a switch of its own above."] = true
+L["That is one of the game's channels. Those that are read have a switch of their own above."] = true
 L["That message is not on the board any more."] = true
 L["The %s at character %d has no word in front of it."] = true
 L["The %s at the end has no word after it."] = true

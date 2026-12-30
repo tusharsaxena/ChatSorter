@@ -377,6 +377,19 @@ test("listen: old rows go at a quiet moment after the login and on a slow timer,
     assertEqual(#iNS.Store.Query(), 0, "and takes out what is a day old")
 end)
 
+test("listen: what waits for a quiet moment is done though the addon was off when it came", function()
+    -- red under: a job that is spent while the addon is off
+    local iNS, chat, m = fresh()
+    iNS.SetByPath("enabled", false)
+    T.quietMoment(m)
+    iNS.db.sv.factionrealm["Horde - Elsewhere"] = { rows = { [1] = { id = 1, last = chat.at - 30 * 86400 } } }
+    iNS.SetByPath("enabled", true)
+    local due = {}      -- first, since one may start another
+    for _, timer in ipairs(m.__timers) do if timer.delay == iNS.Listen.WARM_LATEST then due[#due + 1] = timer.fn end end
+    for _, fn in ipairs(due) do fn() end
+    assertEqual(next(iNS.db.sv.factionrealm["Horde - Elsewhere"].rows), nil)
+end)
+
 test("listen: a client without chat filters is still read, and the report says nothing can be hidden", function()
     local iNS, chat = fresh({ mock = function(mock)
         mock.ChatFrameUtil.AddMessageEventFilter, mock.ChatFrameUtil.RemoveMessageEventFilter = nil, nil
