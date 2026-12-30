@@ -9,9 +9,8 @@ Ka0s Chat Sorter is built to take the spam out of your chat and put it in a wind
 it is: summons, water, gold selling, guild recruiting. What is hidden and what stays is decided by rules and
 tags the player can change.
 
-Version 0.1.0 is being built one piece at a time. This scaffold (CS-SCAF) is the shell the pieces land in: an
-empty window, the settings, the slash commands, the launcher, the key binding, test mode, the simulator and
-the diagnostics report. It hides nothing yet. An in-game check, `/cs probe`, measures how each client treats
+Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, and ads are hidden. The window that
+will list them is still empty. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -24,14 +23,14 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the board's rows, the judge, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the regex engine, the rules, the board's rows, the judge, the listener, the window, the simulator's host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin and each tag's chat setting), the board's rows per realm and
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched and each tag's chat setting), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
 list and how long ads are kept). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
@@ -46,6 +45,7 @@ State no control sets, with its one owner (architecture-§5):
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
 | `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
+| `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` |
 | `profile.tags` | `modules/Judge.lua` | `Judge.SetTagChat` |
 | `factionrealm.rows`, `factionrealm.lastRow` | `modules/Store.lua` | `Store.File`, `Store.SetTags`, `Store.SetShown`, `Store.Prune`; no profile reset touches them |
 | `global.mutes` | `modules/Store.lua` | `Store.Mute`, `Store.Unmute`, `Store.CountMuted`; no profile reset touches it |
@@ -53,12 +53,15 @@ State no control sets, with its one owner (architecture-§5):
 
 ## Message Bus
 
-Two messages. `NS.MSG` is strict, so a misspelled constant raises.
+Three messages. `NS.MSG` is strict, so a misspelled constant raises.
 
 - `NS.MSG.TEST_MODE_CHANGED` = `Ka0s_ChatSorter_TestModeChanged`, sent with the new state whenever test mode turns
   on or off. The window subscribes, to show or hide its test strip.
 - `NS.MSG.RULE_STOPPED` = `Ka0s_ChatSorter_RuleStopped`, sent with a rule's id when the step limit switches the rule
   off. Nothing subscribes yet; the notifications will (CS-NOTIFY).
+- `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
+  what the board shows changed. It may come many times a second and from inside chat code, so a subscriber draws later. Nothing
+  subscribes yet; the board will (CS-BOARD).
 
 ## Slash Commands
 
@@ -68,9 +71,10 @@ works: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
-`PLAYER_REGEN_DISABLED` alone, through `NS.FEATURE_EVENTS`: combat ends test mode and a
-running simulation. The stand-down drops it
-and the stand-up re-registers it (slash-commands-§7). `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`
+`PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The `CHAT_MSG_` events of the
+chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
+([data-flow.md](data-flow.md#listening)). The stand-down drops them all
+and the stand-up registers them again (slash-commands-§7). `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`
 are heard only while `/cs probe watch` runs. The lifecycle and the latch: [data-flow.md](data-flow.md).
 
 ## Taint Notes
@@ -94,11 +98,18 @@ one when it is popped out, comparing values as it goes, and a hook there would m
 minutes. Removing a line runs the window's own `RemoveMessagesByPredicate`. Whether any of this taints chat is probe
 P-TAINT ([retail-probes.md](retail-probes.md), [forever-probes.md](forever-probes.md)).
 
-No chat event is registered. Whispers are never read, in this version or any later one (`CLAUDE.md`).
+The listener puts a filter on each chat event it reads, through `ChatFrameUtil.AddMessageEventFilter`. The client runs an addon's filter
+through `securecallfunction` and only with values it may read, so neither an error nor taint reaches its own handler. The filter
+answers hide or not and never changes a line. SMOKE: LISTEN-4.
+
+Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
 ## Known Limitations
 
-- Nothing is sorted, hidden or listed yet. The window says so. The judge and the board's rows are there, but no chat reaches them.
+- What is taken out of chat is kept but not listed yet. The window says so, and `/cs disable` puts chat back as it was.
+- Which chat is watched and the pause have no control yet (CS-SET).
+- The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
+  another language such a channel is not read. The probe's records will settle it.
 - The shipped rules are placeholders with made-up words, until the real ones come from chat logs (CS-LOGS).
 - Chat, Notifications and Window are settings pages with a sentence and no settings.
 - Test mode opens the empty window under its strip, and the simulator has one scenario, which does the same.
@@ -130,10 +141,10 @@ No chat event is registered. Whispers are never read, in this version or any lat
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (22 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (21 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (24 on 2026-12-30) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | What WoW Forever does with chat is not measured yet |
-| `message-bus.md` | Not applicable | Two messages, not more than ten |
+| `message-bus.md` | Not applicable | Three messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

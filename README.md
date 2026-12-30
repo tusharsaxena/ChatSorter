@@ -5,14 +5,14 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-275%2F275_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-299%2F299_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
 when you want a portal and forget about it when you don't.
 
-It isn't there yet. Version 0.1.0 is in development, and what you can install today is the groundwork: an
-empty window, settings, commands and the minimap button. Your chat looks the same as before.
+It isn't there yet. Version 0.1.0 is in development. Today it takes ads out of your chat, using a first rough set
+of rules, and keeps them. The window can't list them yet, so for now a hidden ad is out of sight.
 
 Supports Retail and WoW Forever.
 
@@ -50,9 +50,13 @@ start test or sim mode, or show the window.
 
 ## How Chat Sorter works
 
-It will read the channels you choose and compare each message with a list of rules. A rule gives a message one
+It reads trade, services, group finder, general and player-made channels, plus say and yell, and compares each
+message with a list of rules. A rule gives a message one
 or more tags, like Summons or Gold selling, and decides whether it stays in your chat. You'll be able to change
 the rules and write your own.
+
+Your own messages always stay in your chat, and so do those from friends, your guild and your group. If something goes
+wrong while a message is being checked, it stays too.
 
 Whispers are left alone. Chat Sorter never reads them, and there's no setting that makes it.
 
@@ -60,8 +64,8 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 
 | Question | Answer |
 | -------- | ------ |
-| Why is the window empty? | The sorting hasn't been built yet. This version only has what goes around it. |
-| Does it hide anything from my chat? | Not in this version. |
+| Why is the window empty? | The list hasn't been built yet. Hidden ads are kept for a day, ready for when it is. |
+| How do I get the ads back in my chat? | Type `/cs disable`. |
 | Will it read my whispers? | No, never. |
 | I use CombatStatus. What happens to `/cs`? | It opens Chat Sorter. Use `/combatstatus` for CombatStatus. |
 
@@ -94,7 +98,7 @@ lives.
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | Unreleased | - In development: an empty window, settings, commands, minimap button and skins, with nothing sorted yet |
+| 0.1.0 | Unreleased | - In development: an empty window, settings, commands, minimap button and skins; ads are hidden from chat but not listed yet |
 
 ## Credits
 

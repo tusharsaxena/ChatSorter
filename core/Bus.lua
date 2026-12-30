@@ -59,4 +59,8 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/Rules.lua when a rule's pattern ran into the step limit too often and the rule is off until the next
     -- login. Payload: the rule's id.
     RULE_STOPPED = "Ka0s_ChatSorter_RuleStopped",
+    -- modules/Store.lua when what the board shows changed: a line filed, a row's tags changed, rows taken out, a
+    -- player muted or not any more. Payload: the row's id, or nil when it is about more than one. It may come from
+    -- inside the client's chat code and many times a second, so a subscriber notes it and draws later.
+    ROWS_CHANGED = "Ka0s_ChatSorter_RowsChanged",
 })

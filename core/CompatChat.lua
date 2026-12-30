@@ -193,6 +193,42 @@ function Compat.StackOwner(stack)
     return addon, handler
 end
 
+-- ── Who said it, and when ──────────────────────────────────────────────────────────────────────
+
+-- An answer that is hidden from addons counts as yes: it is asked to keep a friend's line in chat.
+local function yes(answer) return isSecret(answer) or answer == true end
+
+local function isFriend(guid)
+    if C_FriendList and C_FriendList.IsFriend and yes(C_FriendList.IsFriend(guid)) then return true end
+    local info = C_BattleNet and C_BattleNet.GetAccountInfoByGUID and C_BattleNet.GetAccountInfoByGUID(guid)
+    return isSecret(info) or type(info) == "table" and yes(info.isFriend)
+end
+
+--- Whether the sender of a line is someone the player knows: "self", "friend" (Battle.net friends too), "guild" or
+--- "group", nil for a stranger, and "unsure" when the client says nothing about who it was.
+--- @return string|nil
+function Compat.KnownSender(guid)
+    if type(guid) ~= "string" or guid == "" then return "unsure" end
+    local me = UnitGUID and UnitGUID("player")
+    if not isSecret(me) and guid == me then return "self" end
+    if isFriend(guid) then return "friend" end
+    if IsGuildMember and yes(IsGuildMember(guid)) then return "guild" end
+    if IsGUIDInGroup and yes(IsGUIDInGroup(guid)) then return "group" end
+    return nil
+end
+
+--- The time in seconds, which goes on counting between sessions: the server's, else the computer's.
+--- @return number
+function Compat.ServerTime()
+    return GetServerTime and GetServerTime() or time()
+end
+
+--- Hand an error that was caught to the client's own error display.
+function Compat.ReportError(err)
+    local handler = geterrorhandler and geterrorhandler()
+    if handler then handler(err) end
+end
+
 -- ── The client's chat filters ──────────────────────────────────────────────────────────────────
 
 --- Put a filter on one chat event, or take it off. The client calls it with (frame, event, ...) and never

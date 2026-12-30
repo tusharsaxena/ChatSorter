@@ -23,6 +23,8 @@ end
 local mocks, NS = buildMocks(), {}
 Loader.loadAll(Loader.libKa0sFiles(), NS, mocks)
 Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), NS, mocks)
+local chatFilter      -- the listener's, as the client would call it for every chat window
+mocks.ChatFrameUtil = { AddMessageEventFilter = function(_, fn) chatFilter = fn end, RemoveMessageEventFilter = function() end }
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
 NS.addon:OnEnable()
@@ -112,6 +114,14 @@ local rows = {
     judged("judge_200_repeat", 5000, 0.2, function() say("Mock7", LINE) end),
     judged("judge_200_worst", 500, 1, function() say("Mocknew" .. nextLine, MANY .. nextLine) end),
     judged("judge_200_one_sender", 200, 1, function() say("Mockbusy", MIX[nextLine % #MIX + 1]) end),
+    -- The same line all the way from the client: the event, then the filter for each of three chat windows.
+    judged("chat_line_3_windows", 5000, 0.2, function()
+        nextLine = nextLine + 1
+        for i = 1, 4 do
+            chatFilter(nil, "CHAT_MSG_CHANNEL", "anyone else see the big sample fish near the bank today", "Mock7", "",
+                "2. Trade - Sampletown", "", "", 2, 2, "Trade - Sampletown", 0, nextLine, "Player-1-0000000" .. i, 0, false)
+        end
+    end),
     -- One pattern looking through that line for nothing, and one that runs into the step limit.
     measure("regexNoMatch", 10000, function() NS.Regex.Find(ORDINARY, cleaned.text) end),
     measure("regexStepLimit", 200, function() NS.Regex.Find(RUNAWAY, REPEATED) end),

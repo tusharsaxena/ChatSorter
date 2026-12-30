@@ -60,6 +60,13 @@ local function board(out)
     out:add(TAG, "muted: always=%s this session=%s", always, brief)
 end
 
+-- Which chat is read, never what was said.
+local function listening(out)
+    local s = NS.Listen.Status()
+    out:list(TAG, "chat events read", s.events)
+    out:add(TAG, "listening: hiding paused=%s chat filters=%s lines left in chat by an error=%s", NS.Listen.IsPaused(), s.filters, s.errors)
+end
+
 local function rejected(out)
     out:list(TAG, "rejected events", NS.rejectedEvents or {})
 end
@@ -81,6 +88,7 @@ function NS.Diagnostics.Sections()
         { "skin", skin },
         { "rules", rules },
         { "board", board },
+        { "listening", listening },
         { "rejected", rejected },
     }
 end

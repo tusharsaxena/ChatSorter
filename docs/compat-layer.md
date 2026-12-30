@@ -30,11 +30,14 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `RemoveNewestLines(frame, wants)` | takes the newest lines with given texts out, in one pass; nil when it cannot | `RemoveMessagesByPredicate` |
 | `OtherMessageFrames` | message windows that are not the game's; walks every frame, so for a typed command only | `EnumerateFrames` |
 | `StackOwner(stack)` | the first addon on a call stack that is neither Blizzard's nor a library, and whether the game's chat handler is on it | text only |
+| `KnownSender(guid)` | `self`, `friend`, `guild`, `group`, nil for a stranger, `unsure` without a guid; a hidden answer counts as yes | `UnitGUID`, `C_FriendList.IsFriend`, `C_BattleNet.GetAccountInfoByGUID`, `IsGuildMember`, `IsGUIDInGroup` |
+| `ServerTime` | seconds that go on counting between sessions | `GetServerTime`, else `time` |
+| `ReportError(err)` | nothing; hands a caught error to the client's error display | `geterrorhandler` |
 | `AddChatFilter`, `RemoveChatFilter` | one chat event's filter; whether the client has the call | `ChatFrameUtil` |
 
 `core/SimSetup.lua` loads straight after the family and wraps every member once in the simulator's seam, except
 the facts of the install (the client questions, `IsSecret`, `ImportSlashCommands`, `Resolve`, `StackOwner`). A new member goes in a
 family file, never later, or the simulator cannot answer for it (`tests/test_sim.lua` holds that).
 
-The chat members are used by the in-game probe alone so far. What they assume of each client is in
+The listener uses the filters, `KnownSender`, `ServerTime` and `ReportError`; the other chat members are the in-game probe's alone so far. What they assume of each client is in
 [retail-probes.md](retail-probes.md) and [forever-probes.md](forever-probes.md).

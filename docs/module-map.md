@@ -8,7 +8,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `locales/enUS.lua` | `NS.L` and its key-on-miss fallback; every routed string |
 | `core/Namespace.lua` | Version, chat prefix, `NS.Print`'s early form, the LibKa0s-missing line |
 | `core/Compat.lua` | The client questions, the secret guard, the combat, instance and group reads |
-| `core/CompatChat.lua` | The chat half of the compat family: the slash command import, the chat windows and their lines, the call stack, the channels, the filters |
+| `core/CompatChat.lua` | The chat half of the compat family: the slash command import, the chat windows and their lines, the call stack, the channels, who a sender is, the filters |
 | `core/SimSetup.lua` | LibKa0s-Sim-1.0's seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
 | `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's sizes |
@@ -20,7 +20,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: the fade, the footer, the menu's close |
 | `core/Tip.lua` | `NS.Tip.Attach`: a tooltip on a control of the window |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
-| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; no bucket declared yet |
+| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the bucket `chatLine` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
@@ -33,6 +33,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
 | `modules/Store.lua` | `NS.Store`: the board's rows (filing, merging, pruning, asking) and the mute list |
 | `modules/Judge.lua` | `NS.Judge`: one message in, a verdict out; each tag's chat setting |
+| `modules/Listen.lua` | `NS.Listen`: the chat events and filters, which chat is watched, the pause, and pruning on a timer |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its place and size, the key binding |
 | `modules/Sim.lua` | `NS.Sim`: the simulator's host and its scenario |
 | `modules/Probe.lua` | `/cs probe`, `probe lines`, `probe seen`, `probe watch`: the in-game check and its records |

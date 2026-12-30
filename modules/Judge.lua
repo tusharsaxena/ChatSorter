@@ -15,7 +15,7 @@ Judge.REMEMBERED = 512
 -- ---------------------------------------------------------------------------------------------
 -- THE SEAM: { watched, known, now }, functions the listener wires.
 --   watched(msg)  whether this channel or kind of chat is read
---   known(msg)    "self", "friend", "guild" or "group" for someone who is never hidden, else nil
+--   known(msg)    "self", "friend", "guild", "group" or "unsure" for someone who is never hidden, else nil
 --   now()         the time in seconds, which goes on counting between sessions
 -- Without one every message passes, because nobody could tell a friend's.
 -- ---------------------------------------------------------------------------------------------

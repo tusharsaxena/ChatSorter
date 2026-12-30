@@ -3,8 +3,8 @@ local addonName, NS = ...
 -- capture ring ChatSorterPerfDB, and the `perf` verb's act. No `decorate` hook: the library draws
 -- the panel's close control from addonName.
 --
--- No bucket is declared yet: nothing here runs on a hot path. The module that adds one declares its key
--- in `buckets` and brackets the path in the gated shape (performance-§2).
+-- A module that adds a hot path declares its key in `buckets` and brackets the path in the gated shape
+-- (performance-§2).
 --
 -- LOAD-BEARING: hands NS.Lifecycle (core/LifecycleSetup.lua) to the library at FILE SCOPE.
 
@@ -28,7 +28,10 @@ NS.Perf = lib:New({
     slash     = "/cs",
     version   = NS.version,
     sv        = addonName .. "PerfDB",
-    buckets   = {},
+    -- Each is reached by a real bracket (tests/test_perf.lua):
+    buckets   = {
+        { key = "chatLine" },   -- modules/Listen.lua, one chat line read, once for the event and once a window
+    },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,
     log = function(line)

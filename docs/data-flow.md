@@ -7,22 +7,67 @@
   (`/cs`, `/chatsorter`) and the settings category.
 - **`OnEnable` (PLAYER_LOGIN).** The `/cs` claim ([slash-dispatch.md](slash-dispatch.md)), whether the addon is
   on or off; the launcher; then the latch: the `disabled` hold follows the stored
-  `enabled`. A profile that has not closed the first-run skin picker gets it here.
+  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here.
 
 ## Event subscriptions
 
 | Event | Handler | Why |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
+| `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
 | `ADDON_ACTION_BLOCKED`, `ADDON_ACTION_FORBIDDEN` | the probe's own target | Only while `/cs probe watch` runs |
 
-Every event but the probe's is registered from `NS.FEATURE_EVENTS` by the stand-up and dropped by the stand-down.
+`PLAYER_REGEN_DISABLED` is registered from `NS.FEATURE_EVENTS`, the chat events by `NS.Listen.Sync`. The stand-up brings both and the
+stand-down drops them.
 
 ## The stand-down
 
 Writing `enabled = false`, or a perf capture's hold, runs `NS.StandDown`: test mode and any simulation
-ended, a running probe step stopped with its record kept, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
+ended, a running probe step stopped with its record kept, the chat filters taken out, the window, the sim panel and the skin picker closed, every event, timer and bus registration dropped. The stand-up replays the bus record and
 re-registers from current state (slash-commands-§7).
+
+## Listening
+
+`modules/Listen.lua` brings chat to the judge and the answer back. A line comes in two ways: as a chat event, so that one no
+window shows is filed as well, and through the client's message filter (`NS.Compat.AddChatFilter`), once for each window that shows it.
+The filter is the only place a line is hidden. Both hand over the line's id, and the judge remembers it, so it is judged and
+counted once. A line without an id is known by its text, sender, channel and moment instead.
+
+**What is watched** is `profile.watch`, one switch for each kind of chat:
+
+| Key | Chat | At first |
+|---|---|---|
+| `trade`, `services`, `lfg`, `general` | the game's channels | on |
+| `custom` | every channel a player made | on |
+| `say`, `yell` | what is said nearby | on |
+| `guild`, `party`, `raid`, `system` | those; `party` and `raid` with their leaders' lines, `raid` with its warnings | off |
+
+An event and its filter are there only while something it brings is watched. `NS.Listen.Sync()` sets them after `watch` or the
+profile changed, so a settings row for `watch` needs it as its reaction.
+
+**A channel's key** is also what a rule's `channels` and a row's `channels` hold. The game's channels go by the id the client sends,
+the same in every language, and by the start of their English name when the id is not one we know. A player's channel is `#` and its
+name in lower case. Its number is not used, since it depends on the order the player joined in. `watch["#name"]` switches one such
+channel on or off by itself; no control sets it yet.
+
+**Who is never hidden** is `NS.Compat.KnownSender`: yourself, friends, Battle.net friends, the guild and the group.
+
+**Pausing** (`NS.Listen.SetPaused`, saved in the profile) shows what the rules would hide and still files it. The row notes that chat
+has shown it, so *show once* does not show it again right after the pause. Nothing calls it yet; `/cs pause` will.
+
+**When our code raises,** the line stays in chat, in every window. The first error of a session goes to the client's error
+display, the rest are counted in the diagnostics report.
+
+**Rows changed.** `NS.Store` sends `ROWS_CHANGED` when what the board shows changed. It can come from inside the client's chat code,
+so a subscriber notes it and draws on a later frame. **Old rows** are taken out at login and every five minutes.
+
+Choices the spec left open:
+
+- A mute holds during a pause. It is about one person, not about ads.
+- Officer, instance and community chat are not read, and no switch says so. Nor are the game's other channels, such as LocalDefense.
+- A line whose sender the client does not identify is filed and never hidden, as it might be a friend's. So is one where the
+  client hides the answer from addons.
+- Everything said in guild, party or raid counts as known. System lines have no sender, so once watched they can be hidden.
 
 ## Cleaning a line
 
@@ -117,7 +162,7 @@ happened to. Word rules are never affected.
 ## Judging a message
 
 `NS.Judge.Message(msg)` answers a verdict: `{ tags, show, hidden, filed, row, muted, known }`. `show` is the chat setting that
-won, and `hidden` says whether chat hides the message this time. Nothing calls it yet; the listener will (CS-LISTEN). The steps:
+won, and `hidden` says whether chat hides the message this time. `modules/Listen.lua` calls it. The steps:
 
 1. A message with any secret field passes, unread and unremembered.
 2. A line judged before gets the same verdict, so three chat windows count it once. The latest 512 line ids are remembered. Id 0
@@ -132,7 +177,7 @@ won, and `hidden` says whether chat hides the message this time. Nothing calls i
 8. A message of yours, a friend's, the guild's or the group's is filed and never hidden, whatever the tags say.
 
 **The seam.** The judge asks the client nothing. `NS.Judge.SetSeam{ watched, known, now }` hands it three functions: whether a
-message's chat is watched, whether its sender is `"self"`, `"friend"`, `"guild"` or `"group"`, and the time. `now` has to go on
+message's chat is watched, whether its sender is `"self"`, `"friend"`, `"guild"`, `"group"` or `"unsure"`, and the time. `now` has to go on
 counting between sessions, because rows are saved with it. Without a seam every message passes. `known` is asked only for a
 message that matched a rule or came from a muted player.
 
@@ -156,7 +201,7 @@ A repeat raises the count, adds the channel and moves the time. The row then hol
 give now, unless the player changed them (`NS.Store.SetTags`).
 
 At most 2,000 rows are held; the one not seen for longest makes room. `NS.Store.Prune(now)` takes out what is older than
-`global.keep`; the listener will call it. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
+`global.keep`; the listener calls it. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for.
 
 ## Test mode

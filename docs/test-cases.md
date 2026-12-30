@@ -152,10 +152,11 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (2)
+### test_perf.lua (3)
 
 - perf: the perf window's title is the short brand
-- perf: no bucket is declared before a hot path exists to bracket
+- perf: no bucket is declared without a case that reaches it
+- perf: chatLine is noted for each line while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
 
@@ -225,7 +226,7 @@ Total.
 - rules_shipped_rules_work
 - rules_shipped_ids_and_tags
 
-### test_store.lua (11)
+### test_store.lua (12)
 
 - store_merges_80_percent
 - store_new_offer_new_row
@@ -238,6 +239,7 @@ Total.
 - store_change_tags_stays_with_the_row
 - store_query_filters
 - store_mutes
+- store: every change of what the board shows is announced, with the row it is about
 
 ### test_judge.lua (12)
 
@@ -253,6 +255,31 @@ Total.
 - judge_remembered_by_line
 - judge_uses_the_players_tags_for_a_row
 - judge_no_match_no_garbage
+
+### test_listen.lua (22)
+
+- listen_one_line_many_frames
+- listen_no_frame_still_filed
+- listen: a line only a chat window hears of, with no event before it, is judged too
+- listen: a line the client gives no id is counted once for each time it is said
+- listen_hidden_value_untouched
+- listen_no_whisper_events
+- listen_custom_channel_by_name
+- listen: the game's own channels go by their id, else by their English name; others are left alone
+- listen_defaults_match_D5
+- listen: switching a kind of chat on or off registers or drops it
+- listen: another profile's choice of chat takes hold at once
+- listen: yourself, friends, guild and group are filed and never hidden
+- listen: an answer hidden from addons counts as a friend's
+- listen_disabled_removes_filter
+- listen: an addon that starts out disabled reads nothing
+- listen_pause_files_but_shows
+- listen: what chat showed during a pause counts as shown
+- listen: a mute holds during a pause
+- listen_error_shows_message
+- listen: old rows go at login and on a slow timer, and the rules' index is ready before the first line
+- listen: a client without chat filters is still read, and the report says nothing can be hidden
+- listen: a message no rule matches makes no garbage
 
 ### test_surface_parity.lua (10)
 
@@ -411,13 +438,14 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 2 |
+| test_perf.lua | 3 |
 | test_probe.lua | 17 |
 | test_clean.lua | 8 |
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
-| test_store.lua | 11 |
+| test_store.lua | 12 |
 | test_judge.lua | 12 |
+| test_listen.lua | 22 |
 | test_surface_parity.lua | 10 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -433,4 +461,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **275** |
+| **Total** | **299** |

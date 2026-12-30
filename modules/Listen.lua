@@ -1,0 +1,223 @@
+local _, NS = ...
+-- modules/Listen.lua — from the client's chat to the judge, and back to what chat shows. Two ways in, for each kind
+-- of chat that is watched: the event, so that a line no window shows is filed as well, and the client's own message
+-- filter, which is where a line is hidden. Both hand the judge the line's id, so it is judged and counted once.
+-- docs/data-flow.md, "Listening".
+--
+-- WHISPERS ARE NOT IN THIS FILE: EVENTS is every chat event there is a way in for, and no setting adds one.
+-- AN ERROR IN HERE LEAVES THE LINE IN CHAT (heard, below).
+--
+-- THE ONE WRITER of `profile.paused` (architecture-§5): SetPaused.
+local Listen = {}
+NS.Listen = Listen
+
+local Compat, Perf = NS.Compat, NS.Perf
+
+--- How often old rows are taken out, in seconds.
+Listen.PRUNE_EVERY = 300
+
+-- ---------------------------------------------------------------------------------------------
+-- WHERE A LINE WAS SAID: one key for each kind of chat, the same in `profile.watch`, in a rule's channels and in a
+-- row. A custom channel's is "#" and its name in lower case; its number is the player's own and may change.
+-- ---------------------------------------------------------------------------------------------
+
+local EVENTS = {
+    CHAT_MSG_CHANNEL = "channel",      -- which one: channelKey
+    CHAT_MSG_SAY = "say", CHAT_MSG_YELL = "yell", CHAT_MSG_GUILD = "guild", CHAT_MSG_SYSTEM = "system",
+    CHAT_MSG_PARTY = "party", CHAT_MSG_PARTY_LEADER = "party",
+    CHAT_MSG_RAID = "raid", CHAT_MSG_RAID_LEADER = "raid", CHAT_MSG_RAID_WARNING = "raid",
+}
+
+-- The game's own channels by the id the client gives them, which no translation changes; and by how their English name
+-- starts, for an id that is not listed here. Any other of the game's channels, such as LocalDefense, is not read.
+local ZONES = { [1] = "general", [2] = "trade", [24] = "lfg", [26] = "lfg", [42] = "services" }
+local NAMES = { { "general", "general" }, { "trade (services)", "services" }, { "trade", "trade" },
+                { "services", "services" }, { "lookingforgroup", "lfg" } }
+
+local function zoneKey(id, name)
+    if ZONES[id] then return ZONES[id] end
+    name = name:lower()
+    for _, row in ipairs(NAMES) do
+        if name:sub(1, #row[1]) == row[1] then return row[2] end
+    end
+end
+
+local customKeys = {}      -- name -> key, so a busy channel builds none twice
+
+local function channelKey(zoneID, name)
+    if type(name) ~= "string" or name == "" then return nil end
+    if type(zoneID) == "number" and zoneID > 0 then return zoneKey(zoneID, name) end
+    local key = customKeys[name]
+    if not key then
+        key = "#" .. name:lower()
+        customKeys[name] = key
+    end
+    return key
+end
+
+local function watches(key)
+    if not key then return false end
+    local watch = NS.db.profile.watch
+    if watch[key] ~= nil then return watch[key] == true end
+    return key:sub(1, 1) == "#" and watch.custom == true
+end
+
+local CHANNELS = { "general", "trade", "services", "lfg", "custom" }
+
+local function wantsChannels()
+    for _, key in ipairs(CHANNELS) do
+        if watches(key) then return true end
+    end
+    for key, on in pairs(NS.db.profile.watch) do
+        if on == true and key:sub(1, 1) == "#" then return true end
+    end
+    return false
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- WHAT THE JUDGE ASKS (its seam, modules/Judge.lua)
+-- ---------------------------------------------------------------------------------------------
+
+local BY_PLACE = { guild = "guild", party = "group", raid = "group" }
+
+local seam = {
+    watched = function(msg) return watches(msg.channel) end,
+    known = function(msg)
+        if msg.channel == "system" then return nil end      -- the game's own line: nobody said it
+        return Compat.KnownSender(msg.guid) or BY_PLACE[msg.channel]
+    end,
+    now = function() return Compat.ServerTime() end,
+}
+
+-- ---------------------------------------------------------------------------------------------
+-- ONE LINE
+-- ---------------------------------------------------------------------------------------------
+
+local on = {}                    -- the events that are read now
+local filters = true             -- whether the client took the filters
+local errors = 0
+local current, failed            -- the id of the line at hand, and of the last one that raised
+
+local function anySecret(...)
+    local isSecret = Compat.IsSecret
+    for i = 1, select("#", ...) do
+        if isSecret((select(i, ...))) then return true end
+    end
+    return false
+end
+
+-- A line without an id cannot be recognized by the judge when it comes again for the next window. The client hands one
+-- line to all of them in one go, so the same text by the same sender at the same moment is the same line.
+local last = {}
+
+local function judgeWithoutId(msg)
+    local at = GetTime()
+    if last.verdict and last.at == at and last.raw == msg.raw and last.sender == msg.sender
+        and last.channel == msg.channel then return last.verdict end
+    local verdict = NS.Judge.Message(msg)
+    last.at, last.raw, last.sender, last.channel, last.verdict = at, msg.raw, msg.sender, msg.channel, verdict
+    return verdict
+end
+
+-- During a pause what the rules hide is shown, and the row remembers it. A mute is the player's word about one person,
+-- not about ads, so it holds.
+local function hides(verdict)
+    if not verdict.hidden then return false end
+    if verdict.muted or not Listen.IsPaused() then return true end
+    NS.Store.SetShown(verdict.row, true)
+    return false
+end
+
+local msg = { kind = "chat" }    -- filled again for every line; nobody keeps it
+
+-- Whether chat hides this line. The arguments are the chat event's.
+local function take(event, ...)
+    current = nil
+    if anySecret(...) then return false end
+    local text, sender, _, _, _, _, zoneID, _, name, _, lineID, guid = ...
+    if type(text) ~= "string" then return false end
+    lineID = type(lineID) == "number" and lineID > 0 and lineID or nil
+    if lineID and lineID == failed then return false end
+    current = lineID
+    msg.channel = event == "CHAT_MSG_CHANNEL" and channelKey(zoneID, name) or EVENTS[event]
+    msg.raw, msg.sender, msg.guid, msg.lineID = text, sender, guid, lineID
+    return hides(lineID and NS.Judge.Message(msg) or not lineID and judgeWithoutId(msg))
+end
+
+-- The one way in for the event and for the filter. After an error the line stays in chat, in every window, and the
+-- client's error display is told once a session, not for every line of a busy channel.
+local function heard(event, ...)
+    if not on[event] then return false end
+    local t0 = Perf.on and debugprofilestop()
+    local ok, hidden = pcall(take, event, ...)
+    if t0 then Perf.Note("chatLine", debugprofilestop() - t0) end
+    if ok then return hidden end
+    errors, failed = errors + 1, current
+    NS.Debug("Listen", "a line was left in chat: %s", hidden)
+    if errors == 1 then Compat.ReportError(hidden) end
+    return false
+end
+
+local function filter(_, event, ...) return heard(event, ...) end
+
+local ears = {}                  -- this module's own event target
+LibStub("AceEvent-3.0"):Embed(ears)
+ears.OnChat = function(_, event, ...) heard(event, ...) end
+
+-- ---------------------------------------------------------------------------------------------
+-- ON AND OFF
+-- ---------------------------------------------------------------------------------------------
+
+local function wants(event)
+    if NS.IsStoodDown() then return false end
+    if event == "CHAT_MSG_CHANNEL" then return wantsChannels() end
+    return watches(EVENTS[event])
+end
+
+--- Read the kinds of chat that are watched now and no other. Called after `watch` or the profile changed, and by the
+--- stand-up and the stand-down; while the addon is off nothing is read.
+function Listen.Sync()
+    for event in pairs(EVENTS) do
+        local want = wants(event)
+        if want ~= (on[event] == true) then
+            on[event] = want or nil
+            if want then
+                NS.SafeRegisterEvent(ears, event, "OnChat", NS.rejectedEvents)
+                filters = Compat.AddChatFilter(event, filter)
+            else
+                ears:UnregisterEvent(event)
+                Compat.RemoveChatFilter(event, filter)
+            end
+        end
+    end
+end
+
+--- Whether hiding is paused: everything is still filed, and chat shows it.
+function Listen.IsPaused() return NS.db.profile.paused == true end
+
+--- Pause hiding, or go on with it. It holds until told otherwise, over a login too.
+function Listen.SetPaused(paused)
+    NS.db.profile.paused = paused and true or false
+    NS.Debug("Listen", "hiding %s", paused and "paused" or "on")
+end
+
+--- For the diagnostics report: the events read, whether the client took the filters, and how many lines raised.
+function Listen.Status()
+    local events = {}
+    for event in pairs(on) do events[#events + 1] = event end
+    table.sort(events)
+    return { events = events, filters = filters, errors = errors }
+end
+
+local function prune() NS.Store.Prune(Compat.ServerTime()) end
+
+-- Everything slow about the first line is done here, outside chat: the rows are read in and the rules' index built.
+-- Listening comes last, so should any of it raise, chat is left alone. The timer goes with the stand-down's.
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    prune()
+    NS.addon:ScheduleRepeatingTimer(prune, Listen.PRUNE_EVERY)
+    NS.Rules.Match(NS.Clean.Text(""))
+    NS.Judge.SetSeam(seam)
+    Listen.Sync()
+end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = Listen.Sync

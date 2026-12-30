@@ -147,6 +147,9 @@ local function newRow(key, msg, now)
     return row
 end
 
+-- What the board shows changed: one row, or with no id more than one.
+local function changed(id) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id) end
+
 --- File a message under its tags: as a repeat of a row its sender has, or as a new row. The row then says what was
 --- said last. Answers the row, whether it is new, and for a repeat the seconds since the one before. `cleaned` may be
 --- used again by the caller; `tags` is kept, so it must not be changed later.
@@ -163,6 +166,7 @@ function Store.File(msg, cleaned, tags, now)
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
     if isNew then link(row) end
+    changed(row.id)
     return row, isNew, quiet
 end
 
@@ -172,6 +176,7 @@ function Store.SetTags(id, tags)
     if not row then return false end
     row.tags, row.tagged = {}, true
     for i, tag in ipairs(tags) do row.tags[i] = tag end
+    changed(id)
     return true
 end
 
@@ -194,6 +199,7 @@ function Store.Prune(now)
             gone = gone + 1
         end
     end
+    if gone > 0 then changed() end
     return gone
 end
 
@@ -296,6 +302,7 @@ function Store.Mute(name, brief)
     local mute = { name = old and old.name or name:match("^%s*(.-)%s*$"), stopped = old and old.stopped or 0 }
     NS.db.global.mutes[key] = not brief and mute or nil
     muted[key] = brief and mute or nil
+    changed()
     return true
 end
 
@@ -304,6 +311,7 @@ function Store.Unmute(name)
     if not muteOf(name) then return false end
     local key = personKey(name)
     NS.db.global.mutes[key], muted[key] = nil, nil
+    changed()
     return true
 end
 

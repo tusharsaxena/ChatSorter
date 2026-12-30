@@ -8,7 +8,7 @@ local addonName, NS = ...
 -- under the title bar (preview-mode), a footer (W.Footer) with the resize grip in its corner
 -- (Core.MakeResizable, hidden while locked), the fold to the title bar (W.Fold, with the mode
 -- marker), the fade (W.Fader) and Escape (UISpecialFrames). `f.body` is the room between them, hung
--- from `f.top`, which follows the strips. It holds one line saying it is empty: nothing is sorted yet.
+-- from `f.top`, which follows the strips. It holds one line saying it is empty: nothing is listed yet.
 --
 -- THE BINDING (Bindings.xml, in this addon's category; launcher-§6): Show window,
 -- `CLICK ChatSorterToggleWindow:LeftButton`, one toggle per press, W.Toggle, the handler the
@@ -289,7 +289,7 @@ local function buildBody(f)
     body.empty:SetPoint("RIGHT", body, "RIGHT", -WIN.INSET, 0)
     body.empty:SetJustifyH("CENTER")
     body.empty:SetWordWrap(true)
-    body.empty:SetText(L["Nothing is sorted in this version yet. Your chat is unchanged."])
+    body.empty:SetText(L["Ads taken out of your chat are kept here, but this version cannot list them yet."])
     NS.Skin.Text(body.empty, "text.muted")
     f.body = body
 end

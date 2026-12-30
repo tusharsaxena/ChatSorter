@@ -239,3 +239,18 @@ test("store_mutes", function()
     assertEqual(S.Unmute("Mocka"), false)
     assertEqual(shown(iNS), "wts gem")
 end)
+
+test("store: every change of what the board shows is announced, with the row it is about", function()
+    local iNS, file = fresh()
+    local heard = {}
+    iNS.NewBusTarget():RegisterMessage(iNS.MSG.ROWS_CHANGED, function(_, id) heard[#heard + 1] = id or "many" end)
+    local row = file("Mocka", "wts gem")
+    file("Mocka", "wts gem")
+    iNS.Store.SetTags(row.id, { "buying" })
+    iNS.Store.SetShown(row.id, true)      -- a note for show once, which the board does not draw
+    iNS.Store.Mute("Mocka")
+    iNS.Store.Unmute("Mocka")
+    iNS.Store.Prune(NOW)                  -- nothing to take out
+    iNS.Store.Prune(NOW + 2 * DAY)
+    assertEqual(table.concat(heard, " "), table.concat({ row.id, row.id, row.id, "many", "many", "many" }, " "))
+end)

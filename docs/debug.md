@@ -5,7 +5,7 @@
 LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/cs debug` toggles the window;
 `/cs debug on` and `/cs debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window.
-Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), plus the library's own `[Cmd]`, `[Cfg]`,
+Lines are tag-first: `[Set]` (the write seam), `[Test]` (test mode), `[Sim]` (the simulator), `[UI]` (the window), `[Init]` (start-up), `[Migrate]`, `[Bus]`, `[Rules]` (a rule, tag or list saved, removed, reset or stopped, by id), `[Judge]` (a tag's chat setting changed), `[Listen]` (hiding paused or on, a line left in chat by an error), plus the library's own `[Cmd]`, `[Cfg]`,
 `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
@@ -26,6 +26,8 @@ The sections, in order:
 - **rules**: how many rules, tags and lists are in use, how many the player made, changed or removed, and the ids of
   rules the step limit switched off. No name and no word: the player typed those.
 - **board**: how many rows there are, how long they are kept and how many players are muted. Never who or what.
+- **listening**: which chat events are read, whether hiding is paused, whether the client took the filters, and how many lines an
+  error left in chat.
 - **rejected**: any event the client refused to register.
 
 The library caps the report's lines and wraps each section in a `pcall`, so a section that raises

@@ -315,7 +315,9 @@ test("probe_watch_stops: ten minutes end it, and nothing is heard, filtered or r
     local before = #m.__registrations()
     slash("probe watch")
     assertTrue(#m.__registrations() > before, "precondition: the blocked reports are heard")
-    assertEqual(m.__timers[1].delay or m.__timers[1].timer.delay, 600)
+    local armed = false     -- the listener has a timer of its own
+    for _, timer in ipairs(m.__timers) do armed = armed or timer.delay == 600 end
+    assertTrue(armed, "ten minutes")
     assertEqual(m.__filters.CHAT_MSG_CHANNEL(m.DEFAULT_CHAT_FRAME, "CHAT_MSG_CHANNEL", "x"), false)
     for event in pairs(m.__filters) do assertTrue(not has(event, "WHISPER") and not has(event, "BN_"), event) end
     m.__fire("ADDON_ACTION_BLOCKED", "ChatSorter", "MockAction()")

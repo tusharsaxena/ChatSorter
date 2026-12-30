@@ -99,7 +99,7 @@ disable`, press the key → one line saying the addon is off.
 ## Window
 
 **WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, settings
-and close marks, and one line saying nothing is sorted yet. It closes with the X, with Escape and with `/cs
+and close marks, and one line saying the ads are kept but cannot be listed yet. It closes with the X, with Escape and with `/cs
 toggle`, and opens in combat too.
 
 - Result (Retail):
@@ -113,6 +113,37 @@ title bar and expand it, then `/reload` and open it → place, size and fold are
 
 **WIN-3. The lock.** Client: both. Press the lock mark → the window no longer moves, the corner grip is gone, and
 Lock frame is ticked in the settings. Press it again → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Listening
+
+**LISTEN-1. Ads go, talk stays.** Client: both. Stand in a city with trade chat on. A line with `wts` or `wtb` in it does not show in
+chat, and ordinary talk does. Say `wts sample gem` yourself → your own line shows. `/cs diagnostics` → under board the
+number of rows grows.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-2. Several windows.** Client: both. Show the trade channel in two chat windows → an ad is missing from both, and no
+line shows twice.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-3. Off and on.** Client: both. `/cs disable` → ads show in chat again at once. `/cs enable` → they are gone again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-4. Whispers and replies.** Client: both. With the addon on for a while, whisper someone, get an answer and reply with the
+reply key, in and out of combat → everything arrives and shows, with no Lua error and no blocked action.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**LISTEN-5. In an instance.** Client: both. Enter a dungeon and talk in say and party chat → every line shows and there is no Lua error.
 
 - Result (Retail):
 - Result (WoW Forever):

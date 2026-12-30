@@ -19,7 +19,10 @@ read_globals = {
   -- core/CompatChat.lua: the slash import, the chat windows, their lines and the channels
   "ChatFrameUtil", "DEFAULT_CHAT_FRAME", "CHAT_FRAMES", "COMBATLOG", "FCF_IsChatWindowIndexActive", "hooksecurefunc",
   "debugstack", "EnumerateFrames", "GetChannelList", "C_ChatInfo",
-  "GetTime",                    -- modules/Probe.lua
+  "GetTime",                    -- modules/Probe.lua, modules/Listen.lua
+  -- core/CompatChat.lua: who said a line, the time, the client's error display
+  "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
+  "debugprofilestop",           -- modules/Listen.lua's perf bracket (performance-§2)
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT",

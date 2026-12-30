@@ -6,6 +6,7 @@ local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 test("bus: each message is declared once, PascalCase on the wire", function()
     assertEqual(NS.MSG.TEST_MODE_CHANGED, "Ka0s_ChatSorter_TestModeChanged")
     assertEqual(NS.MSG.RULE_STOPPED, "Ka0s_ChatSorter_RuleStopped")
+    assertEqual(NS.MSG.ROWS_CHANGED, "Ka0s_ChatSorter_RowsChanged")
 end)
 
 test("bus: the catalog is strict, so a misspelled constant raises instead of going silent", function()

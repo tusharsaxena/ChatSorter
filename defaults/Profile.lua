@@ -26,6 +26,13 @@ NS.defaults = {
         -- Each tag's chat setting where it differs from the tag's own start: id -> { chat = "show" | "once" | "hide" |
         -- "block" } (modules/Judge.lua, the one writer).
         tags = {},
+        -- Which chat is read (modules/Listen.lua). `custom` is every channel a player made; one of them can be set on
+        -- its own as ["#name"], the name in lower case. Whispers are not here because they are never read.
+        watch = {
+            trade = true, services = true, lfg = true, general = true, custom = true, say = true, yell = true,
+            guild = false, party = false, raid = false, system = false,
+        },
+        paused = false,     -- hiding is paused: ads are still filed, and chat shows them (modules/Listen.lua, the one writer)
     },
     -- The board of one realm and faction, the people this character can reach (modules/Store.lua, the one writer).
     -- `lastRow` is the newest row's id; no id is used twice.

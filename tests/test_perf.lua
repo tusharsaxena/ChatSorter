@@ -9,10 +9,25 @@ test("perf: the perf window's title is the short brand", function()
     assertEqual(NS.Perf.title, "Chat Sorter")
 end)
 
-test("perf: no bucket is declared before a hot path exists to bracket", function()
+test("perf: no bucket is declared without a case that reaches it", function()
     -- red under: a bucket added to core/PerfSetup.lua with no case here that reaches it
-    local n = 0
-    for _ in pairs(NS.Perf.__buckets()) do n = n + 1 end
-    assertEqual(n, 0)
+    local f = assert(io.open("core/PerfSetup.lua", "rb"))
+    local declared = {}
+    for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
+    f:close()
+    assertEqual(table.concat(declared, " "), "chatLine")
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
+end)
+
+test("perf: chatLine is noted for each line while a capture is on, and never while it is off", function()
+    -- red under: a listener with no bracket, or a bracket that notes with capture off
+    local iNS, _, m = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "chatLine" then seen = seen + 1 end end
+    m.__fire("CHAT_MSG_SAY", "good morning", "Mocka")
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    m.__fire("CHAT_MSG_SAY", "good morning", "Mocka")
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
 end)

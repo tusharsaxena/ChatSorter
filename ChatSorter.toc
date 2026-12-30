@@ -98,6 +98,9 @@ modules\Rules.lua
 modules\Store.lua
 # Conventional: NS.Judge, one message in and a verdict out; its client questions come through a seam.
 modules\Judge.lua
+# LOAD-BEARING: after core\PerfSetup.lua (NS.Perf, a file-scope upvalue) and core\ChatSorter.lua, whose NS.STAND_UP
+# and NS.STAND_DOWN it adds its steps to at FILE SCOPE.
+modules\Listen.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
 # settings\General.lua's Keybindings tab reads at FILE SCOPE.
 modules\Window.lua

@@ -16,6 +16,8 @@
 | `general.fade`, `general.fadeIn`, `general.fadeOut` | `true`, `0.2`, `0.2` | the Window tab |
 | `general.toolScale` | `1` | the Window tab's tool-window size |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
+| `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); `["#name"]` sets one custom channel. No control sets it yet (CS-SET) |
+| `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat }`, a tag's chat setting where it differs from the tag's own start |
 
 ## Realm and faction
