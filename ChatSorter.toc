@@ -128,8 +128,9 @@ modules\Tester.lua
 modules\Share.lua
 modules\RuleDraft.lua
 # LOAD-BEARING: the Rules tab registers into modules\Tabs.lua and makes its bus target at FILE SCOPE; its panes add
-# themselves to it, so they follow.
+# themselves to it, so they follow. RuleMenu before RuleEditor, which reads its captions at FILE SCOPE.
 modules\RulesTab.lua
+modules\RuleMenu.lua
 modules\RuleEditor.lua
 modules\Suggest.lua
 modules\ShareView.lua

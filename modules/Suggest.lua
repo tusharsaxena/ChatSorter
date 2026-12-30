@@ -43,7 +43,7 @@ function Suggest.Add(s)
     Tab.Say(id and L["%s is one of your rules now."]:format(s.name) or err)
 end
 
---- Open it in the builder. It becomes a rule when the player saves it there.
+--- Open it as a rule to change. It becomes a rule when the player saves it there.
 function Suggest.Edit(s)
     local key = draftKey(s.id)
     if key then return Tab.OpenDraft(key) end
@@ -108,7 +108,7 @@ local function makeCard(p, i)
         return b
     end
     card.add = button(80, L["Add rule"], Suggest.Add, { primary = true, tip = L["Make it a rule of yours. The messages of this kind from this session go to the board."] })
-    card.edit = button(100, "", Suggest.Edit, { tip = L["Open it in the builder. It does nothing until you save it."] })
+    card.edit = button(100, "", Suggest.Edit, { tip = L["Open it as a rule that you can change. It does nothing until you save it."] })
     card.later = button(72, L["Not now"], function(s) Suggest.PutAway(s, false) end, { tip = L["Put it away. It comes back if it keeps coming."] })
     card.never = button(60, L["Never"], function(s) Suggest.PutAway(s, true) end, { tip = L["Never suggest it again. You can take that back under Never."] })
     p.cards[i] = card

@@ -52,11 +52,11 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
 | `test_addon_lines` | `modules/AddonLines.lua` over `tests/chat_client.lua`, hiding on and off: which lines are never claimed, the owner, command replies, equal and stamped lines, a burst, each addon's setting, errors, the stand-down |
 | `test_board` | the Board tab: one tag at a time, the side, the numbers at the left, search, order, dimmed and blocked rows, the held list, a profile from when it had two sizes, what a click reaches, links, simulation, no draw while closed |
-| `test_rules_tab` | the Rules tab: builder and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
+| `test_rules_tab` | the Rules tab: the squares, everything under *More*, Save only after a change, the tester's one line, sentence and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
 | `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns |
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |
 | `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, drawing by itself; the Muted tab |
-| `test_suggest` | the suggestions page: the number, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
+| `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
 | `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
 | `test_first_run` | the first-run message: once, its two buttons, closing it, its waits, no library |

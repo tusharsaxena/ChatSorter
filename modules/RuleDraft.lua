@@ -3,12 +3,12 @@ local _, NS = ...
 -- Save, so a rule that is half written never hides anything. No frame and no client call.
 --
 -- A DRAFT is { key, kind ("rules" or "lists"), item (a whole rule or list, as NS.Rules.Copy hands it out), dirty, view,
--- text, err, unread, words, save }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
+-- text, err, unread, words, save, naming }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
 -- wrong with it; the item then keeps the last condition that could be read. `unread` is such a text left behind in another
 -- view. `words` is the condition a pattern was
 -- made from. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
--- `offered` is that name whether the player wants it or not. A draft with changes is kept until it is saved or undone, for this session, also while another one is
--- looked at.
+-- `offered` is that name whether the player wants it or not. `naming` is true while a saved rule's name can be changed. A
+-- draft with changes is kept until it is saved or undone, for this session, also while another one is looked at.
 local Draft = {}
 NS.Draft = Draft
 
@@ -16,7 +16,6 @@ local L = NS.L
 
 local drafts = {}      -- key -> draft
 local lastNew = 0
-local wordView = "builder"      -- how rules of words were last looked at
 
 -- A draft is about the rules of one world (core/World.lua).
 NS.World.HoldPage(function(to)
@@ -28,7 +27,8 @@ end)
 
 local function emptyCond() return { any = {}, none = {} } end
 
-local function viewOf(item) return item.cond and (item.cond.regex and "regex" or wordView) or nil end
+-- A rule of words always opens as a sentence; "text" is asked for each time.
+local function viewOf(item) return item.cond and (item.cond.regex and "regex" or "builder") or nil end
 
 local function make(key, kind, item)
     local d = { key = key, kind = kind, item = item, dirty = false, view = viewOf(item), revision = NS.Rules.Revision() }
@@ -50,6 +50,7 @@ function Draft.Open(kind, id)
     local new = make(key, kind, item)
     -- looked at as before, unless its words became a pattern or the other way
     if d and item.cond and (d.item.cond.regex == nil) == (item.cond.regex == nil) then new.view = d.view end
+    new.naming = d and d.naming
     return new
 end
 
@@ -157,8 +158,8 @@ function Draft.AddRow(d)
 end
 
 function Draft.RemoveRow(d, row)
-    table.remove(d.item.cond.any, row)
-    changed(d)
+    local gone = table.remove(d.item.cond.any, row)
+    if gone and #gone > 0 then changed(d) end
 end
 
 --- Match only what is on this side, "offer" or "want", or with nil on either.
@@ -217,7 +218,6 @@ function Draft.SetView(d, view)
     local back = d.unread
     d.unread = d.err and { view = d.view, text = d.text } or back
     d.text, d.err, d.view = nil, nil, view
-    if view ~= "regex" then wordView = view end
     if back and back.view == view then
         d.unread = nil
         Draft.Type(d, back.text)
@@ -252,7 +252,7 @@ function Draft.ToWords(d)
     else
         setCond(d, { any = {}, none = cond.none or {}, side = cond.side })
     end
-    d.words, d.view = nil, wordView
+    d.words, d.view = nil, "builder"
     return true
 end
 

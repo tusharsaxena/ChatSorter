@@ -20,7 +20,7 @@
 | `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |
 | `tags` | empty | `modules/Judge.lua`: `[id] = { chat, alert }`: a tag's chat setting where it differs from the tag's own start, and `alert = true` for one the player wants to be told about. The Tags tab sets both |
-| `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. The Rules tab's *Alert* button sets it |
+| `rules` | empty | `modules/Judge.lua`: `[id] = { alert = true }` for a rule the player wants to be told about. *Alert me* under *More* on the Rules tab sets it |
 | `notify.warning`, `.wanted`, `.addon`, `.suggestion` | `true` | which kinds of notification there are. The Notifications page sets it and the rest of `notify`, with `NS.Notify.Sync()` as the reaction |
 | `notify.warningColor`, `.wantedColor`, `.addonColor`, `.suggestionColor` | red, gold, blue, green | each kind's color, `{ r, g, b, a }` |
 | `notify.toast`, `notify.sound` | `true`, `false` | whether an ad the player asked for shows a message on the screen, and plays a sound |

@@ -147,6 +147,52 @@ function UI.HotRow(row, paint)
     row:HookScript("OnHide", function(self) self.hot = false end)
 end
 
+-- ── a line of the narrow list at the left ───────────────────────────────────────────────────
+
+--- Paint such a line: the one that is open lit with a bar in the accent at its left, the one under the mouse lit.
+function UI.RailRow(row, on)
+    if not row.mark then
+        row.mark = row:CreateTexture(nil, "OVERLAY")
+        row.mark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+        row.mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+        row.mark:SetWidth(2)
+        NS.Skin.Divider(row.mark, { token = "text.accent" })
+    end
+    local look, hover = row.look, row.hot == true and not on
+    if look and look.selected == on and look.hover == hover then return end
+    look = look or {}
+    row.look, look.selected, look.hover = look, on, hover
+    NS.Skin.ListRow(row, look)
+    row.mark:SetShown(on)
+end
+
+--- A switch as a small square in a color: filled when it is on, an empty one when it is off.
+--- @return table the button, `w` wide and as high as `parent`, with Set(on, r, g, b)
+function UI.Square(parent, w, onClick, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetWidth(w)
+    local at = CreateFrame("Frame", nil, b)
+    at:SetSize(9, 9)
+    at:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.fill = at:CreateTexture(nil, "ARTWORK")
+    b.fill:SetAllPoints(at)
+    b.edges = makeEdges(at, "OVERLAY")
+    NS.SkinPaint(b, function()
+        local r, g, bl = NS.SkinColor("text.muted")
+        for _, t in ipairs(b.edges) do if r then t:SetColorTexture(r, g, bl, 1) end end
+    end)
+    function b:Set(on, r, g, bl)
+        sizeEdges(self.edges, self)
+        self.isOn = on
+        self.fill:SetShown(on)
+        for _, t in ipairs(self.edges) do t:SetShown(not on) end
+        if on then self.fill:SetColorTexture(r, g, bl, 1) end
+    end
+    b:SetScript("OnClick", onClick)
+    NS.Tip.Attach(b, tip, "chrome")
+    return b
+end
+
 -- ── tags ────────────────────────────────────────────────────────────────────────────────────
 
 local colors = {}      -- a tag's color as written -> { r, g, b }

@@ -175,24 +175,13 @@ end
 local ALL = { name = L["All"] }
 
 local function paintTag(row)
-    local on = row.tag ~= nil and Board.Picked().tag == row.tag.id
-    local look, hover = row.look, row.hot == true and not on
-    if look and look.selected == on and look.hover == hover then return end
-    look = look or {}
-    row.look, look.selected, look.hover = look, on, hover
-    NS.Skin.ListRow(row, look)
-    row.mark:SetShown(on)
+    NS.UI.RailRow(row, row.tag ~= nil and Board.Picked().tag == row.tag.id)
 end
 
 local function createTag(row)
     row.square = row:CreateTexture(nil, "ARTWORK")
     row.square:SetSize(9, 9)
     row.square:SetPoint("LEFT", row, "LEFT", PAD, 0)
-    row.mark = row:CreateTexture(nil, "OVERLAY")
-    row.mark:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-    row.mark:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-    row.mark:SetWidth(2)
-    NS.Skin.Divider(row.mark, { token = "text.accent" })
     row.count = NS.UI.Label(row, "muted", { justify = "RIGHT" })
     row.count:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
     row.name = NS.UI.Label(row, "body")

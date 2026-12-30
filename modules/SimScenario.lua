@@ -123,7 +123,7 @@ local STEPS = {
     { "addon", L["Two messages from an addon"], L["They go under the Addons tag. The one that looks like an error is a warning."] },
     { "mute", L["A player is muted"], L["What they say after that is hidden and does not go on the board."] },
     { "unknown", L["Something no rule knows"], L["Several players keep asking for the same thing. Chat shows all of it, and learning counts it."] },
-    { "suggest", L["A rule is suggested"], L["Learning looks at what it counted and suggests a rule, for wanted ads only, as nobody offered any. Try its buttons: nothing here is kept."] },
+    { "suggest", L["A rule is suggested"], L["Learning looks at what it counted and suggests a rule, for wanted ads only, as nobody offered any. The line on top of the Rules tab says so. Try its buttons: nothing here is kept."] },
 }
 
 SC.names[#SC.names + 1] = "chat"

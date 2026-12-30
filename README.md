@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-545%2F545_passing-green)](docs/testing.md)
+[![Tests](https://img.shields.io/badge/Tests-552%2F552_passing-green)](docs/testing.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter is being
 built to move all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -75,23 +75,28 @@ pick. Your choice counts once hiding them is switched on.
 
 ### Changing the rules
 
-The **Rules** tab lists every rule. Click one to open it. A rule matches when a message has one word from each row, and none of the words under
-*but none of*. Type a word and press Enter to add it, or use **+ list** for a ready-made list with the short names and misspellings
-already in it. Then pick the tags it gives.
+The **Rules** tab lists every rule with a colored square. Click the square to switch the rule on or off; an empty square is off. Click its name to open it.
+
+A rule reads as a sentence: *If it says any of* these words, *and any of* those, *but not* these, *then tag it*. Type a word and press Enter to add
+it, and click its cross to take it out. Nothing you change counts until you press **Save**.
 
 A rule can also ask for one side. **Only offers** takes people who have something to give: a seller, a crafter looking for work, a group with room,
-a guild that recruits. **Only wanted** takes those who are looking for it. The words that tell them apart are in the lists `offers` and `wanted`.
+a guild that recruits. **Only wanted** takes those who are looking for it.
 
-**Text** shows the same rule as one line you can type. **Regex** is for patterns, if you know them. Nothing you change counts until you press
-**Save**. A shipped rule can always be put back to how it came.
+Paste a message under the rule to see whether it catches it. **What all rules say** shows which others match and what your chat would do.
 
-Paste a message at the bottom to see which rules match it and what your chat would do.
+The rest is under **More**:
 
-**Word lists** holds the ready-made lists. You can change them and add your own.
+- **Edit as text** and **Edit as regex**, if you'd rather type a rule or know patterns.
+- **Use a word list** adds a ready-made list, with the short names and misspellings already in it.
+- **Only in some channels**, **Alert me** and **Rename**.
+- **Reset to default** and **Put back** for the rules that came with the addon.
+- **Word lists**, to change the lists or add your own. `offers` and `wanted` hold the words that tell the two sides apart.
+- **Import rules** and **Export rules**, to share yours as one string.
 
 ### Suggested rules
 
-When the same kind of message keeps coming and no rule covers it, a suggestion waits under **Suggestions**, at the top of the **Rules** tab. It shows
+When the same kind of message keeps coming and no rule covers it, a line at the top of the **Rules** tab says that there is a suggestion. Click it. Each one shows
 the words it would look for, the tag it would give and some of the messages.
 
 **Add rule** takes it as it is, and **Edit first** opens it for you to change. **Not now** puts it away until it has kept coming for a
@@ -99,7 +104,7 @@ while. **Never** drops it for good, and you can take that back in the list of th
 
 ### Notifications
 
-Turn on **Alert** for a tag on the **Tags** tab, or for a rule on the **Rules** tab, and Chat Sorter tells you when such an ad comes in. A message shows on your screen with
+Turn on **Alert** for a tag on the **Tags** tab, or **Alert me** under **More** for a rule, and Chat Sorter tells you when such an ad comes in. A message shows on your screen with
 buttons to whisper the player or open the board. The same ad won't do it again for half an hour, and in combat or an instance it waits until you're out.
 
 Colored dots on the minimap button count what's new: gold for ads you asked for, red for warnings, green for suggested rules, and blue for
@@ -112,7 +117,7 @@ long it lasts there, or press **Unmute** and their ads are listed again.
 
 ### Sharing rules
 
-**Export** puts your own rules, tags and lists, and what you changed, in one string to copy. To use someone else's, press **Import** and paste it. You see
+On the **Rules** tab, **More** > **Export rules** puts your own rules, tags and lists, and what you changed, in one string to copy. To use someone else's, pick **Import rules** and paste it. You see
 everything it will change before you press the button.
 
 ### Commands

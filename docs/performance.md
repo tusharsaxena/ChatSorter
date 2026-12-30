@@ -26,7 +26,7 @@ index built again with 200 rules on (`rulesRebuild200`, what the first message a
 `boardQuery2000` and `boardPrune2000` search and prune a full board. `boardDraw2000` draws one sorted by price, which is what a burst of
 messages costs the open window, at most twice a second; it took about 8 ms. `boardScroll` scrolls it by
 40 ads, where every row on show is filled anew, in about 0.4 ms. `rulesTabOpen` builds the Rules tab, `rulesTabType200` types a letter in a
-rule with 200 rules there, and `rulesTabScroll` scrolls the list: about 4, 0.5 and 0.2 ms. `shareExport200` and `shareImport200` put 200 rules in a string and work out what
+rule with 200 rules there, and `rulesTabScroll` scrolls the list: about 3, 0.5 and 0.2 ms. `shareExport200` and `shareImport200` put 200 rules in a string and work out what
 one would change, about 12 and 20 ms, each once at a button. `tagsTabOpen` builds the Tags tab over a full board, `tagsTabDraw2000` is the draw it does every two
 seconds, and `tagsTabMove2000` moves a tag as well: about 3, 1.8 and 3.3 ms. `mutedTabDraw200` draws the Muted tab with 200 players, about 0.5 ms. `suggestOpen10` opens the suggestions page with ten
 long ones and `suggestDraw10` draws it again: about 11 and 0.8 ms. `notifyOpen150` opens the notification list with 150 entries held

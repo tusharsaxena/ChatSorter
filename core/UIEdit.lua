@@ -12,7 +12,7 @@ local UI = NS.UI
 local L = NS.L
 
 local WORD_H, WORD_PAD, WORD_GAP, CLOSE_W = 20, 6, 4, 14
-local ADD_W, LIST_W = 110, 66
+local ADD_W = 110
 
 -- ── text ────────────────────────────────────────────────────────────────────────────────────
 
@@ -153,6 +153,20 @@ local function wordTip(chip)
     return list and table.concat(list.words, ", ") or L["There is no list called %s."]:format(name)
 end
 
+--- A small mark that takes something out.
+function UI.CloseMark(parent, w, h, onClick, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, h)
+    local mark = b:CreateTexture(nil, "OVERLAY")
+    mark:SetSize(8, 8)
+    mark:SetPoint("CENTER", b, "CENTER", 0, 0)
+    mark:SetTexture(NS.Icon("close"))
+    NS.Skin.Mark(mark)
+    b:SetScript("OnClick", onClick)
+    NS.Tip.Attach(b, tip, "chrome")
+    return b
+end
+
 local function makeWord(strip)
     local chip = CreateFrame("Frame", nil, strip, "BackdropTemplate")
     chip:SetHeight(WORD_H)
@@ -160,16 +174,8 @@ local function makeWord(strip)
     chip.text = UI.Label(chip, "body")
     chip.text:SetPoint("LEFT", chip, "LEFT", WORD_PAD, 0)
     chip.text:SetPoint("RIGHT", chip, "RIGHT", -CLOSE_W - 3, 0)
-    chip.close = CreateFrame("Button", nil, chip)
-    chip.close:SetSize(CLOSE_W, WORD_H)
+    chip.close = UI.CloseMark(chip, CLOSE_W, WORD_H, function() strip.opts.onRemove(chip.index) end, L["Take it out."])
     chip.close:SetPoint("RIGHT", chip, "RIGHT", -2, 0)
-    local mark = chip.close:CreateTexture(nil, "OVERLAY")
-    mark:SetSize(8, 8)
-    mark:SetPoint("CENTER", chip.close, "CENTER", 0, 0)
-    mark:SetTexture(NS.Icon("close"))
-    NS.Skin.Mark(mark)
-    chip.close:SetScript("OnClick", function() strip.opts.onRemove(chip.index) end)
-    NS.Tip.Attach(chip.close, L["Take it out."], "chrome")
     NS.Tip.Attach(chip, wordTip, "chrome")
     return chip
 end
@@ -186,10 +192,10 @@ local function paintWord(chip, term, i, width)
     chip:Show()
 end
 
---- Words side by side over as many lines as they take, each with a mark that takes it out, then a box that adds one and,
---- with `onList`, a button for the ready-made lists. The names of lists stand in a color of their own.
+--- Words side by side over as many lines as they take, each with a mark that takes it out, then a box that adds one. The
+--- names of lists stand in a color of their own.
 --- @param parent table
---- @param opts table { onAdd = fn(text), onRemove = fn(index), onList = fn(button) }
+--- @param opts table { onAdd = fn(text), onRemove = fn(index) }
 --- @return table the frame, with SetWords(words, width), which answers its height
 function UI.Words(parent, opts)
     local strip = CreateFrame("Frame", nil, parent)
@@ -201,9 +207,6 @@ function UI.Words(parent, opts)
             opts.onAdd(text)
         end })
     strip.add:SetWidth(ADD_W)
-    if opts.onList then
-        strip.list = UI.Button(strip, LIST_W, L["+ list"], opts.onList, { tip = L["Add a ready-made list, with short names and misspellings in it."] })
-    end
 
     function strip:SetWords(words, width)
         local x, y = 0, 0
@@ -222,7 +225,6 @@ function UI.Words(parent, opts)
         for i = #words + 1, #self.pool do self.pool[i]:Hide() end
         self.shown = #words
         place(self.add, ADD_W)
-        if self.list then place(self.list, LIST_W) end
         local h = y + UI.BUTTON_H
         self:SetSize(width, h)
         return h

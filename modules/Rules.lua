@@ -642,6 +642,9 @@ local function isTooSlow(rule)
     return stop ~= nil and stop.times >= Rules.MAX_STOPS and stop.pattern == rule.cond.regex
 end
 
+--- The same as IsStopped for a rule as it stands, saved or not.
+Rules.IsTooSlow = isTooSlow
+
 --- Whether a rule is off until the next login because its pattern kept running into the step limit.
 function Rules.IsStopped(id)
     local rule = stops[id] and Rules.Get("rules", id)

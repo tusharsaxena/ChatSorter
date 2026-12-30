@@ -111,7 +111,15 @@ local function suggestion(now)
              examples = { said[1], said[2], said[3] }, last = now }
 end
 
---- Fill test mode's board, its Muted tab, its suggestions and its notifications. `db` is the demo's (core/World.lua).
+-- The Rules tab: a rule of the player's own that is off, one with a change that is not saved, and one open with a message it catches.
+local function showRules()
+    NS.Rules.Save("rules", { name = "Old maps", enabled = false, cond = { any = { { "old maps" } }, none = {} }, tags = present({ "goods" }) })
+    local d = NS.Draft.Open("rules", "enchanting")
+    if d and d.view == "builder" then NS.Draft.AddWord(d, "none", "sample") end
+    NS.RulesTab.Preset(NS.Rules.Get("rules", "goods") and "goods", Demo.SAID.ads[1])
+end
+
+--- Fill test mode's board, its Muted tab, its suggestions, its Rules tab and its notifications. `db` is the demo's (core/World.lua).
 function Demo.Fill(db)
     local now, rows = NS.Compat.ServerTime(), {}
     local ads = {}
@@ -125,6 +133,7 @@ function Demo.Fill(db)
     local line
     for _, said in ipairs(PRINTED) do line = file({ kind = "addon", addon = ADDON, raw = said[1] }, { "addons" }, said[2], said[3] or 1, now) end
     db.global.learned.open[1], db.global.learned.lastId = suggestion(now), 1
+    showRules()
 
     NS.Notify.Raise("warning", { row = line.id })
     NS.Notify.Raise("wanted", { row = rows.enchanting.id, tag = "enchanting" })

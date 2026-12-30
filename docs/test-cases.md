@@ -402,7 +402,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (14)
+### test_rules_tab.lua (20)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -417,6 +417,12 @@ Total.
 - tester_from_board_row
 - rules_tab_says_a_rule_was_stopped
 - rules_tab_shares
+- rules_line_square_switches
+- rules_more_reaches_everything
+- rules_save_only_when_changed
+- rules_try_answers_for_this_rule
+- rules_try_a_slow_pattern
+- rules_sentence_takes_the_height_it_needs
 - rules_tab_without_the_library
 
 ### test_tester.lua (4)
@@ -458,7 +464,7 @@ Total.
 
 ### test_suggest.lua (13)
 
-- suggest_count_shown
+- rules_suggestion_line_only_when_any
 - suggest_card
 - suggest_add_rule
 - suggest_edit_first_not_saved
@@ -537,7 +543,7 @@ Total.
 - first_run: a player who paused hiding before knows already
 - first_run: without the library it is a line in chat, once
 
-### test_demo.lua (23)
+### test_demo.lua (24)
 
 - demo: test_mode_never_saved: what is changed in test mode is gone with it, and the player's own board is back
 - demo: combat, the stand-down and Reset all settings end it the same way
@@ -552,6 +558,7 @@ Total.
 - demo: /cs mute in test mode says that it does not last
 - demo: the diagnostics report is about the player's own board
 - demo: test mode shows every kind of row there is
+- demo: test mode shows what the Rules tab can say
 - demo: test mode shows offers, wanted ads and some with neither
 - demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees
 - demo: the people are the library's, and without it nobody has a name
@@ -735,7 +742,7 @@ Total.
 | test_learn.lua | 42 |
 | test_addon_lines.lua | 26 |
 | test_board.lua | 19 |
-| test_rules_tab.lua | 14 |
+| test_rules_tab.lua | 20 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
 | test_tags_tab.lua | 11 |
@@ -743,7 +750,7 @@ Total.
 | test_notify.lua | 25 |
 | test_settings.lua | 22 |
 | test_first_run.lua | 9 |
-| test_demo.lua | 23 |
+| test_demo.lua | 24 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -759,4 +766,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **545** |
+| **Total** | **552** |

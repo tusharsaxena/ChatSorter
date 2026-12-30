@@ -38,18 +38,19 @@ NS.addon:OnEnable()
 -- Test button; the tab itself is built when it is opened, which is a row of its own. The Tags and the Muted tab
 -- added their buttons and empty pages (CS-TABS). The Rules tab's first opening grew by the Alert button (CS-NOTIFY). The side
 -- of an ad (CS-SIDE) added a line to the pane, three buttons to the rule editor and a word to each suggestion, and test mode
--- files five more ads, so that every side is there. CS-BOARD2 put a switch of three buttons, a column and the All line on
+-- files five more ads, so that every side is there. CS-RULES2 made the Rules tab lighter, so its two rows came down, and gave
+-- test mode two rules to show there. The first opening moved with it: on Forever it was over since CS-BOARD2. CS-BOARD2 put a switch of three buttons, a column and the All line on
 -- the board, which the first opening pays for, and has a query count what each tag would list. A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
-B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1089900, api = 349 } })
+B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1145300, api = 349 } })
 B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3900, api = 2 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3500, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4400, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 313300, api = 35 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 338900, api = 35 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 171200, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
@@ -93,8 +94,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
--- 262,144 of the bytes are Lua's own table of strings, which happens to double here: the addon got a few more of them.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1599200, api = 414 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 997900, api = 337 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -106,9 +106,9 @@ B:frame("rulesTabType200", function()
         NS.Draft.Type(d, "{selling} / sample" .. typed % 10)
         return true
     end)
-end, { iters = 20, ceilings = { bytes = 92800, api = 13 } })
+end, { iters = 20, ceilings = { bytes = 73900, api = 5 } })
 for _ = 1, 2 do scroll(ruleList) end      -- each rule is checked once after a change
-B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 11200, api = 0 } })
+B:frame("rulesTabScroll", function() scroll(ruleList) end, { iters = 100, ceilings = { bytes = 5800, api = 0 } })
 assert(ruleList:Stats().built > 8, "rulesTabScroll does not draw the rows it is there for")
 NS.RulesTab.Undo()
 -- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.

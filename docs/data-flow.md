@@ -115,57 +115,80 @@ Choices the spec left open:
 
 ## The Rules tab
 
-`modules/RulesTab.lua` holds what is listed and open, `modules/RuleEditor.lua` and `modules/ShareView.lua` draw the right side, and
-`modules/RuleDraft.lua` holds what the player is changing.
+`modules/RulesTab.lua` holds what is listed and open and what its buttons do, `modules/RuleEditor.lua` and `modules/ShareView.lua` draw the right side,
+`modules/RuleMenu.lua` is what stands under *More*, and `modules/RuleDraft.lua` holds what the player is changing.
+
+**The lines at the left** have a rule's color and its name. The color is that of the first tag it gives, in a square that is also the rule's switch;
+an empty square is off. A word stands at a line's end only when the rule is `not saved`, `stopped` or has something to check. *+ New rule* is at the bottom.
+A line for the suggestions stands on top while there are some or their page is open. It never comes or goes while the mouse is on the list, which would move a
+switch under it.
+
+**The rule reads as a sentence**: *If it says any of*, *and any of*, *but not*, *and it is* (the side), *then tag it*, and *but only in* when it is kept to some
+channels. *Save* and *Undo* are there once something changed.
+
+**Under More** is the rest: the rule as text or as regex, another row, a word list for one of the rows, the channels, *Alert me*, *Rename*, *Reset to
+default*, *Remove rule*; and under a line *Put back* with what came with the addon and was removed, the word lists, the suggestions, import and export. A row that cannot be used
+is left out or gray.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo changes*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert*, which is
-kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset. A removed shipped rule or list stands at
-the list's end and can be put back.
+stays for the session, is marked in the list, and goes with *Undo*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
+kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset.
 
-**Three views.** The builder and the text show the same words. A text or a pattern that cannot be read says why, the draft
-keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to its view, unless something else
+**Text and regex.** The sentence and the text have the same words, and every rule of words opens as a sentence. A text or a pattern that cannot be read says why, the draft
+keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to it, unless something else
 changed.
 
-**Words into a pattern.** The *Regex* view of a rule of words turns it into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
+**Words into a pattern.** *Edit as regex* turns a rule of words into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
 order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
-tanaris* share *summon*), or past 500 characters. The *but none of* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
+tanaris* share *summon*), or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
 
-**Word lists** are the ready-made lists, on the same tab under a switch of its own. A list goes by its name, so only a new one can be given a name, and one
+**Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
 with a name that is taken is refused.
 
-**The tester** (`modules/Tester.lua`) names what chat does with a message, then each rule that matches with its words and tags. It asks the saved
+**The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
+chat does with the message, then each rule that matches with its words and tags. That asks the saved
 rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
 looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
 prints has its tag from no rule, so there is no *Test* on it.
 
-**What is wrong with a rule** stands in the list (`stopped`, `check it`) and under its words. The footer says how many rules are on, how many
+**What is wrong with a rule** stands on its line (`stopped`, `check it`) and under the sentence. The footer says how many rules are on, how many
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
 so the tab draws half a second later, and only while it is on the screen.
 
-**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
-rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it.
+**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it. `OpenPage(name)` and `OpenRule(id)` open a page or a rule.
+
+Choices the second round left open:
+
+- A name is a box only for a new rule, or after *Rename*. The mockup has no way to change it.
+- The mockup dropped the *+ list* button beside each row. A list goes in through *Use a word list* under *More*, or typed as `{name}`.
+- The first row has no mark to take it out: with its last word gone it is empty, and an empty row is not saved.
+- Only one row for the channels is drawn, and only when the rule has some, so that a rule that counts in few places does not hide it.
+- A rule that was just removed leaves a page with *Put it back*. It is not in the list any more, but under *More*.
+- *Suggestions* is under *More* as well, since what was answered with *Never* has to be reached while there is nothing new.
+- The tester is there for rules only. A word list has no message to match.
+- Save, Undo and the tester stand right under a short rule. A long one scrolls above them.
 
 ## Suggestions
 
-`modules/Suggest.lua` is a page of the Rules tab, behind the button at the top of its left side, which has the number of open suggestions. One card each, the
+`modules/Suggest.lua` is a page of the Rules tab, behind the line at the top of its left side, which has the number of open suggestions. One card each, the
 strongest first: what it would look for, the tag it would give, how many messages it caught and from how many players, up to three of them, and a warning
 when ordinary chat would be caught too.
 
 **The answers.** *Add rule* is `NS.Learn.Accept`, *Not now* and *Never* are `NS.Learn.Dismiss`. The page says what was done. The *Never* view lists what was put away for good, and
 *Allow again* takes one off.
 
-**Edit first** opens the rule in the builder as a draft, so nothing is saved and the suggestion stays open. Its card then says *Go on editing* and its *Add rule*
+**Edit first** opens the rule on the same tab as a draft, so nothing is saved and the suggestion stays open. Its card then says *Go on editing* and its *Add rule*
 is gray, so that one suggestion cannot become two rules. The draft is saved even when the suggestion went away meanwhile.
 
 **A tag that is not there yet** goes with the draft as a name (`item.newTag`). It is shown as *(new tag)*, can be taken off, counts as a tag for
 the tester and the warnings, and is made when the rule is saved. If saving is refused, no tag is left behind.
 
 **When it draws.** `SUGGESTIONS_CHANGED` is noted and drawn half a second later, while the Rules tab is on the screen. The cards hold still while the mouse is on them, so that no
-button moves away under it; the number on the button goes on.
+button moves away under it; the number on the line goes on.
 
 Choices the spec left open:
 

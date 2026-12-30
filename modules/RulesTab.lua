@@ -1,7 +1,10 @@
 local _, NS = ...
--- modules/RulesTab.lua — NS.RulesTab, the Rules tab: at the left every rule, or every ready-made list, and at the right the
--- one that is open (modules/RuleEditor.lua), the suggestions (modules/Suggest.lua), or the export and import page
+-- modules/RulesTab.lua — NS.RulesTab, the Rules tab: at the left a line for every rule, or every ready-made list, and at the
+-- right the one that is open (modules/RuleEditor.lua), the suggestions (modules/Suggest.lua), or the export and import page
 -- (modules/ShareView.lua).
+--
+-- WHAT A LINE SHOWS is the rule's color, which is its switch too, and its name. A word stands at its end only when something
+-- is wrong with the rule or not saved. All that is rarely needed is under More (modules/RuleMenu.lua).
 --
 -- WHAT IS OPEN is a draft (modules/RuleDraft.lua), a shipped item the player removed, or one of the pages. It lasts
 -- for the session. The order of the rules has no meaning, so there is nothing to move.
@@ -16,11 +19,10 @@ NS.RulesTab = Tab
 local L = NS.L
 local Draft = NS.Draft
 
-local LEFT_W, SPLIT, ROW_H, PAD = 236, 8, 42, 9
+local LEFT_W, SPLIT, ROW_H, PAD = 230, 16, 26, 9
+local SQUARE_W = 2 * PAD + 9
 local DRAW_S = 0.5
-local TOP = 6 + 3 * (NS.UI.BUTTON_H + 6)      -- where the list begins
-local BADGE_W, BADGE_H = 22, 14
-local WAITING = { tokens = { border = "sem.good" } }      -- the look of the Suggestions button while there are some
+local WAITING = { tokens = { border = "sem.good" } }      -- the look of the line for the suggestions
 
 --- The pages at the right, by name: "edit", "suggest", "export", "import". Each is { build = fn(pane) -> page,
 --- paint = fn(page), footer = fn() -> left, right (else the tab's), isHeld = fn(page) -> whether what comes in by
@@ -31,15 +33,16 @@ local kind = "rules"
 local page = "edit"
 local open = {}              -- kind -> { key, id } of what is open, or { removed = id }
 local message = ""           -- what stands in the tester
+local showAll = false        -- whether it says what the other rules make of it too
 local note                   -- why the last press did nothing, for the editor
 local pages = {}
 local rows = {}
 local pane, timer
 
 NS.World.HoldPage(function(to)
-    local was = { kind = kind, page = page, open = open, message = message, note = note }
-    to = to or { kind = "rules", page = "edit", open = {}, message = "" }
-    kind, page, open, message, note = to.kind, to.page, to.open, to.message, to.note
+    local was = { kind = kind, page = page, open = open, message = message, showAll = showAll, note = note }
+    to = to or { kind = "rules", page = "edit", open = {}, message = "", showAll = false }
+    kind, page, open, message, showAll, note = to.kind, to.page, to.open, to.message, to.showAll, to.note
     return was
 end)
 
@@ -55,7 +58,7 @@ end
 
 local function byName(a, b) return a.id < b.id end
 
--- { id, key, item, draft, removed }: those in use, the new ones, and the shipped ones that were removed.
+-- { id, key, item, draft }: those in use, and the new ones.
 local function listed()
     local out = {}
     for _, item in ipairs(NS.Rules.All(kind)) do
@@ -64,7 +67,6 @@ local function listed()
     end
     if kind == "lists" then table.sort(out, byName) end
     for _, d in ipairs(Draft.News(kind)) do out[#out + 1] = { key = d.key, item = d.item, draft = d } end
-    for _, item in ipairs(NS.Rules.Removed(kind)) do out[#out + 1] = { id = item.id, item = item, removed = true } end
     return out
 end
 
@@ -74,15 +76,22 @@ local function nameOf(item)
 end
 Tab.NameOf = nameOf
 
--- The word at a row's right end, and its color.
+-- The word at a line's right end when there is something to see to, and its color.
 local function stateOf(entry)
-    if entry.removed then return L["removed"], "muted" end
     if entry.draft then return L["not saved"], "sem.warn" end
-    if kind == "lists" then return entry.item.changed and L["changed"] or "", "muted" end
+    if kind == "lists" then return "", "muted" end
     if NS.Rules.IsStopped(entry.id) then return L["stopped"], "sem.bad" end
     if problemOf(entry.id) then return L["check it"], "sem.statusWarn" end
-    if entry.item.enabled == false then return L["off"], "muted" end
     return "", "muted"
+end
+
+-- The color of the first tag it gives.
+local function colorOf(rule)
+    for _, id in ipairs(Draft.Tags(rule)) do
+        local tag = type(id) == "table" and id or NS.Rules.Get("tags", id)
+        if tag then return NS.UI.TagColor(tag) end
+    end
+    return NS.UI.TagColor({})
 end
 
 -- ── what is open ────────────────────────────────────────────────────────────────────────────
@@ -115,7 +124,6 @@ function Tab.Message() return message end
 local function isOpen(entry)
     local at = open[kind]
     if page ~= "edit" or not at then return false end
-    if entry.removed then return at.removed == entry.id end
     return entry.id ~= nil and at.id == entry.id or entry.key ~= nil and at.key == entry.key
 end
 
@@ -123,7 +131,7 @@ end
 local function settle()
     if Tab.Current() or Tab.Removed() then return end
     local first = rows[1]
-    open[kind] = first and { id = not first.removed and first.id or nil, key = first.key, removed = first.removed and first.id or nil } or nil
+    open[kind] = first and { id = first.id, key = first.key } or nil
 end
 
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
@@ -133,29 +141,39 @@ function Tab.OnScreen()
 end
 
 local function paintRow(row)
-    if row.entry then NS.UI.ListRow(row, row.index % 2 == 1, isOpen(row.entry)) end
+    if row.entry then NS.UI.RailRow(row, isOpen(row.entry)) end
 end
 
 local function createRow(row)
-    row.name = NS.UI.Label(row, "heading")
+    row.square = NS.UI.Square(row, SQUARE_W, function() if row.entry then Tab.Switch(row.entry) end end,
+        L["Switch this rule on or off. That works at once."])
+    row.square:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    row.square:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
     row.state = NS.UI.Label(row, "muted", { justify = "RIGHT" })
-    row.state:SetPoint("TOPRIGHT", row, "TOPRIGHT", -PAD, -5)
-    row.name:SetPoint("TOPLEFT", row, "TOPLEFT", PAD, -5)
-    row.name:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
-    row.words = NS.UI.Label(row, "muted")
-    row.words:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", PAD, 5)
-    row.words:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, 5)
-    row.tags = NS.UI.Chips(row)
-    row.tags:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", PAD, 3)
-    row.tags:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, 3)
+    row.state:SetPoint("RIGHT", row, "RIGHT", -PAD, 0)
+    row.name = NS.UI.Label(row, "body")
     row:SetScript("OnClick", function(self) if self.entry then Tab.OpenEntry(self.entry) end end)
     NS.UI.HotRow(row, paintRow)
+    -- the mouse on the square is still on the line
+    row.square:HookScript("OnEnter", function() row.hot = true paintRow(row) end)
+    row.square:HookScript("OnLeave", function() row.hot = false paintRow(row) end)
+end
+
+-- A list has no switch, so its name begins where the square would.
+local function placeName(row, isList)
+    if row.isList == isList then return end
+    row.isList = isList
+    row.square:SetShown(not isList)
+    row.name:ClearAllPoints()
+    row.name:SetPoint("LEFT", row, "LEFT", isList and PAD or SQUARE_W, 0)
+    row.name:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
 end
 
 local function bindRow(row, index)
     local entry = rows[index]
-    row.entry, row.index = entry, index
+    row.entry = entry
     if not entry then return end
+    placeName(row, kind == "lists")
     row.name:SetText(nameOf(entry.item))
     local state, color = stateOf(entry)
     row.state:SetText(state)
@@ -163,39 +181,50 @@ local function bindRow(row, index)
         row.stateColor = color
         NS.Skin.Text(row.state, color)
     end
-    local isList = kind == "lists"
-    row.words:SetShown(isList)
-    row.tags:SetShown(not isList)
-    if isList then
-        row.words:SetText(table.concat(entry.item.words, ", "))
-    else
-        row.tags:SetTags(Draft.Tags(entry.item), LEFT_W - 2 * PAD - 20)
-    end
-    row:SetAlpha((entry.removed or entry.item.enabled == false) and NS.Board.OLD_ALPHA or 1)
+    local on = entry.item.enabled ~= false
+    if kind == "rules" then row.square:Set(on, colorOf(entry.item)) end
+    row.name:SetAlpha(on and 1 or NS.Board.OLD_ALPHA)
     paintRow(row)
 end
 
--- The button for the suggestions, with how many there are.
-local function paintEntry()
+-- The line for the suggestions is there while there are some, or while their page is open.
+local function hasLine() return page == "suggest" or kind == "rules" and #NS.Learn.Suggestions() > 0 end
+
+local function paintLine()
     local n = #NS.Learn.Suggestions()
-    NS.UI.SetOn(pane.suggest, page == "suggest", n > 0 and WAITING or nil)
-    pane.suggest.badge:SetShown(n > 0)
-    pane.suggest.count:SetText(n > 0 and tostring(n) or "")
+    NS.UI.SetOn(pane.suggest, page == "suggest", WAITING)
+    pane.suggest.text:SetText(n == 0 and L["Suggestions"] or n == 1 and L["1 suggestion to look at"]
+        or L["%d suggestions to look at"]:format(n))
+end
+
+-- What stands over the list, and the list under it.
+local function placeLeft()
+    local y = 6
+    for _, b in ipairs({ pane.back, pane.suggest }) do
+        local on
+        if b == pane.back then on = kind == "lists" else on = hasLine() end
+        b:SetShown(on)
+        if on then
+            b:SetPoint("TOPLEFT", pane.left, "TOPLEFT", 0, -y)
+            y = y + NS.UI.BUTTON_H + 6
+        end
+    end
+    if pane.top == y then return end
+    pane.top = y
+    pane.host:SetPoint("TOPLEFT", pane.left, "TOPLEFT", 0, -y)
 end
 
 local function paintLeft()
-    paintEntry()
-    pane.kinds:Set(kind)
+    paintLine()
+    placeLeft()
     pane.new.text:SetText(kind == "lists" and L["+ New list"] or L["+ New rule"])
-    NS.UI.SetOn(pane.import, page == "import")
-    NS.UI.SetOn(pane.export, page == "export")
-    pane.list:SetCount(#rows)
+    if pane.list then pane.list:SetCount(#rows) end
 end
 
 local function paint()
     rows = listed()
     settle()
-    if pane.list then paintLeft() end
+    paintLeft()
     for name, p in pairs(pages) do p.frame:SetShown(name == page) end
     if not pages[page] then
         pages[page] = Tab.PAGES[page].build(pane.right)
@@ -214,6 +243,7 @@ end
 local function show(what, at)
     NS.CloseMenu()
     page, note = what, nil
+    if what ~= "edit" then kind = "rules" end
     if at then open[kind] = at end
     Tab.Repaint()
 end
@@ -243,8 +273,19 @@ end
 --- Open "suggest", "export" or "import"; once more, and what was open before is back.
 function Tab.SetPage(name) show(page == name and "edit" or name) end
 
-function Tab.OpenEntry(entry)
-    show("edit", entry.removed and { removed = entry.id } or { id = entry.id, key = entry.key })
+function Tab.OpenEntry(entry) show("edit", { id = entry.id, key = entry.key }) end
+
+--- Switch a listed rule on or off, whatever is open. One that cannot be is opened, where it says why.
+function Tab.Switch(entry)
+    local d = draftOf(entry)
+    if not d then return end
+    local ok, err = Draft.SetEnabled(d, d.item.enabled == false)
+    if ok then
+        NS.Debug("UI", "rules: %s switched %s", entry.id or "a new one", d.item.enabled and "on" or "off")
+        return Tab.Repaint()
+    end
+    Tab.OpenEntry(entry)
+    Tab.Say(err)
 end
 
 --- Open a new rule or list that is not saved. `item` and `save` are Draft.New's.
@@ -288,13 +329,14 @@ function Tab.Remove()
     NS.UI.Ask((item.shipped and L["Remove %s? Your changes to it are lost."] or L["Remove %s? It cannot be brought back."]):format(nameOf(item)), go)
 end
 
---- Put a changed or removed shipped item back to how it came.
+--- Put a shipped item that was removed back, and open it.
+function Tab.PutBack(id)
+    NS.Rules.Reset(kind, id)
+    show("edit", { id = id })
+end
+
+--- Put a changed shipped item back to how it came.
 function Tab.Reset()
-    local gone = Tab.Removed()
-    if gone then
-        NS.Rules.Reset(kind, gone.id)
-        return show("edit", { id = gone.id })
-    end
     local item, d = savedItem()
     if not (item and item.shipped and item.changed) then return end
     NS.UI.Ask(L["Put %s back to how it came? Your changes to it are lost."]:format(nameOf(item)), function()
@@ -310,12 +352,25 @@ function Tab.SetMessage(raw)
     Tab.Repaint()
 end
 
+--- What the tab begins with in test mode, without drawing it: a rule's id, or nil, and a message to try.
+function Tab.Preset(id, raw)
+    open.rules, message = id and { id = id } or nil, raw
+end
+
+--- Whether the tester says what every rule makes of the message, not the open one alone.
+function Tab.ShowsAll() return showAll end
+function Tab.SetShowAll(on)
+    showAll = on
+    Tab.Repaint()
+end
+
 -- Bring the tab on the screen.
 local function bring() NS.Tabs.Open("rules") end
 
---- Open the tab with a message in the tester. What is open stays open; else it is the first rule that matches.
+--- Open the tab with a message in the tester and what every rule makes of it. What is open stays open; else it is the first
+--- rule that matches.
 function Tab.TryMessage(raw)
-    kind, page, note, message = "rules", "edit", nil, raw
+    kind, page, note, message, showAll = "rules", "edit", nil, raw, true
     if not (Tab.Current() or Tab.Removed()) then
         local match = NS.Tester.Explain(raw).matches[1]
         if match then open.rules = { id = match.rule.id } end
@@ -327,6 +382,7 @@ end
 --- Open the tab on a page, by name. Unlike SetPage it opens the window too, and a page that is open stays.
 function Tab.OpenPage(name)
     page, note = name, nil
+    if name ~= "edit" then kind = "rules" end
     bring()
     Tab.Repaint()
 end
@@ -358,56 +414,39 @@ end
 
 -- ── the tab ─────────────────────────────────────────────────────────────────────────────────
 
-local function buildEntry(left)
-    local b = NS.UI.Button(left, LEFT_W, L["Suggestions"], function() Tab.SetPage("suggest") end,
-        { tip = L["Messages that keep coming and that no rule matches, each with a rule that would."] })
-    b:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -6)
+-- A line over the list, its words at the left.
+local function topLine(left, words, fn, tip)
+    local b = NS.UI.Button(left, LEFT_W, words, fn, { tip = tip })
     b.text:SetJustifyH("LEFT")
     b.text:SetPoint("LEFT", b, "LEFT", PAD, 0)
-    b.badge = b:CreateTexture(nil, "ARTWORK")
-    b.badge:SetSize(BADGE_W, BADGE_H)
-    b.badge:SetPoint("RIGHT", b, "RIGHT", -PAD, 0)
-    b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.count:SetPoint("CENTER", b.badge, "CENTER", 0, 0)
-    NS.Skin.Font(b.count)
-    NS.SkinPaint(b.badge, function(ground)
-        local r, g, bl = NS.SkinColor("sem.good")
-        if r then ground:SetColorTexture(r, g, bl, 1) end
-        r, g, bl = NS.SkinColor("cs.chipOn")
-        if r then b.count:SetTextColor(r, g, bl) end
-    end)
     return b
 end
 
-local function build(p)
-    pane = p
+local function buildLeft(p)
     local left = CreateFrame("Frame", nil, p)
     left:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
     left:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, 0)
     left:SetWidth(LEFT_W)
-    p.kinds = NS.UI.Choice(left, {
-        { "rules", L["Rules"], L["What gives a message its tags."] },
-        { "lists", L["Word lists"], L["The ready-made lists: words that mean the same, with short names and misspellings. A rule uses one by its name."] },
-    }, LEFT_W / 2, Tab.SetKind)
-    p.suggest = buildEntry(left)
-    p.kinds:SetPoint("TOPLEFT", p.suggest, "BOTTOMLEFT", 0, -6)
-    p.new = NS.UI.Button(left, 104, "", function() Tab.New() end, { tip = L["Begin a new one. It does nothing until you save it."] })
-    p.new:SetPoint("TOPLEFT", p.kinds, "BOTTOMLEFT", 0, -6)
-    p.import = NS.UI.Button(left, 62, L["Import"], function() Tab.SetPage("import") end,
-        { tip = L["Take over rules, tags and lists from a string. You see what will change first."] })
-    p.import:SetPoint("LEFT", p.new, "RIGHT", 4, 0)
-    p.export = NS.UI.Button(left, 62, L["Export"], function() Tab.SetPage("export") end,
-        { tip = L["Your rules, tags and lists as one string, to keep or to give away."] })
-    p.export:SetPoint("LEFT", p.import, "RIGHT", 4, 0)
-    local host = CreateFrame("Frame", nil, left)
-    host:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -TOP)
-    host:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, 0)
-    p.list = NS.MakeList(host, { rowHeight = ROW_H, create = createRow, bind = bindRow })
+    p.left = left
+    p.back = topLine(left, L["Back to the rules"], function() Tab.SetKind("rules") end)
+    p.suggest = topLine(left, "", function() Tab.SetPage("suggest") end,
+        L["Messages that keep coming and that no rule matches, each with a rule that would."])
+    p.new = NS.UI.Button(left, LEFT_W, "", function() Tab.New() end, { primary = true, tip = L["Begin a new one. It does nothing until you save it."] })
+    p.new:SetPoint("BOTTOMLEFT", left, "BOTTOMLEFT", 0, 6)
+    p.host = CreateFrame("Frame", nil, left)
+    p.host:SetPoint("TOPLEFT", left, "TOPLEFT", 0, -6)
+    p.host:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", 0, NS.UI.BUTTON_H + 12)
+    p.list = NS.MakeList(p.host, { rowHeight = ROW_H, create = createRow, bind = bindRow })
     if not p.list then
-        local none = NS.UI.Label(host, "muted", { justify = "CENTER", wrap = true })
-        none:SetAllPoints(host)
+        local none = NS.UI.Label(p.host, "muted", { justify = "CENTER", wrap = true })
+        none:SetAllPoints(p.host)
         none:SetText(L["%s, so the rules cannot be listed."]:format(NS.LIBKA0S_MISSING))
     end
+end
+
+local function build(p)
+    pane = p
+    buildLeft(p)
     local line = p:CreateTexture(nil, "ARTWORK")
     line:SetPoint("TOPLEFT", p, "TOPLEFT", LEFT_W + SPLIT / 2, -6)
     line:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", LEFT_W + SPLIT / 2, 0)
@@ -420,14 +459,16 @@ end
 
 local function footer()
     if Tab.PAGES[page].footer then return Tab.PAGES[page].footer() end
+    if kind == "lists" then return L["%d word lists"]:format(#NS.Rules.All("lists")), "" end
     local on, stopped, all = 0, 0, NS.Rules.All("rules")
     for _, rule in ipairs(all) do
         if NS.Rules.IsStopped(rule.id) then stopped = stopped + 1 elseif rule.enabled then on = on + 1 end
     end
-    local left = L["%d of %d rules on"]:format(on, #all)
+    local left = #all == 1 and L["1 rule, %d on"]:format(on) or L["%d rules, %d on"]:format(#all, on)
     if stopped > 0 then left = left .. " \194\183 " .. L["%d stopped for being too slow"]:format(stopped) end
     local crowded = NS.Rules.Crowded()
-    return left, crowded > 0 and L["Too many slow patterns: some were skipped for %d messages"]:format(crowded) or ""
+    return left, crowded > 0 and L["Too many slow patterns: some were skipped for %d messages"]:format(crowded)
+        or L["Click a square to switch a rule on or off"]
 end
 
 NS.Tabs.Register("rules", {
@@ -444,10 +485,14 @@ end
 onTimer = function()
     timer = nil
     problemsAt = nil
-    local isHeld = Tab.PAGES[page].isHeld
-    if isHeld and pages[page] and Tab.OnScreen() and isHeld(pages[page]) then
-        paintEntry()
-        return drawSoon()
+    if Tab.OnScreen() then
+        -- the line for the suggestions would come or go over a list the mouse is on, and move a switch under it
+        if pane.suggest:IsShown() ~= hasLine() and pane.host:IsMouseOver() == true then return drawSoon() end
+        local isHeld = Tab.PAGES[page].isHeld
+        if isHeld and pages[page] and isHeld(pages[page]) then
+            paintLine()
+            return drawSoon()
+        end
     end
     Tab.Repaint()
 end

@@ -58,6 +58,22 @@ local IN_CHAT = {
     block = L["Chat hides it. The board lists it only under a tag that blocks."],
 }
 
+--- What the rule that is being edited makes of the message, in one line, and its color; nil for a message without words.
+--- @param found table Explain's answer for that rule
+--- @param rule table
+function Tester.Verdict(found, rule)
+    if found.empty then return nil end
+    if found.slow then return L["Its pattern took too long on this message, so it counts as no match."], "sem.bad" end
+    local match = found.matches[1]
+    if not (match and match.edited) then return L["This rule does not catch it."], "muted" end
+    if rule.enabled == false then return L["This rule would catch it, but it is off."], "sem.statusWarn" end
+    if match.off then return L["This rule would catch it, but it has no tag."], "sem.statusWarn" end
+    if NS.Rules.IsTooSlow(rule) then return L["This rule would catch it, but it was stopped for being too slow."], "sem.statusWarn" end
+    local where = rule.channels
+    if where and #where > 0 then return L["This rule catches it, but only in %s."]:format(NS.Board.ChannelNames(where)), "sem.good" end
+    return L["This rule catches it."], "sem.good"
+end
+
 local function matchLine(match)
     local why = {}
     for i, word in ipairs(match.why) do why[i] = L["\226\128\156%s\226\128\157"]:format(word) end

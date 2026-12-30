@@ -291,6 +291,35 @@ test("demo: test mode shows every kind of row there is", function()
     for _, kind in ipairs(iNS.Notify.KINDS) do assertTrue(iNS.Notify.Count(kind) >= 1, "a notification: " .. kind) end
 end)
 
+test("demo: test mode shows what the Rules tab can say", function()
+    local iNS, w, m = fresh()
+    iNS.Tabs.Open("rules")
+    iNS.RulesTab.SetMessage("the player's own")
+    w.tick()
+    iNS.ToggleTestMode()
+    iNS.Tabs.Select("rules")
+    local pane = iNS.Window.Frame().panes.rules
+    pane.list.frame:__setGeom(230, 600)
+    pane.list:Resize()
+    local off, unsaved = 0, 0
+    for _, row in ipairs(pane.list.rows) do
+        if row.entry and row:IsShown() then
+            if not row.square.fill:IsShown() then off = off + 1 end
+            if row.state:GetText() == "not saved" then unsaved = unsaved + 1 end
+        end
+    end
+    assertEqual(off .. " off, " .. unsaved .. " not saved", "1 off, 1 not saved")
+    assertEqual(pane.suggest.text:GetText(), "1 suggestion to look at")
+    local p = iNS.RulesTab.Page("edit")
+    assertEqual(p.title:GetText(), iNS.Rules.Get("rules", "goods").name)
+    assertEqual(p.tester.answer:GetText(), "This rule catches it.")
+    m.__fireTimers()
+    iNS.ToggleTestMode()
+    assertEqual(iNS.RulesTab.Message(), "the player's own")
+    for _, rule in ipairs(iNS.Rules.All("rules")) do assertTrue(rule.enabled and rule.shipped, rule.name) end
+    assertFalse(iNS.Draft.IsChanged("rules", "enchanting"))
+end)
+
 test("demo: test mode shows offers, wanted ads and some with neither", function()
     local iNS = fresh()
     iNS.ToggleTestMode()

@@ -18,7 +18,7 @@ record each on its own `Result:` line.
 | PANEL-1..9 | [Settings panel](#settings-panel) | The four pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
 | BOARD-1..10 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
-| RULES-1..8 | [Rules tab](#rules-tab) | Changing, testing and removing rules, word lists, import and export |
+| RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
 | LISTEN-1..5 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
@@ -245,47 +245,61 @@ with neither side are back.
 
 ## Rules tab
 
-**RULES-1. Changing a rule.** Client: both. Open the Rules tab and click a rule. Add a word with Enter, take one out with its cross, add a row and a ready-made list → the list marks the rule as not saved, and
-chat goes on as before. Press Text → the same rule as a line. Save → an ad with the new word leaves chat.
+**RULES-1. Changing a rule.** Client: both. Open the Rules tab → a line for each rule with a colored square and a name, and the open rule as a sentence that reads well from top to
+bottom. Add a word with Enter and take one out with its cross → Save and Undo appear under the sentence, the line says not saved, and chat goes on as before. Save → an ad with the new word
+leaves chat, and both buttons are gone.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-2. Text that is not finished.** Client: both. In Text, type `wts "` → a line says what is wrong, what you typed stays as it is, and Save is gray. Undo changes → the rule as it was.
+**RULES-2. The squares.** Client: both. Click a rule's square → it is empty and the rule is off at once, while the rule that was open stays open. Click again → on. The square is easy to
+hit, and clicking the name never switches anything. The footer counts along.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-3. Regex.** Client: both. Press Regex on a rule with two rows → a pattern, with each `|` shown once. Builder → the words are back. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
-say a long row of the letter a and then b three times → the rule says stopped, and the game does not stutter.
+**RULES-3. More.** Client: both. Press More → the menu opens under the button, on the screen. Point at Use a word list, Only in some channels and Put back → each opens a second menu beside it, and ticks stay
+open for the next one. Rename → the name is a box with the cursor in it. Pick a channel → a line *but only in* appears in the sentence.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-4. Long rules.** Client: both. Give a rule more words than fit, then make the window as small as it goes → the words go over more lines, the middle scrolls, and the tester and the buttons
-stay at the bottom. Paste a line longer than the text box → it wraps, and the box follows the cursor.
+**RULES-4. Text that is not finished.** Client: both. More, Edit as text, type `wts "` → a line says what is wrong, what you typed stays as it is, and Save is gray. Undo → the rule as it was.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-5. Trying a message.** Client: both. On the board press Test beside an ad with an item link → the Rules tab opens with the message in the tester, the link drawn as in chat, and the rules that match
-with their words. Type another message → the answer follows.
+**RULES-5. Regex.** Client: both. More, Edit as regex on a rule with two rows → a pattern, with each `|` shown once. Edit as words → the words are back. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
+say a long row of the letter a and then b three times → its line says stopped, and the game does not stutter.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-6. Word lists.** Client: both. Press Word lists, open one, point at a rule's list word in the builder → its words in a tooltip. Add a word and save → the rules that use the list find it.
+**RULES-6. Long rules.** Client: both. Give a rule more words than fit, then make the window as small as it goes → the words go over more lines, the sentence scrolls, and the
+buttons and the message box stay at the bottom. With a short rule they stand right under it. Paste a line longer than the text box → it wraps, and the box follows the cursor.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-7. Removing and putting back.** Client: both. Remove a rule that came with the addon → it goes to the end of the list, dimmed, and Put it back returns it. Change one and press Reset to default → a question, then
-the rule as it came. Remove one of your own → a question first.
+**RULES-7. Trying a message.** Client: both. Type a message in the box under a rule → one line says whether this rule catches it. What all rules say → what chat does and every rule that matches, with
+their words. On the board press Test beside an ad with an item link → the Rules tab opens with the message, the link drawn as in chat, and those lines open.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-8. Export and import.** Client: both. Make a rule, press Export, click the text, Ctrl+A and Ctrl+C. On another character with its own rules, or after removing the rule, press Import and Ctrl+V → what
+**RULES-8. Word lists.** Client: both. More, Word lists → the lists at the left. Open one, add a word and save → the rules that use the list find it. Back to the rules, point at a list word in a sentence → its
+words in a tooltip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-9. Removing and putting back.** Client: both. More, Remove rule on one that came with the addon → its line goes, and Put it back returns it. Remove it again, open another rule, then More, Put back → it is
+back and open. Change one and pick Reset to default → a question, then the rule as it came. Remove one of your own → a question first.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-10. Export and import.** Client: both. Make a rule, More, Export rules, click the text, Ctrl+A and Ctrl+C. On another character with its own rules, or after removing the rule, More, Import rules and Ctrl+V → what
 will change is listed and nothing has changed yet. Take it over → it is there. Take a letter out of the string and paste it → a sentence, and nothing changes.
 
 - Result (Retail):
@@ -299,32 +313,32 @@ something to give, a group with room among them, Wanted for one that looks for i
 - Result (Retail):
 - Result (WoW Forever):
 
-**SIDE-2. A rule for one side.** Client: both. Open the Goods rule on the Rules tab and press Only wanted → Text ends in `=wanted`. Save → the next WTB leaves chat and
+**SIDE-2. A rule for one side.** Client: both. Open the Goods rule on the Rules tab and press Only wanted → under More, Edit as text ends in `=wanted`. Save → the next WTB leaves chat and
 a new WTS stays. Press Offer or wanted and Save → both leave chat again.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**SIDE-3. The opening words.** Client: both. Under Word lists open `offers` and `wanted` → each says what its words do. The three buttons in the
-builder and those sentences fit, also with the window as small as it goes.
+**SIDE-3. The opening words.** Client: both. Under More, Word lists open `offers` and `wanted` → each says what its words do. The three buttons in a
+rule and those sentences fit, also with the window as small as it goes.
 
 - Result (Retail):
 - Result (WoW Forever):
 
 ## Suggestions
 
-**SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → Suggestions at the top has a number, or its page says there is nothing yet. Each card
+**SUGGEST-1. They turn up.** Client: both. Play in a busy city for an hour, then open the Rules tab → a line at the top says how many suggestions there are, or there is no line and More, Suggestions says there is nothing yet. Click it. Each card
 shows its words, a tag, some messages and four buttons, nothing over anything else, also with the window as small as it goes.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**SUGGEST-2. Add rule.** Client: both. Press Add rule → the card goes, the number falls, the rule is in the list, and the next such message is on the board and not in chat.
+**SUGGEST-2. Add rule.** Client: both. Press Add rule → the card goes, the number falls or the line goes with the page, the rule is in the list, and the next such message is on the board and not in chat.
 
 - Result (Retail):
 - Result (WoW Forever):
 
-**SUGGEST-3. Edit first.** Client: both. Press Edit first → the builder with the rule, marked not saved, and chat as before. Go back to Suggestions → the card says Go on editing. Press it, take a word out and Save →
+**SUGGEST-3. Edit first.** Client: both. Press Edit first → the rule as a sentence, marked not saved, and chat as before. Click the line at the top → the card says Go on editing. Press it, take a word out and Save →
 the rule is in the list and the card is gone.
 
 - Result (Retail):
@@ -456,7 +470,7 @@ again and enter combat → it stops.
 - Result (WoW Forever):
 
 **STATE-4. Test mode's ads.** Client: both. With some ads of your own on the board and an unsaved new rule on the Rules tab, `/cs test` → the board shows made-up ads, and a toast that
-begins with `TEST:`. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
+begins with `TEST:`. The Rules tab has a line for one suggestion, a rule that is off, one that is not saved, and a message the open rule catches. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
 on an ad each print one line that the player is made up, and nothing opens. `/cs test` again → your own ads, tags, mutes and the unsaved rule are as they were, also after a `/reload`.
 
 - Result (Retail):
@@ -513,8 +527,8 @@ shows. The same in and out of an instance.
 - Result (Retail):
 - Result (WoW Forever):
 
-**NOTIFY-7. A rule's alert.** Client: both. Rules tab → open a rule and press Alert → it is marked at once without Save, and an ad it
-matches raises the gold dot. A new rule's Alert is gray until it is saved. The name field still has room for a long name.
+**NOTIFY-7. A rule's alert.** Client: both. Rules tab → open a rule and pick Alert me under More → it is ticked at once without Save, and an ad it
+matches raises the gold dot. A new rule's Alert me is gray until it is saved.
 
 - Result (Retail):
 - Result (WoW Forever):
