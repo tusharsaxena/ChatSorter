@@ -76,7 +76,8 @@ test("side_table: guilds", function()
     sides({
         offer = {
             "<Sample Guild> is recruiting healers and raiders", "Mock Guild recruits friendly people", "<Sample Guild> LF raiders",
-            "<Mock Guild> is looking for new members", "Sample Guild looking for a few more dps",
+            "<Mock Guild> is looking for new members", "Sample Guild is looking for guild members", "looking for group members",
+            "LF guild raiders, Sample Deep", "Sample Guild looking for a few more dps",
         },
         want = { "looking for a guild", "LF guild, 60 hunter", "mage looking for a friendly raiding guild" },
     })
@@ -270,4 +271,8 @@ test("side: the shipped rules file both sides of a kind under its tag", function
     -- a boost somebody looks for is no boost for sale
     assertEqual(match(NS, "wts boost, any level"), "goods boosts")
     assertEqual(match(NS, "wtb boost, any level"), "goods")
+    -- one that says neither is still one, unless somebody looks for it
+    assertEqual(match(NS, "Boost runs 20g pst"), "boost_runs")
+    assertEqual(match(NS, "lf boost runs"), "")
+    assertEqual(match(NS, "anyone looking for boost runs?"), "")
 end)

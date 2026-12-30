@@ -41,6 +41,8 @@ NS.SHIPPED.shared = {
         { id = "groups", name = L["Dungeon groups"], when = "{looking} + {dungeon} -{selling}", tags = { "groups" } },
         { id = "recruiting", name = L["Guilds and players looking for one"], when = "recruiting / recruits / {looking} + guild / raiders / members", tags = { "recruiting" } },
         { id = "boosts", name = L["Boosts for sale"], when = "boost / boosts / boosting / carry =offer", tags = { "boosts" } },
+        -- an ad that says neither, "Boost runs 20g"
+        { id = "boost_runs", name = L["Boost runs"], when = 'boost / boosts / boosting / carry + runs -{wanted} -lf -"looking for"', tags = { "boosts" } },
         { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "sample gold site"', tags = { "junk" } },
     },
 }

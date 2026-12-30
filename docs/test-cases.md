@@ -250,11 +250,13 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_store.lua (14)
+### test_store.lua (16)
 
 - store_merges_80_percent
 - store_new_offer_new_row
 - store_compares_the_latest_of_a_sender
+- store: an addon's line repeats only what is written the same, however far back
+- store: an addon that never says the same twice pushes out its own oldest lines, not the players' ads
 - store_lines_without_a_word
 - store_prunes_one_day
 - store_this_session_only
@@ -308,7 +310,7 @@ Total.
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
-### test_learn.lua (42)
+### test_learn.lua (43)
 
 - learn_same_ad_four_times
 - learn: the same ad counts only within its hour, and only from one sender
@@ -328,6 +330,7 @@ Total.
 - learn: a letter changed in one word of a phrase is another spelling of the phrase
 - learn_warns_ordinary_chat
 - learn_side_of_a_suggestion
+- learn: asking for a side makes no ad of ordinary talk
 - learn: the ad of one player still goes for the phrase many use when the side took its opening word
 - learn_tag_guess
 - learn_not_now_returns_when_grown
@@ -353,7 +356,7 @@ Total.
 - learn: the search runs from a timer once a minute, never in combat, and stops with the addon
 - learn: a slow pattern is not blamed again when held messages are looked at again
 
-### test_addon_lines.lua (31)
+### test_addon_lines.lua (32)
 
 - addons_hidden_as_shipped
 - addons: with hiding switched off a line is traced and filed, and stays in chat
@@ -380,7 +383,8 @@ Total.
 - addons: a window the client brings back from its own settings is heard as well
 - addons_window_reopened_hooked_once
 - addons: a window opened while the addon is off is hooked when it is on again
-- addons: a long line is filed cut short, never inside a link, a letter or a color, and still taken out whole
+- addons: lines that differ in one word or number each have a row, so nothing leaves chat unread
+- addons: a line too long to be filed whole stays in chat, and is filed cut short, never inside a link, a letter or a color
 - addons: an error leaves the line in chat and is reported once
 - addons: while the addon is off a line costs one question, and what waited stays
 - addons: a client that lacks the calls is left alone
@@ -409,11 +413,12 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (20)
+### test_rules_tab.lua (21)
 
 - edit_builder_text_same_rule
 - edit_side
 - edit_bad_text_keeps_last_good
+- edit: what was changed beside a pattern stays, and stays unsaved, when the words come back
 - edit_words_into_a_pattern
 - edit_when_words_make_no_pattern
 - edit_new_rule
@@ -743,13 +748,13 @@ Total.
 | test_regex.lua | 9 |
 | test_rules.lua | 22 |
 | test_side.lua | 13 |
-| test_store.lua | 14 |
+| test_store.lua | 16 |
 | test_judge.lua | 12 |
 | test_listen.lua | 23 |
-| test_learn.lua | 42 |
-| test_addon_lines.lua | 31 |
+| test_learn.lua | 43 |
+| test_addon_lines.lua | 32 |
 | test_board.lua | 19 |
-| test_rules_tab.lua | 20 |
+| test_rules_tab.lua | 21 |
 | test_tester.lua | 4 |
 | test_share.lua | 13 |
 | test_tags_tab.lua | 11 |
@@ -773,4 +778,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **559** |
+| **Total** | **564** |

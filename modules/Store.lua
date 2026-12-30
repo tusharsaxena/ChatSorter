@@ -9,8 +9,10 @@ NS.Store = Store
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
---- How many of a sender's latest rows a message is compared with. An addon may print hundreds of different lines.
+--- How many of a player's latest rows a message is compared with.
 Store.LOOK_BACK = 50
+--- The most rows of one addon. One that prints a new line every second would push the players' ads off the board.
+Store.MAX_ADDON_ROWS = 500
 
 -- ---------------------------------------------------------------------------------------------
 -- WHO: a sender in one form, "name-realm", lower case, so that "Mocka" and "Mocka-Samplerealm" are one player.
@@ -104,16 +106,28 @@ local function likeness(row, raw, c, n)
     return NS.Clean.Likeness(theirs.set, theirs.n, c.set, n) or (row.raw == raw and 1 or 0)
 end
 
--- The sender's row this message repeats: the closest one, and the latest of two as close. It moves to the end.
-local function findRepeat(key, raw, c)
-    local list = bySender[key]
-    if not list then return nil end
+-- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
+local function closest(list, raw, c)
     local n, best, most = 0, nil, 0
     for _ in pairs(c.set) do n = n + 1 end
     for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
         local like = likeness(list[i], raw, c, n)
         if like >= Store.SAME and like > most then best, most = i, like end
     end
+    return best
+end
+
+-- An addon's line has to be written the same: it leaves chat, so a word that is not on the board would be nowhere.
+local function identical(list, raw)
+    for i = #list, 1, -1 do if list[i].raw == raw then return i end end
+end
+
+-- The sender's row this message repeats. It moves to the end.
+local function findRepeat(key, msg, c)
+    local list = bySender[key]
+    if not list then return nil end
+    local best
+    if msg.kind == "addon" then best = identical(list, msg.raw) else best = closest(list, msg.raw, c) end
     if not best then return nil end
     local row = table.remove(list, best)
     list[#list + 1] = row
@@ -129,6 +143,8 @@ local function dropOldest()
 end
 
 local function newRow(key, msg, now)
+    local own = msg.kind == "addon" and bySender[key]
+    if own and #own >= Store.MAX_ADDON_ROWS then drop(own[1]) end
     while count >= Store.MAX_ROWS do dropOldest() end
     local home = NS.World.Db().factionrealm
     home.lastRow = home.lastRow + 1
@@ -150,7 +166,7 @@ function Store.File(msg, cleaned, tags, now)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
-    local row = findRepeat(key, msg.raw, cleaned)
+    local row = findRepeat(key, msg, cleaned)
     local isNew, quiet = row == nil, row and now - row.last
     if isNew then row = newRow(key, msg, now) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end

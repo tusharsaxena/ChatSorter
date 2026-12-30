@@ -150,6 +150,7 @@ L["Better Who could not show %s. It may be turned off."] = true
 L["Better Who"] = true
 L["Block"] = true
 L["Board"] = true
+L["Boost runs"] = true
 L["Boosts for sale"] = true
 L["Boosts"] = true
 L["Both sides, and messages that show neither."] = true

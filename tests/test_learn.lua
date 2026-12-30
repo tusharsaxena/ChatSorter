@@ -315,6 +315,22 @@ test("learn_side_of_a_suggestion", function()
     assertTrue(mNS.Rules.Compile(cond) ~= nil)
 end)
 
+test("learn: asking for a side makes no ad of ordinary talk", function()
+    -- red under: every message on the side counted as an ad, so the words went and nothing warned of what that catches
+    local iNS, w = fresh()
+    w.round({ "wtb silver bracelet", "wtb silver bracelet 2g", "WTB [Silver Bracelet] pst", "wtb silver bracelet now", "wtb silver bracelet cheap" })
+    w.say("i am still looking for my first silver bracelet lol", "Mockx")
+    local s = w.look()[1]
+    assertEqual(iNS.RuleText.Format(s.cond), '"wtb silver bracelet"', "the words stay where the side alone would catch more")
+    assertEqual(s.alsoCatches, 0)
+    -- said after it was suggested: the card warns
+    local jNS, v = fresh()
+    v.round({ "wts silver bracelet", "selling silver bracelet", "wts silver bracelet 2g", "WTS [Silver Bracelet] pst", "wts silver bracelet now" })
+    assertEqual(jNS.RuleText.Format(v.look()[1].cond), '"silver bracelet" =offer')
+    v.say("is anyone selling a silver bracelet", "Mockx")
+    assertEqual(v.look()[1].alsoCatches, 1)
+end)
+
 test("learn: the ad of one player still goes for the phrase many use when the side took its opening word", function()
     local iNS, w = fresh()
     for _ = 1, 4 do w.say("wtb moongem") end

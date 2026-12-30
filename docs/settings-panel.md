@@ -67,10 +67,11 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
 | Whispers | `modules/Listen.lua` `EVENTS` | never read | A rule of this addon, and the reason there is no switch | never | 2026-12-30 (the owner's spec) |
-| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words | The spec's number, and what a change to it does is hard to see | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
+| How alike a repeat is | `modules/Store.lua` `SAME` | 80% of the words; for an addon's message, all of it | The spec's number, and what a change to it does is hard to see. An addon's message leaves chat, so none may be lost in another | Offers are merged that should not be | 2026-12-30 (the owner's spec) |
 | Show once shows again | `modules/Judge.lua` | after 30 minutes of quiet | The spec's number | A player asks | 2026-12-30 (the owner's spec) |
 | The same ad alerts again | `modules/Notify.lua` `AGAIN_S` | after 30 minutes | As above | A player asks | 2026-12-30 (builder's call) |
 | The most ads held | `modules/Store.lua` `MAX_ROWS` | 2,000 | It bounds the saved file and the cost of a search | The board is seen to run full | 2026-12-30 (the owner's spec) |
+| The most rows of one addon | `modules/Store.lua` `MAX_ADDON_ROWS` | 500 | One that prints all the time would push the players' ads off the board | An addon is seen to lose rows that matter | 2026-12-30 (builder's call) |
 | When an ad is dimmed | `modules/Board.lua` `OLD_S` | an hour after it was last seen | Part of how the board reads | A player asks | 2026-12-30 (builder's call) |
 | Where the messages on the screen show | `modules/NotifyToast.lua`, `modules/FirstRun.lua` | the top of the screen; the first message a little above the middle | They last seconds, or are seen once | A player asks to move the toast | 2026-12-30 (builder's call) |
 | Which sound | `modules/NotifyToast.lua` `soundKit` | the game's whisper sound | It means the same: somebody has something for you | A player asks | 2026-12-30 (builder's call) |

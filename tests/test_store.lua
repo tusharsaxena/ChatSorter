@@ -82,6 +82,30 @@ test("store_compares_the_latest_of_a_sender", function()
     assertTrue(file("Mocka", "wts gem zero") ~= oldest)
 end)
 
+test("store: an addon's line repeats only what is written the same, however far back", function()
+    local iNS, file = fresh()
+    local addon = { kind = "addon", addon = "SampleAddon" }
+    local row = file("", "gem 1 of 9 done now ok", NOW, addon)
+    assertTrue(file("", "gem 2 of 9 done now ok", NOW, addon) ~= row)
+    for i = 1, iNS.Store.LOOK_BACK + 10 do file("", "line" .. i, NOW, addon) end
+    assertTrue(file("", "gem 1 of 9 done now ok", NOW, addon) == row)
+    assertEqual(row.count, 2)
+end)
+
+test("store: an addon that never says the same twice pushes out its own oldest lines, not the players' ads", function()
+    local iNS, file = fresh()
+    local ad = file("Mocka", "wts gem")
+    local most = iNS.Store.MAX_ADDON_ROWS
+    local ids = {}
+    for i = 1, most + 2 do ids[i] = file("", "count " .. i, NOW + i, { kind = "addon", addon = "SampleAddon" }).id end
+    assertEqual(iNS.Store.Addons().SampleAddon, most)
+    assertEqual(iNS.Store.Get(ids[2]), nil)
+    assertTrue(iNS.Store.Get(ids[3]) ~= nil)
+    file("", "count 1", NOW, { kind = "addon", addon = "MockOther" })
+    assertEqual(iNS.Store.Addons().SampleAddon, most, "each addon has room of its own")
+    assertTrue(iNS.Store.Get(ad.id) ~= nil)
+end)
+
 test("store_lines_without_a_word", function()
     -- red under: a share of nothing (0/0), which would add a row for every repeat
     local iNS, file = fresh()

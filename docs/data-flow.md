@@ -291,7 +291,10 @@ rules are not asked. Then each window is gone over once, however many lines go. 
 (`STEP_MS`); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
 
 **A line stays in chat** when hiding is switched off or paused, when its addon is set to *Show* (`NS.AddonLines.SetChat`, saved in the
-profile), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
+profile), when it is longer than what is filed (below), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
+
+**Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
+differs in one name or number has a row of its own.
 
 **Finding it again.** A line is looked for as the window stored it, also behind a time that was put in front later, as EllesmereUI's
 chat does. Only the newest with that text goes, and none that carries a chat event. A line that is not in the window as it was
@@ -307,7 +310,7 @@ line of chat arrives. Chat Sorter does not touch it. Probe P-COPY checks it.
 Choices the spec left open:
 
 - An answer to a command is not filed either: the player has just read it.
-- A line longer than 300 bytes (`MAX_TEXT`) is filed cut short, never inside a link, a color or a letter.
+- A line longer than 300 bytes (`MAX_TEXT`) stays in chat, since the board has no room to show all of it. Its row is cut short, never inside a link, a color or a letter.
 - The same line printed into two windows counts once.
 - If the player removes the Addons tag, addon lines stay in chat and are not filed.
 - At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
@@ -405,7 +408,8 @@ it, or nil. `NS.Store.File` asks it for each ad of a player and keeps the answer
 - a role, `more`, `members`, `people`, `raiders`, `work` or `customers` is an offer, unless `here`, `available` or `ready` comes after it: that is
   the tank who speaks;
 - a number up to four, or one with a role or an `m` on it, is an offer. A larger one is not, and neither is one before `stacks` or `key`;
-- a group, a guild, a crafter, a port, a summon or a boost is wanted, whatever comes after it.
+- a group, a guild, a crafter, a port, a summon or a boost is wanted, whatever comes after it. Only a group or guild right before `members`,
+  `recruits`, `players`, `people` or `raiders` is an offer: `looking for guild members`.
 
 With none of them it is wanted, because whoever looks for something wants it. `need` counts only for people: `need a healer`, not `need 2 moongems`.
 
@@ -416,7 +420,7 @@ Choices the contract left open:
 - A class after `lf` alone is wanted, as for a mage with water. `lf mage` for a dungeon reads the same, since the words do not tell the two apart.
 - What another addon prints has no side.
 - The board shows the side in a column and in the pane at its right.
-- The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). Only *Boosts for sale* asks for offers.
+- The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). Only *Boosts for sale* asks for offers. *Boost runs* finds an ad for them that shows no side, unless somebody looks for one.
 
 ## Regex conditions
 
@@ -528,7 +532,11 @@ Choices the spec left open:
 `NS.Store.File(msg, cleaned, tags, now)` adds a message to the board. It is a repeat when the same sender has a row with at least
 80% of the same words: the different words both hold, over the different words of the longer one. So a changed price in a line
 of five words is a repeat, and another city in a line of four is a new offer. The closest row wins. Only the sender's 50 latest rows
-are compared, so an addon that prints hundreds of different lines stays cheap.
+are compared.
+
+**What an addon prints** is a repeat only when it is written the same, colors included, however far back. Once hidden, a word that is not on
+the board could be read nowhere. An addon has at most 500 rows (`MAX_ADDON_ROWS`), and its oldest makes room, so that one which prints a new line every
+second does not push the players' ads off the board.
 
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
 give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
@@ -564,14 +572,16 @@ it is done. It drops what a new rule matches, clears old and rare phrases, and t
   Two phrases are spellings of one when one word differs by one letter, starts with the same letter and has at least four letters, five
   when a letter is changed and not added. Each has to be seen twice. At most four are offered.
 
-**What a suggestion would catch** is measured on the messages held. One looks like an ad when it has an opening word or a price, its
+**What a suggestion would catch** is measured on the messages held. One looks like an ad when it has an opening word or a price, it begins
+with a word of the list for the side the suggestion asks for, its
 sender said it as often as the limits ask of the same ad, or someone else said nearly the same in five words or more. The others are ordinary chat, and their
 number is `alsoCatches`. With more ordinary messages than ads, or no ad at all, nothing is offered, and an open suggestion is taken back.
 So a question that many people ask, even two or three times each, is not suggested.
 
 **The side.** When all the ads a suggestion would catch are [offers, or all wanted](#offer-or-wanted), its rule asks for that side, and an opening word that says no
-more than that is taken out: `wts moongem` becomes `moongem =offer`, which finds `selling moongem` too. An ad on a side is never ordinary chat, so such a
-suggestion has no warning. `lf` stays in `lf tank`, since alone it would read as wanted.
+more than that is taken out: `wts moongem` becomes `moongem =offer`, which finds `selling moongem` too. The words stay as they
+were when the side would catch more ordinary chat than they do: `mage =wanted` finds *is anyone looking for the mage trainer*, `lf mage` does not. Talk that
+is on a side counts as ordinary, so the card warns of what comes later. `lf` stays in `lf tank`, since alone it would read as wanted.
 
 **Which ones are offered.** The strongest first, by ads less ordinary messages, then the longer phrase. One is left out when at least half
 of its ads are caught by a suggestion that is open or was put away. At most ten are open; a stronger one takes the place of the weakest.

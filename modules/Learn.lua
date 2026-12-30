@@ -422,8 +422,9 @@ local function cleanPhrases(now)
 end
 
 -- 2. What a condition would catch, among the messages held. A message looks like an ad when it has an opening word or a
--- price, when the condition asks for a side, which no ordinary chat has, when its sender said it as often as the limits ask of "the same ad", or when someone else said nearly the same at
--- some length. The rest is ordinary chat, a remark made two or three times too.
+-- price, when it begins with a word of the list for the side the condition asks for, when its sender said it as often as the
+-- limits ask of "the same ad", or when someone else said nearly the same at some length. The rest is ordinary chat, a remark
+-- made two or three times too, and one that is on the side: "is anyone looking for the mage trainer".
 
 local TWIN_WORDS, MAX_TWINS = 5, 60
 
@@ -448,8 +449,29 @@ local function isRepeated(entry, limits)
     return entry.repeated
 end
 
+local openers, openersFor = {}, nil      -- side -> the words of its list, cleaned, as of this revision of the rules
+
+local function openersOf(side)
+    if openersFor ~= NS.Rules.Revision() then openers, openersFor = {}, NS.Rules.Revision() end
+    if not openers[side] then
+        openers[side] = {}
+        for i, word in ipairs((NS.Rules.Get("lists", NS.Side.ALL[side].list) or { words = {} }).words) do
+            openers[side][i] = NS.Clean.Text(word).text .. " "
+        end
+    end
+    return openers[side]
+end
+
+local function beginsAsAd(entry, side)
+    if not side then return false end
+    for _, opener in ipairs(openersOf(side)) do
+        if opener ~= " " and entry.text:sub(1, #opener) == opener then return true end
+    end
+    return false
+end
+
 local function isAd(entry, cond, found, limits)
-    return entry.sign or cond.side ~= nil or isRepeated(entry, limits) or hasTwin(entry, found)
+    return entry.sign or beginsAsAd(entry, cond.side) or isRepeated(entry, limits) or hasTwin(entry, found)
 end
 
 -- { ads = entries, caught, players (how many said those), alsoCatches, last }
@@ -744,7 +766,8 @@ local function guessTag(cond, ads)
 end
 
 -- 6. The side: when all the ads a candidate is about are on one, its rule asks for that side, and an opening word that says no
--- more than the side goes. "wts moongem" becomes "moongem", offers only, which finds "selling moongem" too.
+-- more than the side goes. "wts moongem" becomes "moongem", offers only, which finds "selling moongem" too. It stays as it was when
+-- that would catch more ordinary chat: "lf mage" finds none of "is anyone looking for the mage trainer".
 
 local function sideOf(ads)
     local side = ads[1] and NS.Side.Of(ads[1])
@@ -784,9 +807,12 @@ local function settle(candidate, entries, limits)
     local w = weigh(candidate.cond, entries, limits)
     local side = sideOf(w.ads)
     if not side then return w end
-    candidate.cond = condForSide(candidate.cond, side)
+    local sided = condForSide(candidate.cond, side)
+    local now = weigh(sided, entries, limits)
+    if now.alsoCatches > w.alsoCatches then return w end
+    candidate.cond = sided
     if candidate.words > 0 then candidate.name = candidate.cond.any[1][1]:gsub("^%l", string.upper) end
-    return weigh(candidate.cond, entries, limits)
+    return now
 end
 
 -- 7. Which ones are offered.

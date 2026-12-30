@@ -396,7 +396,19 @@ test("addons: a window opened while the addon is off is hooked when it is on aga
     assertEqual(h.texts(later), "")
 end)
 
-test("addons: a long line is filed cut short, never inside a link, a letter or a color, and still taken out whole", function()
+test("addons: lines that differ in one word or number each have a row, so nothing leaves chat unread", function()
+    -- red under: merging what shares most of its words, as a player's ad does, which kept the last of them only
+    local ns, h = fresh()
+    for _, who in ipairs({ "Mocka", "Mockb", "Mockc", "Mockb" }) do h.say("MockTalker", who .. " is missing flask, food and rune buff") end
+    h.say("MockTalker", "|cff00ff00Mocka|r is missing flask, food and rune buff")
+    h.frame()
+    assertEqual(h.texts(), "")
+    assertEqual(h.rows(), "MockTalker:Mocka is missing flask, food and rune buffx1,MockTalker:Mockb is missing flask, food and rune buffx2,"
+        .. "MockTalker:Mockc is missing flask, food and rune buffx1,MockTalker:|cff00ff00Mocka|r is missing flask, food and rune buffx1")
+    assertEqual(ns.Store.Count(), 4)
+end)
+
+test("addons: a line too long to be filed whole stays in chat, and is filed cut short, never inside a link, a letter or a color", function()
     local ns, h = fresh()
     local long = ("x"):rep(290) .. " |cffa335ee|Hitem:1:2:3|h[Sample Sword of the Mock]|h|r and more"
     h.say("MockTalker", long)
@@ -404,12 +416,20 @@ test("addons: a long line is filed cut short, never inside a link, a letter or a
     h.say("MockThird", ("y"):rep(295) .. "|cff00ff00green|r")
     h.say("MockFourth", " \n ")
     h.frame()
-    assertEqual(h.texts(), " \n ", "a blank line is left alone")
+    -- red under: a line taken out of chat whose end is on no board
+    assertEqual(#h.main.store, 4, "all of it is still in chat")
+    assertEqual(h.main.store[1][1], long)
     local raws = {}
-    for _, row in ipairs(ns.Store.Query()) do raws[row.addon] = row.raw end
+    for _, row in ipairs(ns.Store.Query()) do
+        raws[row.addon] = row.raw
+        assertEqual(row.shown, true, "and the row knows")
+    end
     assertEqual(raws.MockTalker, ("x"):rep(290) .. " ...|r")
     assertEqual(raws.MockOther, ("\208\191"):rep(149) .. "...|r")
     assertEqual(raws.MockThird, ("y"):rep(295) .. "...|r")
+    h.say("MockFifth", ("z"):rep(ns.AddonLines.MAX_TEXT))
+    h.frame()
+    assertEqual(#h.main.store, 4, "one that just fits goes")
 end)
 
 test("addons: an error leaves the line in chat and is reported once", function()
@@ -481,9 +501,9 @@ test("addons: a row looks like an error when what it shows does", function()
     h.say("MockTalker", "sample scan of all the items done: 3 errors")
     h.say("MockTalker", "sample scan of all the items done: 0 errors")
     h.frame()
-    assertEqual(ns.Store.Count(), 1, "one row")
-    assertEqual(ns.Notify.Count("warning"), 0)
+    assertEqual(ns.Store.Count(), 2)
+    assertEqual(ns.Notify.Count("warning"), 1, "the one without errors is none")
     h.say("MockTalker", "sample scan of all the items done: 4 errors")
     h.frame()
-    assertEqual(ns.Notify.Count("warning"), 1)
+    assertEqual(ns.Notify.Count("warning"), 2)
 end)

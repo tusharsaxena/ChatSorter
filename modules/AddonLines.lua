@@ -16,7 +16,7 @@ local Compat, Perf = NS.Compat, NS.Perf
 
 --- How long after a slash command what addons print stays in chat, in seconds: the player asked for it.
 AddonLines.REPLY = 2
---- The most of a line that is filed, in bytes.
+--- The most of a line that is filed, in bytes: what the board has room to show. A longer line stays in chat as well.
 AddonLines.MAX_TEXT = 300
 --- How long one step of filing may take, in milliseconds. The rest waits for the next frame.
 AddonLines.STEP_MS = 4
@@ -125,13 +125,16 @@ end
 
 local msg = { kind = "addon" }   -- filled again for every line; nobody keeps it
 
+-- Its row says so. A line that cannot be found again stays, and one whose end is not on the board.
+local function staysInChat(line)
+    return not NS.Constants.HIDE_ADDON_LINES or NS.World.Db().profile.paused == true or not line.stored
+        or #line.text > AddonLines.MAX_TEXT or AddonLines.Chat(line.addon) == "show"
+end
+
 local function judge(line)
     if isReply(line) then return false end
     msg.addon, msg.raw = line.addon, cut(line.text)
-    -- a line that cannot be found again stays, and its row says so
-    local keep = not NS.Constants.HIDE_ADDON_LINES or NS.World.Db().profile.paused == true or not line.stored
-        or AddonLines.Chat(line.addon) == "show"
-    return NS.Judge.AddonLine(msg, keep)
+    return NS.Judge.AddonLine(msg, staysInChat(line))
 end
 
 -- A demo's lines are not counted among the player's (core/World.lua).

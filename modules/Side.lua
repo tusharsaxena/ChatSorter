@@ -30,6 +30,9 @@ local ROOM = set([[tank tanks healer healers heal heals dps dd damage ranged mel
 -- What somebody without a group, a guild or a service looks for, whoever comes after it: "lf group for sample, tank here".
 local WANTED = set([[group groups grp party guild guilds enchanter blacksmith alchemist tailor engineer leatherworker crafter jewelcrafter
     scribe enchant port portal summon boost carry]])
+-- A group of people, and who it looks for when that comes right after: "looking for guild members".
+local BODY = set("group groups grp party guild guilds")
+local PEOPLE = set("members recruits players people raiders")
 -- After "tank" or "healer": it is the one who speaks.
 local SELF = set("here available ready")
 local FILLER = set("a an the any some one our my new few good great friendly active experienced another")
@@ -48,7 +51,7 @@ local function countSays(word, after, sure)
 end
 
 local function wordSays(word, after, sure)
-    if WANTED[word] then return "want" end
+    if WANTED[word] then return BODY[word] and PEOPLE[after] and "offer" or "want" end
     if ROOM[word] then return SELF[after] and "want" or "offer" end
     return countSays(word, after, sure)
 end

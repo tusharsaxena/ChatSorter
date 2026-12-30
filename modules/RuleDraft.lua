@@ -6,7 +6,7 @@ local _, NS = ...
 -- text, err, unread, words, save, naming }. `text` is what stands in the text or the pattern box as it was typed, `err` what is
 -- wrong with it; the item then keeps the last condition that could be read. `unread` is such a text left behind in another
 -- view. `words` is the condition a pattern was
--- made from. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
+-- made from, and `beside` what the rest of the rule was then. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
 -- `offered` is that name whether the player wants it or not. `naming` is true while a saved rule's name can be changed. A
 -- draft with changes is kept until it is saved or undone, for this session, also while another one is looked at.
 local Draft = {}
@@ -224,6 +224,15 @@ function Draft.SetView(d, view)
     end
 end
 
+-- All of a rule that stands beside its words or its pattern, as one string to compare.
+local function besideOf(item)
+    local cond, parts = item.cond, { item.name or "", item.newTag or "", item.cond.side or "" }
+    for _, list in ipairs({ item.tags or {}, item.channels or {}, cond.none or {} }) do
+        parts[#parts + 1] = table.concat(list, "\1")
+    end
+    return table.concat(parts, "\2")
+end
+
 --- Turn the words into a pattern. True, or nil and a sentence saying why it cannot. A rule without words begins with an
 --- empty pattern.
 function Draft.ToRegex(d)
@@ -236,23 +245,26 @@ function Draft.ToRegex(d)
     if not cond then return nil, err end
     d.words, d.wordsDirty = d.item.cond, d.dirty
     setCond(d, cond)
+    d.beside = besideOf(d.item)
     d.view = "regex"
     return true
 end
 
---- Go back to words: those the pattern was made from just now, or none while there is no pattern yet. True, or nil and a
---- sentence, for a pattern cannot be read back into words.
+--- Go back to words: those the pattern was made from just now, or none while there is no pattern yet. What was changed beside
+--- the pattern stays. True, or nil and a sentence, for a pattern cannot be read back into words.
 function Draft.ToWords(d)
     local cond = d.item.cond
     if d.words then
+        local dirty = d.wordsDirty or besideOf(d.item) ~= d.beside
+        d.words.none, d.words.side = cond.none, cond.side
         setCond(d, d.words)
-        d.dirty = d.wordsDirty
+        d.dirty = dirty
     elseif cond.regex ~= "" then
         return nil, L["A pattern cannot be turned back into words. Make a new rule for that."]
     else
         setCond(d, { any = {}, none = cond.none or {}, side = cond.side })
     end
-    d.words, d.view = nil, "builder"
+    d.words, d.beside, d.view = nil, nil, "builder"
     return true
 end
 

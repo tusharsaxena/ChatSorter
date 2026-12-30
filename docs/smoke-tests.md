@@ -269,7 +269,7 @@ open for the next one. Rename → the name is a box with the cursor in it. Pick 
 - Result (Retail):
 - Result (WoW Forever):
 
-**RULES-5. Regex.** Client: both. More, Edit as regex on a rule with two rows → a pattern, with each `|` shown once. Edit as words → the words are back. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
+**RULES-5. Regex.** Client: both. More, Edit as regex on a rule with two rows → a pattern, with each `|` shown once. Edit as words → the words are back. Edit as regex again, add a tag, and Edit as words → the tag is still there, and the rule says it is not saved. Undo. Type `(a+)+b` in a new rule, give it a tag, save, and let someone
 say a long row of the letter a and then b three times → its line says stopped, and the game does not stutter.
 
 - Result (Retail):
@@ -422,7 +422,7 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 
 **ADDON-1. They go to the board.** Client: both. Log in with your usual addons → what they print after Chat Sorter has started is not in chat, or goes with the next line of chat
 where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, and a blue dot on the minimap button counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
-heard is true, and filed and taken out are above zero.
+heard is true, and filed and taken out are above zero. Several messages of one addon that differ in a name or a number each have a line on the board.
 
 - Result (Retail):
 - Result (WoW Forever):
