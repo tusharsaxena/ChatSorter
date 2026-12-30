@@ -207,6 +207,7 @@ local function paint(p)
     p.back:SetShown(tag ~= nil and gone)
     if not tag or gone then
         p.nameKey = nil
+        if gone then dropDraft(tag.id) end      -- an import may have removed it, not the button here
         return
     end
     paintName(p, tag)

@@ -113,10 +113,8 @@ end
 
 local function buildBar(p)
     local function mute()
-        if p.name.value:find("%S") then
-            Tab.Mute(p.name.value)
-            p.name:Fill("")
-        end
+        -- a name that is refused stays, to be put right
+        if p.name.value:find("%S") and Tab.Mute(p.name.value) then p.name:Fill("") end
     end
     p.name = UI.Edit(p, { hint = L["Player's name"], onEnter = mute, tip = L["Add the realm after a dash for someone of another realm."] })
     p.name:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6)
