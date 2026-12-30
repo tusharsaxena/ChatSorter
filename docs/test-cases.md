@@ -533,7 +533,7 @@ Total.
 - first_run: a player who paused hiding before knows already
 - first_run: without the library it is a line in chat, once
 
-### test_demo.lua (22)
+### test_demo.lua (23)
 
 - demo: test_mode_never_saved: what is changed in test mode is gone with it, and the player's own board is back
 - demo: combat, the stand-down and Reset all settings end it the same way
@@ -548,6 +548,7 @@ Total.
 - demo: /cs mute in test mode says that it does not last
 - demo: the diagnostics report is about the player's own board
 - demo: test mode shows every kind of row there is
+- demo: test mode shows offers, wanted ads and some with neither
 - demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees
 - demo: the people are the library's, and without it nobody has a name
 - demo: the tab that was open is back, and a tag's name that is half typed stays in its own world
@@ -738,7 +739,7 @@ Total.
 | test_notify.lua | 25 |
 | test_settings.lua | 22 |
 | test_first_run.lua | 9 |
-| test_demo.lua | 22 |
+| test_demo.lua | 23 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
@@ -754,4 +755,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **540** |
+| **Total** | **541** |

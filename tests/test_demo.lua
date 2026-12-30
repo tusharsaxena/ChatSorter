@@ -280,16 +280,26 @@ test("demo: test mode shows every kind of row there is", function()
         seen.sign = seen.sign or row.raw:find("{star}", 1, true)
         seen.long = seen.long or #row.raw > 150
         seen.two = seen.two or #row.tags > 1
-        if not row.addon then seen[row.side or "no side"] = true end
         for key in pairs(row.channels) do seen.custom = seen.custom or key:sub(1, 1) == "#" end
     end
-    for _, what in ipairs({ "price", "often", "old", "addon", "link", "sign", "long", "two", "custom", "offer", "want", "no side" }) do
+    for _, what in ipairs({ "price", "often", "old", "addon", "link", "sign", "long", "two", "custom" }) do
         assertTrue(seen[what], "a row with: " .. what)
     end
     assertTrue(#iNS.Store.Query({ tags = { junk = true } }) >= 1, "something blocked")
     assertEqual(#iNS.Store.Mutes(), 2, "somebody muted for good, and somebody for the session")
     for _, tag in ipairs(iNS.Rules.All("tags")) do assertTrue(rowWith(iNS, tag.id) ~= nil, "an ad for the tag " .. tag.id) end
     for _, kind in ipairs(iNS.Notify.KINDS) do assertTrue(iNS.Notify.Count(kind) >= 1, "a notification: " .. kind) end
+end)
+
+test("demo: test mode shows offers, wanted ads and some with neither", function()
+    local iNS = fresh()
+    iNS.ToggleTestMode()
+    local n = { offer = 0, want = 0, none = 0 }
+    for _, row in ipairs(iNS.Store.Query()) do
+        local side = row.side or "none"
+        if not row.addon then n[side] = n[side] + 1 end
+    end
+    for side, count in pairs(n) do assertTrue(count >= 2, side .. ": " .. count) end
 end)
 
 test("demo: the made-up ads have the tags the shipped rules give them, so Test on the board agrees", function()
