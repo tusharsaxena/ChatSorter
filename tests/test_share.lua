@@ -103,6 +103,25 @@ test("share_two_of_one_name", function()
     assertEqual(said(b, s), "")
 end)
 
+-- red under: a shipped rule being found first by that name, so that each import makes one more
+test("share_own_rule_named_like_a_shipped_one", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Gems", cond = a.RuleText.Parse("sample"), tags = { "ware" } })
+    local s = a.Share.Export()
+    assertEqual(said(b, s), "New rule: Gems")
+    take(b, s)
+    assertEqual(#b.Rules.All("rules"), 3)
+    assertEqual(said(b, s), "", "the one from the last time is found")
+    -- the shipped one is left alone, also when the player's is changed
+    local item = a.Rules.Copy("rules", a.Rules.All("rules")[3].id)
+    item.cond = a.RuleText.Parse("mock")
+    a.Rules.Save("rules", item)
+    assertEqual(said(b, a.Share.Export()), "Rule Gems: words")
+    take(b, a.Share.Export())
+    assertEqual(#b.Rules.All("rules"), 3)
+    assertEqual(b.RuleText.Format(b.Rules.Get("rules", "gems").cond), "gem / gems")
+end)
+
 test("share_only_what_was_changed", function()
     -- the string is from a version whose shipped rule had other words: only the player's own part is taken over
     local a = fresh(function(S) S.shared.rules[1].when = "summon" end)

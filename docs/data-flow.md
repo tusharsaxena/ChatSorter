@@ -300,6 +300,7 @@ and `Export` puts what it gives out through the same checks first. With more in 
 - A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
 - A list gets the words put in and loses the words taken out; words of one's own stay.
 - The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
+  An own rule is only looked for among the player's own, so a shipped one with its name is not in the way.
 - An own tag with the name of a shipped one becomes that tag and keeps its look here.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.

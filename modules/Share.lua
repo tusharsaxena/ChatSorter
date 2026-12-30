@@ -373,7 +373,8 @@ local function find(kind, name)
         byName[kind] = {}
         for _, item in ipairs(NS.Rules.All(kind)) do
             local text = item.name and key(item.name)
-            if text then
+            -- a shipped rule goes by its id alone, and must not stand in front of one of the player's with its name
+            if text and not (kind == "rules" and item.shipped) then
                 byName[kind][text] = byName[kind][text] or {}
                 table.insert(byName[kind][text], item)
             end
@@ -402,9 +403,7 @@ local function here(kind, entry)
         if item then return item, true end
         if kind == "rules" then return nil end
     end
-    local item = find(kind, entry.name)
-    if item and kind == "rules" and item.shipped then return nil end
-    return item
+    return find(kind, entry.name)
 end
 
 local FIELD_NAMES = {
