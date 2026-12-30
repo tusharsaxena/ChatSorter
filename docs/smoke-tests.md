@@ -1,0 +1,180 @@
+# Smoke tests — Ka0s Chat Sorter
+
+The in-client checks the headless suite cannot make. Run them on a clean `/reload`, with debug logging off
+unless a check says to turn it on (`/cs debug on`). Record each result on its `Result:` line with the date,
+the client build and pass or fail (and what was seen when it failed). IDs are `<THEME>-<n>`: a new check
+takes the next free number in its theme, and a retired number is never reused. These checks are the owner's
+to run; an agent never marks one passed.
+
+Each check names its client after its title. `Client: both.` means run it on Retail and on WoW Forever and
+record each on its own `Result:` line.
+
+## Index
+
+| ID range | Theme | What it covers |
+|---|---|---|
+| INSTALL-1..2 | [Install](#install) | Load, reload, the logo, the first-run skin picker |
+| SLASH-1..3 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands |
+| PANEL-1..4 | [Settings panel](#settings-panel) | The five pages, Master controls, Reset all settings, the key binding |
+| WIN-1..3 | [Window](#window) | Opening, moving, sizing, folding, the lock, Escape |
+| STATE-1..3 | [State](#state) | Off and on again, test mode, sim mode and combat |
+| LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
+| SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
+| DIAG-1 | [Diagnostics](#diagnostics) | The report |
+| DEGRADED-1 | [Degraded](#degraded) | An install without LibKa0s |
+| LOC-1 | [Non-English client](#non-english-client) | What a deDE or frFR client changes |
+
+## Install
+
+**INSTALL-1. Load and reload.** Client: both. Log in with only Chat Sorter and a bug catcher enabled, then
+`/reload` → no Lua error either time; the AddOns list shows **Ka0s Chat Sorter**, version 0.1.0, not marked out of
+date, with the shield logo. The minimap button shows the same shield.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**INSTALL-2. The first-run skin picker.** Client: both. On a profile that never ran the addon, log in → the skin
+picker opens, with the empty window behind it. Close it and `/reload` → it does not open again.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Slash
+
+**SLASH-1. The two commands.** Client: both. Type `/cs help`, then `/chatsorter help` → the same list, each line
+starting with a cyan `[CS]`. Type `/cs` alone → the settings open.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-2. `/cs` with CombatStatus loaded.** Client: both. Enable CombatStatus too, log in and type `/cs` as the
+very first command → Chat Sorter's settings open. Type `/cs` again, then `/reload` and `/cs` → the same.
+`/combatstatus` still opens CombatStatus.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**SLASH-3. The game's own commands.** Client: both. After a login with Chat Sorter enabled, use a macro with
+`/target` and `/cast`, in and out of combat, and type `/dance` → each works, and no "action blocked" message
+appears.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Settings panel
+
+**PANEL-1. The five pages.** Client: both. Open the settings → under Ka0s Chat Sorter: General, Chat,
+Notifications, Window, Profiles, in that order. Open each of the middle three → one sentence about the page, and
+one saying there is nothing to set yet.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-2. Master controls.** Client: both. General → Master controls has Enable, Master scale, Master opacity,
+Lock frame, Minimap button, Test mode, Sim mode, Debug console, Reset position and Reset all settings, and no
+General visibility. The tabs are Master controls, Window, Skin and Keybindings.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-3. Reset all settings.** Client: both. Set Master scale to 1.5, press Reset all settings and confirm → it
+reads 1 again and the window is back to its size.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**PANEL-4. The key binding.** Client: both. General → Keybindings: set a key for Toggle Chat Sorter window, press
+it → the window opens; press it again → it closes. Options → Keybindings lists it under **Ka0s Chat Sorter**. `/cs
+disable`, press the key → one line saying the addon is off.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Window
+
+**WIN-1. Open and close.** Client: both. `/cs toggle` → a window titled Chat Sorter with lock, minimize, settings
+and close marks, and one line saying nothing is sorted yet. It closes with the X, with Escape and with `/cs
+toggle`, and opens in combat too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**WIN-2. Move, size and fold.** Client: both. Drag it by the title bar, size it by the corner, minimize it to its
+title bar and expand it, then `/reload` and open it → place, size and fold are as they were.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**WIN-3. The lock.** Client: both. Press the lock mark → the window no longer moves, the corner grip is gone, and
+Lock frame is ticked in the settings. Press it again → both are back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## State
+
+**STATE-1. Off and on again.** Client: both. `/cs disable` with the window open → it closes; `/cs test` → one line
+saying the addon is off and how to turn it on. `/cs enable`, then `/cs test` → the window opens under the test
+strip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-2. Test mode and combat.** Client: both. Turn test mode on and enter combat → the window it opened closes
+and the Test mode checkbox is unticked afterwards. In combat, `/cs test` → "Test mode cannot start in combat."
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**STATE-3. Sim mode.** Client: both. `/cs sim` → the sim panel opens. Start **The empty window** → the window
+shows under the cyan sim strip. Stop it → the strip goes, and the window too if the simulation opened it. Start it
+again and enter combat → it stops.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Launcher
+
+**LAUNCH-1. The minimap button.** Client: both. Left-click → the settings open. Right-click → a menu with Enabled,
+Locked, Test mode, Sim mode and Show window, each doing what it says and ticked while it is on. Untick Minimap
+button in the settings → it goes.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Skin
+
+**SKIN-1. The skin.** Client: both. `/cs skin`, pick another skin with the window and the debug console open →
+both change at once. Untick Ignore settings panel → the settings pages wear it too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Diagnostics
+
+**DIAG-1. The report.** Client: both. `/cs diagnostics` → the debug console opens on a report between a start and
+an end marker, with the right client on its `client=` line, and Copy holds all of it.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Degraded
+
+**DEGRADED-1. Without LibKa0s.** Client: both. Rename `libs/LibKa0s` and log in → no Lua error, and `/cs version`
+answers after one line saying the library is missing. `/cs show` opens a plain window. Put the folder back.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Non-English client
+
+**LOC-1. A deDE or frFR client.** Client: both. Nothing this build does reads a localized game string, and its own
+strings are English through `NS.L`. `/reload`, run `/cs help` and `/cs diagnostics` → English text, no Lua error,
+and no stray `%s` or `%d`.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Pending sign-off
+
+Every check above is waiting for its first run.
