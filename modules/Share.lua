@@ -347,28 +347,36 @@ local function patternWork(pattern)
     return #pattern + 5 * groups + 20 * (classes + repeats)
 end
 
--- How many words these words and phrases are: a phrase costs one for each of its words.
-local function countWords(terms)
+-- A word or a phrase as it is compared, and how many words it is. One that is plain already is not cleaned.
+local scratch
+local function measured(term)
+    if not term:find("[^a-z0-9]") and not term:find("^wt[sbt]") then return term, 1 end
+    scratch = NS.Clean.Text(term, scratch)
+    return scratch.text, #scratch.words
+end
+
+-- What a row of a rule costs: a word or a phrase its words, a list all that is in it. `sizeOf(name)` answers how many words that will be.
+local function rowWork(terms, sizeOf)
     local n = 0
-    for _, term in ipairs(terms or NO_WORDS) do n = n + #NS.Clean.Text(term).words end
+    for _, term in ipairs(terms or NO_WORDS) do
+        local name = NS.RuleText.ListName(term)
+        n = n + (name and sizeOf(name) or select(2, measured(term)))
+    end
     return n
 end
 
--- `sizeOf(name)` answers how many words the list with this name will have.
 local function workOf(rule, sizeOf)
     local cond = rule.cond
-    local n = cond.regex and patternWork(cond.regex) or 0
-    n = n + countWords(cond.none)
-    for _, terms in ipairs(cond.any or NO_WORDS) do n = n + countWords(terms) end
-    eachNeed(rule, function(kind, name) if kind == "lists" then n = n + sizeOf(name) end end)
+    local n = rowWork(cond.none, sizeOf) + (cond.regex and patternWork(cond.regex) or 0)
+    for _, terms in ipairs(cond.any or NO_WORDS) do n = n + rowWork(terms, sizeOf) end
     return n
 end
 
 -- Adds up the words of a list, each word or phrase of `counted` once.
 local function addWords(n, words, counted)
     for _, word in ipairs(words or NO_WORDS) do
-        local c = NS.Clean.Text(word)
-        if not counted[c.text] then n, counted[c.text] = n + #c.words, true end
+        local text, many = measured(word)
+        if not counted[text] then n, counted[text] = n + many, true end
     end
     return n
 end
@@ -379,13 +387,13 @@ local function listSizes(lists, reading)
     local sent, known = {}, {}
     for _, entry in ipairs(lists) do sent[key(entry.id)] = entry end
     return function(name)
-        local id = key(name)
-        if not known[id] then
+        if not known[name] then
+            local id = key(name)
             local entry, counted = sent[id] or NO_WORDS, {}
             local here = reading and (NS.Rules.Get("lists", id) or NS.Rules.Shipped("lists", id)) or NO_WORDS
-            known[id] = addWords(addWords(addWords(0, here.words, counted), entry.words, counted), entry.add, counted)
+            known[name] = addWords(addWords(addWords(0, here.words, counted), entry.words, counted), entry.add, counted)
         end
-        return known[id]
+        return known[name]
     end
 end
 
@@ -398,17 +406,22 @@ end
 
 -- Whether the rules that stay here would cost too much beside those of the string, whose cost is `work`, and with its lists.
 local function tooMuchHere(rules, work, sizeOf)
+    local here = NS.Rules.All("rules")
+    for _, rule in ipairs(here) do work = work + workOf(rule, sizeOf) end
+    if work <= MAX_WORK_HERE then return false end
+    -- those that the string has a new form of go
     local replaced = {}
     for _, entry in ipairs(rules) do
         local id = entry.shipped and "id " .. entry.id or entry.name and "name " .. key(entry.name)
         if id and hasNewWords(entry) then replaced[id] = (replaced[id] or 0) + 1 end
     end
-    for _, rule in ipairs(NS.Rules.All("rules")) do
+    for _, rule in ipairs(here) do
         local id = rule.shipped and "id " .. rule.id or "name " .. key(rule.name)
-        if (replaced[id] or 0) > 0 then replaced[id] = replaced[id] - 1 else work = work + workOf(rule, sizeOf) end
-        if work > MAX_WORK_HERE then return true end
+        if (replaced[id] or 0) > 0 then
+            replaced[id], work = replaced[id] - 1, work - workOf(rule, sizeOf)
+        end
     end
-    return false
+    return work > MAX_WORK_HERE
 end
 
 -- The entries of one kind, each id once; or nil, and true when nothing is wrong but that it is too much. `hasRoom(entry)` counts one
