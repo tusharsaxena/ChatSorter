@@ -80,23 +80,5 @@ return function()
     installLayers(M)
     -- Distinct, recording regions: the console's title is read back.
     installPaint(M)
-    -- A texture's animation group, which the kit does not model: `M.__onWave()` hears each one that is played.
-    local create = M.CreateFrame
-    local ANIMATION = setmetatable({}, { __index = function() return function() end end })
-    M.CreateFrame = function(...)
-        local f = create(...)
-        local texture = f.CreateTexture
-        rawset(f, "CreateTexture", function(...)
-            local t = texture(...)
-            if type(t) == "table" then
-                rawset(t, "CreateAnimationGroup", function()
-                    return { CreateAnimation = function() return ANIMATION end, Stop = function() end,
-                             Play = function() if M.__onWave then M.__onWave() end end }
-                end)
-            end
-            return t
-        end)
-        return f
-    end
     return M
 end

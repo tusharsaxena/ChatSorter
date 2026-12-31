@@ -78,7 +78,10 @@ local LOOK, CONTENT, WHEN = L["Look"], L["What it shows"], L["When it shows"]
 -- What the ring decides for a ticker that is joined to it. The ticker's own is kept for when they are apart.
 local LED = { scale = true, opacity = true, lock = true, fade = true, hideCombat = true, hideInstance = true }
 
-local ANIM_NAMES = { wave = L["wave"], pulse = L["pulse"], flash = L["flash"], sweep = L["sweep"], blink = L["blink"], none = L["none"] }
+local ANIM = L["Animation"]
+local ANIM_NAMES = { wave = L["wave"], gather = L["wave inward"], orbit = L["light around the rim"], pulse = L["pulse"], bounce = L["bounce"], shake = L["shake"],
+    spin = L["spin"], flash = L["flash"], glow = L["glow"], blink = L["blink"], sweep = L["sweep from the left"], back = L["sweep from the right"],
+    spread = L["spread from the middle"], rise = L["rise from the bottom"], scan = L["moving light"], none = L["none"] }
 
 -- The rows of one of them. `words`: its name in a sentence and its labels, and with `led` what its tooltips say of the settings the
 -- ring decides while they are joined; `own(row)` adds what it alone has.
@@ -109,13 +112,25 @@ local function element(key, words, own)
     own(put, switch, words.show)
     local anims = {}
     for i, anim in ipairs(Float.ANIMS[key]) do anims[i] = { anim, ANIM_NAMES[anim] } end
-    local row = put("anim", CONTENT, { type = "string", widget = "Dropdown", label = L["Animation for a new ad"], values = choices(anims),
-        desc = PR.Tip(words.anims, ANIM_NAMES[c.anim], words.show) })
-    row.onChange = function()
-        sync()
-        Float.ShowAnimation(key)
+    -- each change is played once
+    local function moves(name, row)
+        put(name, ANIM, row)
+        if name ~= "anim" then row.disabledIf = function() return isOff() or Float.Config(key).anim == "none" end end
+        row.onChange = function()
+            sync()
+            Float.ShowAnimation(key)
+        end
+        add(row)
     end
-    add(row)
+    local needs = L["%s and an animation"]:format(words.show)
+    moves("anim", { type = "string", widget = "Dropdown", label = L["Animation for a new ad"], values = choices(anims),
+        desc = PR.Tip(words.anims, ANIM_NAMES[c.anim], words.show) })
+    moves("animTime", { type = "number", label = L["Animation length (s)"], min = 0.2, max = 3, step = 0.1,
+        desc = PR.Tip(L["How long it plays once, in seconds. Shorter is faster."], L["%s seconds"]:format(c.animTime), needs) })
+    moves("animCount", { type = "number", label = L["Times it plays"], min = 1, max = 10, step = 1,
+        desc = PR.Tip(L["How often it plays in a row for a new ad. The next ad starts it over."], c.animCount, needs) })
+    moves("animStrength", { type = "number", label = L["Animation strength"], min = 0.1, max = 1, step = 0.05, isPercent = true,
+        desc = PR.Tip(words.strong, c.animStrength * 100 .. "%", needs) })
     switch("lock", WHEN, words.lock, words.locks)
     switch("fade", WHEN, L["Fade when quiet"], L["Makes it fainter when no ad has come in for half a minute. The next ad, or your mouse on it, brings it back."])
     switch("hideCombat", WHEN, L["Hide in combat"], L["Hides it while you are in combat. Shown in combat, it never moves by itself."])
@@ -127,7 +142,8 @@ element("ring", {
     what = L["Shows a round button whose rim has the colors of the new ads' tags. Click it for the board."],
     scale = L["Ring scale"], scales = L["Scales the ring."],
     opacity = L["Ring opacity"], opacities = L["Opacity of the ring."],
-    anims = L["What the ring does when an ad comes in: a wave that goes outward, a pulse of the picture, or a blink of the rim. Never in combat."],
+    anims = L["What the ring does when an ad comes in. The waves, the light, the glow and the blink are on its rim in the tag's color, and the others move the picture. Never in combat."],
+    strong = L["How bright the rim lights up, or how far the picture moves. A spin is always one whole turn."],
     lock = L["Lock the ring"], locks = L["Stops the ring being dragged."],
 }, function(put, switch, needs)
     switch("number", CONTENT, L["Show the number of new ads"], L["Shows how many ads came in since you last opened the board."])
@@ -142,7 +158,8 @@ element("ticker", {
     what = L["Shows the latest ad. Click it for the board on that ad."],
     scale = L["Ticker scale"], scales = L["Scales the ticker."],
     opacity = L["Ticker opacity"], opacities = L["Opacity of the ticker."],
-    anims = L["What the ticker does when an ad comes in, in the tag's color: a flash, a sweep from the left, or a blink. Never in combat."],
+    anims = L["How the ticker lights up in the tag's color when an ad comes in. Never in combat."],
+    strong = L["How bright it lights up."],
     lock = L["Lock the ticker"], locks = L["Stops the ticker being dragged."],
     led = L["Joined to the ring, the ticker goes by the ring's setting."],
 }, function(put, switch, needs)
@@ -159,7 +176,8 @@ element("stack", {
     what = L["Lists the tags that have new ads, each with how many. Click a tag for the board on it."],
     scale = L["Tag stack scale"], scales = L["Scales the tag stack."],
     opacity = L["Tag stack opacity"], opacities = L["Opacity of the tag stack."],
-    anims = L["What a tag's line does when an ad of it comes in: a flash, a sweep from the left, or a blink. Never in combat."],
+    anims = L["How a tag's line lights up when an ad of it comes in. Never in combat."],
+    strong = L["How bright it lights up."],
     lock = L["Lock the tag stack"], locks = L["Stops the tag stack being dragged."],
 }, function(put, _, needs)
     add(put("grow", LOOK, { type = "string", widget = "Dropdown", label = L["Growth direction"],

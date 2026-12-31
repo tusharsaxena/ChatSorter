@@ -22,9 +22,8 @@ local timer
 local function build(f)
     Float.MakePanel(f)
     f.flash = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-    f.flash:SetAllPoints(f)
     f.flash:SetTexture("Interface\\Buttons\\WHITE8X8")
-    f.flash:SetAlpha(0)
+    NS.Motion.Bar(f.flash, f)
     f.picture = Float.MakePicture(f)
     f.picture:SetPoint("LEFT", f, "LEFT", PAD, 0)
     f.square = f:CreateTexture(nil, "ARTWORK")
@@ -154,8 +153,9 @@ local function paintWords(f, row, joined, named)
 end
 
 local function animate(f, tag)
-    local anim = Float.Config("ticker").anim
-    if anim ~= "none" then Float.Play(f.flash, anim, tag) end
+    local c = Float.Config("ticker")
+    NS.Motion.Stop(f.flash)
+    if c.anim ~= "none" then NS.Motion.Play(f.flash, c, tag) end
 end
 
 local function paint(f, tag)

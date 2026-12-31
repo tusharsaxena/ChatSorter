@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw brokerDraw")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw floatMotion brokerDraw")
     f = assert(io.open("docs/module-map.md", "rb"))
     local row = f:read("*a"):match("\n| `core/PerfSetup.lua` |[^\n]*")
     f:close()
@@ -153,6 +153,23 @@ test("perf: brokerDraw is noted for each look at the title while a capture is on
     assertEqual(seen, 0)
     iNS.Perf.on = true
     iNS.Broker.Paint()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)
+
+test("perf: floatMotion is noted for each frame of an animation while a capture is on, and never while it is off", function()
+    -- red under: a frame with no bracket, or a bracket that notes with capture off
+    local iNS, _, m = T.enableAddon()
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "floatMotion" then seen = seen + 1 end end
+    local host = m.CreateFrame("Frame")
+    local t = host:CreateTexture()
+    iNS.Motion.Bar(t, host)
+    iNS.Motion.Play(t, { anim = "glow", animTime = 1, animCount = 1, animStrength = 1 })
+    iNS.Motion.Tick(0.1)
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Motion.Tick(0.1)
     iNS.Perf.on = false
     assertEqual(seen, 1)
 end)

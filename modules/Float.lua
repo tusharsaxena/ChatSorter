@@ -24,8 +24,9 @@ local LAYERS = NS.Constants.LAYERS
 Float.KEYS = { "ring", "ticker", "stack" }
 Float.NAMES = { ring = L["Ring"], ticker = L["Ticker"], stack = L["Tag stack"] }
 
---- What each does when an ad comes in (`anim`), the first as it comes.
-Float.ANIMS = { ring = { "wave", "pulse", "blink", "none" }, ticker = { "flash", "sweep", "blink", "none" }, stack = { "flash", "sweep", "blink", "none" } }
+--- What each can do when an ad comes in (`anim`, modules/Motion.lua), the first as it comes.
+local LIGHTS = { "flash", "glow", "blink", "sweep", "back", "spread", "rise", "scan", "none" }
+Float.ANIMS = { ring = { "wave", "gather", "orbit", "glow", "blink", "pulse", "bounce", "shake", "spin", "none" }, ticker = LIGHTS, stack = LIGHTS }
 
 Float.QUIET_S = 30        -- with no ad for this long they fade
 Float.QUIET = 0.4         -- to this much of their opacity
@@ -143,66 +144,7 @@ function Float.PaintPanel(f)
     for _, edge in ipairs(f.edges) do edge:SetColorTexture(r, g, b, 1) end
 end
 
--- ---------------------------------------------------------------------------------------------
--- WHAT MOVES: a texture that lights up once, in a tag's color
--- ---------------------------------------------------------------------------------------------
-
-local function fade(group, order, seconds)
-    local a = group:CreateAnimation("Alpha")
-    a:SetOrder(order)
-    a:SetFromAlpha(0.6)
-    a:SetToAlpha(0)
-    a:SetDuration(seconds)
-end
-
-local function grow(group, order, seconds, x, y, toX, toY)
-    local a = group:CreateAnimation("Scale")
-    a:SetOrder(order)
-    a:SetScaleFrom(x, y)
-    a:SetScaleTo(toX, toY)
-    a:SetDuration(seconds)
-    return a
-end
-
--- How each goes, on a texture that is unseen at rest. A pulse is the picture's own, which stays as it is.
-local GOES = {
-    flash = function(group) fade(group, 1, 0.9) end,
-    blink = function(group) for i = 1, 3 do fade(group, i, 0.35) end end,
-    wave = function(group)
-        fade(group, 1, 0.9)
-        grow(group, 1, 0.9, 1, 1, 1.5, 1.5)
-    end,
-    -- out of its left end, and gone when it is whole
-    sweep = function(group)
-        local a = group:CreateAnimation("Alpha")
-        a:SetOrder(1)
-        a:SetFromAlpha(0.6)
-        a:SetToAlpha(0.6)
-        a:SetDuration(0.4)
-        grow(group, 1, 0.4, 0.01, 1, 1, 1):SetOrigin("LEFT", 0, 0)
-        fade(group, 2, 0.5)
-    end,
-    pulse = function(group)
-        grow(group, 1, 0.15, 1, 1, 1.35, 1.35)
-        grow(group, 2, 0.35, 1.35, 1.35, 1, 1)
-    end,
-}
-
---- Play one of GOES on a texture, from its start, and stop what it still played. `tag`: whose color it takes, or nil for its own.
-function Float.Play(texture, kind, tag)
-    local plays = texture.plays or {}
-    texture.plays = plays
-    if texture.playing then texture.playing:Stop() end
-    if not plays[kind] then
-        plays[kind] = texture:CreateAnimationGroup()
-        GOES[kind](plays[kind])
-    end
-    if tag then texture:SetVertexColor(NS.UI.TagColor(tag)) end
-    texture.playing = plays[kind]
-    plays[kind]:Play()
-end
-
---- Play what the player just picked for one of them, in the first tag's color, so that they see it.
+--- Play what the player just set for one of them, in the first tag's color, so that they see it.
 function Float.ShowAnimation(key)
     if Float.IsShown(key) and not combat then specs[key].animate(frames[key], NS.Rules.All("tags")[1] or {}) end
 end
@@ -577,7 +519,9 @@ end
 
 -- What has to go goes at once, the rest a frame later.
 NS.addon.OnFloatPlace = function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then combat = true
+    if event == "PLAYER_REGEN_DISABLED" then
+        combat = true
+        NS.Motion.Stop()
     elseif event == "PLAYER_REGEN_ENABLED" then combat = false end
     hideUnwanted()
     syncSoon()

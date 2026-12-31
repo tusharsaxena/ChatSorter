@@ -8,7 +8,7 @@ Seven. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or 
 notes it four times. `addonLine` (`modules/AddonLines.lua`) is a line without a chat event traced to its addon, inside the hook, and
 `addonBatch` one step of filing such lines and taking them out. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions.
 `boardDraw` (`modules/Board.lua`) is one draw of the open board: read, put in order and painted. `floatDraw` (`modules/Float.lua`) is
-one draw of the floating buttons that are on the screen, all of them together. `brokerDraw` (`modules/Broker.lua`) is the broker's title made anew, and written if it changed. A bucket is bracketed in the gated shape (performance-§2):
+one draw of the floating buttons that are on the screen, all of them together. `floatMotion` (`modules/Motion.lua`) is one frame of the animations that play on them, and there is none while nothing plays. `brokerDraw` (`modules/Broker.lua`) is the broker's title made anew, and written if it changed. A bucket is bracketed in the gated shape (performance-§2):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -81,6 +81,7 @@ commit that moves one says why.
 | `windowFold` | The window folded to its title bar, or unfolded | 1.4 |
 | `floatFirstBuild` | The floating ring, ticker and tag stack built and drawn, all three on, in the frame after the login | 2 |
 | `floatBurst40` | Forty ads at once with the floating ring, ticker and tag stack on the screen: each noted, then one draw, the broker's title with it | 0.8 |
+| `floatMotionTick` | One frame of an animation on each of the three | 0.1 |
 
 `shareExport200`, `shareImport200` and `shareApply200` are over 16 ms without the machine factor. Each runs once, at a button's press.
 

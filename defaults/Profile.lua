@@ -45,11 +45,11 @@ NS.defaults = {
         float = {
             dots = true, join = true, side = "right", skip = {},
             ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                     number = true, anim = "wave", peek = 10 },
+                     number = true, anim = "wave", animTime = 0.9, animCount = 1, animStrength = 0.6, peek = 10 },
             ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                       width = 300, name = true, hold = 0, anim = "flash" },
+                       width = 300, name = true, hold = 0, anim = "flash", animTime = 0.9, animCount = 1, animStrength = 0.6 },
             stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                      rows = 6, order = "busy", grow = "down", anim = "flash" },
+                      rows = 6, order = "busy", grow = "down", anim = "flash", animTime = 0.9, animCount = 1, animStrength = 0.6 },
         },
         -- The broker (modules/Broker.lua): what its title says, `count`, `latest` or `tags`, how many letters of the latest ad and
         -- whether its player's name is there, how many tags, and which kinds of alerts follow (NS.Notify.KINDS); what its list shows,

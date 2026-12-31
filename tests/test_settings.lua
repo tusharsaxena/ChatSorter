@@ -339,13 +339,24 @@ for _, kind in ipairs({ "warning", "wanted", "addon", "suggestion" }) do
 end
 
 for _, key in ipairs({ "ring", "ticker", "stack" }) do
-    EFFECTS["float." .. key .. ".anim"] = { "none", floats(key, function(_, _, w)
+    EFFECTS["float." .. key .. ".anim"] = { "none", floats(key, function(_, iNS, w)
         local n = 0
         ad(w)
-        w.m.__onWave = function() n = n + 1 end
+        local play = iNS.Motion.Play
+        iNS.Motion.Play = function(...)
+            n = n + 1
+            return play(...)
+        end
         ad(w, "sampleware and more", "Mockb")
         return n
     end), key == "stack" and 3 or 2, key == "stack" and 2 or 1 }      -- the others have one of their own
+    for name, value in pairs({ animTime = 2, animCount = 3, animStrength = 1 }) do
+        EFFECTS["float." .. key .. "." .. name] = { value, floats(key, function(f, _, w)
+            ad(w)
+            local on = key == "ring" and f.waveRing or key == "ticker" and f.flash or f.lines[1].flash
+            return on.motion[name:sub(5):lower()]
+        end), ({ animTime = 0.9, animCount = 1, animStrength = 0.6 })[name], value }
+    end
     for name, effect in pairs(each(key)) do EFFECTS["float." .. key .. "." .. name] = effect end
 end
 

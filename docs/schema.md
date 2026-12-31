@@ -35,7 +35,8 @@
 | `float.<which>.scale`, `.opacity` | `1`, `1` | 0.6 to 1.6, 0.3 to 1 |
 | `float.<which>.lock`, `.fade`, `.hideCombat`, `.hideInstance` | `false`, `true`, `false`, `true` | whether it can be dragged, fades when quiet, and hides in combat and in instances |
 | `float.<which>.point` | none (above the chat window) | `modules/Float.lua`: a drag; Reset position clears it. `{ corner, x, y }`: its top left corner, for a tag stack that grows up its head's, from the nearest corner of the screen, in `UIParent`'s units |
-| `float.<which>.anim` | `wave`, `flash`, `flash` | what it does when an ad comes in: for the ring `wave`, `pulse` or `blink`, for the ticker and the tag stack `flash`, `sweep` or `blink`, or `none` (`Float.ANIMS`) |
+| `float.<which>.anim` | `wave`, `flash`, `flash` | what it does when an ad comes in: `none`, or one of `Float.ANIMS`: for the ring `wave`, `gather`, `orbit`, `glow`, `blink`, `pulse`, `bounce`, `shake` or `spin`, for the ticker and the tag stack `flash`, `glow`, `blink`, `sweep`, `back`, `spread`, `rise` or `scan` |
+| `float.<which>.animTime`, `.animCount`, `.animStrength` | `0.9`, `1`, `0.6` | 0.2 to 3 seconds for one play, 1 to 10 plays in a row, and 0.1 to 1: how bright it is, or how far the picture moves |
 | `float.ring.number`, `.peek` | `true`, `10` | the number of new ads, and how many ads the list on hover has: `0` (no list), `3`, `5`, `10` or `15` |
 | `float.ticker.width`, `.name`, `.hold` | `300`, `true`, `0` | 180 to 500 pixels, the player's name, and how many seconds an ad stays: `3`, `5`, or `0` until the next |
 | `float.stack.rows`, `.order`, `.grow` | `6`, `busy`, `down` | 3 to 6 tags, which is first: `busy`, `newest` or `tags`, and whether the list grows `down` or `up` from its head |
