@@ -204,6 +204,49 @@ function UI.Square(parent, w, onClick, tip)
     return b
 end
 
+-- ── a player's name, in the color of their class ────────────────────────────────────────────
+
+--- `words` in a color. A bar in them is shown as one, so that they bring no code of their own.
+--- @return string
+function UI.Colored(words, r, g, b)
+    words = words:gsub("|", "||")
+    if not r then return words end
+    local function byte(v) return math.floor(v * 255 + 0.5) end
+    return ("|cff%02x%02x%02x%s|r"):format(byte(r), byte(g), byte(b), words)
+end
+
+--- The class behind a row of the board: the one that was filed with it, else what the client still knows. nil for an addon's.
+--- @return string|nil
+function UI.ClassOf(row)
+    if not row or row.addon then return nil end
+    return row.class or NS.Compat.ClassOf(row.guid)
+end
+
+--- The color of a name: the class's, or the skin's for a heading when there is none.
+function UI.NameColor(class)
+    local r, g, b = NS.Compat.ClassColor(class)
+    if r then return r, g, b end
+    return NS.SkinColor("text.heading")
+end
+
+-- How often the skin has changed. A switch puts its own color back on every label.
+local looks = 0
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() looks = looks + 1 end) end
+
+--- Write a name on a label of the role "heading", in the color of its class. A label is used for one name after another, and is only colored
+--- when the one before was in another color.
+function UI.SetName(label, name, class)
+    label:SetText(name)
+    if label.nameClass == class and (class == nil or label.nameLooks == looks) then return end
+    label.nameClass, label.nameLooks = class, looks
+    local r, g, b = UI.NameColor(class)
+    if r then label:SetTextColor(r, g, b) end
+end
+
+--- A name to stand among other words, in the color of its class; as it is when that is not known.
+--- @return string
+function UI.NameWords(name, class) return UI.Colored(name, NS.Compat.ClassColor(class)) end
+
 -- ── tags ────────────────────────────────────────────────────────────────────────────────────
 
 local colors = {}      -- a tag's color as written -> { r, g, b }

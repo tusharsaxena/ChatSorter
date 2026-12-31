@@ -146,7 +146,7 @@ end
 
 local function paintWords(f, row, joined, named)
     local name, text = Fresh.Words(row)
-    f.name:SetText(named and name or "")
+    NS.UI.SetName(f.name, named and name or "", NS.UI.ClassOf(row))
     f.text:SetText(text)
     local tag = Fresh.TagOf(row) or row
     if joined then paintLine(f, tag, named) else paintAlone(f, tag, named) end

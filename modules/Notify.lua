@@ -305,7 +305,7 @@ function Notify.Words(entry)
         local row = NS.Store.Get(entry.row)
         if not row then return "" end
         local look = NS.Board.Look(row)
-        return look.name .. ": " .. look.line
+        return NS.UI.NameWords(look.name, NS.UI.ClassOf(row)) .. ": " .. look.line
     end
     if entry.addon then
         return (entry.n == 1 and L["%s: 1 message"] or L["%s: %d messages"]):format(entry.addon, entry.n)

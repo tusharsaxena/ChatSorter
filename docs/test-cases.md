@@ -84,7 +84,7 @@ Total.
 - compat: the guard tells a secret from a plain value
 - compat: the client's language, nil when it cannot be asked
 
-### test_compat_chat.lua (16)
+### test_compat_chat.lua (17)
 
 - compat chat: only the newest line with a text goes, a hidden one is never touched, in one pass
 - compat chat: a window that cannot remove lines answers nil
@@ -102,6 +102,7 @@ Total.
 - compat chat: the filter calls answer whether the client has them
 - compat chat: a whisper, an invite and a player's card need a name and the client's call, and say no otherwise
 - compat chat: icon signs become pictures through the client, and group signs stay as typed
+- compat_class_of: the class of a guid, nil for one the client does not know, hides or refuses
 
 ### test_launcher.lua (5)
 
@@ -502,7 +503,7 @@ Total.
 - addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing
 - addons: a thousand lines at once stay within a step's time a frame
 
-### test_board.lua (21)
+### test_board.lua (22)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
@@ -525,6 +526,7 @@ Total.
 - board: a closed or folded window draws nothing, and catches up when it opens
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
+- board: a player's name is in the color of their class, here, on the Muted tab, in a notification and in what is printed
 
 ### test_rules_tab.lua (44)
 
@@ -750,7 +752,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_fresh_list.lua (17)
+### test_fresh_list.lua (18)
 
 - list: chips busiest first, then the latest ads with who and when
 - list: a chip opens the board on its tag and clears that number only
@@ -769,6 +771,7 @@ Total.
 - list: a click on the ring or a drag of it closes the list
 - list: one frame for all, and only the one it is open on can close it
 - list: it opens where there is room, toward the middle for a bar
+- list: who said it is in the color of their class, on the list, the ticker, its card and in the broker's title
 
 ### test_broker.lua (16)
 
@@ -1054,7 +1057,7 @@ Total.
 | test_bus.lua | 3 |
 | test_slash.lua | 10 |
 | test_compat.lua | 5 |
-| test_compat_chat.lua | 16 |
+| test_compat_chat.lua | 17 |
 | test_launcher.lua | 5 |
 | test_window.lua | 20 |
 | test_keybinds.lua | 4 |
@@ -1074,7 +1077,7 @@ Total.
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
 | test_addon_lines.lua | 37 |
-| test_board.lua | 21 |
+| test_board.lua | 22 |
 | test_rules_tab.lua | 44 |
 | test_tester.lua | 8 |
 | test_share.lua | 28 |
@@ -1082,7 +1085,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
 | test_float.lua | 59 |
-| test_fresh_list.lua | 17 |
+| test_fresh_list.lua | 18 |
 | test_broker.lua | 16 |
 | test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
@@ -1103,4 +1106,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **861** |
+| **Total** | **864** |

@@ -77,7 +77,7 @@ holds and who said them, the rows and open suggestions when `keep` is `0`, and e
 | `learned.open` | empty | open suggestions, at most 10: `{ id, name, cond, ad, tag, caught, players, alsoCatches, examples, last }`; `players` is a number, and `ad` is true for one about a single player's ad. No sender's name is in them |
 | `learned.later`, `learned.never` | empty | put away with *Not now* (at most 50) and with *Never*: `{ id, name, cond, at }` |
 | `learned.lastId` | `0` | the number of the newest suggestion; an id is never used twice |
-| `mutes` | empty | players muted for good, `[key] = { name, realm, stopped }`; `modules/Store.lua` alone writes it |
+| `mutes` | empty | players muted for good, `[key] = { name, realm, stopped, class }`; `modules/Store.lua` alone writes it |
 | `probe.main`, `probe.lines`, `probe.watch` | absent | `/cs probe` records, five each, newest last (`modules/Probe.lua`); no reset touches them |
 
 ## Rules, tags and lists
@@ -120,6 +120,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove`, `Reset` a
 |---|---|
 | `id`, `key` | its number, and its sender as `name-realm` in lower case (`addon:` and the folder for an addon's line) |
 | `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
+| `class` | the class of who said it (`MAGE`), for the color of the name; nothing when the client did not say, and on an addon's row |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
 | `side` | `offer` or `want` as it was said last; nothing when its words show neither or both, on an addon's row, and on a row saved before there were sides |
 | `script` | the script the language filter found it in as it came last, a key of `NS.Script.KEYS`; nothing for any other message |

@@ -62,7 +62,7 @@ local function paintAd(row)
     end
     frame.square:SetShown(row ~= nil)
     frame.age:SetShown(row ~= nil)
-    frame.name:SetText(name)
+    NS.UI.SetName(frame.name, name, NS.UI.ClassOf(row))
     frame.message:SetText(text or "")
     frame.message:SetShown(row ~= nil)
     frame.chips:SetTags(row and row.tags or {}, Card.WIDTH - 2 * PAD)

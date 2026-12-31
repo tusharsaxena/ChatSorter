@@ -156,7 +156,7 @@ local function sayAd(line, row)
     local name, text = NS.Fresh.Words(row)
     line.id = row.id
     line.square:SetColorTexture(NS.UI.TagColor(NS.Fresh.TagOf(row) or row))
-    line.name:SetText(name .. ":")
+    NS.UI.SetName(line.name, name .. ":", NS.UI.ClassOf(row))
     line.name:SetWidth(math.min(NAME_W, math.ceil(line.name:GetUnboundedStringWidth()) + 1))
     line.text:SetText(text)
     line.age:SetText(NS.Board.Age(Compat.ServerTime() - row.last))

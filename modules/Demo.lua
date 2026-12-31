@@ -104,7 +104,7 @@ local function muteTwo(people, now)
     for i, stopped in ipairs({ 4, 1 }) do
         local who = people[#people - i + 1]
         if who then
-            file({ kind = "chat", channel = "trade", sender = who.fullName, raw = Demo.SAID.muted }, { "goods" }, HOUR, 1, now)
+            file({ kind = "chat", channel = "trade", sender = who.fullName, class = who.classFile, raw = Demo.SAID.muted }, { "goods" }, HOUR, 1, now)
             NS.Store.Mute(who.fullName, i == 2)
             for _ = 1, stopped do NS.Store.CountMuted(who.fullName) end
         end
@@ -135,7 +135,7 @@ function Demo.Fill(db)
     for _, list in ipairs({ OWN[NS.SAMPLE_CLIENT], SHARED }) do for _, ad in ipairs(list) do ads[#ads + 1] = ad end end
     local people = Demo.People(#ads + 2)
     for i, ad in ipairs(ads) do
-        local msg = { kind = "chat", channel = ad[4], sender = people[i] and people[i].fullName, raw = ad[1] }
+        local msg = { kind = "chat", channel = ad[4], sender = people[i] and people[i].fullName, class = people[i] and people[i].classFile, raw = ad[1] }
         rows[ad[2][1]] = file(msg, ad[2], ad[3], ad[5] or 1, now)
     end
     muteTwo(people, now)
