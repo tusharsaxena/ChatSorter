@@ -148,7 +148,7 @@ changed.
 order they can come in, since a pattern reads from left to right. Words stand between `\b`; when one begins or ends with a digit the pattern names the spaces around
 them instead, `(^| )5k( |$)`, because `\b` would find `5k` in `1.5k`. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
-tanaris* share *summon*), or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
+tanaris* share *summon*), with `{price}` or a list for the beginning of a message among the words to look for, or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
@@ -498,7 +498,7 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
    (`key 10 500k`). `000` is never a number of its own, so `up to 20 000g` and `20 000k` are one all the same. `1.500k` keeps its dot.
    `20 200g` for twenty things cannot be told from a price of 20,200.
 5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`, also as `2g 50s`. A `k` before a rating word such
-   as `rio`, `score` or `gs` is not money.
+   as `rio`, `score` or `gs` is not money. A bare `50s` is silver only in a line that sells or buys, and not beside a word of time or level (`in 30s`, `45s cooldown`, `lvl 50s`).
 6. All other punctuation becomes a space, except a dot between two digits. So `m+` is `m` and `don't` is `don t`,
    for a rule as much as for a message.
 7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy`, `wttrade` and their
@@ -607,6 +607,8 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
   part of the word.
 - Two terms need a sign between them, so `dire maul` without quotes is an error, never a guess.
 - A phrase, and anything holding a sign, goes in quotes; `""` inside quotes is one quote. `{name}` is a list.
+- `{price}` is any price, as cleaning finds it: `5g`, `50 silver`, `2.5k` ([Cleaning a line](#cleaning-a-line)). A list of the player's with that name counts instead.
+  It is offered among the word lists (`NS.Rules.MeansPrice`).
 - Words to leave out may stand anywhere, and `+ -lf` means the same as `-lf`. `a / -b` is an error.
 - `=offer` or `=wanted` asks for that side. It may stand anywhere, once, and is written at the end. Without it either side matches. A word that begins with
   `=` needs quotes.
@@ -615,7 +617,7 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
 
 **The index.** Each rule that is on is filed under the words of one of its groups, the group whose words the fewest rules
 share. So fifty rules that all begin with `{selling}` are not tried on every `wts`. Regex rules have no words to file, so each is
-asked about every message, but only run when the text it needs is there. The index is built again on the first message after a change.
+asked about every message, but only run when the text it needs is there. A rule that asks for nothing but a `{price}` is tried on the messages that have one. The index is built again on the first message after a change.
 
 **The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
 `RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
@@ -625,7 +627,7 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
-happened to. Word rules are never affected. A few shipped rules are patterns: `goods_phrases` and those for an ad in plain words with a price.
+happened to. Word rules are never affected. No shipped rule is a pattern, so nothing that is said in chat can switch one off.
 
 ## The shipped rules
 
@@ -651,10 +653,11 @@ Choices behind them:
   `lf` and `lfg` stand in plain talk too and count as plain words.
 - **So do `for sale`, `want to buy`, `want to sell`, `looking to buy` and `looking to sell`** (`{trade phrases}`): "do you want to buy a boost or run it ourselves".
   Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
-  `anyone` at most, and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
+  `anyone` at most (`{opens with}`, a list that counts only there), and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
 - **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
-  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`). Each service has a rule of the same kind, whose
-  pattern `NS.SHIPPED.priced` writes: the phrase, a word of the service and a price, in this order, or the service, `for sale` and a price.
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `saw`, `need`, `not sure`). Each service has a rule of the same kind: a word of the
+  service, one of the phrases and a `{price}`, in any order. So have goods with a craft's or a service's word in their name (`goods_craft_priced`, `goods_service_priced`), where
+  `selling` and `buying` count too.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.

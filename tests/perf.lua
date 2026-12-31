@@ -57,7 +57,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- console, a table and three reads of the clock and the heap each time, which moved windowReopen, windowFold, mutedTabOpen and, by its
 -- new section, reportDiagnostics. CS-B02 moved four when the fixes of that day were joined: tagsTabOpen and tagsTabDraw2000 for the save box a tag's
 -- name has since CSB-02, with its edge, button and mark, and shareApply200 and floatFirstBuild for the larger set of shipped rules (G-001), which the one
--- builds into the index and the other is the first to read. A figure that has to grow moves its row in the same commit, and the commit says why.
+-- builds into the index and the other is the first to read. CSR-VFY wrote those of them that were patterns in words, which name whole lists, and added two rules, a list and
+-- words of talk: testModeToggle, rulesRebuild200, chatMenuFilter200, shareApply200 and floatFirstBuild. A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
@@ -66,7 +67,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1060000, api = 130 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1119000, api = 130 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
@@ -106,7 +107,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 2862000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 3513000, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -173,7 +174,7 @@ assert(pressFilter, "chatMenuOpen has no Filter")
 B:transition("chatMenuFilter200", function()
     pressFilter()
     NS.RulesTab.Undo()
-end, { iters = 20, ceilings = { bytes = 868000, api = 33 } })
+end, { iters = 20, ceilings = { bytes = 913000, api = 33 } })
 -- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
 local tenFound, realFound = {}, NS.Learn.Suggestions
 for i = 1, NS.Learn.MAX_OPEN do
@@ -197,7 +198,7 @@ B:frame("shareApply200", function()
         for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
     end)
     NS.Rules.Match(quiet)
-end, { iters = 5, ceilings = { bytes = 3553600, api = 0 } })
+end, { iters = 5, ceilings = { bytes = 4225000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
 B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 558200, api = 175 } })
@@ -275,7 +276,7 @@ local fm = buildMocks()
 local fNS = login(fm, function(ns) ns.db.profile.float.stack.on = true end)
 assert(fNS.Float.Frame("ring") == nil, "the login's own frame builds the floating buttons")
 local FB = PB.new{ counters = { api = PB.countCalls(fm).count } }
-FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 403500, api = 122 } })
+FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 415000, api = 122 } })
 for _, key in ipairs(fNS.Float.KEYS) do assert(fNS.Float.IsShown(key), "floatFirstBuild does not build the " .. key) end
 budgetsOver = budgetsOver + FB:finish(true)
 

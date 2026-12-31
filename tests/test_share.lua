@@ -403,6 +403,18 @@ test("share_too_costly_for_one_string", function()
     assertTrue(fresh().Share.Read(s) ~= nil, "where no rule names it that is no matter")
 end)
 
+test("share_price_needs_no_list", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Sample", cond = a.RuleText.Parse("ore + {price}"), tags = { "ware" } })
+    local s = a.Share.Export()
+    assertEqual(said(b, s), "New rule: Sample")
+    take(b, s)
+    assertEqual(#b.Rules.Match(b.Clean.Text("ore 5g")) .. #b.Rules.Match(b.Clean.Text("ore")), "10")
+    -- a list of the player's with that name goes along, as any other does
+    a.Rules.Save("lists", { id = "price", words = { "coin" } })
+    assertEqual(said(fresh(), a.Share.Export()), "New list: price\nNew rule: Sample")
+end)
+
 -- A string written by hand, as somebody could who does not have it checked by an export: the format is in docs/data-flow.md.
 local function byHand(data)
     local out = {}

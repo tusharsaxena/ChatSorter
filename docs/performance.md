@@ -86,7 +86,8 @@ commit that moves one says why.
 
 **What a string can cost at the most.** Strings come from strangers, so `modules/Share.lua` limits what one costs and not only how long it is
 ([data-flow.md](data-flow.md#import-and-export)). Taking 2,000 new tags over took 15 to 18 s while each was saved by itself, and 500 tags, the most a string may now hold, take 5 ms. The costliest patterns a
-string could hold took 3.5 s and 350 MB at the next message, and a list of 1,900 words named 4,000 times took 5 s. The costliest strings that are still read take under 0.6 s to read and
+string could hold took 3.5 s and 350 MB at the next message, and a list of 1,900 words named 4,000 times took 5 s. A list that said it had one word and put 2,000 in, or
+one of 900 phrases of 120 words, took 3 s. Several strings together may cost half as much again as one. The costliest strings that are still read take under 0.6 s to read and
 under 0.45 s at the next message, 400 patterns as long as they may be.
 
 **The chat menu** reads the names of the latest speakers, since none may become a condition. A speaker who is not in the message costs one reading of the

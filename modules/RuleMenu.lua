@@ -17,11 +17,13 @@ local function doing(fn) return function() Tab.Do(fn) end end
 
 -- ── ready-made lists ────────────────────────────────────────────────────────────────────────
 
---- Whether a word of a rule names this list, however it is typed: a rule finds a list the same way.
+--- Whether a word of a rule names this list, or the price, however it is typed: a rule finds a list the same way.
 function Menu.Names(term, id)
     local name = NS.RuleText.ListName(term)
-    local list = name and NS.Rules.Get("lists", name)
-    return list ~= nil and list.id == id
+    if not name then return false end
+    local list = NS.Rules.Get("lists", name)
+    if not list then return id == NS.Rules.PRICE and NS.Rules.MeansPrice(name) end
+    return list.id == id
 end
 
 -- The place of a list in a row of the open draft, or nil.
@@ -30,21 +32,22 @@ local function placeOf(row, id)
     for i, word in ipairs(d and Draft.Row(d, row) or {}) do if Menu.Names(word, id) then return i end end
 end
 
--- The ready-made lists, each a tick that adds it to the row or takes it out.
+local function listRow(row, id, tip)
+    return { value = id, label = id, keepOpen = true, tooltip = tip,
+        selected = function() return placeOf(row, id) ~= nil end,
+        onClick = doing(function(d)
+            local at = placeOf(row, id)
+            if at then Draft.RemoveWord(d, row, at) else Draft.AddWord(d, row, "{" .. id .. "}") end
+            return true
+        end) }
+end
+
+-- The ready-made lists and the price, each a tick that adds it to the row or takes it out.
 local function listRows(row)
     local out = {}
-    for i, list in ipairs(NS.Rules.All("lists")) do
-        local term = "{" .. list.id .. "}"
-        out[i] = { value = list.id, label = list.id, keepOpen = true, tooltip = table.concat(list.words, ", "),
-            selected = function() return placeOf(row, list.id) ~= nil end,
-            onClick = doing(function(d)
-                local at = placeOf(row, list.id)
-                if at then Draft.RemoveWord(d, row, at) else Draft.AddWord(d, row, term) end
-                return true
-            end) }
-    end
+    for i, list in ipairs(NS.Rules.All("lists")) do out[i] = listRow(row, list.id, table.concat(list.words, ", ")) end
+    if NS.Rules.MeansPrice(NS.Rules.PRICE) then out[#out + 1] = listRow(row, NS.Rules.PRICE, NS.UI.PRICE_TIP) end
     table.sort(out, function(a, b) return a.label < b.label end)
-    if #out == 0 then out[1] = { title = true, label = L["There are no lists."] } end
     return out
 end
 

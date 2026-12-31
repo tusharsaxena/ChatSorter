@@ -3,7 +3,7 @@ local _, NS = ...
 -- no client call and no frame. The grammar: docs/data-flow.md, "Rules".
 --
 -- A condition is { any = { { term, ... }, ... }, none = { term, ... }, side }: at least one term of every group, none
--- of the last list, and the message on that side ("offer" or "want", nil for either; modules/Side.lua). A term is a word, a phrase, or the name of a ready-made list in braces. Text that is typed wrong
+-- of the last list, and the message on that side ("offer" or "want", nil for either; modules/Side.lua). A term is a word, a phrase, or the name of a ready-made list in braces ({price} is any price). Text that is typed wrong
 -- is an error with its place; words that can never match are modules/Rules.lua's to report.
 local RuleText = {}
 NS.RuleText = RuleText

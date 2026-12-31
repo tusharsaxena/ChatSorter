@@ -30,11 +30,12 @@ local function fresh(opts)
     S.shared, S.forever, S.retail = {
         tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
                  { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "hide" } },
-        lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
+        lists = opts.lists or { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
         rules = opts.rules or { { id = "summons", name = "Summons", when = "{selling} / cheap + {summon} -lf", tags = { "ware" } },
                                 { id = "gems", name = "Gems", when = "gem / gems", tags = { "gem" } } },
     }, {}, {}
     iNS.addon:OnInitialize()
+    if opts.own then T.ownRule(iNS, opts.own) end
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
     if not opts.closed then
@@ -475,6 +476,48 @@ test("rules_a_list_is_known_however_it_is_typed", function()
     assertEqual(p.hint:GetText(), "Used by: Summons, Gems")
 end)
 
+test("rules_price_stands_among_the_lists", function()
+    local iNS, m = fresh()
+    local p = editor(iNS)
+    open(iNS, 2)
+    local row = under(iNS, "list", 1, "price")
+    assertFalse(row.selected())
+    row.onClick()
+    assertTrue(row.selected())
+    assertEqual(words(p, 1), "gem, gems, {price}")
+    assertEqual(p.problem:IsShown(), false, "it is no list that is missing")
+    local said
+    local tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    local real = tip.ShowLines
+    tip.ShowLines = function(_, _, lines) said = lines[1] end
+    local chip = p.rows[1].words.pool[3]
+    chip:GetScript("OnEnter")(chip)
+    tip.ShowLines = real
+    assertEqual(said, "Any price: 5g, 50 silver, 2.5k.")
+    typeIn(p.tester.box, "sample 2g 50s")
+    assertEqual(p.tester.answer:GetText(), "This rule catches it.")
+    click(p.save)
+    -- the player's own list of that name takes its place, and knows who uses it
+    iNS.Rules.Save("lists", { id = "price", words = { "coin" } })
+    more(iNS, "lists")
+    assertEqual(listed(iNS), "price, selling, summon")
+    open(iNS, 1)
+    assertEqual(p.hint:GetText(), "Used by: Gems")
+    click(pane(iNS).back)
+    open(iNS, 2)
+    assertEqual(under(iNS, "list", 1, "price").tooltip, "coin")
+    assertTrue(under(iNS, "list", 1, "price").selected())
+end)
+
+test("rules_a_list_for_the_beginning_says_so", function()
+    local iNS = fresh({ lists = { { id = "opens", first = true, words = { "want to buy" } }, { id = "selling", words = { "wts" } } } })
+    local p = editor(iNS)
+    more(iNS, "lists")
+    assertEqual(p.opens:IsShown() and p.opens:GetText(), "These count only at the beginning of a message.")
+    open(iNS, 2)
+    assertFalse(p.opens:IsShown())
+end)
+
 test("rules_throw_away_says_what_it_does", function()
     local iNS, m = fresh()
     local p = editor(iNS)
@@ -578,7 +621,7 @@ test("tester_from_board_row", function()
 end)
 
 test("rules_tab_says_a_rule_was_stopped", function()
-    local iNS, m = fresh({ rules = { { id = "slow", name = "Slow", regex = "(a+)+b", tags = { "ware" } } } })
+    local iNS, m = fresh({ rules = {}, own = { id = "slow", name = "Slow", cond = { regex = "(a+)+b" }, tags = { "ware" } } })
     local list = pane(iNS).list
     assertEqual(drawnRows(iNS)[1].state:GetText(), "")
     local line = iNS.Clean.Text(("a"):rep(60) .. " b")
@@ -841,7 +884,7 @@ test("rules_try_answers_for_this_rule", function()
 end)
 
 test("rules_try_a_slow_pattern", function()
-    local iNS = fresh({ rules = { { id = "slow", name = "Slow", regex = "(a+)+b", tags = { "ware" } } } })
+    local iNS = fresh({ rules = {}, own = { id = "slow", name = "Slow", cond = { regex = "(a+)+b" }, tags = { "ware" } } })
     local t = editor(iNS).tester
     typeIn(t.box, ("a"):rep(60) .. " b")
     assertEqual(t.answer:GetText(), "Its pattern took too long on this message, so it counts as no match.")

@@ -30,15 +30,19 @@ local function fresh(content, ship)
     return iNS
 end
 
--- One with nothing shipped but these: tags by id, lists by id, rules as { id, text } or { id, regex = pattern }.
+-- One with nothing but these: tags by id, lists by id, rules as { id, text } or, for one of the player's, { id, regex = pattern }.
 local function only(lists, rules)
-    return fresh(nil, function(S)
+    local iNS = fresh(nil, function(S)
         S.shared, S.forever, S.retail = { tags = { { id = "sample", name = "Sample", order = 1 } }, lists = {}, rules = {} }, {}, {}
         for id, words in pairs(lists) do S.shared.lists[#S.shared.lists + 1] = { id = id, words = words } end
-        for i, r in ipairs(rules) do
-            S.shared.rules[i] = { id = r[1], name = r[1], when = r[2], regex = r.regex, tags = { "sample" }, channels = r.channels }
+        for _, r in ipairs(rules) do
+            if r[2] then S.shared.rules[#S.shared.rules + 1] = { id = r[1], name = r[1], when = r[2], tags = { "sample" }, channels = r.channels } end
         end
     end)
+    for _, r in ipairs(rules) do
+        if r.regex then T.ownRule(iNS, { id = r[1], name = r[1], cond = { regex = r.regex }, tags = { "sample" }, channels = r.channels }) end
+    end
+    return iNS
 end
 
 -- What a line matches, as "rule: why, why; rule: why".
@@ -191,6 +195,64 @@ test("rules_lists_expand", function()
     assertEqual(match(iNS, "herb gem"), "missing: herb; gone: herb, gem")
 end)
 
+test("rules_price_is_a_term", function()
+    local iNS = only({}, { { "a", "gem + {price}" }, { "b", "{ Price }" }, { "c", "gem -{price}" }, { "d", "{price} / cheap + ore" } })
+    for line, want in pairs({ ["gem 5g"] = "a: gem, 5g; b: 5g", ["gem"] = "c: gem", ["cheap ore"] = "d: cheap, ore", ["ore 50 silver, wts"] = "b: 50s; d: 50s, ore",
+        ["wtb gem 2g 50s"] = "a: gem, 2g50s; b: 2g50s", ["price of a gem"] = "c: gem", ["gem 3.5k rio"] = "c: gem" }) do
+        assertEqual(match(iNS, line), want, line)
+    end
+    for _, id in ipairs({ "a", "b", "c", "d" }) do assertEqual(iNS.Rules.Problem(id), nil, id) end
+    assertEqual(iNS.RuleText.Format(parse("gem + {price} -{ price }")), "gem + {price} -{price}")
+    -- red under: a rule that asks for nothing but a price tried on every message
+    local tried, real = 0, iNS.Rules.Test
+    iNS.Rules.Test = function(...)
+        tried = tried + 1
+        return real(...)
+    end
+    assertEqual(match(iNS, "sample words of no rule"), "")
+    assertEqual(tried, 0)
+    assertEqual(match(iNS, "sample words 5g"), "b: 5g")
+    assertEqual(tried, 1, "the one that asks for ore as well is found by its ore")
+    iNS.Rules.Test = real
+    -- a list of the player's with that name counts instead, for as long as it is there
+    iNS.Rules.Save("lists", { id = "Price", words = { "coin" } })
+    assertEqual(match(iNS, "gem coin"), "a: gem, coin; b: coin")
+    assertEqual(match(iNS, "gem 5g"), "c: gem")
+    iNS.Rules.Remove("lists", "price")
+    assertEqual(match(iNS, "gem 5g"), "a: gem, 5g; b: 5g")
+end)
+
+test("rules_price_in_a_pattern", function()
+    local iNS = only({}, {})
+    -- it can stand beside a pattern, as a word to leave out
+    local out = assert(iNS.Rules.ToRegex(parse("gem / ore -{price}")))
+    local works = iNS.Rules.Compile(out)
+    assertTrue(iNS.Rules.Test(works, iNS.Clean.Text("a gem")) ~= nil)
+    assertEqual(iNS.Rules.Test(works, iNS.Clean.Text("a gem 5g")), nil)
+    -- red under: a price dropped without a word, so that the pattern finds every gem
+    local none, why = iNS.Rules.ToRegex(parse("gem + {price}"))
+    assertEqual(none, nil)
+    assertEqual(why, "A pattern has no way to say {price}, so this rule stays one of words.")
+end)
+
+test("rules_list_for_the_beginning", function()
+    local iNS = fresh(nil, function(S)
+        S.shared, S.forever, S.retail = { tags = { { id = "sample", name = "Sample", order = 1 } },
+            lists = { { id = "opens", first = true, words = { "want to buy", "wanted" } } },
+            rules = { { id = "a", name = "a", when = "{opens} / cheap", tags = { "sample" } } } }, {}, {}
+    end)
+    for line, want in pairs({ ["want to buy gems"] = "a: want to buy", ["Want to buy!"] = "a: want to buy", ["I want to buy gems"] = "", ["want to buyers"] = "",
+        ["wanted: gems"] = "a: wanted", ["gems wanted"] = "", ["they want to buy, wanted, cheap"] = "a: cheap" }) do
+        assertEqual(match(iNS, line), want, line)
+    end
+    -- it stays that kind of list when the player changes its words
+    local list = iNS.Rules.Copy("lists", "opens")
+    list.words[#list.words + 1] = "need"
+    iNS.Rules.Save("lists", list)
+    assertEqual(match(iNS, "need gems") .. match(iNS, "I need gems"), "a: need")
+    assertEqual(iNS.Rules.ToRegex(parse("{opens}")), nil, "a pattern would have to name it first in every order")
+end)
+
 test("rules_empty_never_matches", function()
     local iNS = only({ empty = {} }, {
         { "blank", "" }, { "none", "-lf" }, { "marks", '"!!!"' }, { "list", "{empty}" }, { "half", 'gem + "***"' },
@@ -225,8 +287,8 @@ test("rules_index_skips", function()
 end)
 
 test("rules_no_match_no_garbage", function()
-    local iNS = only({ selling = { "wts" } }, { { "a", '{selling} + summon / "dire maul"' }, { "b", regex = "wts.*portal" } })
-    local c = iNS.Clean.Text("wts dire things and a summit in the sample city")
+    local iNS = only({ selling = { "wts" } }, { { "a", '{selling} + summon / "dire maul"' }, { "b", regex = "wts.*portal" }, { "c", "{price} + gem" } })
+    local c = iNS.Clean.Text("wts dire things and a summit in the sample city 5g")
     iNS.Rules.Match(c)
     collectgarbage("collect")
     collectgarbage("stop")

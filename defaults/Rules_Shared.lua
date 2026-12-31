@@ -5,6 +5,7 @@ local _, NS = ...
 --
 -- Data only; modules/Rules.lua reads it and docs/schema.md describes it. An id is for good: a player's changes are
 -- saved under it, so it is never given to something else, and an item is retired with `enabled = false`, not deleted.
+-- A rule is written in words, never as a pattern: a long message can make a pattern slow, and then the rule would be switched off.
 -- `order` leaves room for each client's own tags. `chat` is where the tag's chat setting starts.
 local L = NS.L
 local ICON = "Interface\\Icons\\"
@@ -12,13 +13,6 @@ local ICON = "Interface\\Icons\\"
 NS.SHIPPED = NS.SHIPPED or {}
 -- What a tag the player makes starts with.
 NS.SHIPPED.newTag = { color = "a9b4c2", chat = "hide" }
--- The pattern for a service offered or wanted in plain words with a price: "I want to buy a boost, 50g". `words` is the service. The
--- phrases are spelled out, so that a text without one is turned away by a plain search (docs/data-flow.md, "Regex conditions").
-function NS.SHIPPED.priced(words)
-    local price = [[.*\b\d+\.?\d* ?(g|k|gold)\b]]
-    return ([[\b(want to buy|want to sell|looking to buy|looking to sell)\b.*\b(%s)\b]]):format(words) .. price .. ([[|\b(%s)\b.*\bfor sale\b]]):format(words) .. price
-end
-local priced = NS.SHIPPED.priced
 NS.SHIPPED.shared = {
     tags = {
         { id = "enchanting", name = L["Enchanting"], color = "e08cff", icon = ICON .. "Trade_Engraving", order = 50, chat = "hide" },
@@ -55,6 +49,12 @@ NS.SHIPPED.shared = {
             "dm me if you want to buy", "dm me if you want to sell" } },
         -- the same in plain words, which people do use when they talk: a rule that reads these leaves out {talk}
         { id = "trade phrases", words = { "for sale", "want to sell", "want to buy", "looking to sell", "looking to buy" } },
+        -- the same at the beginning, where "the kids want to buy pizza" has none: a list with `first` counts nowhere else
+        { id = "opens with", first = true, words = { "want to buy", "want to sell", "hi want to buy", "hi want to sell", "hey want to buy", "hey want to sell",
+            "hello want to buy", "hello want to sell", "still want to buy", "still want to sell", "also want to buy", "also want to sell",
+            "anyone want to buy", "anyone want to sell", "anybody want to buy", "anybody want to sell", "hi anyone want to buy", "hi anyone want to sell",
+            "hey anyone want to buy", "hey anyone want to sell", "hello anyone want to buy", "hello anyone want to sell", "hi still want to buy",
+            "hi still want to sell", "hey still want to buy", "hey still want to sell" } },
         { id = "looking", words = { "lf", "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "looking for" } },
         { id = "group calls", words = { "lfm", "lfg", "lf1m", "lf2m", "lf3m", "lf4m", "lf5m", "lf1", "lf2", "lf3", "lf4", "lf more", "looking for more" } },
         { id = "role", words = { "tank", "tanks", "healer", "healers", "heal", "heals", "dps" } },
@@ -109,36 +109,39 @@ NS.SHIPPED.shared = {
             "to sell junk", "to sell my junk", "someday", "some day", "yesterday", "nothing", "really want to", "only want to",
             "just want to", "always want to", "time to", "tired of", "thinking of", "thinking about", "guys want to", "been looking to", "only looking to",
             "to sell me on", "to sell me a", "auction house", "have no", "to buy me", "ourselves", "myself", "yourself",
-            "wish", "remember", "guess", "hate" } },
+            "wish", "remember", "guess", "hate", "might want", "may want", "will want", "ll want", "gonna want", "wouldnt want", "wouldn t want", "couldnt want", "couldn t want", "no one", "noone",
+            "are for sale", "too many", "so many", "says" } },
         -- what says that a price is only talked about: {talk} is too much to leave out where an ad names its price
         { id = "price talk", words = { "why", "how", "is", "isnt", "was", "wasnt", "were", "did", "he", "she", "they", "them", "him", "her", "his", "told", "said", "saw",
             "seen", "bought", "lol", "lmao", "lmfao", "rofl", "wtf", "omg", "but", "if", "or", "should", "would", "could", "think", "thought",
             "heard", "worth", "need", "enough", "save", "saving", "saved up", "short", "until", "cost", "costs", "someday", "some day",
             "one day", "yesterday", "never", "dont want", "don t want", "not want", "not for sale", "cant", "can t", "vendor", "trainer", "mount",
             "do you", "it for sale", "that for sale", "at level", "i want to buy it", "i want to buy that", "i want to buy this", "i want to buy the", "i want to buy my", "i want to sell it",
-            "i want to sell that" } },
+            "i want to sell that", "might", "may want", "will want", "ll want", "gonna want", "wouldnt", "wouldn t", "couldnt", "couldn t", "no one", "noone", "nobody",
+            "not sure", "no way", "no chance", "too many", "so many", "people are", "people want", "people selling", "people looking",
+            "from ah", "from the ah", "from the auction house", "brb", "and level",
+            "now i want", "so i want", "then i want", "and i want", "when i", "once i", "as soon as", "farmed", "earned", "looted", "spent", "dropped", "paid", "lost", "gave me",
+            "im at", "i m at", "to buy everything", "to buy anything" } },
     },
     rules = {
         { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk}', tags = { "enchanting" } },
         -- a service with one of the {trade words} has a rule of its own: goods leave services out, so nothing else would have it
         { id = "enchanting_wts", name = L["Enchanting, with WTS or WTB"], when = '{enchanting} / {enchants} + {trade words} -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod"', tags = { "enchanting" } },
-        { id = "enchanting_priced", name = L["Enchanting, in plain words with a price"], regex = priced("enchant|enchants|enchanting|ench|crusader|fiery weapon|lifestealing"),
-            when = '-{craft goods} -{price talk}', tags = { "enchanting" } },
+        { id = "enchanting_priced", name = L["Enchanting, in plain words with a price"], when = "{enchanting} / {enchants} + {trade phrases} + {price} -{craft goods} -{price talk}", tags = { "enchanting" } },
         { id = "enchants", name = L["An enchant by its name"], when = "{enchants} + selling / buying / {trade phrases} / {looking} / {mats} -{craft goods} -{profession} -{talk}", tags = { "enchanting" } },
         { id = "crafting", name = L["Crafting offered or wanted"], when = "{profession} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} -{craft goods} -{talk}", tags = { "crafting" } },
         { id = "crafting_wts", name = L["Crafting, with WTS or WTB"], when = "{profession} + {trade words} -{craft goods}", tags = { "crafting" } },
-        { id = "crafting_priced", name = L["Crafting, in plain words with a price"], regex = priced("alchemy|transmutes?|xmutes?|blacksmithing|leatherworking|tailoring|engineering"),
-            when = "-{craft goods} -{price talk}", tags = { "crafting" } },
+        { id = "crafting_priced", name = L["Crafting, in plain words with a price"], when = "{profession} + {trade phrases} + {price} -{craft goods} -{price talk}", tags = { "crafting" } },
         { id = "crafting_mats", name = L["Something made for you"], when = '{mats} / lfw / "can craft" / "doing crafting" + {selling} / {looking} / lfw / craft / crafting / tip / tips -{enchanting} -{enchants} -{talk}', tags = { "crafting" } },
         { id = "crafting_wanted", name = L["A crafter wanted"], when = 'craft / crafter / crafters / spurs / "shield spike" / "shield spikes" + {looking} -{enchanting} -{talk}', tags = { "crafting" } },
         { id = "goods_craft", name = L["Patterns, recipes, materials and bags"], when = "{craft goods} + {trade words}", tags = { "goods" } },
         { id = "goods_craft_spoken", name = L["Patterns, recipes and materials, in plain words"], when = "{craft goods} + selling / buying / {trade phrases} -{talk}", tags = { "goods" } },
+        { id = "goods_craft_priced", name = L["Patterns, recipes and materials, with a price"], when = "{craft goods} + selling / buying / {trade phrases} + {price} -{price talk}", tags = { "goods" } },
         { id = "recruiting", name = L["Guilds and players looking for one"], when = '{looking} + guild / guilds / raiders / members / "raid team" / "raiding team" -{group calls} -"guild run" -"guild clear" -"guild group" -"guild bank" -"guild vendor" -"what guild" -"my guild" -old -trainer -how -why -where', tags = { "recruiting" } },
         { id = "recruiting_words", name = L["Guilds recruiting"], when = '{recruit} -"my raid" -"for me"', tags = { "recruiting" } },
         { id = "boosts", name = L["Boosts for sale or wanted"], when = '{boost} + selling / buying / {trade phrases} / {looking} -{group calls} -"carry bag" -"carry bags" -{talk}', tags = { "boosts" } },
         { id = "boosts_wts", name = L["Boosts, with WTS or WTB"], when = '{boost} + {trade words} -"carry bag" -"carry bags"', tags = { "boosts" } },
-        { id = "boosts_priced", name = L["Boosts, in plain words with a price"], regex = priced("boosts?|boosting|carry|carries|powerleveling|power leveling"),
-            when = '-"carry bag" -"carry bags" -{price talk}', tags = { "boosts" } },
+        { id = "boosts_priced", name = L["Boosts, in plain words with a price"], when = '{boost} + {trade phrases} + {price} -"carry bag" -"carry bags" -{price talk}', tags = { "boosts" } },
         -- an ad that says neither, "Boost runs 20g"
         { id = "boost_runs", name = L["Boost runs"], when = '{boost} + runs / "per run" / {calls} -{selling} -{buying} -{looking} -"carry bag" -"carry bags" -"can carry" -{talk} -are', tags = { "boosts" } },
         -- Its tag blocks, so it asks for two signs, and what is sold or wanted in the usual words is never junk: "linen, cheap, gold only"

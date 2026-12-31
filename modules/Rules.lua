@@ -120,15 +120,13 @@ local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags
 
 -- ---------------------------------------------------------------------------------------------
 -- WHAT IS SHIPPED for this client, read once: each kind as a list in the files' order and by id. A rule is
--- written there as text (`when`) or as a pattern (`regex`), whose `when` then holds only words to leave out.
+-- written there as text (`when`), never as a pattern: what others say in chat must not be able to switch a shipped rule off.
 -- ---------------------------------------------------------------------------------------------
 
 local shipped
 
 local function shippedRule(item)
-    local cond = NS.RuleText.Parse(item.when or "")
-    if item.regex then cond = { regex = item.regex, none = cond.none } end
-    local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = cond, tags = item.tags, channels = item.channels })
+    local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = NS.RuleText.Parse(item.when), tags = item.tags, channels = item.channels })
     out.id = item.id
     return out
 end
@@ -236,6 +234,7 @@ local function merged(kind, id, base, diff)
     local item = { id = id, shipped = base ~= nil, changed = next(diff) ~= nil }
     if kind == "lists" then
         item.words = mergedWords(base, diff)
+        if base and not diff.own then item.first = base.first end
         return item
     end
     for _, field in ipairs(FIELDS[kind]) do
@@ -533,20 +532,28 @@ function Rules.Together(fn)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }, and `none` and
--- `side` stand beside the groups.
+-- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words, first } }, price, count }, and `none` and
+-- `side` stand beside the groups. A phrase with `first` counts only at the beginning of a message, as those of a list that has `first` do.
 -- ---------------------------------------------------------------------------------------------
+
+--- What {price} stands for in a rule: any price, as NS.Clean.Text finds it.
+Rules.PRICE = "price"
+
+--- Whether a term in braces, or the name in them, means a price. A list of the player's with that name counts instead.
+function Rules.MeansPrice(name)
+    return listId(name) == Rules.PRICE and not Rules.Get("lists", Rules.PRICE)
+end
 
 local function newGroup() return { words = {}, phrases = {}, count = 0 } end
 
-local function addWords(group, term)
+local function addWords(group, term, first)
     local c = cleanTerm(term)
     if #c.words == 0 then return false end
     group.count = group.count + 1
-    if #c.words == 1 then
+    if #c.words == 1 and not first then
         group.words[c.text] = true
     else
-        group.phrases[#group.phrases + 1] = { text = c.text, words = c.words }
+        group.phrases[#group.phrases + 1] = { text = c.text, words = c.words, first = first }
     end
     return true
 end
@@ -557,10 +564,14 @@ local function addTerm(group, term)
     if not name then
         return not addWords(group, term) and L["%s holds no letter or number to look for."]:format(term) or nil
     end
+    if Rules.MeansPrice(name) then
+        group.price, group.count = true, group.count + 1
+        return nil
+    end
     local list = Rules.Get("lists", name)
     if not list then return L["There is no list called %s."]:format(name) end
     if #list.words == 0 then return L["The list %s is empty."]:format(name) end
-    for _, word in ipairs(list.words) do addWords(group, word) end
+    for _, word in ipairs(list.words) do addWords(group, word, list.first) end
 end
 
 -- A pattern may have words to leave out and a side beside it, because it cannot say either by itself.
@@ -590,8 +601,9 @@ function Rules.Compile(cond)
     return out, problem
 end
 
--- Whether a phrase stands in the text as whole words.
-local function hasPhrase(text, phrase)
+-- Whether a phrase stands in the text as whole words, or with `first` at its beginning.
+local function hasPhrase(text, phrase, isFirst)
+    if isFirst then return text:sub(1, #phrase) == phrase and (#text == #phrase or text:byte(#phrase + 1) == 32) end
     local from = 1
     while true do
         local first, last = text:find(phrase, from, true)
@@ -601,7 +613,7 @@ local function hasPhrase(text, phrase)
     end
 end
 
--- The first word or phrase of a group that a message holds.
+-- The first word or phrase of a group that a message holds, or its price for a group that asks for one.
 local function findIn(group, c)
     if next(group.words) then
         for _, word in ipairs(c.words) do
@@ -610,8 +622,9 @@ local function findIn(group, c)
     end
     for _, phrase in ipairs(group.phrases) do
         local words = phrase.words
-        if c.set[words[1]] and c.set[words[#words]] and hasPhrase(c.text, phrase.text) then return phrase.text end
+        if c.set[words[1]] and c.set[words[#words]] and hasPhrase(c.text, phrase.text, phrase.first) then return phrase.text end
     end
+    return group.price and c.price or nil
 end
 
 local function listGroup(name)
@@ -658,8 +671,11 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- THE INDEX: every rule that is on, filed under the words of one of its groups, so that a message only meets the
--- rules one of whose words it holds. The group is the one whose words the fewest rules share.
+-- rules one of whose words it holds. The group is the one whose words the fewest rules share. One that asks for a price is filed under
+-- PRICED as well, which only messages with a price meet, and is taken when a rule has no other.
 -- ---------------------------------------------------------------------------------------------
+
+local PRICED = "$"      -- no word: cleaning leaves none of these
 
 local index, unindexed, place = {}, {}, {}
 local tick = 0
@@ -680,6 +696,7 @@ local function keysOf(usage, group)
     for word in pairs(group.words) do keys[word] = true end
     for _, phrase in ipairs(group.phrases) do keys[rarest(usage, phrase.words)] = true end
     for word in pairs(keys) do most = math.max(most, usage[word]) end
+    if group.price then keys[PRICED], most = true, math.huge end
     return keys, most
 end
 
@@ -774,6 +791,17 @@ local function hit(hits, entry, why)
     return hits
 end
 
+-- Tries the rules that are filed under a word and were not tried on this message yet.
+local function tryFiled(word, c, channel, hits)
+    for _, entry in ipairs(index[word] or NONE) do
+        if entry.seen ~= tick then
+            entry.seen = tick
+            if counts(entry, channel) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
+        end
+    end
+    return hits
+end
+
 local crowded = 0
 
 --- How many messages this session had more patterns to try than PATTERN_STEPS allows, so that some were left out.
@@ -832,14 +860,8 @@ function Rules.Match(c, channel, again)
     if dirty then build() end
     tick = tick + 1
     local hits, partly
-    for _, word in ipairs(c.words) do
-        for _, entry in ipairs(index[word] or NONE) do
-            if entry.seen ~= tick then
-                entry.seen = tick
-                if counts(entry, channel) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
-            end
-        end
-    end
+    for _, word in ipairs(c.words) do hits = tryFiled(word, c, channel, hits) end
+    if c.price then hits = tryFiled(PRICED, c, channel, hits) end
     hits, partly = tryPatterns(c, channel, hits, again)
     if hits and #hits > 1 then table.sort(hits, byPlace) end
     return hits or NONE, partly

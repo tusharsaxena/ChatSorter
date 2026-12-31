@@ -13,6 +13,18 @@ local L = NS.L
 --- How many rows of words can be turned into a pattern.
 Rules.REGEX_ROWS = 3
 
+-- The name of the first list in the rows that no pattern can stand for: {price}, which goes by the message as it was typed, and a list
+-- whose words count only at the beginning.
+local function unsayable(any)
+    for _, row in ipairs(any or {}) do
+        for _, term in ipairs(row) do
+            local name = NS.RuleText.ListName(term)
+            local list = name and Rules.Get("lists", name)
+            if name and (Rules.MeansPrice(name) or list and list.first) then return name end
+        end
+    end
+end
+
 -- The words and phrases of a row as messages are cleaned to, its lists opened, each once.
 local function termsOf(row)
     local out, seen = {}, { [""] = true }
@@ -109,6 +121,8 @@ function Rules.ToRegex(cond)
     end
     local works, problem = Rules.Compile(cond)
     if not works then return nil, problem end
+    local name = unsayable(cond.any)
+    if name then return nil, L["A pattern has no way to say {%s}, so this rule stays one of words."]:format(name) end
     if #rows > Rules.REGEX_ROWS then
         return nil, L["This rule has %d rows of words. A pattern has to name every order they can come in, so it works for up to %d."]
             :format(#rows, Rules.REGEX_ROWS)

@@ -24,7 +24,8 @@
 ## Change a shipped rule, tag or list
 
 - Edit `defaults/Rules_Shared.lua`, or the client's own `Rules_Forever.lua` or `Rules_Retail.lua`. Write a rule as text in
-  `when`, or as `regex`, with the words to leave out in `when`.
+  `when`, never as a pattern: a long message can make a pattern slow, and the third one switches its rule off (`defaults_no_rule_is_a_pattern`).
+- `{price}` in a rule is any price. A list with `first = true` counts only at the beginning of a message.
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads

@@ -98,6 +98,16 @@ test("clean: a price with spaces, dots or a comma in it", function()
     assertEqual(text("LF 2 300 raiders, version 1.234"), "lf 2 300 raiders version 1.234")
 end)
 
+test("clean: 50s is silver where something is sold or bought", function()
+    each({
+        { "wts sample ore 50s", "50s" }, { "i want to buy sample sword 50s", "50s" }, { "sample ore for sale, 80s each", "80s" }, { "selling water 5s a stack", "5s" },
+        { "wts port 1g or 50s", "1g" }, { "wtb ore 50 s", "50s" },
+        -- seconds, levels and years
+        { "LFM, starting in 30s", nil }, { "back in 30s, wts summons", nil }, { "wts sample trinket, 45s cooldown", nil }, { "wts boost lvl 50s", nil },
+        { "LFG any 50s dungeon", nil }, { "songs of the 80s for sale", nil }, { "wts 100s of herbs", nil }, { "wts sample trinket, 30s cd, 5g", "5g" },
+    }, price)
+end)
+
 test("clean_utf8_kept", function()
     each({
         { "WTS Épée Élégante 2g", "wts épée élégante 2g" },

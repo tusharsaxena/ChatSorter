@@ -192,7 +192,7 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
-### test_clean.lua (10)
+### test_clean.lua (11)
 
 - clean_strips_icons_colors
 - clean_link_name_kept
@@ -200,6 +200,7 @@ Total.
 - clean_glued_opening
 - clean_prices
 - clean: a price with spaces, dots or a comma in it
+- clean: 50s is silver where something is sold or bought
 - clean_utf8_kept
 - clean: a message is shown without the signs that would be empty boxes
 - clean_empty
@@ -217,7 +218,7 @@ Total.
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (22)
+### test_rules.lua (25)
 
 - text_reads
 - text_round_trip
@@ -225,6 +226,9 @@ Total.
 - rules_any_and_none
 - rules_regex
 - rules_lists_expand
+- rules_price_is_a_term
+- rules_price_in_a_pattern
+- rules_list_for_the_beginning
 - rules_empty_never_matches
 - rules_index_skips
 - rules_no_match_no_garbage
@@ -260,9 +264,10 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_defaults.lua (4)
+### test_defaults.lua (5)
 
 - defaults_forever_table
+- defaults_no_rule_is_a_pattern
 - defaults_opening_word_is_never_lost
 - defaults_retail_table
 - defaults_no_cross_client_content
@@ -466,7 +471,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (28)
+### test_rules_tab.lua (30)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -482,6 +487,8 @@ Total.
 - rules_a_word_that_was_not_added_stays_behind
 - rules_try_leaves_the_page_of_a_removed_rule
 - rules_a_list_is_known_however_it_is_typed
+- rules_price_stands_among_the_lists
+- rules_a_list_for_the_beginning_says_so
 - rules_throw_away_says_what_it_does
 - rules_words_are_measured_again_after_a_change_of_looks
 - edit_word_lists
@@ -505,7 +512,7 @@ Total.
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (21)
+### test_share.lua (24)
 
 - share_round_trip
 - share_keeps_what_is_there
@@ -523,6 +530,9 @@ Total.
 - share_all_or_nothing
 - rules_together
 - share_too_costly_for_one_string
+- share_price_needs_no_list
+- share_counts_every_word_of_a_list
+- share_counts_what_is_here_already
 - share_a_great_many_rules
 - share_leaves_out_rules_of_the_other_client
 - share_bad_string_changes_nothing
@@ -897,11 +907,11 @@ Total.
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 9 |
 | test_probe.lua | 17 |
-| test_clean.lua | 10 |
+| test_clean.lua | 11 |
 | test_regex.lua | 9 |
-| test_rules.lua | 22 |
+| test_rules.lua | 25 |
 | test_side.lua | 15 |
-| test_defaults.lua | 4 |
+| test_defaults.lua | 5 |
 | test_chatlog_tools.lua | 25 |
 | test_store.lua | 21 |
 | test_judge.lua | 12 |
@@ -909,9 +919,9 @@ Total.
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 33 |
 | test_board.lua | 20 |
-| test_rules_tab.lua | 28 |
+| test_rules_tab.lua | 30 |
 | test_tester.lua | 5 |
-| test_share.lua | 21 |
+| test_share.lua | 24 |
 | test_tags_tab.lua | 15 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
@@ -935,4 +945,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **705** |
+| **Total** | **715** |

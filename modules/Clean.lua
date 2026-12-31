@@ -171,12 +171,28 @@ local function silverAt(s, after)
     return silver and (unit == "s" or unit == "silver") and silver or nil
 end
 
+local function set(words)
+    local out = {}
+    for word in words:gmatch("%S+") do out[word] = true end
+    return out
+end
+
+-- Beside "30s" these say that it is a time or a level.
+local TIME_BEFORE = set("in every after last cd cooldown cast wait another within the lvl level lvls levels my your mid early late")
+local TIME_AFTER = set("cd cooldown cast left ago timer long wait buff stun later more")
+
+-- Whether a bare "50s" is silver: only in a line that sells or buys, as nothing else tells it from seconds.
+local function isSilver(s, at, number, after)
+    if #number > 2 or not (s:find("%f[%a]wt[sbt]") or s:find("%f[%a]sell") or s:find("%f[%a]buy") or s:find("%f[%a]for sale%f[%A]")) then return false end
+    return not (TIME_BEFORE[s:sub(1, at - 1):match("([a-z]+)[ .:]*$") or ""] or TIME_AFTER[s:match("^ ?([a-z]+)", after) or ""])
+end
+
 -- The first amount of money in a lower-case line, as "2g", "1.5k", "50s" or "2g50s"; nil for none. At most one
 -- space may stand between the number and its unit, so "8% gold" and "5 - gold run" are none.
 local function findPrice(s)
     if not s:find("%d ?[gks]") then return nil end
     for at, number, unit, after in s:gmatch("()(%d+%.?%d*) ?([a-z]*)()") do
-        local kind = UNITS[unit]
+        local kind = UNITS[unit] or unit == "s" and isSilver(s, at, number, after) and "s"
         local before = at > 1 and s:sub(at - 1, at - 1) or " "
         if kind and not before:find("[a-z0-9\128-\255]")
             and not (kind == "k" and NOT_MONEY[s:match("^[+ ]*([a-z]+)", after)]) then

@@ -82,6 +82,18 @@ local TALK = {
     "not sure if i want to sell it for 5g or keep it", "the recipe for sale in the harbor is gone", "want to buy or sell, thats all people do",
     -- a pattern or a rune somebody talks about
     "that carry bag recipe is what he is selling", "why sell runes of portals when the vendor is selling them",
+    -- a wish that is not one yet, somebody else's, or none
+    "you might want to buy an enchant for that blade", "you will want to buy an enchant for that blade", "i'll want to buy an enchant after this",
+    "gonna want to buy a boost at this rate", "i wouldn't want to buy a boost", "i wouldnt want to buy a boost for 50g", "no one want to buy your boost",
+    "we may want to buy a summon after this", "you might want to buy a boost for 50g", "i couldn't want to buy that enchant less",
+    "too many boosts for sale in this chat", "every message here says boosts for sale", "the portals are for sale now", "what gems are for sale",
+    "new plots are for sale", "not sure i want to buy a boost for 50g", "no way i want to buy a boost for 50g", "no chance i want to buy an enchant for 20g",
+    "so many patterns for sale for 5g", "people are selling patterns for 5g", "nobody want to sell a recipe for 5g",
+    "i want to buy mats for 100g and level enchanting", "i want to buy enchanting recipe from ah 20g brb",
+    -- gold somebody has, before a wish
+    "made 20g farming, now i want to buy a new bag", "spent 50g already and still looking to buy a cloak", "the boss dropped 2g, i want to buy some ore",
+    "im at 40g and want to buy my first horse", "when i have 40g i want to buy sample sword", "got 50g from that quest, i want to buy everything",
+    "farmed 100g, looking to buy an epic soon", "that raid gave me 12g and i want to buy gems",
 }
 
 -- Ads in plain words, with a price or in the form of one: { line, its tag on WoW Forever, on Retail when that is another }.
@@ -104,6 +116,13 @@ local SPOKEN_ADS = {
     { "looking to buy sample ore, paying more than the sample guild", "goods" }, { "want to buy: 40 sample ore for 5g", "goods" },
     { "want to sell mythic plus runs, any key", "goods", "boosts" }, { "looking to buy heroic raid run", "goods", "boosts" },
     { "want to sell saved heroic, 100k gold", "goods", "boosts" }, { "KSM for sale, 50k", "goods", "boosts" },
+    -- a price in silver
+    { "i want to buy sample sword 50s", "goods" }, { "i want to buy sample sword 50 silver", "goods" }, { "i want to buy sample sword 2g50s", "goods" },
+    { "i want to buy a summon, 50 silver", "summons", "goods" }, { "i want to sell a boost 2g 50s", "boosts" },
+    -- goods with a word of a craft or of a service
+    { "i want to buy enchanting mats 5g each", "goods" }, { "i want to sell runes of portals, 1g each", "goods" }, { "i want to buy a tailor made bag 5g", "crafting" },
+    { "i want to buy 15 agi to gloves 20g", "enchanting" }, { "selling pattern sample robe 50g, who needs it", "goods" },
+    { "selling plans sample axe 10g, who wants it", "goods" },
 }
 
 local function checkSpokenAds(iNS, column)
@@ -169,7 +188,7 @@ local SHARED = {
     },
     boosts_priced = {
         { "I want to buy a boost to 40, 50g", "want to sell boost 50g, who needs it", "boost for sale, dont be shy, 20g an hour" },
-        { "I want to buy a boost", "do you want to buy a boost for 50g or run it ourselves", "want to buy carry bags 5g", "a boost is for sale for 50g" },
+        { "I want to buy a boost", "I want to buy a boost, 5 people", "do you want to buy a boost for 50g or run it ourselves", "want to buy carry bags 5g", "a boost is for sale for 50g" },
     },
     boosts_wts = {
         { "WTS boost, any level", "wtb boost to 40", "WTS boost, any level, dont be shy", "WTB a carry, who has time" },
@@ -179,6 +198,10 @@ local SHARED = {
         { "WTS Pattern: Sample Robe", "wtb plans for Sample Blade", "WTS Formula: Enchant Sample", "wts enchanting mats", "WTB carry bags",
           "WTS [Carry Bag] 5g", "WTT formula enchant cloak" },
         { "LF Pattern: Sample Robe crafter, my mats", "nice recipe", "WTS Sample Blade", "selling a carry bag" },
+    },
+    goods_craft_priced = {
+        { "selling pattern sample robe 50g, who needs it", "I want to buy enchanting mats, 5g each", "buying recipes 80 silver, who has some" },
+        { "selling pattern sample robe, who needs it", "why is he selling that pattern for 50g", "WTS Pattern: Sample Robe 5g", "saw them selling plans for 10g" },
     },
     goods_craft_spoken = {
         { "selling a carry bag", "want to buy Formula: Enchant Sample", "recipes for sale", "buying enchanting mats 2g each" },
@@ -259,6 +282,10 @@ test("defaults_forever_table", function()
             { "selling runes of portals", "water walking potions for sale", "want to buy portal runes" },
             { "why is he selling runes of portals", "every time i want to sell runes of portals", "WTS [Rune of Portals] x20" },
         },
+        goods_service_priced = {
+            { "I want to sell runes of portals, 1g each", "selling water walking potions 50s, who needs one" },
+            { "I want to sell runes of portals", "is the vendor selling runes of portals for 1g", "WTS runes of portals 1g" },
+        },
         food = {
             { "buying 55 water", "Free water and food at the fountain", "LF mage water 1g", "conjured food, tips welcome" },
             { "WTS Essence of Water", "the water is cold today", "wts water breathing elixirs", "food is cheap at the inn" },
@@ -319,6 +346,22 @@ test("defaults_forever_table", function()
         local _, tags = judged(iNS, line)
         assertEqual(next(tags), want, line)
         assertEqual(next(tags, want), nil, line)
+    end
+end)
+
+-- What anybody says in chat must not be able to switch a shipped rule off, as a pattern that is too slow is: they are all words.
+test("defaults_no_rule_is_a_pattern", function()
+    -- a long ad with a service's word again and again, three ways
+    local LONG = "looking to %s enchants, your mats: enchant boots 7 agi, enchant cloak 3 agi, enchant bracer 9 str, enchant chest 4 stats, enchant gloves "
+        .. "5 agi, enchant shield 7 sta, enchant blade 5 dmg, boost 11 11 11, tips welcome, at the bank %d"
+    for _, client in ipairs({ "forever", "retail" }) do
+        local iNS = shippedFor(client)
+        for _, rule in ipairs(iNS.Rules.All("rules")) do assertEqual(rule.cond.regex, nil, client .. ": " .. rule.id) end
+        for i, word in ipairs({ "sell", "buy", "sell or buy", "sell again" }) do iNS.Rules.Match(iNS.Clean.Text(LONG:format(word, i))) end
+        for _, rule in ipairs(iNS.Rules.All("rules")) do assertEqual(iNS.Rules.IsStopped(rule.id), false, client .. ": " .. rule.id) end
+        assertEqual(iNS.Rules.Crowded(), 0, client)
+        local _, tags = judged(iNS, "i want to buy a boost, 50g")
+        assertTrue(tags.boosts, client)
     end
 end)
 

@@ -4,7 +4,6 @@ local _, NS = ...
 -- so the words for those are common ones, not counted ones. The shape and the rule about ids: defaults/Rules_Shared.lua.
 local L = NS.L
 local ICON = "Interface\\Icons\\"
-local priced = NS.SHIPPED.priced
 
 NS.SHIPPED = NS.SHIPPED or {}
 NS.SHIPPED.retail = {
@@ -23,7 +22,7 @@ NS.SHIPPED.retail = {
         -- how sellers of raid runs write, also those who never say "wts"
         { id = "raid sales", words = { "saved heroic", "pay in raid", "trade in raid", "loot trade" } },
         -- what sellers of Mythic+ and leveling runs name. "timed", "keystone" and "mythic plus" alone also stand in ads for goods
-        { id = "runs", words = { "mythic runs", "mythic plus runs", "wts mythic plus", "wtb mythic plus", "selling mythic plus", "buying mythic plus", "mythic m",
+        { id = "runs", words = { "mythic run", "mythic runs", "mythic plus run", "mythic plus runs", "wts mythic plus", "wtb mythic plus", "selling mythic plus", "buying mythic plus", "mythic m",
             "keystones for", "wts keystone", "wts keystones", "wtb keystone", "wtb keystones", "ksm", "ksh", "ksl", "timed run", "timed runs", "timed key",
             "timed keys", "armor stack", "afk leveling", "key run", "key runs" } },
         { id = "dungeon", words = { "dungeon", "dungeons", "heroic dungeon", "timewalking" } },
@@ -32,11 +31,9 @@ NS.SHIPPED.retail = {
     rules = {
         { id = "goods", name = L["Things for sale or wanted"], when = '{trade words} -{boost} -{runs} -{raid runs} -"saved heroic"', tags = { "goods" } },
         { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk}', tags = { "goods" } },
-        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], regex = [[^((hi|hey|hello|still|also|anyone|anybody) )*(want to buy|want to sell)\b|\b(looking to buy|looking to sell|for sale)\b]],
-            when = '-{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
+        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], when = '{opens with} / "looking to buy" / "looking to sell" / "for sale" -{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
         -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
-        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], regex = [[\b(want to buy|want to sell|looking to buy|looking to sell)\b.*\b\d+\.?\d* ?(g|k|gold)\b|\bfor sale (at |only |for |just )?\d+\.?\d* ?(g|k|gold)\b]],
-            when = '-{boost} -{runs} -{raid runs} -"saved heroic" -{price talk}', tags = { "goods" } },
+        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], when = '{trade phrases} + {price} -{boost} -{runs} -{raid runs} -"saved heroic" -{price talk}', tags = { "goods" } },
         -- "lf" and "lfm" are an ad whatever else is said; "looking for" is plain talk as well
         { id = "groups", name = L["Dungeon groups"], when = "{dungeon} + lf / {group calls} -{selling}", tags = { "groups" } },
         { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} / {class} -{selling} -{talk}', tags = { "groups" } },
@@ -53,9 +50,7 @@ NS.SHIPPED.retail = {
         -- goods leave these out, so both the plain words and the opening words have a rule
         { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying / {trade phrases} -{talk}", tags = { "boosts" } },
         { id = "runs_wts", name = L["Mythic+ and leveling runs, with WTS or WTB"], when = "{runs} + {trade words}", tags = { "boosts" } },
-        { id = "runs_priced", name = L["Runs for sale, in plain words with a price"],
-            regex = priced("ksm|ksh|ksl|mythic( plus)? runs?|timed (runs?|keys?)|key runs?|(normal|heroic) raid|raid runs?|delve runs?|saved heroic|armor stack|afk leveling"),
-            when = "-{group calls} -{price talk}", tags = { "boosts" } },
+        { id = "runs_priced", name = L["Runs for sale, in plain words with a price"], when = "{runs} / {raid runs} / {raid sales} + {trade phrases} + {price} -{group calls} -{price talk}", tags = { "boosts" } },
         { id = "crafting_lfc", name = L["LFC, a crafter wanted"], when = 'lfc / lfrc -won -win -wins -lost -match -game -watching -fan -fans -{talk}', tags = { "crafting" } },
         { id = "crafting_recraft", name = L["Something made anew"], when = 'recraft / "re craft" + {looking} / "can help" / "someone recraft" / "anyone recraft" / "someone re craft" / "anyone re craft" -{talk}', tags = { "crafting" } },
     },

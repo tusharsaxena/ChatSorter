@@ -106,7 +106,7 @@ end
 
 function VIEWS.text(p, s, d)
     putArea(p, s, d, p.textArea, L["If it says"],
-        L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
+        L["/ means or, + means and, - means not, {name} is a ready-made list, {price} is any price, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
 end
 
 function VIEWS.regex(p, s, d)
@@ -172,6 +172,10 @@ local function putList(p, s, d)
     s.gap(5)
     putWords(p, s, "list", d)
     local rules = d.new and {} or usedBy(d.item.id)
+    if d.item.first then
+        s.text(p.opens, L["These count only at the beginning of a message."])
+        s.gap(5)
+    end
     if not d.new and OPENS[d.item.id] then
         s.text(p.opens, OPENS[d.item.id])
         s.gap(5)

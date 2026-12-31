@@ -94,13 +94,19 @@ local function quietMoment(m)
     end
 end
 
+--- A rule of the player's under an id of the test's choosing. Rules with a pattern come from there: none ships.
+local function ownRule(iNS, rule)
+    iNS.db.global.content.rules[rule.id] = { own = true }
+    return iNS.Rules.Save("rules", rule)
+end
+
 _G.CS_TEST = Kit.expose{
     NS = NS, mocks = mocks, Loader = Loader,
     kit = Kit,
     loadedAddonFiles = ADDON_FILES,
     loadedLibFiles   = LIB_FILES,
     -- the fresh-instance factories
-    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, quietMoment = quietMoment,
+    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, quietMoment = quietMoment, ownRule = ownRule,
     -- the client profile this run loads (clients-§6): both run, one per invocation.
     forever = os.getenv("KA0S_KIT_CLIENT") == "forever",
     root = ".",

@@ -3,7 +3,7 @@
 local T = _G.CS_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
--- An enabled addon that ships two tags, one list and these rules: { id, text or { regex = pattern }, tag, more }.
+-- An enabled addon that ships two tags, one list and these rules, { name, text, tag, more }; one with { regex = pattern } is the player's.
 local function fresh(rules)
     local iNS, m = T.newAddon()
     local S = iNS.SHIPPED
@@ -15,12 +15,15 @@ local function fresh(rules)
         lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
         rules = {},
     }, {}, {}
-    for i, r in ipairs(rules or { { "Summons", "{selling} + {summon}", "ware" }, { "Gems", "gem / gems", "gem" } }) do
-        local more = r[4] or {}
-        S.shared.rules[i] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels,
-            enabled = more.enabled, when = type(r[2]) == "string" and r[2] or nil, regex = type(r[2]) == "table" and r[2].regex or nil }
+    local own = {}
+    for _, r in ipairs(rules or { { "Summons", "{selling} + {summon}", "ware" }, { "Gems", "gem / gems", "gem" } }) do
+        local more, isText = r[4] or {}, type(r[2]) == "string"
+        local to = isText and S.shared.rules or own
+        to[#to + 1] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels, enabled = more.enabled,
+            when = isText and r[2] or nil, cond = not isText and r[2] or nil }
     end
     iNS.addon:OnInitialize()
+    for _, rule in ipairs(own) do T.ownRule(iNS, rule) end
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
     return iNS, m

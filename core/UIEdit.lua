@@ -167,10 +167,14 @@ end
 
 -- ── words ───────────────────────────────────────────────────────────────────────────────────
 
+--- What {price} finds, for its tooltip.
+UI.PRICE_TIP = L["Any price: 5g, 50 silver, 2.5k."]
+
 -- What a ready-made list holds, for its tooltip.
 local function wordTip(chip)
     local name = NS.RuleText.ListName(chip.term)
     if not name then return nil end
+    if NS.Rules.MeansPrice(name) then return UI.PRICE_TIP end
     local list = NS.Rules.Get("lists", name)
     return list and table.concat(list.words, ", ") or L["There is no list called %s."]:format(name)
 end
