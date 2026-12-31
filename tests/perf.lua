@@ -67,7 +67,9 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- addons print (CS-R1). That page also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The
 -- Rules tab's first opening grew by *Look at* and the strip of addons (CS-R2).
 -- CS-T1 gave the page's tabs their new settings: an animation for each button, the growth direction, the ticker's side, and on the broker's the name, a
--- switch for each kind of alert, the width and the order. settingsFloatTabs draws them.
+-- switch for each kind of alert, the width and the order. settingsFloatTabs draws them. CS-T2 gave each button's tab three sliders more, for the length, the
+-- times and the strength of its animation, and floatBurst40 starts those itself where the client did (modules/Motion.lua); what is left in floatMotionTick is
+-- the double's own record of each point that is set.
 -- A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -103,7 +105,7 @@ local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
 B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 514800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
-B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 447100, api = 2 } })
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 515900, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -256,11 +258,15 @@ for i, row in ipairs(NS.Store.Query()) do
     if i > 40 then break end
     burst[i] = row.id
 end
+-- Long animations, for floatMotionTick below: one frame of them, which must leave nothing behind.
+for _, key in ipairs(NS.Float.KEYS) do NS.Float.Config(key).animCount, NS.Float.Config(key).animTime = 10, 1000 end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 9900, api = 17 } })
+end, { iters = 20, ceilings = { bytes = 11100, api = 17 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
+B:frame("floatMotionTick", function() NS.Motion.Tick(0.016) end, { iters = 200, ceilings = { bytes = 300, api = 2 } })
+assert(NS.Motion.Playing(NS.Float.Frame("ring").waveRing), "floatMotionTick has nothing to move")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)
 NS.Fresh.Seen()

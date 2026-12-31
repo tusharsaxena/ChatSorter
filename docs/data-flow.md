@@ -503,8 +503,9 @@ click does. It takes no mouse, follows the ticker to the next ad, and goes with 
 
 **Growing up.** With `float.stack.grow` at `up` the tags stand over the head, the first beside it. The saved place is the head's top left corner either way, so a change of direction, or one tag more, leaves the head where it is.
 
-**What moves.** Each has an animation of the player's choice for an ad that is new (`Float.ANIMS`, `Float.Play`): the ring a wave, a pulse of the funnel or a blink of the rim, the ticker and a line of the stack a flash, a
-sweep or a blink, or none. Picking one plays it once. Never in combat.
+**What moves.** Each has an animation of the player's choice for an ad that is new (`Float.ANIMS`): on the ring's rim, on its funnel, or as a light over the ticker or a line of the stack, or none. How long one play takes,
+how often it plays and how strong it is are settings of each (`animTime`, `animCount`, `animStrength`), and a change is played once. `modules/Motion.lua` moves them: one frame of its own, with a script only while something plays,
+takes what it needs from the settings at the start of a play. A new ad starts it over. Combat, the stand-down and a button that goes stop it at once, and nothing starts in combat.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker by itself it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own

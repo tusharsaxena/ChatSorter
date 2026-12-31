@@ -39,7 +39,8 @@ local function build(f)
         f.parts[i] = part
     end
     f.waveRing = layer(f, "track.tga", "BORDER", 1)
-    f.waveRing:SetAlpha(0)
+    f.comet = layer(f, "arc.tga", "BORDER", 2)
+    f.comet:SetBlendMode("ADD")      -- to be seen on a part in the same color
     f.picture = Float.MakePicture(f)
     f.number = NS.NotifyDots.MakeSpot(f)
     f.number:Hide()
@@ -50,7 +51,8 @@ local function layout(f)
     f:SetSize(side, side)
     f.ground:SetSize(side * GROUND, side * GROUND)
     f.track:SetSize(side, side)
-    f.waveRing:SetSize(side, side)
+    NS.Motion.Round(f.waveRing, f, side)
+    NS.Motion.Round(f.comet, f, side)
     for _, part in ipairs(f.parts) do part:SetSize(side, side) end
     local picture, m = Float.SizePicture(f, f.picture, PICTURE)
     -- one pixel less when only one of the two sizes is even, or the funnel would stand between two pixels
@@ -59,8 +61,7 @@ local function layout(f)
         picture = picture - px
         f.picture:SetSize(picture, picture)
     end
-    f.picture:ClearAllPoints()
-    f.picture:SetPoint("CENTER", f, "CENTER", 0, -math.floor(picture * SINK / px + 0.5) * px)
+    NS.Motion.Round(f.picture, f, picture, true, math.floor(picture * SINK / px + 0.5) * px)
     f.number:ClearAllPoints()
     f.number:SetPoint("CENTER", f, "CENTER", 0.71 * SPOT * side, -0.71 * SPOT * side)
     f.side = side
@@ -75,13 +76,17 @@ local function colors(f)
     f.number.text:SetTextColor(Float.Text())
 end
 
+-- What moves the funnel, which keeps its color; the others light up the rim.
+local PICTURES = { pulse = true, bounce = true, shake = true, spin = true }
+
 local function animate(f, tag)
-    local anim = Float.Config("ring").anim
-    if anim == "pulse" then
-        Float.Play(f.picture, anim)
-    elseif anim ~= "none" then
-        Float.Play(f.waveRing, anim, tag)
-    end
+    local c, Motion = Float.Config("ring"), NS.Motion
+    Motion.Stop(f.waveRing)
+    Motion.Stop(f.comet)
+    Motion.Stop(f.picture)
+    if c.anim == "none" then return end
+    if PICTURES[c.anim] then return Motion.Play(f.picture, c) end
+    Motion.Play(c.anim == "orbit" and f.comet or f.waveRing, c, tag)
 end
 
 local function paint(f, tag)

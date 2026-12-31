@@ -811,7 +811,8 @@ itself and comes back with the next ad, in combat too and with no flash there. T
 - Result (WoW Forever):
 
 **FLOAT-15. Animations, growth and side.** Client: both. Pick each Animation for a new ad on the Ring, Ticker and Tag stack tabs → it plays once on the button, looks smooth and ends clean, and the next new
-ad plays it; none → nothing moves. Set the tag stack's growth direction to up → the head stays where it is and the tags stand over it; drag it, type `/reload`, go back to down → the head is still there. Set Side
+ad plays it; none → nothing moves and its three settings are gray. Change the length, the times and the strength → it is slower or faster, plays that often and is brighter or goes further. With ten plays
+of three seconds going, enter combat → it stops at once. Set the tag stack's growth direction to up → the head stays where it is and the tags stand over it; drag it, type `/reload`, go back to down → the head is still there. Set Side
 of the ticker to left → the bar's line comes out of the ring's left; with the ring at the left edge of the screen → it comes out of the right.
 
 - Result (Retail):

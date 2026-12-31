@@ -33,9 +33,13 @@ local function fresh(opts)
             rawset(f, "SetSize", function(self, width, height) self.__high = height self.__wide = width end)
             return f
         end
-        m.__onWave = function() w.waves = w.waves + 1 end
         if opts.mock then opts.mock(m, w) end
     end })
+    local play = iNS.Motion.Play
+    iNS.Motion.Play = function(...)
+        w.waves = w.waves + 1
+        return play(...)
+    end
     local S = iNS.SHIPPED
     S.shared, S.forever, S.retail = { tags = TAGS, lists = {}, rules = RULES }, {}, {}
     iNS.addon:OnInitialize()
@@ -546,17 +550,67 @@ test("float: each plays what is picked for it, also once when it is picked, and 
             local kind, before = kinds[i], w.waves
             set(iNS, key .. ".anim", kind)
             assertEqual(w.waves - before, kind == "none" and 0 or 1, key .. " " .. kind)
-            local on = kind == "pulse" and iNS.Float.Frame("ring").picture or tex[key]
-            if kind ~= "none" then assertTrue(on.playing ~= nil and on.playing == on.plays[kind], key .. " " .. kind) end
+            local on, ring = tex[key], iNS.Float.Frame("ring")
+            if kind == "orbit" then on = ring.comet elseif ("pulse bounce shake spin"):find(kind, 1, true) then on = ring.picture end
+            if kind ~= "none" then assertEqual(iNS.Motion.Playing(on), kind, key) end
+            -- red under: the one before it playing on beside it
+            if on ~= tex[key] then assertEqual(iNS.Motion.Playing(tex[key]), nil, key .. " " .. kind) end
         end
     end
     local before = w.waves
     w.say("other sampleware", "Mockb")
     w.tick()
     assertEqual(w.waves - before, 3, "one of each")
+    set(iNS, "ring.animCount", 10)
+    assertEqual(iNS.Motion.Playing(tex.ring), "wave", "a change of how it plays is played too")
     w.fight(true)
+    -- red under: what plays many times going on into the fight
+    assertEqual(iNS.Motion.Playing(tex.ring), nil)
     set(iNS, "ring.anim", "blink")
-    assertEqual(w.waves - before, 3)
+    assertEqual(w.waves - before, 4)
+end)
+
+test("float: an animation takes the time, the times and the strength that are set, and leaves its texture as it was", function()
+    local iNS, w = fresh()
+    local Motion, ring = iNS.Motion, iNS.Float.Frame("ring")
+    local flash, picture = iNS.Float.Frame("ticker").flash, ring.picture
+    local function alpha() return math.floor(flash:GetAlpha() * 100 + 0.5) end
+    for name, value in pairs({ animTime = 2, animCount = 3, animStrength = 1 }) do set(iNS, "ticker." .. name, value) end
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(alpha(), 100)
+    Motion.Tick(1)
+    assertEqual(alpha(), 50)
+    Motion.Tick(1.5)
+    assertEqual(alpha(), 75, "the second time")
+    Motion.Tick(3.4)
+    assertEqual(Motion.Playing(flash), "flash")
+    Motion.Tick(0.2)
+    assertEqual(Motion.Playing(flash), nil)
+    assertEqual(alpha(), 0)
+    -- each of them, at every step of the way
+    for key, kinds in pairs(iNS.Float.ANIMS) do
+        for _, kind in ipairs(kinds) do
+            if key ~= "stack" and kind ~= "none" then
+                set(iNS, key .. ".anim", kind)
+                for _ = 1, 20 do
+                    Motion.Tick(0.05)
+                    for _, t in ipairs({ flash, picture, ring.waveRing, ring.comet }) do
+                        assertTrue(t:GetAlpha() >= 0 and t:GetAlpha() <= 1, kind .. " " .. t:GetAlpha())
+                    end
+                end
+                Motion.Tick(60)
+                assertEqual(picture:GetAlpha() .. " " .. ring.waveRing:GetAlpha() .. " " .. ring.comet:GetAlpha() .. " " .. flash:GetAlpha(), "1 0 0 0", kind)
+            end
+        end
+    end
+    assertEqual(#picture.__points .. " " .. picture.__points[1][4] .. " " .. picture.__points[1][5], "1 0 " .. -picture.down)
+    assertEqual(picture:GetRotation(), 0)
+    -- hidden while it plays, it stops
+    set(iNS, "ticker.anim", "scan")
+    rawset(flash, "IsVisible", function() return false end)
+    Motion.Tick(0.01)
+    assertEqual(Motion.Playing(flash), nil)
 end)
 
 test("float: a message the client hides is never read, and breaks nothing", function()

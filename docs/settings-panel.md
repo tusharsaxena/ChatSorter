@@ -33,8 +33,8 @@
 - **Floating buttons** (its rows in `settings/FloatRows.lua`)
   - *General*: Show the alert dots; Join the ring and the ticker, which waits for both of them; Side of the ticker, which waits for that; Tags that count, a switch for each tag but those that only
     rules for other addons give and no player's ad on the board has, since what addons print never counts.
-  - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width, the tag stack's growth direction), What it shows (each one's animation; the ring's number and list; the ticker's
-    name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
+  - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width, the tag stack's growth direction), What it shows (the ring's number and list; the ticker's
+    name and how long it keeps an ad; how many tags the stack has and in which order), Animation (which, its length, how often and how strong; the last three are gray with none; each change plays it once), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
     instances); then Reset position. All but Show wait for Show. While the ticker is joined to the ring its scale, opacity and all under
     When it shows are gray, each tooltip says why, and a line takes the place of its Reset position.
   - *Broker*: Title (what it shows, the letters of the ad, its player's name, how many tags), Alerts in the title (a switch for each kind, gray while the

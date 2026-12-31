@@ -23,9 +23,8 @@ local function buildLine(f, i)
     line:SetHeight(LINE_H)
     placeLine(f, line, i)
     line.flash = line:CreateTexture(nil, "BORDER")
-    line.flash:SetAllPoints(line)
     line.flash:SetTexture("Interface\\Buttons\\WHITE8X8")
-    line.flash:SetAlpha(0)
+    NS.Motion.Bar(line.flash, line)
     line.bar = line:CreateTexture(nil, "ARTWORK")
     line.bar:SetPoint("TOPLEFT", line, "TOPLEFT", 0, 0)
     line.bar:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, 0)
@@ -73,8 +72,9 @@ local function colors(f)
 end
 
 local function light(line, tag)
-    local anim = Float.Config("stack").anim
-    if anim ~= "none" then Float.Play(line.flash, anim, tag) end
+    local c = Float.Config("stack")
+    NS.Motion.Stop(line.flash)
+    if c.anim ~= "none" then NS.Motion.Play(line.flash, c, tag) end
 end
 
 local function paintLine(line, entry, tag)

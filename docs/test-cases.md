@@ -161,7 +161,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (10)
+### test_perf.lua (11)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -173,6 +173,7 @@ Total.
 - perf: the times a run is judged by are those on the performance page and in the register
 - perf: floatDraw is noted for a draw while a capture is on, and never while it is off
 - perf: brokerDraw is noted for each look at the title while a capture is on, and never while it is off
+- perf: floatMotion is noted for each frame of an animation while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
 
@@ -687,7 +688,7 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_float.lua (58)
+### test_float.lua (59)
 
 - float: the ring and the ticker are on as it comes, and each goes by its own switch
 - float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat
@@ -712,6 +713,7 @@ Total.
 - float: the rim is empty once the board was open, and the ticker keeps the ad
 - float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
 - float: each plays what is picked for it, also once when it is picked, and nothing in combat
+- float: an animation takes the time, the times and the strength that are set, and leaves its texture as it was
 - float: a message the client hides is never read, and breaks nothing
 - float: the ticker shows the latest ad, for as long as is set, and never a whisper
 - float: a click on the ticker opens the board on that ad, and closes the board when it is open
@@ -1058,7 +1060,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 10 |
+| test_perf.lua | 11 |
 | test_probe.lua | 17 |
 | test_clean.lua | 11 |
 | test_script.lua | 12 |
@@ -1079,7 +1081,7 @@ Total.
 | test_tags_tab.lua | 25 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
-| test_float.lua | 58 |
+| test_float.lua | 59 |
 | test_fresh_list.lua | 17 |
 | test_broker.lua | 16 |
 | test_settings.lua | 31 |
@@ -1101,4 +1103,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **859** |
+| **Total** | **861** |
