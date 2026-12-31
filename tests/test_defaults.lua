@@ -101,6 +101,11 @@ local TALK = {
     "no one looking to buy ore today", "i hate looking to buy ore", "wish ore was for sale", "nothing but boosts for sale here", "remember looking to buy ore for hours",
     "guess im looking to buy ore then", "the auction house is full of ore for sale", "saw 3 capes for sale for 50g", "i want to buy a cape or a hat for 5g, cannot pick",
     "i want to buy a cape after i save 50g", "i want to buy a cape one day for 50g if i can", "i want to buy level 40 mount 90g", "i want to buy a cape, 5g short of it",
+    -- with an apostrophe or without one. red under: only one of the two forms in the lists
+    "i didn't want to buy a boost", "my mate doesn't want to buy a boost", "my mate doesnt want to buy a boost", "people aren't looking to buy boosts", "that enchant wasn't for sale",
+    "i won't want to buy a boost", "i wont want to buy a boost", "you'd want to buy an enchant for that", "youd want to buy an enchant for that", "that enchant isn't for sale",
+    "i didn't want to buy a boost for 50g", "i didnt want to buy a boost for 50g", "my mate doesn't want to buy a boost for 50g", "that boost isn't for sale for 50g",
+    "people aren't looking to buy boosts for 50g", "you'd want to buy an enchant for 20g", "i won't want to buy a boost for 50g", "they're looking to buy a boost for 50g",
 }
 
 -- Ads in plain words, with a price or in the form of one: { line, its tag on WoW Forever, on Retail when that is another }.
@@ -364,6 +369,35 @@ test("defaults_forever_table", function()
         local _, tags = judged(iNS, line)
         assertEqual(next(tags), want, line)
         assertEqual(next(tags, want), nil, line)
+    end
+end)
+
+-- Cleaning makes "didn t" of "didn't", so a word the two lists of talk know has to stand there both ways.
+test("defaults_talk_with_and_without_an_apostrophe", function()
+    local FORMS = {}
+    for _, form in ipairs({ "is nt", "was nt", "were nt", "are nt", "does nt", "did nt", "do nt", "would nt", "could nt", "should nt", "has nt", "have nt", "had nt", "wo nt", "ca nt",
+        "i d", "you d", "they d", "you re", "they re", "i ll", "you ll", "they ll" }) do
+        local word, rest = form:match("^(%S+) (%S+)$")
+        if rest == "nt" then word, rest = word .. "n", "t" end
+        FORMS[word .. rest] = word .. " " .. rest
+    end
+    for _, list in ipairs(T.NS.SHIPPED.shared.lists) do
+        if list.id == "talk" or list.id == "price talk" then
+            local has, seen = {}, 0
+            for _, words in ipairs(list.words) do has[words] = true end
+            for _, words in ipairs(list.words) do
+                for joined, split in pairs(FORMS) do
+                    for from, to in pairs({ [joined] = split, [split] = joined }) do
+                        local other, n = (" " .. words .. " "):gsub(" " .. from .. " ", " " .. to .. " ")
+                        if n > 0 then
+                            seen = seen + 1
+                            assertTrue(has[other:sub(2, -2)], ("%s: %q without %q"):format(list.id, words, other:sub(2, -2)))
+                        end
+                    end
+                end
+            end
+            assertTrue(seen > 20, list.id .. " has such words")
+        end
     end
 end)
 

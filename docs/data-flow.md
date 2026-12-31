@@ -664,7 +664,7 @@ Choices behind them:
   `selling` and `buying` count too.
 - **A word of talk may be part of a name or of an ad.** "Elixir of might", "short sword", "just dropped" and "crafted it myself" are no talk, so such a word is only left out with
   the words beside it: `you might`, `im short`, `i dropped`, `do it myself`. At the beginning it is enough by itself (`{talk opens}`, a list that counts only there): "so many capes for sale" is talk,
-  "patterns for sale, too many to list" is an ad. Every rule that leaves out `{talk}` or `{price talk}` leaves out this one too. Where a line can be read either way, it stays in chat.
+  "patterns for sale, too many to list" is an ad. A word with an apostrophe stands in these lists both ways, `didnt` and `didn t`. Every rule that leaves out `{talk}` or `{price talk}` leaves out this one too. Where a line can be read either way, it stays in chat.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.
