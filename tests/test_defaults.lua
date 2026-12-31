@@ -196,8 +196,16 @@ local SHARED = {
         { "LF 3 sampling to gloves", "buying +4 sampling to cloak", "selling crusader, my mats 20g", "lf fiery weapon, tipping 2g", "looking for chest stats, 5g" },
         { "WTS Fiery Sample Axe", "crusader proc is great", "LF bs, sample spurs to boots", "WTS Formula: Crusader" },
     },
+    enchants_mats = {
+        { "LF fiery, my mats", "selling agi gloves, your mats" },
+        { "LF fiery sample blade", "why is he looking for fiery with my mats", "LF Sample Robe, my mats" },
+    },
+    enchants_mats_wts = {
+        { "wts fiery, ur mats", "WTB 7 agi gloves my mats, where are you all" },
+        { "WTS Sample Sword w fiery", "wtb sample agi gloves", "I put fiery on it with my mats", "WTS Sample Robe, your mats" },
+    },
     crafting = {
-        { "LF blacksmith, pst if you know Sample Blade", "Tailor LFW, bags of every size", "LF blacksmith to make a Sample Blade", "selling alchemy transmutes 5g", "LF lw, my mats", "buying xmutes",
+        { "LF blacksmith, pst if you know Sample Blade", "Tailor LFW, bags of every size", "LF blacksmith to make a Sample Blade", "selling alchemy transmutes 5g", "LF lw, my mats", "buying xmutes", "selling sample trasnmute 10g",
           "Blacksmithing, your mats, pst", "lf bs", "Tailoring for tips by the bank" },
         { "WTS Tailoring Pattern: Sample Robe", "leatherworking is slow", "LFG Sample Deep", "any alchemist trainer here, looking for one" },
     },
@@ -215,8 +223,9 @@ local SHARED = {
         { "crafting is slow today", "is anyone looking for the craft trainer", "WTS Sample Hide" },
     },
     recruiting = {
-        { "LF guild, 60 hunter", "Sample Guild LF raiders for two evenings", "looking for new members", "warlock lf raiding guild" },
-        { "LF healer for a guild run", "my guild is full", "LFM guild clear, Sample Deep", "LF tank, Sample Deep" },
+        { "LF guild, 60 hunter", "Sample Guild LF raiders for two evenings", "looking for new members", "warlock lf raiding guild",
+          "<Sample Raiders> looking for healers, progression-focused, two evenings" },
+        { "LF healer for a guild run", "my guild is full", "LFM guild clear, Sample Deep", "LF tank, Sample Deep", "we are progression focused" },
     },
     recruiting_words = {
         { "Mock Guild, seeking raiders for Sample Deep", "<Sample Guild> is recruiting healers", "<Mock Guild> friendly people wanted. Raid times: Wed and Sun 8pm", "Mock Guild recruits" },
@@ -239,8 +248,8 @@ local SHARED = {
         { "I want to buy a boost", "I want to buy a boost, 5 people", "do you want to buy a boost for 50g or run it ourselves", "want to buy carry bags 5g", "a boost is for sale for 50g" },
     },
     boosts_wts = {
-        { "WTS boost, any level", "wtb boost to 40", "WTS boost, any level, dont be shy", "WTB a carry, who has time" },
-        { "WTB carry bags", "WTS [Carry Bag] 5g", "LF boost" },
+        { "WTS boost, any level", "wtb boost to 40", "WTS boost, any level, dont be shy", "WTB a carry, who has time", "WTS quick leveling, whisper for info", "wts aoe leveling" },
+        { "WTB carry bags", "WTS [Carry Bag] 5g", "LF boost", "quick leveling is a myth" },
     },
     goods_craft = {
         { "WTS Pattern: Sample Robe", "wtb plans for Sample Blade", "WTS Formula: Enchant Sample", "wts enchanting mats", "WTB carry bags",
@@ -316,7 +325,8 @@ test("defaults_forever_table", function()
         },
         portals = {
             { "Portals to every city, 1g, pst", "LF port, uc to org", "buying a portal", "FREE portals at the fountain", "any portals to stormwind" },
-            { "where is the portal to stormwind", "that portal was closed", "I dont need any portal, pst me your recipe", "LFM, portal after", "selling runes of portals" },
+            { "where is the portal to stormwind", "that portal was closed", "I dont need any portal, pst me your recipe", "LFM, portal after", "selling runes of portals",
+              "Mock crafts, pst, I port to you" },
         },
         food_wts = {
             { "WTB 55 water", "wtb magewater", "wtb mage water, is there a mage in sw", "wts water, who is thirsty" },
@@ -333,6 +343,18 @@ test("defaults_forever_table", function()
         goods_service_priced = {
             { "I want to sell runes of portals, 1g each", "selling water walking potions 50s, who needs one" },
             { "I want to sell runes of portals", "is the vendor selling runes of portals for 1g", "WTS runes of portals 1g" },
+        },
+        summons_tour = {
+            { "LF a bag tour for my alt", "bag world tour, whisper me", "selling a bag tour" },
+            { "is the sleeping bag tour worth it", "the sleeping bag tour took me all night", "why is he selling a sleeping bag tour" },
+        },
+        summons_tour_wts = {
+            { "WTB bag tour, dont be shy", "wts one bag world tour" },
+            { "LF a bag tour", "WTB sleeping bag" },
+        },
+        crafting_mats_wts = {
+            { "WTB Sample Blade, my mats", "WTS Sample Robe, your mats, who needs one" },
+            { "WTB Sample Blade", "wts fiery, ur mats", "WTS crusader, your mats", "WTS Pattern: Sample Robe, your mats", "my mats are in the mail" },
         },
         food = {
             { "buying 55 water", "Free water and food at the fountain", "LF mage water 1g", "conjured food, tips welcome" },
@@ -369,8 +391,9 @@ test("defaults_forever_table", function()
         },
         group_raids = {
             { "LF heals for hyjal tonight", "naxx tonight, need 2 healers", "LF priest for naxx", "anyone keen for a wsg premade",
-              "Barrow Deeps Sunday 8pm, 1SR MS > OS, sign up", "lf warlock barrow deeps", "looking for one mage for ony, pst" },
-            { "wtb a summon near hyjal", "LF hyjal port", "WTS Head of Onyxia", "ony was fun", "how long is hyjal", "LF onyxia buff", "LF sum hyjal" },
+              "Barrow Deeps Sunday 8pm, 1SR MS > OS, sign up", "forming a premade for sample island", "any pvp premade?", "sample premade, pst for inv", "lf warlock barrow deeps", "looking for one mage for ony, pst" },
+            { "wtb a summon near hyjal", "LF hyjal port", "WTS Head of Onyxia", "ony was fun", "how long is hyjal", "LF onyxia buff", "LF sum hyjal",
+              "they are forming a premade again", "that pvp premade was rude", "lost to a premade group" },
         },
         group_roles = {
             { "LF tank, we are full after that", "LF 2 healers", "looking for one more dps", "lf heals" },
@@ -390,7 +413,10 @@ test("defaults_forever_table", function()
         ["LF healer for a guild run, ony"] = "groups", ["LF1M heals can summon, hyjal"] = "groups",
         ["WTS linen cloth, cheap, gold only"] = "goods", ["WTS [Rune of Portals] x20"] = "goods", ["WTB carry bags"] = "goods",
         ["WTS boost, any level, dont be shy"] = "boosts", ["LFM strat live, orb is reserved"] = "groups", ["wtb sum feralas"] = "summons",
-        ["LF sum tanaris"] = "summons" }) do
+        ["LF sum tanaris"] = "summons", ["wtb a bag tour"] = "summons", ["WTS fiery, 2g, ur mats"] = "enchanting", ["LF fiery, my mats"] = "enchanting",
+        ["WTB Sample Blade, my mats"] = "crafting", ["WTS quick leveling, any class"] = "boosts",
+        ["selling sample trasnmute 10g"] = "crafting", ["WTS sample trasnmute"] = "crafting",
+        ["Enchanting, your mats, pst, I port to you"] = "enchanting" }) do
         local _, tags = judged(iNS, line)
         assertEqual(next(tags), want, line)
         assertEqual(next(tags, want), nil, line)
@@ -445,7 +471,7 @@ end)
 -- Goods leaves out every service, so a service somebody opens with "wts" has to have its own rule, whatever else is said.
 test("defaults_opening_word_is_never_lost", function()
     local LISTS = { shared = { "enchanting", "enchants", "profession", "craft goods", "boost" },
-        forever = { "summon", "portal", "food", "lockbox", "service goods", "dungeon", "raid" }, retail = { "runs", "raid", "raid sales", "keystone" } }
+        forever = { "bag tour", "summon", "portal", "food", "lockbox", "service goods", "dungeon", "raid" }, retail = { "runs", "raid", "raid sales", "keystone" } }
     for _, client in ipairs({ "forever", "retail" }) do
         local iNS = shippedFor(client)
         for _, set in ipairs({ LISTS.shared, LISTS[client] }) do

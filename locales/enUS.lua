@@ -175,6 +175,8 @@ L["An ad with one of these words wants something, unless it has one of the offer
 L["An ad you asked for"] = true
 L["An addon's line is neither an offer nor wanted. Take the = out."] = true
 L["An addon's own message"] = true
+L["An enchant by a short name"] = true
+L["An enchant by a short name, with WTS or WTB"] = true
 L["An enchant by its name"] = true
 L["Animation for a new ad"] = true
 L["Animation length (s)"] = true
@@ -662,8 +664,11 @@ L["Skin picker seen"] = true
 L["Skin source"] = true
 L["Skin"] = true
 L["Slash Commands"] = true
+L["Sleeping bag tours"] = true
+L["Sleeping bag tours, with WTS or WTB"] = true
 L["Something made anew"] = true
 L["Something made for you"] = true
+L["Something made for you, with WTS or WTB"] = true
 L["Something no rule knows"] = true
 L["Sort by how often it was said."] = true
 L["Sort by side: offers, then wanted, then ads that show neither."] = true

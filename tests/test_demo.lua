@@ -299,7 +299,7 @@ test("demo: test mode shows what the Rules tab can say", function()
     iNS.ToggleTestMode()
     iNS.Tabs.Select("rules")
     local pane = iNS.Window.Frame().panes.rules
-    pane.list.frame:__setGeom(230, 1200)
+    pane.list.frame:__setGeom(230, 1500)
     pane.list:Resize()
     local off, unsaved = 0, 0
     for _, row in ipairs(pane.list.rows) do
