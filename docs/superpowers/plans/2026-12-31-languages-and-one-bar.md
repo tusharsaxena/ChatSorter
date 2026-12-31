@@ -192,4 +192,4 @@ This run made: the branches `feat/2026-12-31-languages-one-bar`, `build/2026-12-
 | M1: CS-L1 to CS-L3, CS-B1 to CS-B3, both reviewed and fixed | 2026-12-31 | the merge CS-M1 | 738 passed, 0 failed, 1 skipped on both clients; luacheck 0/0; perf 0 over |
 | M2: CS-K1, CS-R1, CS-R2, both reviewed and fixed | 2026-12-31 | the merge CS-M2 | 787 passed, 0 failed, 1 skipped on both clients; luacheck 0/0; perf 0 over |
 | M3: CS-END (as CS-DOCS, CS-REVIEW, CS-VFY, CS-GATE) | 2026-12-31 | the commit CS-GATE | 795 passed, 0 failed, 1 skipped on both clients; luacheck 0/0; perf 0 over; CCN at most 15 |
-| Owner tries it and says merge | | | |
+| Owner says merge | 2026-12-31 | the merge into `master` | the word was given; the smoke-test results in `docs/smoke-tests.md` are still blank |
