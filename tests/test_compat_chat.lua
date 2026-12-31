@@ -244,3 +244,28 @@ test("compat chat: icon signs become pictures through the client, and group sign
     m.C_ChatInfo = nil
     assertEqual(ns.Compat.ChatIcons("{star} wts"), "{star} wts")
 end)
+
+test("compat_class_of: the class of a guid, nil for one the client does not know, hides or refuses", function()
+    local iNS, m = T.newAddon()
+    local answer
+    m.GetPlayerInfoByGUID = function(guid)
+        if guid == "bad" then error("no guid") end
+        return "Magier", answer
+    end
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.5, b = 0.75 } }
+    m.issecretvalue = T.isSecret
+    local Compat = iNS.Compat
+    assertEqual(Compat.ClassOf("Player-1-1"), nil)
+    answer = "MAGE"
+    assertEqual(Compat.ClassOf("Player-1-1"), "MAGE")
+    -- red under: a client call that raises taking the line with it
+    assertEqual(Compat.ClassOf("bad"), nil)
+    assertEqual(Compat.ClassOf(nil), nil)
+    assertEqual(Compat.ClassOf(T.secret("Player-1-1")), nil)
+    answer = T.secret("MAGE")
+    assertEqual(Compat.ClassOf("Player-1-1"), nil)
+    local r, g, b = Compat.ClassColor("MAGE")
+    assertEqual(r .. " " .. g .. " " .. b, "0.25 0.5 0.75")
+    assertEqual(Compat.ClassColor("SAMPLE"), nil)
+    assertEqual(Compat.ClassColor(nil), nil)
+end)

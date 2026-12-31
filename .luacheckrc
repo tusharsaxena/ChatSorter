@@ -21,7 +21,7 @@ read_globals = {
   "debugstack", "EnumerateFrames", "GetChannelList", "C_ChatInfo", "EventRegistry",
   "GetTime",                    -- modules/Probe.lua, modules/Listen.lua, modules/AddonLines.lua
   -- core/CompatChat.lua: who said a line, the time, the client's error display
-  "C_FriendList", "C_BattleNet", "UnitGUID", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
+  "C_FriendList", "C_BattleNet", "UnitGUID", "GetPlayerInfoByGUID", "RAID_CLASS_COLORS", "IsGuildMember", "IsGUIDInGroup", "GetServerTime", "time", "geterrorhandler",
   -- core/CompatChat.lua: what a click on the board reaches
   "ChatFrame_SendTell", "C_PartyInfo", "InviteUnit", "BetterWho", "SetItemRef", "Menu", "RegionalUniqueNamesEnabled",
   "ColorPickerFrame",           -- core/CompatChat.lua: a tag's color

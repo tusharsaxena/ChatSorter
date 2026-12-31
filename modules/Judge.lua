@@ -248,7 +248,7 @@ local cleaned      -- filled again for every message
 local function judge(msg)
     if not seam.watched(msg) then return PASS end
     if NS.Store.IsMuted(msg.sender) and seam.known(msg) ~= "self" then
-        NS.Store.CountMuted(msg.sender)
+        NS.Store.CountMuted(msg.sender, NS.Compat.ClassOf(msg.guid))
         return MUTED
     end
     cleaned = NS.Clean.Text(msg.raw, cleaned)
@@ -257,6 +257,7 @@ local function judge(msg)
     if #hits == 0 and not script then return PASS, cleaned end
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
+    msg.class = NS.Compat.ClassOf(msg.guid)
     local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits, script), now, script)
     local verdict = verdictOf(row, known, quiet)
     if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end

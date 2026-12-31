@@ -50,13 +50,7 @@ function Broker.Object() return object end
 -- THE TITLE
 -- ---------------------------------------------------------------------------------------------
 
--- `words` in a color. A bar in them is shown as one, so that they bring no code of their own.
-local function colored(words, r, g, b)
-    words = words:gsub("|", "||")
-    if not r then return words end
-    local function byte(v) return math.floor(v * 255 + 0.5) end
-    return ("|cff%02x%02x%02x%s|r"):format(byte(r), byte(g), byte(b), words)
-end
+local function colored(...) return NS.UI.Colored(...) end
 
 -- The first `most` characters. A character may be more than one byte, and each after its first is from 0x80 to 0xBF.
 local function cut(text, most)
@@ -78,7 +72,7 @@ local SAYS = {
         if not row then return newWords(n) end
         local name, text = NS.Fresh.Words(row)
         text = cut(text, c.letters)
-        if c.name and name ~= "" then text = colored(name, NS.SkinColor("text.heading")) .. ": " .. text end
+        if c.name and name ~= "" then text = colored(name, NS.UI.NameColor(NS.UI.ClassOf(row))) .. ": " .. text end
         return n > 0 and n .. " " .. text or text
     end,
     tags = function(c)

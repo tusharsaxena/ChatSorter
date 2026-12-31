@@ -17,7 +17,7 @@ record each on its own `Result:` line.
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
 | PANEL-1..10 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..5 | [Window](#window) | Opening, moving, folding, the lock, Escape, the smallest size in several skins. WIN-4 is retired |
-| BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| BOARD-1..12 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..13 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export, rules for other addons, a price in a rule |
 | SHARE-1..2 | [Import](#import) | Unsaved changes to a rule that an import changes, and a long string |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
@@ -270,6 +270,13 @@ bar and at a button → every tooltip is beside or above what you point at, whol
 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
+
+**BOARD-12. Class colors.** Client: both. With new ads on the board, look at the players' names there, in the open ad at the right, on the ticker, on its card, and on the ring's list
+→ each is in the color of its class, the same as in chat. Log out and in → the ads that are left keep their colors. Mute one → the name on the Muted tab has the color too. Switch the skin → the
+colors stay. Test mode → the made-up players have class colors.
+
+- Result (Retail):
+- Result (WoW Forever):
 
 ## Rules tab
 
@@ -899,6 +906,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-None. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+BOARD-12, which is new. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.

@@ -315,6 +315,25 @@ function Compat.KnownSender(guid, counts)
     return nil
 end
 
+--- The class of the player behind a guid, as the client names it in every language ("MAGE"), or nil when it does not know, or hides it. It knows
+--- whoever spoke in chat in this session.
+--- @return string|nil
+function Compat.ClassOf(guid)
+    if isSecret(guid) or type(guid) ~= "string" or guid == "" or not GetPlayerInfoByGUID then return nil end
+    -- one that is no player's may raise
+    local ok, _, class = pcall(GetPlayerInfoByGUID, guid)
+    if not ok or isSecret(class) or type(class) ~= "string" or class == "" then return nil end
+    return class
+end
+
+--- The color the game gives a class, or nil.
+--- @return number|nil, number|nil, number|nil
+function Compat.ClassColor(class)
+    local c = class and type(RAID_CLASS_COLORS) == "table" and RAID_CLASS_COLORS[class]
+    if not c then return nil end
+    return c.r, c.g, c.b
+end
+
 --- The time in seconds, which goes on counting between sessions: the server's, else the computer's.
 --- @return number
 function Compat.ServerTime()

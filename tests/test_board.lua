@@ -560,3 +560,61 @@ test("board: in a simulation nothing is sent and nobody is invited", function()
     iNS.Sim:Stop()
     assertEqual(#did, 0)
 end)
+
+test("board: a player's name is in the color of their class, here, on the Muted tab, in a notification and in what is printed", function()
+    local iNS, file, _, _, m = fresh({ mock = function(mock)
+        mock.RAID_CLASS_COLORS = { MAGE = { r = 0, g = 0.5, b = 1 }, ROGUE = { r = 1, g = 1, b = 0 } }
+        mock.GetPlayerInfoByGUID = function(guid) return "", guid == "Player-1-2" and "ROGUE" or nil end
+    end })
+    local colors = setmetatable({}, { __mode = "k" })
+    local function watch(label) rawset(label, "SetTextColor", function(self, r, g, b) colors[self] = r .. " " .. g .. " " .. b end) end
+    local view = open(iNS)
+    local byName = {}
+    file("Mocka-Samplerealm", "wts a", 0, { class = "MAGE" })
+    file("Mockb-Samplerealm", "wts b", 1, { guid = "Player-1-2" })      -- filed before there were classes
+    file("Mockc-Samplerealm", "wts c", 2)
+    for _, row in ipairs(view.list.rows) do watch(row.player) end
+    watch(view.detail.name)
+    iNS.Board.Refresh()
+    iNS.Board.Select(iNS.Board.Items()[1].id)
+    iNS.Tabs.Paint()
+    local function read()
+        for _, row in ipairs(view.list.rows) do if row.ad then byName[row.player:GetText()] = colors[row.player] end end
+    end
+    read()
+    assertEqual(byName.Mocka, "0 0.5 1")
+    assertEqual(byName.Mockb, "1 1 0")
+    assertEqual(byName.Mockc, nil, "none is known: the label keeps the skin's color")
+    -- red under: the color of the name that was on the label before
+    iNS.Board.SortBy("player")
+    iNS.Board.SortBy("player")
+    iNS.Tabs.Paint()
+    read()
+    local r, g, b = iNS.SkinColor("text.heading")
+    for _, line in ipairs(view.list.rows) do
+        if line.ad and line.ad.sender:find("Mockc") and colors[line.player] then assertEqual(colors[line.player], r .. " " .. g .. " " .. b) end
+    end
+    assertEqual(byName.Mocka .. "; " .. byName.Mockb, "0 0.5 1; 1 1 0")
+    assertEqual(colors[view.detail.name], "0 0.5 1")
+    -- a label by itself
+    local label = iNS.UI.Label(view.detail, "heading")
+    watch(label)
+    iNS.UI.SetName(label, "Mocka", "MAGE")
+    iNS.UI.SetName(label, "Mockc", nil)
+    assertEqual(colors[label], r .. " " .. g .. " " .. b)
+    local row
+    for _, ad in ipairs(iNS.Board.Items()) do if ad.sender == "Mocka-Samplerealm" then row = ad end end
+    assertEqual(iNS.Notify.Words({ row = row.id }), "|cff0080ffMocka|r: wts a")
+    -- said again by a client that does not know: it keeps the class
+    file("Mocka-Samplerealm", "wts a", 0)
+    assertEqual(row.class, "MAGE")
+    iNS.Store.Mute("Mocka-Samplerealm")
+    assertEqual(iNS.Store.MutedClass("Mocka-Samplerealm"), "MAGE")
+    -- a name that was typed gets its class when it is next heard
+    iNS.Store.Mute("Mockd-Samplerealm")
+    assertEqual(iNS.Store.MutedClass("Mockd-Samplerealm"), nil)
+    iNS.Store.CountMuted("Mockd-Samplerealm", "ROGUE")
+    assertEqual(iNS.Store.MutedClass("Mockd-Samplerealm"), "ROGUE")
+    m.RAID_CLASS_COLORS = nil
+    assertEqual(iNS.UI.NameWords("Mocka", "MAGE"), "Mocka")
+end)

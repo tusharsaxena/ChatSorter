@@ -69,7 +69,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- CS-T1 gave the page's tabs their new settings: an animation for each button, the growth direction, the ticker's side, and on the broker's the name, a
 -- switch for each kind of alert, the width and the order. settingsFloatTabs draws them. CS-T2 gave each button's tab three sliders more, for the length, the
 -- times and the strength of its animation, and floatBurst40 starts those itself where the client did (modules/Motion.lua); what is left in floatMotionTick is
--- the double's own record of each point that is set.
+-- the double's own record of each point that is set. The names of test mode's people are in the color of their class, which is one call more for
+-- testModeToggle: a name is colored only when the label had another color.
 -- A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -79,7 +80,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 949500, api = 137 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 949500, api = 140 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and

@@ -82,7 +82,7 @@ local function bindRow(view, row, index)
     row.ad = ad
     if not ad then return end
     local look, old, age = Board.Look(ad), Board.AgeOf(ad)
-    row.player:SetText(look.name)
+    NS.UI.SetName(row.player, look.name, NS.UI.ClassOf(ad))
     row.side:SetSide(ad.side)
     row.message:SetText(look.line)
     row.price:SetText(ad.price or "")
@@ -318,7 +318,7 @@ local function paintDetail(view)
     d.on:SetShown(row ~= nil)
     if not row then return end
     local look, _, age = Board.Look(row), Board.AgeOf(row)
-    d.name:SetText(look.full)
+    NS.UI.SetName(d.name, look.full, NS.UI.ClassOf(row))
     d.message:SetText(NS.Compat.ChatIcons(NS.Clean.Shown(row.raw)))
     fitMessage(d)
     if d.fitted ~= row.raw then

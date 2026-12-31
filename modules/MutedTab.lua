@@ -76,7 +76,7 @@ local function bindRow(row, index)
     local mute = mutes[index]
     row.key, row.who, row.index = mute and mute.key, mute and mute.name, index
     if not mute then return end
-    row.name:SetText(mute.name)
+    UI.SetName(row.name, mute.name, Store.MutedClass(mute.key))
     row.long:Set(mute.session and "session" or "always")
     row.stopped:SetText(tostring(mute.stopped))
     paintRow(row)
@@ -111,7 +111,8 @@ end
 
 --- Unmute one of the list, by the mute's key; `name` is for saying so.
 function Tab.Unmute(key, name)
-    if Store.Unmute(key) then say(L["%s is not muted any more."]:format(name)) end
+    local class = Store.MutedClass(key)
+    if Store.Unmute(key) then say(L["%s is not muted any more."]:format(UI.NameWords(name, class))) end
     Tab.Repaint()
 end
 

@@ -93,7 +93,8 @@ end
 local function unmute(who)
     if NS.IsStoodDown() then return end
     endDemo()
-    if NS.Store.Unmute(who) then NS.Print(L["%s is not muted any more."]:format(who)) end
+    local class = NS.Store.MutedClass(who)
+    if NS.Store.Unmute(who) then NS.Print(L["%s is not muted any more."]:format(NS.UI.NameWords(who, class))) end
     NS.MutedTab.Repaint()
 end
 

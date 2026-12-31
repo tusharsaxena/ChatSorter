@@ -254,6 +254,14 @@ the check is off because the tag was removed or every script is off. The setting
 - In test mode and the simulator the change goes to the made-up world's copy of the settings and is not kept.
 - Its page is made when it is first looked at, so the tab opens as fast as before.
 
+## The color of a name
+
+A player's name is in the color of their class wherever it stands: on the board, the Muted tab, the floating buttons and their lists, the broker's title, the notifications
+and what is printed. The judge asks the client for the class of the sender's `guid` when it files an ad (`NS.Compat.ClassOf`), and the row keeps it, since the client only knows
+those it met in this session. `NS.UI.SetName` writes a name on a label and `NS.UI.NameWords` puts one in a line of text. The colors are the client's own
+`RAID_CLASS_COLORS`. A class that is not known or that the client hides leaves the skin's heading color, as does an addon's name. In test mode and in a simulation the
+classes are those of the library's made-up people.
+
 ## The Muted tab
 
 `modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch
@@ -567,7 +575,7 @@ stays, without a number, once it was seen. With the addon off it says `off`. A s
 - **When it is written.** Only when it changes, and no sooner than a fifth of a second after the last time (`Broker.EVERY_S`), whoever asks: an ad, an alert, a setting or a skin. Every write
   makes each bar draw. Going off, coming back, and test mode coming or going are at once.
 - **Letters** are characters, not bytes, and are counted in the ad alone, without the name and the dots. The ad is in plain words (`NS.Fresh.Words`), so the only color codes are the addon's: the
-  skin's heading color for a name, a tag's for its name and a kind's for an alert.
+  class's color for a name, or the skin's heading color, a tag's for its name and a kind's for an alert.
 - **The list** is the ring's (`NS.FreshList`), toward the middle of the screen, with the tags, the ads or both. The object has `OnEnter` and `OnLeave` and no `OnTooltipShow`, or some
   bars would show two. A bar that ignores `OnEnter` shows no list. It opens while the notification list is open too, where the ring's does not.
 

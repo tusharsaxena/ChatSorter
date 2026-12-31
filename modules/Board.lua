@@ -437,10 +437,13 @@ end
 -- WHAT CAN BE DONE WITH A ROW
 -- ---------------------------------------------------------------------------------------------
 
+-- The name of a row's player, for a line in chat.
+local function nameIn(row) return NS.UI.NameWords(lookOf(row).name, NS.UI.ClassOf(row)) end
+
 -- Whether the row is one of test mode's or a simulation's, and the line that says why nothing is done with its player.
 local function isMadeUp(row)
     if not NS.World.Kind() then return false end
-    NS.Print(L["%s is made up, so there is nobody to whisper, invite or look up."]:format(lookOf(row).name))
+    NS.Print(L["%s is made up, so there is nobody to whisper, invite or look up."]:format(nameIn(row)))
     return true
 end
 
@@ -461,7 +464,7 @@ end
 function Board.OpenCard(row)
     if isMadeUp(row) then return end
     if not Compat.OpenPlayerCard(row.sender) then
-        NS.Print(L["Better Who could not show %s. It may be turned off."]:format(lookOf(row).name))
+        NS.Print(L["Better Who could not show %s. It may be turned off."]:format(nameIn(row)))
     end
 end
 
@@ -477,7 +480,7 @@ end
 --- Mute the row's player, for good or with `brief` for this session.
 function Board.Mute(row, brief)
     if not Store.Mute(row.sender, brief) then return end
-    NS.Print((brief and L["%s is muted until you log out."] or L["%s is muted."]):format(lookOf(row).name))
+    NS.Print((brief and L["%s is muted until you log out."] or L["%s is muted."]):format(nameIn(row)))
     draw(true)
 end
 

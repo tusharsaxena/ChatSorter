@@ -424,3 +424,22 @@ test("list: it opens where there is room, toward the middle for a bar", function
     assertEqual(iNS.FreshList.Frame().__at[1], "TOP")
     scr.restore()
 end)
+
+test("list: who said it is in the color of their class, on the list, the ticker, its card and in the broker's title", function()
+    local iNS, w, m = fresh()
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0, g = 0.5, b = 1 } }
+    m.GetPlayerInfoByGUID = function() return "", "MAGE" end
+    local Float, at = iNS.Float, {}
+    local set3 = iNS.UI.SetName
+    iNS.UI.SetName = function(label, name, class) at[label] = name .. " " .. tostring(class) return set3(label, name, class) end
+    set(iNS, "ticker.on", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local ticker = Float.Frame("ticker")
+    enter(w.ring)
+    assertEqual(at[lines(iNS)[1].name], "Mocka: MAGE")
+    assertEqual(at[ticker.name], "Mocka MAGE")
+    iNS.AdCard.Enter(ticker)
+    assertEqual(at[iNS.AdCard.Frame().name], "Mocka MAGE")
+    for _, row in pairs(iNS.Fresh.Latest(1)) do assertEqual(row.class, "MAGE") end
+end)

@@ -28,6 +28,12 @@ NS.SimSeam:SetProvider("KnownSender", function(live, guid, counts)
     return guid == FRIEND and not (counts and counts.friend == false) and "friend" or nil
 end)
 
+NS.SimSeam:SetProvider("ClassOf", function(live, guid)
+    if type(guid) ~= "string" or guid:sub(1, #GUID) ~= GUID then return live(guid) end
+    local who = NS.Demo.People(12)[guid == FRIEND and 5 or tonumber(guid:sub(#GUID + 1))]
+    return who and who.classFile
+end)
+
 -- One of the made-up people, by number.
 local function person(session, i)
     session.csPeople = session.csPeople or NS.Demo.People(12)

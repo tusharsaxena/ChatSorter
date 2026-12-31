@@ -264,6 +264,8 @@ function Store.File(msg, cleaned, tags, now, script)
     if isNew then row = newRow(key, msg, now, tags, script) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
     row.raw, row.price, row.guid = msg.raw, cleaned.price, msg.guid or row.guid
+    local class = msg.class or row.class
+    if row.class ~= class then row.class = class end
     row.side = msg.kind ~= "addon" and NS.Side.Of(cleaned) or nil      -- an addon neither offers nor wants
     if row.script ~= script then row.script = script end      -- naming a field a row has not makes room for it, also with nil
     if not row.tagged then row.tags = tags end
@@ -544,9 +546,11 @@ end
 function Store.IsMuted(sender) return muteOf(sender) ~= nil end
 
 --- Note that a muted player's message was stopped.
-function Store.CountMuted(sender)
+function Store.CountMuted(sender, class)
     local mute = muteOf(sender)
-    if mute then mute.stopped = mute.stopped + 1 end
+    if not mute then return end
+    mute.stopped = mute.stopped + 1
+    if class and not mute.class then mute.class = class end
 end
 
 -- `who` is a name, or the key of a mute from Store.Mutes: a name alone would mean someone of this realm.
@@ -557,6 +561,20 @@ end
 --- Whether a name as chat writes it is the player's own character.
 function Store.IsOwn(name) return personKey(name) == personKey(NS.db.keys.char) end
 
+-- The class of a player with an ad on the board, or nil.
+local function classOf(key)
+    open()
+    local list = bySender[key]
+    return list and NS.UI.ClassOf(list[#list])
+end
+
+--- The class of someone who is muted, by name or by the key of their mute, or nil.
+function Store.MutedClass(who)
+    local key = keyOf(who)
+    local mute = NS.World.Db().global.mutes[key] or muted[key]
+    return mute and mute.class
+end
+
 --- Mute a player, by name or by the key of their mute, for good, or with `brief` for this session; the later choice
 --- holds. False when that is no name.
 function Store.Mute(who, brief)
@@ -565,7 +583,7 @@ function Store.Mute(who, brief)
     local mute = NS.World.Db().global.mutes[key] or muted[key]
     if not mute then
         local name = who:match("^%s*(.-)%s*$")
-        mute = { name = name, realm = not name:find("-", 1, true) and NS.db.keys.realm or nil, stopped = 0 }
+        mute = { name = name, realm = not name:find("-", 1, true) and NS.db.keys.realm or nil, stopped = 0, class = classOf(key) }
     end
     NS.World.Db().global.mutes[key] = not brief and mute or nil
     muted[key] = brief and mute or nil
