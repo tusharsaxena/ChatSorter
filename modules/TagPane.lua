@@ -105,6 +105,7 @@ local function remove()
     local text = L["Remove %s? The ads on the board lose this tag for good."]:format(tag.name)
     local off = NS.Rules.OnlyWith(tag.id)
     if off > 0 then text = text .. " " .. L["Rules that are switched off, because they give no other tag: %d."]:format(off) end
+    if tag.id == NS.Judge.LANGUAGE_TAG then text = text .. " " .. L["The language filter is off until you put the tag back."] end
     if not tag.shipped then text = text .. " " .. L["The tag cannot be brought back."] end
     UI.Ask(text, function()
         dropDraft(tag.id)
@@ -177,7 +178,6 @@ local function build(parent)
     p.gone = UI.Label(f, "muted", { wrap = true })
     p.gone:SetPoint("TOPLEFT", f, "TOPLEFT", X, -4)
     p.gone:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -4)
-    p.gone:SetText(L["You removed this tag. It came with the addon, so it can be put back. The rules that gave it will give it again."])
     p.back = UI.Button(f, 100, L["Put it back"], putBack, { primary = true })
     p.back:SetPoint("TOPLEFT", p.gone, "BOTTOMLEFT", 0, -10)
     made = p
@@ -186,7 +186,7 @@ end
 
 -- The rules that give the tag, by name.
 local function usedBy(id)
-    if id == "addons" then return L["What other addons print gets this tag by itself."] end
+    if id == NS.Judge.LANGUAGE_TAG then return L["A message in another script gets this tag by itself. Languages, above the table, says which scripts count."] end
     local names, more = {}, 0
     for _, rule in ipairs(NS.Rules.All("rules")) do
         for _, tag in ipairs(rule.tags) do
@@ -198,6 +198,14 @@ local function usedBy(id)
     return L["Given by: %s"]:format(table.concat(names, ", "))
 end
 
+-- What the pane says of a tag that was removed.
+local function goneText(id)
+    if id == NS.Judge.LANGUAGE_TAG then
+        return L["You removed this tag, and the language filter is off without it. It came with the addon, so it can be put back."]
+    end
+    return L["You removed this tag. It came with the addon, so it can be put back. The rules that gave it will give it again."]
+end
+
 local usedId, usedAt, usedText      -- the last answer, good until a rule or a tag changes
 
 local function paint(p)
@@ -207,7 +215,10 @@ local function paint(p)
     p.back:SetShown(tag ~= nil and gone)
     if not tag or gone then
         p.nameKey = nil
-        if gone then dropDraft(tag.id) end      -- an import may have removed it, not the button here
+        if gone then
+            dropDraft(tag.id)      -- an import may have removed it, not the button here
+            p.gone:SetText(goneText(tag.id))
+        end
         return
     end
     paintName(p, tag)

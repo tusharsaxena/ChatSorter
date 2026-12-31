@@ -154,6 +154,23 @@ add({ path = "watch.channels", page = "chat", group = PR.WATCHED, subgroup = CLO
     set = function(v) NS.Listen.SetChannels(type(v) == "table" and v or {}) end,
     onChange = onWatch })
 
+-- The language filter's, which the window's Tags tab draws. The next message is judged by them, and learning looks through what
+-- it holds within the minute; an open window is drawn anew.
+local function language(row)
+    row.page, row.group, row.skipRender = "chat", PR.WATCHED, true
+    row.onChange = function() NS.Window.Render() end
+    return row
+end
+for _, key in ipairs(NS.Script.KEYS) do
+    local name = NS.Script.NAMES[key]
+    add(switch(language({ path = "languages." .. key, default = P.languages[key], label = name }),
+        L["Gives messages in %s letters the tag Other languages."]:format(name)))
+end
+add(language({ path = "languages.share", type = "number", min = 0.1, max = 1, step = 0.05, default = P.languages.share,
+    label = L["Share of the letters"],
+    desc = tip(L["How many of a message's letters must be in the scripts that are on for it to get the tag Other languages: 0.1 is 10%, 1 is all of them."],
+        P.languages.share) }))
+
 add(switch({ path = "chatMenu", page = "chat", group = PR.WATCHED, subgroup = L["Right-click menu"], default = P.chatMenu,
     label = L["Show Filter and Mute in the chat menu"] },
     L["Adds two entries to the menu you get by right-clicking a player's name in chat. Filter starts a rule from the message, and Mute opens the Muted tab with the name filled in. A whisper is never read, so it has no Filter."]))

@@ -1,6 +1,6 @@
 local _, NS = ...
--- modules/RuleFrom.lua — NS.RuleFrom: a rule made from one chat message, for the player to finish. No frame and no client
--- call. How the words are picked: docs/data-flow.md, "The chat menu".
+-- modules/RuleFrom.lua — NS.RuleFrom: a rule made from one chat message, or from one line an addon printed, for the player to
+-- finish. No frame and no client call. How the words are picked: docs/data-flow.md, "The chat menu".
 --
 -- NO PLAYER'S NAME BECOMES A CONDITION: not the sender's, not the player's own, not one in a link or after "whisper", and
 -- none of those who spoke lately.
@@ -167,7 +167,7 @@ local function readWords(raw, c, sender)
             if standsAt(list, at, words) then for i = at, at + #words - 1 do list[i].linked = true end end
         end
     end
-    markNames(list, raw, c.set, #name > 1)
+    markNames(list, raw, c.set, NS.Compat.ClientKey() == "forever")
     return list
 end
 
@@ -285,6 +285,8 @@ local function make(raw, sender)
     return tried(terms, NS.Side.Of(c), c) or tried(terms, nil, c), terms, c
 end
 
+local function nameOf(terms) return (table.concat(terms, " "):gsub("^%l", string.upper)) end
+
 -- The tag of the first rule that has the message already, else the one learning would guess.
 local function tagFor(cond, c)
     local hit = NS.Rules.Match(c, nil, true)[1]
@@ -303,5 +305,18 @@ function From.IsPossible(raw, sender) return make(raw, sender) ~= nil end
 function From.Message(raw, sender)
     local cond, terms, c = make(raw, sender)
     if not cond then return nil end
-    return { name = (table.concat(terms, " "):gsub("^%l", string.upper)), cond = cond, tags = { tagFor(cond, c) } }
+    return { name = nameOf(terms), cond = cond, tags = { tagFor(cond, c) } }
+end
+
+--- The same for a line an addon printed, a rule for that addon alone. The addon's own name is none of its words. It has no tag:
+--- "Everything addons print" has caught the line already, and a rule with that one's tag would change nothing. A line with nothing
+--- to look for makes a rule for all the addon prints.
+--- @param raw string
+--- @param addon string its folder
+--- @return table
+function From.Line(raw, addon)
+    local c = NS.Clean.Text(raw)
+    local terms = termsOf(readWords(raw, c, (addon:gsub("%-", " "))), raw)
+    local cond = terms and tried(terms, nil, c)
+    return { name = cond and nameOf(terms) or addon, source = "addon", addons = { addon }, cond = cond or { any = {}, none = {} }, tags = {} }
 end

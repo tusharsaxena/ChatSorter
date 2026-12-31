@@ -27,13 +27,17 @@ C.LOGO_ICON_PATH = ("Interface\\AddOns\\%s\\media\\logos\\%s.logo.128.tga")
 -- LibDBIcon's own `global.minimap.hide`; the row's get/set invert onto it.
 C.MINIMAP_PATH = "global.minimap.shown"
 
+-- The script a game client is itself in, by its locale: a key of NS.Script.KEYS (modules/Script.lua). The language filter
+-- starts with that one off (defaults/Profile.lua).
+C.OWN_SCRIPT = { ruRU = "cyrillic", zhCN = "chinese", zhTW = "chinese", koKR = "korean" }
+
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the Chat Sorter window (modules/Window.lua), toplevel, clamped;
 --              its title-bar marks + CHROME and its test and sim strips + OVERLAY over the window's own level
---   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped; the numbers and dots on them
---              + OVERLAY over their own level, their test and sim strips the library's five
---   T3 popup   HUD_POPUP, HIGH: the ring's list of the latest ads (modules/FloatRing.lua), clamped, takes no mouse
+--   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped, the ring + RING so that the
+--              joined ticker starts under it; the numbers and dots on them + OVERLAY over their own level, their test and sim strips the library's five
+--   T3 popup   HUD_POPUP, HIGH: the list of new ads on the ring (modules/FreshList.lua), clamped, takes the mouse while it is open
 --   T8 popup   POPUP, FULLSCREEN_DIALOG: the notification list (modules/NotifyList.lua), clamped, gone at the next press outside
 --   on the minimap button, in its strata, + OVERLAY over its level: the dots (modules/NotifyDots.lua)
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console, the perf
@@ -41,7 +45,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- panel and the toast HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW_PERSISTENT = "MEDIUM", POPUP = "FULLSCREEN_DIALOG" },
-    LEVEL  = { OVERLAY = 4, CHROME = 10 },
+    LEVEL  = { RING = 1, OVERLAY = 4, CHROME = 10 },
 }
 
 -- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), what it first opens at and the

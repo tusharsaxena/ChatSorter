@@ -31,6 +31,8 @@ local SHARED = {
     { "Selling bags with 16 slots, 3g", { "goods" }, 25 * MINUTE, "#samplemarket" },
     { "WTS herbs and ore, all of it must go", { "goods" }, 2 * HOUR, "trade", 7 },
     { "Buying old books, any amount", { "goods" }, 26 * HOUR, "trade" },
+    -- "Selling cloth, cheap": the language filter gives the tag
+    { "Продам ткань, дешево", { "languages" }, 15 * MINUTE, "general", 3 },
 }
 local OWN = {
     forever = {
@@ -53,9 +55,11 @@ local OWN = {
         { "Taking crafting orders, all plate and weapons", { "orders" }, 7 * MINUTE, "services", 6 },
     },
 }
+-- { text, its tags, seconds ago, how often }, the error last: the warning is about it
 local PRINTED = {
-    { "SampleAddon: 12 samples sorted", 4 * MINUTE, 3 },
-    { "SampleAddon: could not read the list of samples", 6 * MINUTE },
+    { "SampleAddon: 12 samples sorted", { "addons" }, 4 * MINUTE, 3 },
+    { "SampleAddon 2.1 loaded, type /sample for options", { "addons", "addon_startup" }, 30 * MINUTE },
+    { "SampleAddon: could not read the list of samples", { "addons", "addon_errors" }, 6 * MINUTE },
 }
 
 --- What the simulator says, by its steps (modules/SimScenario.lua). `unknown` are lines no rule knows, all about one thing.
@@ -89,9 +93,9 @@ end
 
 -- File an ad as often as it was said, a minute apart, the last time `ago` seconds from `now`. Answers its row.
 local function file(msg, tags, ago, times, now)
-    local cleaned, row = NS.Clean.Text(msg.raw), nil
+    local cleaned, script, row = NS.Clean.Text(msg.raw), NS.Judge.ScriptOf(msg.raw), nil
     tags = present(tags)
-    for i = times - 1, 0, -1 do row = NS.Store.File(msg, cleaned, tags, now - ago - i * MINUTE) end
+    for i = times - 1, 0, -1 do row = NS.Store.File(msg, cleaned, tags, now - ago - i * MINUTE, script) end
     return row
 end
 
@@ -136,7 +140,7 @@ function Demo.Fill(db)
     end
     muteTwo(people, now)
     local line
-    for _, said in ipairs(PRINTED) do line = file({ kind = "addon", addon = ADDON, raw = said[1] }, { "addons" }, said[2], said[3] or 1, now) end
+    for _, said in ipairs(PRINTED) do line = file({ kind = "addon", addon = ADDON, raw = said[1] }, said[2], said[3], said[4] or 1, now) end
     db.global.learned.open[1], db.global.learned.lastId = suggestion(now), 1
     showRules()
 

@@ -1,13 +1,13 @@
 local _, NS = ...
--- settings/FloatRows.lua — the settings of the Floating buttons page: what the three share, and a tab for each of them. The page is
--- settings/Pages.lua's, the frames modules/Float.lua's.
+-- settings/FloatRows.lua — the settings of the Floating buttons page: what the three share, a tab for each of them, and one for
+-- the broker. The page is settings/Pages.lua's, the frames modules/Float.lua's and the broker modules/Broker.lua's.
 --
 -- LOAD-BEARING: after settings/PageRows.lua, whose list the rows join and whose words for a tooltip it uses, and before
 -- settings/Pages.lua, which registers them.
 local PR = NS.PageRows
 local L = NS.L
 local Float = NS.Float
-local P = NS.defaults.profile.float
+local P, B = NS.defaults.profile.float, NS.defaults.profile.broker
 
 local PAGE = "floating"
 
@@ -28,6 +28,11 @@ end
 add(PR.Switch({ path = "float.dots", group = PR.GENERAL, default = P.dots, label = L["Show the alert dots"] },
     L["Shows a small dot with a number on each of them for every kind of notification that has something new. Which kinds there are, and their colors, is set on the Notifications page. A click on a dot opens the list."]))
 
+add(PR.Switch({ path = "float.join", group = PR.GENERAL, default = P.join, label = L["Join the ring and the ticker"],
+    disabledIf = function() return not (Float.Config("ring").on and Float.Config("ticker").on) end },
+    L["Makes one bar of the two: the latest ad comes out of the ring on two lines, and goes when there is no ad to show. The ring's place, scale, opacity, lock and hiding hold for the bar."],
+    L["Show the ring and Show the ticker"]))
+
 --- The tags that do not count, each id as true.
 function PR.SkippedTags()
     local out = {}
@@ -36,12 +41,13 @@ function PR.SkippedTags()
 end
 
 add({ path = "float.skip", group = PR.GENERAL, skipRender = true, type = "map", default = {}, label = L["Tags that do not count"],
-    desc = PR.Tip(L["Ads that only have these tags are not counted and not shown on the floating buttons."], L["none"]),
+    desc = PR.Tip(L["Ads that only have these tags are not counted and not shown on the floating buttons or the broker."], L["none"]),
     get = function() return PR.SkippedTags() end,
     set = function(v) NS.db.profile.float.skip = type(v) == "table" and v or {} end,
     onChange = function()
         NS.Fresh.Recount()
         Float.Sync()
+        NS.Broker.Paint()
     end })
 
 --- Let a tag count or not.
@@ -57,21 +63,30 @@ end
 
 local LOOK, CONTENT, WHEN = L["Look"], L["What it shows"], L["When it shows"]
 
--- The rows of one of them. `words`: its name in a sentence and its labels; `own(row)` adds what it alone has.
+-- What the ring decides for a ticker that is joined to it. The ticker's own is kept for when they are apart.
+local LED = { scale = true, opacity = true, lock = true, fade = true, hideCombat = true, hideInstance = true }
+
+-- The rows of one of them. `words`: its name in a sentence and its labels, and with `led` what its tooltips say of the settings the
+-- ring decides while they are joined; `own(row)` adds what it alone has.
 local function element(key, words, own)
     local c, tab = P[key], Float.NAMES[key]
     PR.FLOAT_TABS[tab] = key
     local function isOff() return not Float.Config(key).on end
+    local function isLed() return isOff() or Float.IsJoined() end
+    local function addLed(name, row)
+        if words.led and LED[name] then row.disabledIf, row.desc = isLed, row.desc .. " " .. words.led end
+        add(row)
+    end
     local function put(name, subgroup, row)
         row.path, row.group, row.subgroup, row.default = "float." .. key .. "." .. name, tab, subgroup, c[name]
         if name ~= "on" then row.disabledIf = isOff end
         return row
     end
     local function switch(name, subgroup, label, what)
-        add(PR.Switch(put(name, subgroup, { label = label }), what, name ~= "on" and words.show or nil))
+        addLed(name, PR.Switch(put(name, subgroup, { label = label }), what, name ~= "on" and words.show or nil))
     end
     local function percent(name, label, what, low, high)
-        add(put(name, LOOK, { type = "number", label = label, min = low, max = high, step = 0.05, isPercent = true,
+        addLed(name, put(name, LOOK, { type = "number", label = label, min = low, max = high, step = 0.05, isPercent = true,
             desc = PR.Tip(what, c[name] * 100 .. "%", words.show) }))
     end
     switch("on", LOOK, words.show, words.what)
@@ -93,7 +108,7 @@ end
 
 element("ring", {
     show = L["Show the ring"],
-    what = L["Shows a round button whose rim has the colors of the latest ads' tags. Click it for the board."],
+    what = L["Shows a round button whose rim has the colors of the new ads' tags. Click it for the board."],
     scale = L["Ring scale"], scales = L["Scales the ring."],
     opacity = L["Ring opacity"], opacities = L["Opacity of the ring."],
     lock = L["Lock the ring"], locks = L["Stops the ring being dragged."],
@@ -101,20 +116,22 @@ element("ring", {
     switch("number", CONTENT, L["Show the number of new ads"], L["Shows how many ads came in since you last opened the board."])
     switch("wave", CONTENT, L["Show a wave when an ad comes in"], L["Sends a ring in the tag's color outward with each new ad. Never in combat."])
     add(put("peek", CONTENT, { type = "number", widget = "Dropdown", label = L["Latest ads on hover"],
-        values = choices({ { 0, L["none"] }, { 3, "3" }, { 5, "5" } }),
-        desc = PR.Tip(L["How many of the latest ads are listed while your mouse is on the ring."], "3", needs) }))
+        values = choices({ { 0, L["none"] }, { 3, "3" }, { 5, "5" }, { 10, "10" }, { 15, "15" } }),
+        desc = PR.Tip(L["How many of the latest ads are listed while your mouse is on the ring, under the tags that have new ads. With none, no list opens."],
+            P.ring.peek, needs) }))
 end)
 
 element("ticker", {
     show = L["Show the ticker"],
-    what = L["Shows the latest ad on one line. Click it for the board on that ad."],
+    what = L["Shows the latest ad. Click it for the board on that ad."],
     scale = L["Ticker scale"], scales = L["Scales the ticker."],
     opacity = L["Ticker opacity"], opacities = L["Opacity of the ticker."],
     lock = L["Lock the ticker"], locks = L["Stops the ticker being dragged."],
+    led = L["Joined to the ring, the ticker goes by the ring's setting."],
 }, function(put, switch, needs)
-    add(put("width", LOOK, { type = "number", label = L["Ticker width (px)"], min = 180, max = 320, step = 5,
+    add(put("width", LOOK, { type = "number", label = L["Ticker width (px)"], min = 180, max = 500, step = 5,
         desc = PR.Tip(L["Width of the ticker, in pixels."], L["%d px"]:format(P.ticker.width), needs) }))
-    switch("name", CONTENT, L["Show the player's name"], L["Shows who said it in front of the ad."])
+    switch("name", CONTENT, L["Show the player's name"], L["Shows who said it, in front of the ad or, joined to the ring, under it."])
     add(put("hold", CONTENT, { type = "number", widget = "Dropdown", label = L["Keep an ad for"],
         values = choices({ { 3, L["3 seconds"] }, { 5, L["5 seconds"] }, { 0, L["until the next one"] } }),
         desc = PR.Tip(L["How long an ad stays on the ticker when no other comes in."], L["until the next one"], needs) }))
@@ -133,3 +150,43 @@ element("stack", {
         values = choices({ { "busy", L["busiest first"] }, { "newest", L["newest first"] }, { "tags", L["as on the Tags tab"] } }),
         desc = PR.Tip(L["Which tag comes first."], L["busiest first"], needs) }))
 end)
+
+-- ---------------------------------------------------------------------------------------------
+-- THE BROKER
+-- ---------------------------------------------------------------------------------------------
+
+local Broker = NS.Broker
+
+PR.BROKER = L["Broker"]
+
+local function broker(name, subgroup, row)
+    row.path, row.group, row.subgroup, row.default = "broker." .. name, PR.BROKER, subgroup, B[name]
+    row.onChange = Broker.Paint
+    add(row)
+end
+
+local function named(keys, names)
+    local list = {}
+    for i, key in ipairs(keys) do list[i] = { key, names[key] } end
+    return choices(list)
+end
+
+local function showsNo(view) return function() return NS.db.profile.broker.view ~= view end end
+local TITLE, LIST = L["Title"], L["List"]
+
+broker("view", TITLE, { type = "string", widget = "Dropdown", label = L["The title shows"], values = named(Broker.VIEWS, Broker.VIEW_NAMES),
+    desc = PR.Tip(L["How many ads are new, the latest ad, or the tags that have new ads. Shift-click the broker for the next one."],
+        Broker.VIEW_NAMES[B.view]) })
+broker("letters", TITLE, { type = "number", label = L["Letters of the ad"], min = 20, max = 80, step = 5, disabledIf = showsNo("latest"),
+    desc = PR.Tip(L["How much of the latest ad the title has."], B.letters, L["Latest ad as the title"]) })
+broker("tags", TITLE, { type = "number", label = L["Tags in the title"], min = 1, max = 6, step = 1, disabledIf = showsNo("tags"),
+    desc = PR.Tip(L["The most tags the title has, the busiest first."], B.tags, L["Tags as the title"]) })
+broker("alerts", TITLE, PR.Switch({ path = "broker.alerts", default = B.alerts, label = L["Show alerts in the title"] },
+    L["Adds how many warnings, wanted ads, addon messages and suggestions are new, each in its color. Which kinds there are is set on the Notifications page."]))
+broker("list", LIST, { type = "string", widget = "Dropdown", label = L["The list shows"], values = named(Broker.LISTS, Broker.LIST_NAMES),
+    desc = PR.Tip(L["What is listed while your mouse is on the broker: the tags that have new ads, the latest ads, or both."],
+        Broker.LIST_NAMES[B.list]) })
+broker("ads", LIST, { type = "number", widget = "Dropdown", label = L["Ads in the list"],
+    values = choices({ { 3, "3" }, { 5, "5" }, { 10, "10" }, { 15, "15" } }),
+    disabledIf = function() return NS.db.profile.broker.list == "tags" end,
+    desc = PR.Tip(L["How many of the latest ads are listed."], B.ads, L["a list with ads"]) })

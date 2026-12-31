@@ -66,12 +66,24 @@ Compat.ClientKey = CompatLib and CompatLib.ClientKey or clientKeyStub
 --- includes this client; nil means both (clients-§4). An unknown token raises on any client.
 Compat.ForClient = CompatLib and CompatLib.ForClient or forClientStub
 
+--- The locale of the client's own language, such as "enUS"; nil when it cannot be asked.
+--- @return string|nil
+function Compat.Locale()
+    return GetLocale and GetLocale() or nil
+end
+
 -- ── The world ────────────────────────────────────────────────────────────────────────────────
 
 --- Whether the player's combat lockdown is on. False where the API is absent.
 --- @return boolean
 function Compat.InCombatLockdown()
   return InCombatLockdown ~= nil and InCombatLockdown() == true
+end
+
+--- Whether a Shift key is held.
+--- @return boolean
+function Compat.IsShiftKeyDown()
+    return IsShiftKeyDown ~= nil and IsShiftKeyDown() == true
 end
 
 --- Whether the player is in an instance (a dungeon, a raid, a battleground, an arena, a scenario).

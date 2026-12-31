@@ -87,7 +87,7 @@ core\LauncherSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
 # LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
-# (core\SkinSetup.lua) at FILE SCOPE.
+# (core\SkinSetup.lua), NS.Constants and NS.Compat at FILE SCOPE.
 defaults\Profile.lua
 # LOAD-BEARING: NS.SHIPPED, the tags, lists and rules that ship; each reads NS.L (locales\enUS.lua) at FILE SCOPE.
 defaults\Rules_Shared.lua
@@ -97,6 +97,9 @@ defaults\Rules_Retail.lua
 # Modules
 # Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
 modules\Clean.lua
+# LOAD-BEARING: NS.Script, which script a message is in; settings\PageRows.lua reads its names at FILE SCOPE. Pure, reads
+# modules\Clean.lua at CALL time.
+modules\Script.lua
 # Conventional: NS.Regex, the pattern engine of advanced rules; reads NS.L (locales\enUS.lua) at FILE SCOPE.
 modules\Regex.lua
 # Conventional: NS.RuleText, a rule as text and back; reads NS.L at FILE SCOPE.
@@ -135,9 +138,11 @@ modules\RuleMenu.lua
 modules\RuleEditor.lua
 modules\Suggest.lua
 modules\ShareView.lua
-# LOAD-BEARING: both register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side into the Tags tab.
+# LOAD-BEARING: both tabs register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side and its Languages
+# view into the Tags tab.
 modules\TagsTab.lua
 modules\TagPane.lua
+modules\LanguagePane.lua
 modules\MutedTab.lua
 # Conventional: NS.RuleFrom, a rule made from one chat message; reached at CALL time.
 modules\RuleFrom.lua
@@ -149,13 +154,16 @@ modules\Notify.lua
 modules\NotifyDots.lua
 modules\NotifyList.lua
 modules\NotifyToast.lua
-# LOAD-BEARING: the floating ring, ticker and tag stack: Fresh, what is new, then Float, the frame each of them is, whose list
-# the three register into. They add their steps and events to core\ChatSorter.lua's lists at FILE SCOPE.
+# LOAD-BEARING: the floating ring, ticker and tag stack: Fresh, what is new, FreshList, the list of it, then Float, the frame each
+# of them is, whose list the three register into. They add their steps and events to core\ChatSorter.lua's lists at FILE SCOPE.
 modules\Fresh.lua
+modules\FreshList.lua
 modules\Float.lua
 modules\FloatRing.lua
 modules\FloatTicker.lua
 modules\FloatStack.lua
+# LOAD-BEARING: the broker; it makes its data object and adds its steps after those of Notify and Float, at FILE SCOPE.
+modules\Broker.lua
 # LOAD-BEARING: the first-run message; its event rows and stand-down step follow NotifyToast's, whose word it takes on combat.
 modules\FirstRun.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
@@ -182,7 +190,8 @@ settings\OptionsSetup.lua
 # LOAD-BEARING: NS.PageRows, the rows of the feature pages and of General's Ads tab, which the two files below register at
 # FILE SCOPE. It registers no page.
 settings\PageRows.lua
-# LOAD-BEARING: the rows of the Floating buttons page; they join NS.PageRows' list and read NS.Float's names at FILE SCOPE.
+# LOAD-BEARING: the rows of the Floating buttons page; they join NS.PageRows' list and read NS.Float's and NS.Broker's names
+# at FILE SCOPE.
 settings\FloatRows.lua
 # LOAD-BEARING: registers FIRST among the pages, because page order is registration order.
 settings\General.lua

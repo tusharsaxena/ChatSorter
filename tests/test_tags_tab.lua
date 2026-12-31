@@ -1,16 +1,23 @@
 -- tests/test_tags_tab.lua — the Tags tab (each tag's chat setting, adding, changing, moving and removing one, the list of
--- other addons) and the Muted tab. Every line, player, addon and tag here is made up.
+-- other addons, the languages) and the Muted tab. Every line, player, addon and tag here is made up.
 local T = _G.CS_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
+local Chat = dofile("tests/chat_client.lua")
+
 -- An enabled addon that ships four tags and four rules, with the window open on a tab. Its edit boxes hold their text,
--- which the kit's do not.
-local function fresh(tab)
+-- which the kit's do not, and a slider its value. `filter` ships the language filter's tag as well, on a client with chat.
+local function fresh(tab, filter)
     local asked = {}
     local iNS, m = T.newAddon({ mock = function(mock)
+        if filter then Chat.install(mock) end
         local create = mock.CreateFrame
         mock.CreateFrame = function(kind, ...)
             local f = create(kind, ...)
+            if kind == "Slider" then
+                rawset(f, "SetValue", function(self, v) self.value = v end)
+                rawset(f, "GetValue", function(self) return self.value end)
+            end
             if kind == "EditBox" then
                 local held = ""
                 rawset(f, "GetText", function() return held end)
@@ -38,6 +45,7 @@ local function fresh(tab)
                   { id = "both", name = "Both", when = "gemware", tags = { "gem", "ware" } },
                   { id = "off", name = "Off", when = "gemdust", tags = { "gem" }, enabled = false } },
     }, {}, {}
+    if filter then S.shared.tags[5] = { id = "languages", name = "Other languages", color = "8fa3b8", order = 50, chat = "block" } end
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
@@ -69,10 +77,10 @@ end
 -- What the save box of the open tag's name shows: "empty", "unsaved", "justSaved" or "saved".
 local function state(m, box) return m.LibStub("LibKa0s-Widgets-1.0").SaveBoxState(box) end
 
-local function file(iNS, sender, raw, tags, more)
+local function file(iNS, sender, raw, tags, more, script)
     local msg = { sender = sender, raw = raw, channel = "trade", kind = "chat" }
     for k, v in pairs(more or {}) do msg[k] = v end
-    return iNS.Store.File(msg, iNS.Clean.Text(raw), tags, iNS.Compat.ServerTime())
+    return iNS.Store.File(msg, iNS.Clean.Text(raw), tags, iNS.Compat.ServerTime(), script)
 end
 
 local function tagNames(iNS)
@@ -340,7 +348,7 @@ test("addons_list_toggle", function()
     local p = pane(iNS)
     file(iNS, nil, "sample report", { "addons" }, { kind = "addon", addon = "MockTalker" })
     click(p.kinds.buttons.addons)
-    assertTrue(p.about:GetText():find("is on the board only", 1, true) ~= nil, "it says where the lines are")
+    assertTrue(p.about:GetText():find("rules for other addons", 1, true) ~= nil, "it says what decides")
     local row = rows(p.addons)[1]
     assertEqual(row.name:GetText() .. " " .. row.ads:GetText(), "MockTalker 1")
     assertTrue(row.chat.buttons.hide.on, "hidden is the start")
@@ -355,6 +363,236 @@ test("addons_list_toggle", function()
     iNS.Rules.Remove("tags", "addons")
     iNS.TagsTab.Repaint()
     assertTrue(p.about:GetText():find("removed", 1, true) ~= nil)
+end)
+
+test("tags: the Addons tag names the rules that give it, like any other", function()
+    local iNS = fresh()
+    local p = pane(iNS)
+    iNS.TagsTab.Open("addons")
+    assertTrue(p.edit.used:GetText():find("No rule gives this tag", 1, true) ~= nil)
+    iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "addons" } })
+    iNS.TagsTab.Repaint()
+    assertEqual(p.edit.used:GetText(), "Given by: Sample lines")
+end)
+
+test("tags: a tag that only rules for other addons give has a gray alert, which says why", function()
+    local iNS, m = fresh()
+    local function alert() return rows(pane(iNS).tags)[4].alert end
+    local function tip()
+        local said
+        rawset(m.GameTooltip, "SetText", function(_, text) said = text end)
+        rawset(m.GameTooltip, "AddLine", function(_, text) said = text end)
+        alert():GetScript("OnEnter")(alert())
+        return said or ""
+    end
+    click(alert())
+    assertTrue(alert():IsEnabled() ~= false and alert().on, "no rule gives it: nothing is known yet")
+    local id = iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "addons" } })
+    iNS.TagsTab.Repaint()
+    assertTrue(iNS.Judge.OnlyAddons("addons"))
+    assertFalse(alert():IsEnabled())
+    assertFalse(alert().on, "nothing comes of it")
+    assertTrue(tip():find("other addons", 1, true) ~= nil, tip())
+    -- a rule for players that gives it too brings the switch back as it was
+    iNS.Rules.Save("rules", { name = "Said", cond = iNS.RuleText.Parse("mock"), tags = { "addons" } })
+    iNS.TagsTab.Repaint()
+    assertFalse(iNS.Judge.OnlyAddons("addons"))
+    assertTrue(alert():IsEnabled() and alert().on)
+    assertTrue(tip():find("gold dot", 1, true) ~= nil, tip())
+    iNS.Rules.Remove("rules", id)
+    assertFalse(iNS.Judge.OnlyAddons("ware"))
+    assertFalse(iNS.Judge.OnlyAddons("nobody"))
+end)
+
+test("tags: a tag of an addon rule that a player's ad has as well keeps its alert switch", function()
+    local iNS = fresh()
+    iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "addons" } })
+    iNS.Judge.SetTagAlert("addons", true)
+    local function alert()
+        iNS.TagsTab.Repaint()
+        return rows(pane(iNS).tags)[4].alert
+    end
+    file(iNS, nil, "sample line", { "addons" }, { kind = "addon", addon = "SampleAddon" })
+    assertFalse(alert():IsEnabled(), "an addon's own line changes nothing")
+    local row = file(iNS, "Mocka", "wts sample", { "ware" })
+    assertFalse(alert():IsEnabled())
+    -- put on by hand it stays for the ad's repeats, and those raise the alert
+    iNS.Store.SetTags(row.id, { "addons" })
+    assertFalse(iNS.Judge.OnlyAddons("addons"))
+    assertTrue(alert():IsEnabled() and alert().on)
+    click(alert())
+    assertFalse(iNS.Judge.TagAlert("addons"), "it can be turned off there")
+    iNS.Store.SetTags(row.id, { "ware" })
+    assertFalse(alert():IsEnabled())
+end)
+
+test("tags: the filter gives its tag to players, whatever rules there are for it", function()
+    local iNS = fresh("tags", true)
+    iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "languages" } })
+    assertFalse(iNS.Judge.OnlyAddons("languages"))
+end)
+
+-- ── the languages ───────────────────────────────────────────────────────────────────────────
+
+local function languages()
+    local iNS, m = fresh("tags", true)
+    local p = pane(iNS)
+    click(p.kinds.buttons.languages)
+    return iNS, p.languages, m, p
+end
+
+-- As the client tells of a slider the player moves.
+local function slide(slider, percent)
+    slider:SetValue(percent)
+    slider:GetScript("OnValueChanged")(slider, percent, true)
+end
+
+-- Whether a stranger's line in General is taken out of chat.
+local lines = 0
+local function hidden(m, text)
+    lines = lines + 1
+    local event = "CHAT_MSG_CHANNEL"
+    local args = { text, "Mocka-Samplerealm", "", "", "", "", 1, 1, "General", 0, lines, "Player-1-0000000A", 0, false }
+    m.__fire(event, unpack(args, 1, 14))
+    return m.__filters[event](m.DEFAULT_CHAT_FRAME, event, unpack(args, 1, 14)) == true
+end
+
+test("tags: the third view lists four scripts with a switch and a number", function()
+    local iNS, p, m, tab = languages()
+    assertTrue(tab.languagePage:IsShown() and not tab.tagPage:IsShown() and not tab.addonPage:IsShown())
+    assertFalse(tab.new:IsShown())
+    assertEqual(#p.rows, 4)
+    local function shown()
+        local out = {}
+        for i, row in ipairs(p.rows) do
+            out[i] = row.name:GetText() .. " " .. row.switch.text:GetText() .. " " .. row.ads:GetText()
+        end
+        return table.concat(out, ", ")
+    end
+    assertEqual(shown(), "Cyrillic On 0, Chinese On 0, Korean On 0, Japanese On 0")
+    assertEqual(p.percent:GetText(), "50%")
+    assertEqual(p.slider:GetValue(), 50)
+    assertTrue(p.about:GetText():find("Other languages", 1, true) ~= nil, "it names the tag")
+    -- the numbers follow by themselves
+    file(iNS, "Mocka", "продам ткань", { "languages" }, nil, "cyrillic")
+    file(iNS, "Mockb", "куплю ткань", { "languages" }, nil, "cyrillic")
+    file(iNS, "Mockc", "出售布料", { "languages" }, nil, "chinese")
+    m.__fireTimers()
+    assertEqual(shown(), "Cyrillic On 2, Chinese On 1, Korean On 0, Japanese On 0")
+    -- and back to the tags
+    click(tab.kinds.buttons.tags)
+    assertTrue(tab.tagPage:IsShown() and tab.new:IsShown() and not tab.languagePage:IsShown())
+end)
+
+test("tags: a switch and the share are saved for the profile and work on the next message", function()
+    local iNS, p, m = languages()
+    local switch = p.rows[1].switch
+    assertTrue(hidden(m, "продам ткань"))
+    click(switch)
+    assertEqual(iNS.db.profile.languages.cyrillic, false)
+    assertEqual(switch.text:GetText(), "Off")
+    assertFalse(switch.on)
+    assertFalse(hidden(m, "продам нитки"))
+    click(switch)
+    assertTrue(switch.on)
+    assertTrue(hidden(m, "продам кожу"))
+    -- ten letters of seventeen
+    slide(p.slider, 60)
+    assertEqual(iNS.db.profile.languages.share, 0.6)
+    assertEqual(p.percent:GetText(), "60%")
+    assertFalse(hidden(m, "продам руду cheap ok"))
+    slide(p.slider, 55)
+    assertTrue(hidden(m, "продам муку cheap ok"))
+    -- every place of the slider is one the setting takes
+    for percent = 10, 100, 5 do
+        slide(p.slider, percent)
+        assertEqual(iNS.db.profile.languages.share, percent / 100)
+        assertEqual(p.percent:GetText(), percent .. "%")
+    end
+    -- another profile has its own, and the open view follows
+    iNS.db:SetProfile("Mock bank")
+    iNS.HideSkinPicker()
+    assertEqual(p.percent:GetText(), "50%")
+    assertEqual(p.slider:GetValue(), 50)
+    iNS.db:SetProfile("Default")
+    assertEqual(p.percent:GetText(), "100%")
+    -- red under: a draw that takes a share between two places for the player's own move
+    iNS.SetByPath("languages.share", 0.52)
+    local set = p.slider.SetValue
+    p.slider.SetValue = function(self, v)
+        set(self, v)
+        self:GetScript("OnValueChanged")(self, 50, false)
+    end
+    iNS.TagsTab.Repaint()
+    assertEqual(iNS.db.profile.languages.share, 0.52)
+end)
+
+test("tags: with the tag removed the view says the check is off", function()
+    local iNS, p, m = languages()
+    local plain = p.about:GetText()
+    iNS.Rules.Remove("tags", "languages")
+    iNS.TagsTab.Repaint()
+    assertTrue(p.about:GetText():find("removed", 1, true) ~= nil and p.aboutWarns)
+    assertFalse(hidden(m, "продам ткань"))
+    iNS.Rules.Reset("tags", "languages")
+    iNS.TagsTab.Repaint()
+    assertEqual(p.about:GetText(), plain)
+    assertFalse(p.aboutWarns)
+    -- so it does with nothing to look for
+    for _, row in ipairs(p.rows) do click(row.switch) end
+    assertTrue(p.about:GetText():find("off", 1, true) ~= nil and p.aboutWarns)
+    -- and it knows a tag by the name the player gave it
+    click(p.rows[1].switch)
+    local tag = iNS.Rules.Copy("tags", "languages")
+    tag.name = "Foreign"
+    iNS.Rules.Save("tags", tag)
+    iNS.TagsTab.Repaint()
+    assertTrue(p.about:GetText():find("Foreign", 1, true) ~= nil)
+end)
+
+test("tags: the tag's pane says what gives it", function()
+    local iNS = fresh("tags", true)
+    iNS.TagsTab.Open("languages")
+    assertTrue(pane(iNS).edit.used:GetText():find("by itself", 1, true) ~= nil)
+    iNS.TagsTab.Open("spam")
+    assertTrue(pane(iNS).edit.used:GetText():find("No rule", 1, true) ~= nil)
+end)
+
+test("tags: removing the filter's tag says that the filter goes with it, before and after", function()
+    local iNS, _, asked = fresh("tags", true)
+    local edit = pane(iNS).edit
+    iNS.TagsTab.Open("languages")
+    click(edit.remove)
+    assertTrue(asked[1].text:find("language filter", 1, true) ~= nil, asked[1].text)
+    asked[1].go()
+    assertTrue(edit.gone:GetText():find("language filter", 1, true) ~= nil, edit.gone:GetText())
+    assertTrue(edit.gone:GetText():find("rules", 1, true) == nil, "no rule gives it")
+    -- another tag's pane goes on speaking of rules
+    iNS.TagsTab.Open("spam")
+    click(edit.remove)
+    assertTrue(asked[2].text:find("language", 1, true) == nil)
+    asked[2].go()
+    assertTrue(edit.gone:GetText():find("rules", 1, true) ~= nil)
+end)
+
+test("tags: in test mode the languages view shows and changes the made-up world's settings only", function()
+    local iNS, p, _, tab = languages()
+    click(p.rows[3].switch)
+    iNS.ToggleTestMode()
+    iNS.Tabs.Select("tags")
+    assertTrue(tab.tagPage:IsShown(), "a demo begins on the tags")
+    click(tab.kinds.buttons.languages)
+    assertEqual(p.rows[1].ads:GetText(), "1", "its ad in Russian")
+    assertFalse(p.rows[3].switch.on, "it starts with the player's own")
+    click(p.rows[1].switch)
+    slide(p.slider, 80)
+    assertEqual(p.rows[1].switch.text:GetText() .. " " .. p.percent:GetText(), "Off 80%")
+    assertEqual(iNS.Judge.ScriptOf("продам ткань"), nil, "it works there")
+    local mine = iNS.db.profile.languages
+    assertTrue(mine.cyrillic and mine.share == 0.5)
+    iNS.ToggleTestMode()
+    assertTrue(tab.languagePage:IsShown(), "back where the player was")
+    assertEqual(p.rows[1].switch.text:GetText() .. " " .. p.percent:GetText() .. " " .. p.rows[1].ads:GetText(), "On 50% 0")
 end)
 
 test("tags_tab_draws_by_itself", function()
@@ -482,6 +720,9 @@ test("tags_and_muted_without_the_library", function()
     ns.TagsTab.New()
     assertEqual(ns.Window.Frame().panes.tags.edit.nameText:GetText(), "New tag", "a name is read, not changed")
     ns.TagsTab.SetKind("addons")
+    ns.TagsTab.SetKind("languages")
+    ns.Window.Frame().panes.tags.languages.rows[1].switch:GetScript("OnClick")()
+    assertEqual(ns.db.profile.languages.cyrillic, false, "the languages need no list")
     ns.Tabs.Select("muted")
     assertTrue(ns.Window.Frame().panes.muted.built, "they open, without their lists")
 end)

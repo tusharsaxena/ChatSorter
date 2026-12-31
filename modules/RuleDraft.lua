@@ -8,7 +8,8 @@ local _, NS = ...
 -- view. `words` is the condition a pattern was
 -- made from, and `beside` what the rest of the rule was then. A rule's `item.newTag` is the name of a tag that is only made when the rule is saved, which is up to `save`;
 -- `offered` is that name whether the player wants it or not. `naming` is true while a saved rule's name can be changed.
--- `from` is { raw, channel } of the chat message a new rule was made from.
+-- `from` is { raw, channel, addon } of the chat message, or the line an addon printed, that a new rule was made from. `other` is
+-- { side, channels, addons } as they were before the rule was made to look at the other kind of line.
 -- A draft with changes is kept until it is saved or undone, for this session, also while another one is looked at.
 local Draft = {}
 NS.Draft = Draft
@@ -98,9 +99,11 @@ function Draft.News(kind)
     return out
 end
 
---- The new rule that was made from this message and is not saved yet, or nil.
-function Draft.MadeFrom(raw)
-    for _, d in ipairs(Draft.News("rules")) do if d.from and d.from.raw == raw then return d end end
+--- The new rule that was made from this message, or this line of an addon's, and is not saved yet, or nil.
+function Draft.MadeFrom(raw, addon)
+    for _, d in ipairs(Draft.News("rules")) do
+        if d.from and d.from.raw == raw and d.from.addon == addon then return d end
+    end
 end
 
 --- Forget a draft and its changes.
@@ -210,6 +213,7 @@ end
 function Draft.Type(d, text)
     local cond, err
     if d.view == "regex" then cond, err = readRegex(d, text) else cond, err = NS.RuleText.Parse((text:gsub("|", " "))) end
+    if cond and cond.side and d.item.source then cond, err = nil, L["An addon's line is neither an offer nor wanted. Take the = out."] end
     if cond then
         d.item.cond, d.err = cond, nil
         -- kept as typed: written anew it would jump under the player's hands
@@ -233,10 +237,22 @@ function Draft.SetView(d, view)
     end
 end
 
+--- Look at what other addons print ("addon") or, with nil, at what players say. The side and the channels are for players and the
+--- addons for the other: they go, and are there again when the player changes it back.
+function Draft.SetSource(d, source)
+    local item, back = d.item, d.other or {}
+    if source == item.source then return end
+    d.other = { side = item.cond.side, channels = item.channels, addons = item.addons }
+    item.source, item.cond.side, item.channels, item.addons = source, back.side, back.channels, back.addons
+    local typed = d.err and d.text
+    changed(d)
+    if typed then Draft.Type(d, typed) end      -- what could not be read is not lost
+end
+
 -- All of a rule that stands beside its words or its pattern, as one string to compare.
 local function besideOf(item)
-    local cond, parts = item.cond, { item.name or "", item.newTag or "", item.cond.side or "" }
-    for _, list in ipairs({ item.tags or {}, item.channels or {}, cond.none or {} }) do
+    local cond, parts = item.cond, { item.name or "", item.newTag or "", item.cond.side or "", item.source or "" }
+    for _, list in ipairs({ item.tags or {}, item.channels or {}, item.addons or {}, cond.none or {} }) do
         parts[#parts + 1] = table.concat(list, "\1")
     end
     return table.concat(parts, "\2")
@@ -302,13 +318,19 @@ function Draft.FlipTag(d, id)
     if d.item.held then d.item.enabled = #d.item.tags > 0 end
 end
 
---- Count only in this channel as well, or not any more; nil for everywhere. The last one taken out means everywhere.
-function Draft.FlipChannel(d, key)
-    local where = key and (d.item.channels or {}) or nil
-    if where then flip(where, key) end
-    d.item.channels = where and #where > 0 and where or nil
+-- The same for a list that is not there while it is empty; nil empties it.
+local function flipIn(d, field, value)
+    local list = value and (d.item[field] or {}) or nil
+    if list then flip(list, value) end
+    d.item[field] = list and #list > 0 and list or nil
     d.dirty = true
 end
+
+--- Count only in this channel as well, or not any more; nil for everywhere. The last one taken out means everywhere.
+function Draft.FlipChannel(d, key) flipIn(d, "channels", key) end
+
+--- The same for an addon, by its folder: look at what it prints as well, or not any more; nil for any addon.
+function Draft.FlipAddon(d, folder) flipIn(d, "addons", folder) end
 
 --- Whether its square shows a rule as on: what the saved rule says, as the switch works on that one at once. One that is off
 --- only because its tag was removed goes by the draft, as soon as that gives another.
@@ -354,6 +376,9 @@ function Draft.Save(d)
     if d.new and d.kind == "lists" then
         local problem = NS.Rules.NameProblem(d.item.id) or NS.Rules.Get("lists", d.item.id) and L["There is a list with that name already."]
         if problem then return nil, problem end
+    end
+    if d.kind == "rules" and not d.item.source and Draft.IsEmpty(d) then
+        return nil, L["A rule for players needs a word to look for before it can be saved."]
     end
     local save = d.save or function(item) return NS.Rules.Save(d.kind, item) end
     local id, err = save(d.item)

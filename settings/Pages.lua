@@ -96,7 +96,7 @@ local function channelsByName(ctx)
     if #names == 0 then H.TextRow(ctx, L["You are in no player channel, and have added none."], { fontObject = "GameFontDisable" }) end
 end
 
--- ── Floating buttons: which tags count, and a button on each one's tab ───────────────────────
+-- ── Floating buttons: which tags count, a button on each one's tab, and the broker ───────────────────────
 
 local function tagBox(ctx, tag)
     local box = acquire("CheckBox", tag.name)
@@ -108,28 +108,57 @@ local function tagBox(ctx, tag)
         end
         change(ctx, function() PR.SetTagCounts(tag.id, value and true or false) end)
     end)
-    H.AttachTooltip(box, tag.name, L["Counts ads with this tag, and shows them on the floating buttons."])
+    H.AttachTooltip(box, tag.name, L["Counts ads with this tag, and shows them on the floating buttons and the broker."])
     return box
+end
+
+-- Draw the tab again when what `read` answers has changed since, as it can from the window, the menu or a command. LOAD-BEARING: the
+-- tab's last refresher, since a drawing lets go of the widgets of the others.
+local function redrawWhen(ctx, read)
+    local was = read()
+    ctx.refreshers[#ctx.refreshers + 1] = function()
+        if read() ~= was then H.RefreshPanel(ctx, true) end
+    end
+end
+
+-- The tags that can count, and all of what their boxes say as one text.
+local function countable()
+    local tags, said = {}, {}
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if not NS.Judge.OnlyAddons(tag.id) then
+            tags[#tags + 1] = tag
+            said[#said + 1] = tag.id .. " " .. tag.name
+        end
+    end
+    return tags, table.concat(said, "\n")
 end
 
 local function tagsThatCount(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     H.Section(ctx, L["Tags that count"])
-    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does."], { gapBelow = true })
-    local tags = NS.Rules.All("tags")
+    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does. What other addons print never counts, so a tag that only their lines have is not listed."], { gapBelow = true })
+    local tags = countable()
     for i = 1, #tags, 2 do
         scroll:AddChild(tags[i + 1] and line(tagBox(ctx, tags[i]), tagBox(ctx, tags[i + 1])) or line(tagBox(ctx, tags[i])))
     end
+    redrawWhen(ctx, function() return (select(2, countable())) end)
 end
 
 local function floatPage()
     local before = { [PR.GENERAL] = says(PR.PROFILE_LINE,
         L["Three small buttons for the screen that show what comes in. A left click opens the board, a right click the menu, and you can drag them where you want."]) }
+    before[PR.BROKER] = says(PR.PROFILE_LINE,
+        L["Titan Panel, ElvUI and other bars can show what is new too. Turn it on in the bar addon, where it is called %s. Tags that count, under General, holds for it as well."]:format(
+            L["%s: Ads"]:format(NS.Constants.BRAND)))
     local after = { [PR.GENERAL] = tagsThatCount }
     for tab, key in pairs(PR.FLOAT_TABS) do
         before[tab] = says(PR.PROFILE_LINE)
         after[tab] = function(ctx)
+            if key == "ticker" then redrawWhen(ctx, NS.Float.IsJoined) end
+            if key == "ticker" and NS.Float.IsJoined() then
+                return H.TextRow(ctx, L["The ticker is joined to the ring and moves with it."])
+            end
             H.InlineButtonPair(ctx, { text = L["Reset position"], tooltip = L["Moves it back to where it started."],
                 onClick = function() NS.Float.ResetPosition(key) end }, nil)
         end
@@ -147,7 +176,7 @@ local function defaultsRefused()
 end
 
 StaticPopupDialogs.CHATSORTER_CHAT_DEFAULTS = {
-    text         = L["Restore every Chat setting to its default? Your channels by name are removed, and the learning settings change for every profile."],
+    text         = L["Restore every Chat setting to its default? Your channels by name are removed, the language filter on the window's Tags tab goes back to how it came, and the learning settings change for every profile."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -168,7 +197,7 @@ end
 --- and what its tabs draw besides their rows.
 NS.FEATURE_PAGES = {
     { key = "chat", name = L["Chat"],
-      tip = L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, and the learning settings, which every profile shares."],
+      tip = L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, the language filter on the window's Tags tab, and the learning settings, which every profile shares."],
       defaults = confirmChatDefaults,
       before = {
           [PR.WATCHED]  = says(PR.PROFILE_LINE, L["Whispers are never read."]),
@@ -184,7 +213,7 @@ NS.FEATURE_PAGES = {
           H.InlineButtonPair(ctx, PR.Link("tags"), PR.Link("rules"))
       end } },
     { key = "floating", name = L["Floating buttons"],
-      tip = L["Restore every Floating buttons setting on this profile to its default: which of them are on, how they look, when they show and which tags count. They stay where you dragged them."],
+      tip = L["Restore every Floating buttons setting on this profile to its default: which of them are on, how they look, when they show, which tags count and what the broker says. They stay where you dragged them."],
       before = floatBefore, after = floatAfter },
 }
 
@@ -199,6 +228,8 @@ local function builder(page)
             H.ClearScroll(c)
             H.RenderTabbedSchema(c, page.key, page.after, nil, { beforeGroup = page.before })
         end)
+        -- Shown again, a page keeps what it drew. Which tags count and whether the ticker is joined can have changed since (redrawWhen).
+        if page.key == "floating" then ctx.panel:HookScript("OnShow", function() H.RefreshPanel(ctx, false) end) end
         return Settings.RegisterCanvasLayoutSubcategory(mainCategory, ctx.panel, page.name)
     end
 end

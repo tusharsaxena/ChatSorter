@@ -374,7 +374,7 @@ test("listen: old rows go at a quiet moment after the login and on a slow timer,
     assertEqual(#iNS.Store.Query(), 1, "not in a fight")
     m.InCombatLockdown = function() return false end
     run()
-    assertEqual(#iNS.Store.Query(), 0, "and takes out what is a day old")
+    assertEqual(#iNS.Store.Query(), 0, "and takes out what is too old")
 end)
 
 test("listen: what waits for a quiet moment is done though the addon was off when it came", function()

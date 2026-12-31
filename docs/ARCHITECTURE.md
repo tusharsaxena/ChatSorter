@@ -10,9 +10,11 @@ it is: summons, water, gold selling, guild recruiting. What is hidden and what s
 tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
-them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
+them on its Board tab, one tag at a time or all of them, offers apart from wanted. A message mostly in Cyrillic, Chinese, Korean or Japanese letters is tagged and blocked without a
+rule. What other addons print has rules of its own, and its errors stay in chat. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, showed how each client treats
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new, and a floating bar and a broker
+say which ads are, with one list to click. An in-game check, `/cs probe`, showed how each client treats
 chat before the code that depends on it was switched on, and can be run again.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.151.1, vendored
@@ -25,14 +27,14 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the floating ring, ticker and tag stack over one count of what is new, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the script reader behind the language filter, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the floating ring, ticker and tag stack and the broker over one count of what is new, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
 
 ## Settings Schema
 
-`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, who is never hidden, each tag's and addon's chat setting, which tags and rules alert, the notifications' switches and colors, and how the floating buttons look, when they show and where they stand), the board's rows per realm and
+`ChatSorterDB` (AceDB) holds the profile (enabled, the window's look and place, the fade, the skin, which chat is watched, who is never hidden, each tag's and addon's chat setting, which tags and rules alert, the notifications' switches and colors, how the floating buttons look, when they show and where they stand, and what the broker shows), the board's rows per realm and
 faction, and a global part (`schemaVersion`, the minimap table, the probe's records, the player's changes to the rules, the mute
 list, how long ads are kept, whether the first-run message was answered, and learning mode's limits, counts and suggestions). Every write goes through
 `NS.SetByPath`, except the state below. Every key, writer and
@@ -133,7 +135,11 @@ The dots are this addon's own frames with LibDBIcon's button as their parent. Th
 its fields or scripts is written. SMOKE: NOTIFY-1 and NOTIFY-2.
 
 The floating ring, ticker and tag stack are plain buttons on `UIParent` with no secure template and no secure child. They are shown, hidden, sized, moved and dragged in
-combat too, never through a protected frame, and nothing on them moves by itself then. Their right-click hands their own frame to the launcher library's menu. SMOKE: FLOAT-9.
+combat too, never through a protected frame, and nothing on them moves by itself then. The ticker joined to the ring is anchored to it, comes and goes with the ads, and is hidden, not see-through, when it is folded. Their right-click hands their own frame to the launcher library's menu.
+The list on the ring (`modules/FreshList.lua`) is a plain frame on `UIParent` too, and shows only while the mouse is there. SMOKE: FLOAT-9.
+
+The broker (`modules/Broker.lua`) draws nothing itself: in combat it writes its title, and opens that list when the mouse is on it. The list is anchored to the frame the bar hands over, and that frame's
+`OnHide` is hooked, once, to close it. No field of it is written. SMOKE: BROKER-3.
 
 Whispers are never read, in this version or any later one (`CLAUDE.md`).
 
@@ -142,7 +148,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - The toast cannot be moved, and its sound cannot be chosen.
 - The first-run message is once for the account, and what it sets is the profile's: a profile made later hides ads from the start.
 - Whether an addon's line is an error is told from English words and Lua's own messages.
-- What is new on the floating buttons is counted for the session: after a `/reload` the count and the ring start empty, though the board is full.
+- What is new on the floating buttons and the broker is counted for the session: after a `/reload` the count and the ring start empty, though the board is full.
 - A simulation's window is on the board, so its ads are seen as they come: the floating ring and ticker show them, and their count stays at none.
 - An addon that collects minimap buttons moves the dots with the button. Where it draws the button in another size or shape they may sit off its rim.
 - A tag's icon cannot be chosen, and nothing draws it yet.
@@ -156,6 +162,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - An addon's line in a popped-out whisper's window or the combat log is not heard.
 - EllesmereUI's chat may keep its copy of a line that was taken out until the next line of chat.
 - When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
+- The language filter tells scripts, not languages: Ukrainian counts with Russian, and Spanish or German is never tagged. It does not look at what other addons print.
+- A bar that does not tell a broker of the mouse (`OnEnter`) shows no list on it.
 - Learning mode's list of common words is English. Its suggestions show in the window's Rules tab only.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
@@ -195,7 +203,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (28 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (42 on 2026-12-31) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | The in-game check of what WoW Forever does with chat, and its steps |
 | `message-bus.md` | Not applicable | Six messages, not more than ten |
@@ -224,7 +232,7 @@ Frozen and generated material is out of the map and named once per directory (do
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`, `docs/test-sim/<date>/`,
 `docs/settings-rework/<date>/`, `docs/superpowers/` and `docs/investigations/`. The spec
-and the plan this addon is built from are kept outside the repo, in the collection's planning workspace.
+and the plan of the first build are kept outside the repo, in the collection's planning workspace; those of later work are in `docs/superpowers/`.
 
 ## Documented deviations
 
@@ -233,10 +241,11 @@ and the plan this addon is built from are kept outside the repo, in the collecti
 | clients-§2 (the roster, `standards/ADDONS.md` in WowAddonStandards, lists every addon of the collection) | Chat Sorter has no row | The owner's ruling: the addon is not added to the roster until they say so | 2026-12-30 | The owner asks for the row |
 | slash-commands-§2 (a slash must not collide with an existing well-known addon's) | Chat Sorter takes `/cs` even when another addon registered it, as CombatStatus does (`NS.ClaimSlash`, `settings/Slash.lua`; `tests/test_slash.lua` `slash_claim_wins_over_earlier`). The other addon's own long command is untouched, and `/chatsorter` always reaches this one | The owner's ruling: `/cs` stays, and Chat Sorter should win it | 2026-12-30 | SLASH-2 fails in the game (then `/chatsorter` only), or the owner picks another command |
 | launcher-§2 (the library alone handles clicks on the launcher) and launcher-§1 (a launcher shows no live text) | Up to four count dots on the minimap button's rim take a click and open the notification list, and the broker object, still of type `launcher`, carries the number of new notifications as its `text` (`modules/NotifyDots.lua`, `modules/Notify.lua`). The button's own left and right click are the library's and unchanged | The owner approved the dots, that they can be clicked and the broker's number with the spec (§8, D14); the same list opens from `/cs alerts` and the menu | 2026-12-30 | A second addon wants dots: they move to LibKa0s. Or LibKa0s-Launcher gets a badge of its own |
+| launcher-§1 (exactly one LibDataBroker object, of type `launcher`) and anti-pattern #81 (two launchers, or a menu of the host's own) | A second object, `ChatSorterAds` of type `data source`, says what is new in a bar's title, with clicks and a menu of its own (`modules/Broker.lua`). It is not given to LibDBIcon and has no switch. The launcher is unchanged, and while the addon is off a click on the second does what one on the first does | A launcher has no text that updates, and the owner wants the floating buttons' views in Titan Panel and the like, with the list to click | 2026-12-31 (the owner) | The standard allows a data source beside the launcher |
 | standalone-windows (a display is moved in the addon's unlocked state, with its handle and strip) | The floating ring, ticker and tag stack are dragged as they are, each with a lock of its own (`float.<which>.lock`), and General's Lock frame is about the window alone (`modules/Float.lua`) | The approved design has them picked up like the minimap button and a lock for each. A handle on a 56 pixel button would cover it | 2026-12-30 (builder's call; the owner has the design and has used the buttons) | A player drags one by mistake, or the owner wants one lock for everything |
 | options-ui-§15 (General visibility among the Master controls) | The row is left out (`settings/General.lua`) | The window opens only when the player asks. The floating ring, ticker and tag stack, which show by themselves, each have an On switch and *Hide in combat* and *Hide in an instance* of their own, and one choice for all three would say the same thing twice | 2026-12-31 (builder's call) | A second display that shows by itself |
-| savedvariables-§6 (history kept 90 days) | An ad stays one day after it was last seen, and the player may choose up to seven days, or this session only (`global.keep`) | The owner's ruling of 2026-12-30: "1 day by default". An ad is out of date within hours | 2026-12-30 | Players ask to look further back |
-| performance-§9 (offline times are printed, never judged) | Thirteen rows of `tests/perf.lua` that time one message fail the run when they are over ([performance.md](performance.md#what-one-message-costs)) | Judging runs for every line of a busy channel, and the time it may take is in the approved spec (§4). The file is outside the green gate, and each limit is taken times the kit's machine factor. The trigger came true for `learn_busy_longest` on 2026-12-31, which is now held to its bytes and calls, with its time printed | 2026-12-31 (builder's call) | A row is over on a machine that is only slow |
+| savedvariables-§6 (history kept 90 days) | An ad stays one hour after it was last seen, and the player may choose up to seven days, or this session only (`global.keep`) | The owner's ruling of 2026-12-31: 1 hour by default, before that 1 day. An ad is out of date within hours | 2026-12-31 | Players ask to look further back |
+| performance-§9 (offline times are printed, never judged) | Fourteen rows of `tests/perf.lua` that time one message fail the run when they are over ([performance.md](performance.md#what-one-message-costs)) | Judging runs for every line of a busy channel, and the time it may take is in the approved spec (§4). The file is outside the green gate, and each limit is taken times the kit's machine factor. The trigger came true for `learn_busy_longest` on 2026-12-31, which is now held to its bytes and calls, with its time printed | 2026-12-31 (builder's call) | A row is over on a machine that is only slow |
 
 ### Files over the 1500-line cap
 

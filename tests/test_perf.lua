@@ -15,7 +15,7 @@ test("perf: no bucket is declared without a case that reaches it", function()
     local declared = {}
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
-    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw")
+    assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw brokerDraw")
     f = assert(io.open("docs/module-map.md", "rb"))
     local row = f:read("*a"):match("\n| `core/PerfSetup.lua` |[^\n]*")
     f:close()
@@ -123,8 +123,8 @@ test("perf: the times a run is judged by are those on the performance page and i
         assertEqual(costs:match("\n| `" .. name .. "` |[^|]*| ([%d.]+) |"), limit, name)
     end
     assertTrue(costs:find("\n| `learn_busy_longest` |[^|]*| none |") ~= nil, "learn_busy_longest is held to its counts")
-    assertEqual(judged, 13)
-    assertTrue(read("docs/ARCHITECTURE.md"):find("Thirteen rows of `tests/perf.lua`", 1, true) ~= nil, "the register has the number")
+    assertEqual(judged, 14)
+    assertTrue(read("docs/ARCHITECTURE.md"):find("Fourteen rows of `tests/perf.lua`", 1, true) ~= nil, "the register has the number")
 end)
 
 test("perf: floatDraw is noted for a draw while a capture is on, and never while it is off", function()
@@ -137,6 +137,22 @@ test("perf: floatDraw is noted for a draw while a capture is on, and never while
     assertEqual(seen, 0)
     iNS.Perf.on = true
     iNS.Float.Paint()
+    iNS.Perf.on = false
+    assertEqual(seen, 1)
+end)
+
+test("perf: brokerDraw is noted for each look at the title while a capture is on, and never while it is off", function()
+    -- red under: a title with no bracket, or a bracket that notes with capture off
+    local iNS = T.enableAddon({ mock = function(m)
+        local at = 1000
+        m.GetTime = function() at = at + 1 return at end
+    end })
+    local seen = 0
+    iNS.Perf.Note = function(key) if key == "brokerDraw" then seen = seen + 1 end end
+    iNS.Broker.Paint()
+    assertEqual(seen, 0)
+    iNS.Perf.on = true
+    iNS.Broker.Paint()
     iNS.Perf.on = false
     assertEqual(seen, 1)
 end)

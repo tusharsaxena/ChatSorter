@@ -152,7 +152,7 @@ end
 -- GIVING AWAY
 -- ---------------------------------------------------------------------------------------------
 
-local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags = { "name", "color", "icon", "order" } }
+local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels", "source", "addons" }, tags = { "name", "color", "icon", "order" } }
 
 local function saved(kind) return NS.World.Db().global.content[kind] end
 
@@ -234,6 +234,13 @@ local function collect(withChat)
 end
 
 local function key(text) return NS.Clean.Text(text).text end
+
+-- What an item without an id of its own goes by. A rule for addon lines is never the one for players of the same name.
+-- No cleaned name holds a colon.
+local function nameKey(item)
+    local name = key(item.name)
+    return item.source and item.source .. ":" .. name or name
+end
 
 local checkAll      -- reads what a string holds, below
 
@@ -318,11 +325,22 @@ function checkers.lists(v)
     return { words = texts(v.words), add = v.add and texts(v.add), drop = v.drop and texts(v.drop) }
 end
 
+-- Whose lines a rule looks at: "addon" and the addons it names, if it does, or nothing for players. The first answer is false
+-- when that is not what it should be.
+local function aSource(v)
+    if v.source ~= nil and v.source ~= "addon" then return false end
+    local addons = texts(v.addons)
+    if not maybe(v.addons, addons) then return false end
+    return true, v.source, v.source and addons
+end
+
 function checkers.rules(v)
     local name = aText(v.name)
     local cond, tags, channels = aCond(v.cond), texts(v.tags), v.channels and texts(v.channels)
-    if not (name and cond and tags) or not maybe(v.channels, channels) then return nil end
-    return { name = name, enabled = v.enabled ~= false, cond = cond, tags = tags, channels = channels }
+    local ok, source, addons = aSource(v)
+    if not (name and cond and tags and ok) or not maybe(v.channels, channels) then return nil end
+    if source then channels, cond.side = nil, nil end      -- a rule for addon lines has neither
+    return { name = name, enabled = v.enabled ~= false, cond = cond, tags = tags, channels = channels, source = source, addons = addons }
 end
 
 local function anEntry(kind, v)
@@ -413,11 +431,11 @@ local function tooMuchHere(rules, work, sizeOf)
     -- those that the string has a new form of go
     local replaced = {}
     for _, entry in ipairs(rules) do
-        local id = entry.shipped and "id " .. entry.id or entry.name and "name " .. key(entry.name)
+        local id = entry.shipped and "id " .. entry.id or entry.name and "name " .. nameKey(entry)
         if id and hasNewWords(entry) then replaced[id] = (replaced[id] or 0) + 1 end
     end
     for _, rule in ipairs(here) do
-        local id = rule.shipped and "id " .. rule.id or "name " .. key(rule.name)
+        local id = rule.shipped and "id " .. rule.id or "name " .. nameKey(rule)
         if (replaced[id] or 0) > 0 then
             replaced[id], work = replaced[id] - 1, work - workOf(rule, sizeOf)
         end
@@ -491,13 +509,13 @@ end
 -- saving them later would put the old rule back.
 -- ---------------------------------------------------------------------------------------------
 
-local byName = {}      -- kind -> name as cleaned -> the items in use with it that no entry has taken yet, for one plan
+local byName = {}      -- kind -> whose lines and the name as cleaned -> the items in use with it that no entry has taken yet, for one plan
 
-local function find(kind, name)
+local function find(kind, entry)
     if not byName[kind] then
         byName[kind] = {}
         for _, item in ipairs(NS.Rules.All(kind)) do
-            local text = item.name and key(item.name)
+            local text = item.name and nameKey(item)
             -- a shipped rule goes by its id alone, and must not stand in front of one of the player's with its name
             if text and not (kind == "rules" and item.shipped) then
                 byName[kind][text] = byName[kind][text] or {}
@@ -505,7 +523,7 @@ local function find(kind, name)
             end
         end
     end
-    local items = byName[kind][key(name)]
+    local items = byName[kind][nameKey(entry)]
     return items and table.remove(items, 1)
 end
 
@@ -528,12 +546,12 @@ local function here(kind, entry)
         if item then return item, true end
         if kind == "rules" then return nil end
     end
-    return find(kind, entry.name)
+    return find(kind, entry)
 end
 
 local FIELD_NAMES = {
-    name = L["name"], enabled = L["on or off"], cond = L["words"], tags = L["tags"], channels = L["channels"], color = L["color"],
-    icon = L["icon"], order = L["place"],
+    name = L["name"], enabled = L["on or off"], cond = L["words"], tags = L["tags"], channels = L["channels"],
+    source = L["whose lines"], addons = L["addons"], color = L["color"], icon = L["icon"], order = L["place"],
 }
 
 local function sorted(list)
@@ -543,7 +561,7 @@ local function sorted(list)
     return out
 end
 
-local UNORDERED = { tags = true, channels = true }
+local UNORDERED = { tags = true, channels = true, addons = true }
 local function sameField(field, a, b)
     if UNORDERED[field] then a, b = sorted(a), sorted(b) end
     return NS.Rules.Same(a, b)
@@ -565,7 +583,8 @@ local function planNew(kind, entry, plan)
         return
     end
     local new = { name = entry.name, color = entry.color, icon = entry.icon, order = entry.order,
-                  enabled = entry.enabled, cond = entry.cond, tags = entry.tags, channels = entry.channels }
+                  enabled = entry.enabled, cond = entry.cond, tags = entry.tags, channels = entry.channels,
+                  source = entry.source, addons = entry.addons }
     return { kind = kind, what = "new", name = entry.name, item = new }
 end
 

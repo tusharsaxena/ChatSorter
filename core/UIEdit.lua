@@ -224,12 +224,13 @@ end
 --- Words side by side over as many lines as they take, each with a mark that takes it out, then a box that adds one. The
 --- names of lists stand in a color of their own.
 --- @param parent table
---- @param opts table { onAdd = fn(text), onRemove = fn(index) }
+--- @param opts table { onAdd = fn(text), onRemove = fn(index), menu = fn(button) (a button that opens a menu takes the box's
+---   place), tip = that button's }
 --- @return table the frame, with SetWords(words, width), which answers its height
 function UI.Words(parent, opts)
     local strip = CreateFrame("Frame", nil, parent)
     strip.opts, strip.pool, strip.shown = opts, {}, 0
-    strip.add = UI.Edit(strip, { hint = L["+ word"], tip = L["Type a word or a phrase and press Enter."],
+    strip.add = opts.menu and UI.Button(strip, ADD_W, "", opts.menu, { tip = opts.tip }) or UI.Edit(strip, { hint = L["+ word"], tip = L["Type a word or a phrase and press Enter."],
         onEnter = function(text)
             if not text:find("%S") then return strip.add:ClearFocus() end
             strip.add:Fill("")

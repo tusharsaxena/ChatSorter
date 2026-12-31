@@ -28,12 +28,13 @@ The sections, in order:
 - **board**: how many rows there are, how long they are kept and how many players are muted. Never who or what.
 - **listening**: which chat events are read, whether hiding is paused, whether the client took the filters, and how many lines an
   error left in chat.
-- **chat menu**: whether *Filter* and *Mute* are switched on, and whether the client took them for its menus. Never whose menu it was.
+- **chat menu**: whether *Filter* and *Mute* are switched on, and how many of the client's menus took them. Never whose menu it was.
 - **addon lines**: whether hiding them is switched on, how many windows are hooked, whether typed commands are heard, and how many lines
   were filed, taken out, too many at once, and left by an error. Never a line.
 - **learning**: whether it is on, how many messages, phrases and suggestions it holds, and its limits. Never a phrase or an example.
 - **notifications**: each kind's switch and how many are new, whether there is a minimap button, and how many toasts wait. Never what one says.
-- **floating buttons**: for each of the three whether it is on, on the screen and moved, how many ads are new and how many of the latest are held. Never an ad.
+- **floating buttons**: which are on, shown and moved, whether the ring and the ticker are joined, how many ads are new; whether the broker's object is there and
+  what its title and list show. Never what an ad says.
 - **timing**: for the window's opening, each tab that was opened and the fold, how often it was timed and the first, last and longest time.
 - **rejected**: any event the client refused to register.
 

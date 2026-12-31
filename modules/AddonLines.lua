@@ -27,7 +27,8 @@ AddonLines.MAX_WAITING = 1000
 -- EACH ADDON'S CHAT SETTING
 -- ---------------------------------------------------------------------------------------------
 
---- What chat does with an addon's lines on this profile: "hide", which the Addons tag can still soften, or "show".
+--- An addon's setting on this profile: "hide", which leaves it to the tags of a line, or "show", which counts as one more
+--- tag set to Show (NS.Judge.Decide), so that only a tag that blocks takes a line of it out.
 function AddonLines.Chat(addon) return NS.World.Db().profile.addons[addon] or "hide" end
 
 --- Set it. False for anything but "show" and "hide".
@@ -125,10 +126,10 @@ end
 
 local msg = { kind = "addon" }   -- filled again for every line; nobody keeps it
 
--- Its row says so. A line that cannot be found again stays, and one whose end is not on the board.
+-- Whatever its tags say, and its row says so. A line that cannot be found again stays, and one whose end is not on the board.
 local function staysInChat(line)
     return not NS.Constants.HIDE_ADDON_LINES or NS.World.Db().profile.paused == true or not line.stored
-        or #line.text > AddonLines.MAX_TEXT or AddonLines.Chat(line.addon) == "show"
+        or #line.text > AddonLines.MAX_TEXT
 end
 
 local function judge(line)

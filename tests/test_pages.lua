@@ -41,7 +41,7 @@ test("pages: each feature page draws its tabs, in order", function()
     -- red under: a row whose group is misspelled, which opens a tab of its own
     assertEqual(tabsOf("chat"), "Watched chat|Never hidden|Learning")
     assertEqual(tabsOf("notifications"), "General")
-    assertEqual(tabsOf("floating"), "General|Ring|Ticker|Tag stack")
+    assertEqual(tabsOf("floating"), "General|Ring|Ticker|Tag stack|Broker")
 end)
 
 test("pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings", function()

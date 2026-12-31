@@ -191,7 +191,7 @@ local function take(event, ...)
     msg.raw, msg.sender, msg.guid, msg.lineID = text, sender, guid, lineID
     remember(msg)
     local verdict, cleaned = judge()
-    if cleaned and not verdict.filed then NS.Learn.See(msg, cleaned) end      -- no rule matched it
+    if cleaned and not verdict.filed then NS.Learn.See(msg, cleaned) end      -- it got no tag
     if cleaned and verdict.alert then NS.Notify.Wanted(verdict) end
     return hides(verdict)
 end
