@@ -35,7 +35,8 @@ Milestones, each pushed: the save boxes; the two reports; the fixes; the gate.
 1-hour default. It takes the place of this branch for the merge.
 
 - LibKa0s is v1.152.0, which is on GitHub, and `tests/test_vendor_sync.lua` passes against it. CSB-03 is undone: a settings page has no save box.
-- **Still open before the merge to `master`:** the Retail rules measured with `tools/chatlog/`, and the leak check over the whole branch. Both need an extract of the owner's chat log.
+- Merged to `master` on 2026-12-31 on the owner's word. The two checks that need the owner's chat log were made right after it, at b492050: the shipped rules tag as much
+  as before the audit on both clients ([chatlog-rules.md](../../chatlog-rules.md#runs)), and the leak check over its 93 commits found nothing of a log but ten ordinary words that are also players' names.
 
 ## Rulings that stand
 
