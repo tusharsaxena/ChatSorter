@@ -161,6 +161,8 @@ NS.SHIPPED.shared = {
     },
     rules = {
         { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk} -{talk opens}', tags = { "enchanting" } },
+        -- who asks for an enchanter may name the recipe they must know, which the rule above takes for a recipe on sale
+        { id = "enchanting_wanted", name = L["An enchanter wanted"], when = '"lf enchanter" / "lf an enchanter" / "lf enchanters" / "looking for enchanter" / "looking for an enchanter" -{talk} -{talk opens}', tags = { "enchanting" } },
         -- a service with one of the {trade words} has a rule of its own: goods leave services out, so nothing else would have it
         { id = "enchanting_wts", name = L["Enchanting, with WTS or WTB"], when = '{enchanting} / {enchants} + {trade words} -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod"', tags = { "enchanting" } },
         { id = "enchanting_priced", name = L["Enchanting, in plain words with a price"], when = "{enchanting} / {enchants} + {trade phrases} + {price} -{craft goods} -{price talk} -{talk opens}", tags = { "enchanting" } },

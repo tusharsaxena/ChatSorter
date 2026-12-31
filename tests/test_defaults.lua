@@ -235,6 +235,10 @@ local SHARED = {
         { "selling a boost, any level", "buying boost to 40", "selling quest carry", "LF boost" },
         { "LF a carry bag or two", "selling carry bags", "I got a boost once", "the xp boost is over" },
     },
+    enchanting_wanted = {
+        { "LF enchanter with the sample recipe, my mats", "looking for an enchanter, formula: sample cloak" },
+        { "why is he looking for an enchanter", "does anyone know where the enchanting trainer is", "LF enchanting recipe" },
+    },
     enchanting_priced = {
         { "I want to buy an enchant, 20g", "looking to buy enchant for my cloak 20g, who can do it", "Enchanting for sale, dont be shy, 5g" },
         { "I want to buy an enchant", "told him i want to sell the enchant for 20g", "want to buy enchanting mats 20g", "WTS enchanting 5g" },
@@ -344,6 +348,14 @@ test("defaults_forever_table", function()
             { "I want to sell runes of portals, 1g each", "selling water walking potions 50s, who needs one" },
             { "I want to sell runes of portals", "is the vendor selling runes of portals for 1g", "WTS runes of portals 1g" },
         },
+        summons_open = {
+            { "sample summons, feralas and more, available now, never walk again", "FERALAS SUMMON 9G, inv for summon, why would they walk" },
+            { "is there a summon to feralas", "why is no summon to feralas up", "LFM feralas, inv for summon", "summons available now" },
+        },
+        lockboxes_free = {
+            { "free opening today, lockboxes of everyone here", "free lockpicking, any lockbox, never pay again" },
+            { "why does nobody open my lockbox for free", "opening my first lockbox" },
+        },
         summons_tour = {
             { "LF a bag tour for my alt", "bag world tour, whisper me", "selling a bag tour" },
             { "is the sleeping bag tour worth it", "the sleeping bag tour took me all night", "why is he selling a sleeping bag tour" },
@@ -407,11 +419,23 @@ test("defaults_forever_table", function()
         for _, line in ipairs(lines) do assertEqual((judged(iNS, line)), "  ", line) end
     end
     checkSpokenAds(iNS, 2)
+    -- no ad for goods: gold for another game's, and a joke
+    for _, line in ipairs({ "wtt sample pile of forever gold", "WTT era gold, sample rate", "buying a kiss", "buying one sample year's kiss" }) do
+        assertEqual((judged(iNS, line)), "  ", line)
+    end
+    -- a mage who enchants too has every tag
+    local _, both = judged(iNS, "Mage: portals, free water and enchanting, tips welcome")
+    assertTrue(both.portals and both.food and both.enchanting)
     -- one kind is one tag: what is sold as a service is not under Goods as well
     for line, want in pairs({ ["WTS summon to tanaris 2g"] = "summons", ["wtb enchant cloak"] = "enchanting", ["wts Sample Blade 2g"] = "goods",
         ["WTS alchemy transmute"] = "crafting", ["wtb boost"] = "boosts", ["WTS Pattern: Sample Robe"] = "goods", ["wtb port darn"] = "portals",
         ["LF healer for a guild run, ony"] = "groups", ["LF1M heals can summon, hyjal"] = "groups",
         ["WTS linen cloth, cheap, gold only"] = "goods", ["WTS [Rune of Portals] x20"] = "goods", ["WTB carry bags"] = "goods",
+        ["300 Enchanting, speed boots, your mats, FREE food & water!"] = "enchanting", ["Enchanting LFW, all necks, your mats, tips + PORTALS"] = "enchanting",
+        ["{star} 300 ENCHANTING - SW {star} crusader, free food and water"] = "enchanting",
+        -- the client's log writes this without the brackets, "LF WorkEnchanting"; chat does not
+        ["LF Work|cffffd000|Htrade:1|h[Enchanting]|h|r crusader, pst"] = "enchanting",
+        ["selling a sample kiss"] = "goods",
         ["WTS boost, any level, dont be shy"] = "boosts", ["LFM strat live, orb is reserved"] = "groups", ["wtb sum feralas"] = "summons",
         ["LF sum tanaris"] = "summons", ["wtb a bag tour"] = "summons", ["WTS fiery, 2g, ur mats"] = "enchanting", ["LF fiery, my mats"] = "enchanting",
         ["WTB Sample Blade, my mats"] = "crafting", ["WTS quick leveling, any class"] = "boosts",

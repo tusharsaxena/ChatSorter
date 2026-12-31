@@ -301,12 +301,13 @@ Total.
 - defaults_no_cross_client_content
 - defaults: the rules for addon lines know the errors NS.Notify.LooksLikeError knows, and say what chat does
 
-### test_chatlog_tools.lua (25)
+### test_chatlog_tools.lua (26)
 
 - chatlog: no line but a public channel's comes out
 - chatlog: every player is a number, where they speak and where they are named
 - chatlog: a custom channel is read only when it is named
 - chatlog: a numbered copy of a game's channel is that channel, and a name that only looks like one is not
+- chatlog: a raid icon stays one, though somebody has its name
 - chatlog: a channel that is dropped is told by its players too, in every form of line
 - chatlog: a name is found beside any mark, and when it opens like an ad
 - chatlog: an invite to somebody's server is taken out, however it is written
@@ -1071,7 +1072,7 @@ Total.
 | test_rules.lua | 33 |
 | test_side.lua | 15 |
 | test_defaults.lua | 7 |
-| test_chatlog_tools.lua | 25 |
+| test_chatlog_tools.lua | 26 |
 | test_store.lua | 26 |
 | test_judge.lua | 24 |
 | test_listen.lua | 24 |
@@ -1106,4 +1107,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **864** |
+| **Total** | **865** |

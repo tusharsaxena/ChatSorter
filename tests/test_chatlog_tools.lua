@@ -195,6 +195,13 @@ local function linesOf(list)
     end
 end
 
+test("chatlog: a raid icon stays one, though somebody has its name", function()
+    -- red under: "{star}" turned into a player's number
+    local rows = Extract.Lines(linesOf({ "[2. Trade - Sampletown] Star: {star} for star", "[2. Trade - Sampletown] Mockanna: {Star}star {star" }))
+    assertEqual(rows[1][3], "{star} for p1")
+    assertEqual(rows[2][3], "{Star}p1 {p1")
+end)
+
 test("chatlog: a channel that is dropped is told by its players too, in every form of line", function()
     local _, _, counts = Extract.Lines(linesOf({
         "|Hchannel:channel:5|h[5. Sampleworld]|h |Hplayer:Samplebob:1:CHANNEL|h[Samplebob]|h: one",

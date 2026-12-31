@@ -166,11 +166,18 @@ local function nameAt(people, folded, i)
     return people.words[folded[i]], 1
 end
 
+-- The words of the raid icons, "{star}". One of them in its brackets is no name, though somebody is called Star.
+local ICONS = {}
+for word in ("star circle diamond triangle moon square cross x skull"):gmatch("%S+") do ICONS[word] = true end
+
+local function isIcon(text, word, from, to) return ICONS[word] and text:sub(from - 1, from - 1) == "{" and text:sub(to, to) == "}" end
+
 local function withoutNames(people, text)
     local folded, from, to = writtenWords(text)
     local out, at, i = {}, 1, 1
     while i <= #folded do
-        local number, n = nameAt(people, folded, i)
+        local number, n
+        if not isIcon(text, folded[i], from[i], to[i]) then number, n = nameAt(people, folded, i) end
         if number then
             out[#out + 1] = text:sub(at, from[i] - 1) .. number
             at = to[i + n - 1]

@@ -25,6 +25,10 @@ NS.SHIPPED.forever = {
             "port rune", "port runes" } },
         { id = "lockbox", words = { "lockbox", "lockboxes", "lock box", "lock boxes", "locksmith", "lockpick", "lockpicker", "lockpickers",
             "lockpicking", "pick lock", "pick locks" } },
+        -- an enchanter's ad, by its beginning: the ports or the food at its end are an extra, not what it is about
+        { id = "enchanter opens", first = true, words = { "enchanting", "enchanter", "300 enchanting", "300 enchanter", "lfw enchanting", "free enchanting" } },
+        -- gold of this game for gold of another
+        { id = "gold swap", words = { "forever gold", "my gold here", "gold for retail", "retail gold", "gold for era", "era gold" } },
         { id = "dungeon", words = { "rfc", "wc", "vc", "deadmines", "sfk", "bfd", "stocks", "stockades", "gnomer", "gnomeregan", "rfk", "rfd", "sm", "cath",
             "ulda", "uldaman", "zf", "mara", "maraudon", "st", "sunken temple", "sungken temple", "brd", "lbrs", "ubrs", "brs", "strat",
             "stratholme", "scholo", "scholomance", "dm", "dme", "dmw", "dmn", "dire maul", "hall of thanes", "halls of thanes" } },
@@ -53,20 +57,23 @@ NS.SHIPPED.forever = {
         { id = "summons_priced", name = L["Summons, in plain words with a price"], when = "{summon} / sum / sums + {trade phrases} + {price} -{price talk} -{talk opens}", tags = { "summons" } },
         -- "sum" is slang for some as well, so it needs a place and somebody who asks or answers
         { id = "summons_sum", name = L["Summons, written sum"], when = 'sum / sums + {place} / {city} + selling / buying / {trade phrases} / {looking} / inv / invite / pst -{group calls} -{role} -people -"sum of" -"sum up" -{talk} -{talk opens}', tags = { "summons" } },
+        -- what only an ad says, so whatever else is in it does not matter
+        { id = "summons_open", name = L["Summons you can take now"], when = '{summon} + {place} / {city} + "available now" / "inv for summon" / "inv for summons" -{group calls}', tags = { "summons" } },
         { id = "summons_tour", name = L["Sleeping bag tours"], when = "{bag tour} + selling / buying / {trade phrases} / {looking} / {calls} -{group calls} -{talk} -{talk opens}", tags = { "summons" } },
         { id = "summons_tour_wts", name = L["Sleeping bag tours, with WTS or WTB"], when = "{bag tour} + {trade words}", tags = { "summons" } },
-        { id = "portals", name = L["Mage portals"], when = '{portal} + selling / buying / {trade phrases} / {looking} / {calls} / {place} / {city} / "any port" / "any ports" / "any portal" / "any portals" / "every city" / "all cities" / "all major cities" / "any city" -{group calls} -{service goods} -"port to you" -{talk} -{talk opens}', tags = { "portals" } },
+        { id = "portals", name = L["Mage portals"], when = '{portal} + selling / buying / {trade phrases} / {looking} / {calls} / {place} / {city} / "any port" / "any ports" / "any portal" / "any portals" / "every city" / "all cities" / "all major cities" / "any city" -{group calls} -{service goods} -{enchanter opens} -"port to you" -{talk} -{talk opens}', tags = { "portals" } },
         { id = "portals_wts", name = L["Portals, with WTS or WTB"], when = "{portal} + {trade words} -{service goods}", tags = { "portals" } },
         { id = "portals_priced", name = L["Portals, in plain words with a price"], when = "{portal} + {trade phrases} + {price} -{service goods} -{price talk} -{talk opens}", tags = { "portals" } },
-        { id = "food", name = L["Food and water"], when = "{food} + selling / buying / {trade phrases} / {looking} / {calls} / mage / sharing -breathing -walking -{talk} -{talk opens}", tags = { "food" } },
+        { id = "food", name = L["Food and water"], when = "{food} + selling / buying / {trade phrases} / {looking} / {calls} / mage / sharing -breathing -walking -{enchanter opens} -{talk} -{talk opens}", tags = { "food" } },
         { id = "food_wts", name = L["Food and water, with WTS or WTB"], when = "{food} + {trade words} -{service goods}", tags = { "food" } },
         { id = "food_priced", name = L["Food and water, in plain words with a price"], when = "{food} + {trade phrases} + {price} -{service goods} -{price talk} -{talk opens}", tags = { "food" } },
-        { id = "food_mage", name = L["Water from a mage with more to give"], when = "water / waters + mage / {portal} + {selling} / {buying} / {looking} / {calls} -breathing -walking -{talk} -{talk opens}", tags = { "food" } },
+        { id = "food_mage", name = L["Water from a mage with more to give"], when = "water / waters + mage / {portal} + {selling} / {buying} / {looking} / {calls} -breathing -walking -{enchanter opens} -{talk} -{talk opens}", tags = { "food" } },
         { id = "lockboxes", name = L["Lockboxes opened"], when = '{lockbox} + open / opens / opening / unlock / unlocks / unlocking / pick / picks / picking / service / "any lockpick" / "any lockpicker" / "any lockpickers" / "can someone" / "can anyone" / {selling} / {buying} / {looking} / {calls} -found -rogues -{talk} -{talk opens}', tags = { "lockboxes" } },
+        { id = "lockboxes_free", name = L["Lockboxes opened for free"], when = '{lockbox} + "free opening" / "free unlocking" / "free lockpicking" / "opening for free"', tags = { "lockboxes" } },
         -- goods leave out {whose mats}, so what is made for somebody and opens with "wts" or "wtb" has a rule here
         { id = "crafting_mats_wts", name = L["Something made for you, with WTS or WTB"], when = "{whose mats} + {trade words} -{craft goods} -{enchanting} -{enchants} -{enchant short} -{summon} -{bag tour} -{portal} -{food} -{boost}", tags = { "crafting" } },
-        { id = "goods", name = L["Things for sale or wanted"], when = "{trade words} -{summon} -{bag tour} -{whose mats} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost}", tags = { "goods" } },
-        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = "selling / buying -{summon} -{bag tour} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -gold -prices -low -high -everything -{talk} -{talk opens}", tags = { "goods" } },
+        { id = "goods", name = L["Things for sale or wanted"], when = "{trade words} -{summon} -{bag tour} -{whose mats} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -{gold swap}", tags = { "goods" } },
+        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{summon} -{bag tour} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -gold -prices -low -high -everything -"a kiss" -"years kiss" -"year s kiss" -"year kiss" -{talk} -{talk opens}', tags = { "goods" } },
         { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], when = '{opens with} / "looking to buy" / "looking to sell" / "for sale" -{summon} -{bag tour} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk} -{talk opens}', tags = { "goods" } },
         -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
         { id = "goods_priced", name = L["Things for sale, in plain words with a price"], when = "{trade phrases} + {price} -{summon} -{bag tour} -sum -sums -{portal} -{food} -{enchanting} -{enchants} -{profession} -{boost} -{price talk} -{talk opens}", tags = { "goods" } },
