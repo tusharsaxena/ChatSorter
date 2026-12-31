@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/FloatRing.lua — the floating ring (modules/Float.lua): the funnel on a round ground, and around it a ring in the colors
--- of the latest ads' tags, one part for each ad. A number says how many are new, a wave goes out when one comes, and the latest
+-- of the new ads' tags: up to sixteen a part for each ad, past that each tag's share (NS.Fresh.Shares). A number says how many are new, a wave goes out when one comes, and the latest
 -- ads show under it while the mouse is on it.
 --
 -- HOW THE RING IS DRAWN. The client draws no arc. media/ring/arc.tga is one sixteenth of the circle, white, at the top of a square
@@ -96,9 +96,9 @@ local function build(f)
     f.ground:SetTexture(NS.NotifyDots.ROUND)
     f.track = layer(f, "track.tga", "BACKGROUND", 1)
     f.parts = {}
-    for i = 1, Fresh.LATEST do
+    for i = 1, Fresh.PARTS do
         local part = layer(f, "arc.tga", "BORDER", 0)
-        part:SetRotation(-(i - 0.5) * 2 * math.pi / Fresh.LATEST)      -- the client turns the other way round
+        part:SetRotation(-(i - 0.5) * 2 * math.pi / Fresh.PARTS)      -- the client turns the other way round
         part:Hide()
         f.parts[i] = part
     end

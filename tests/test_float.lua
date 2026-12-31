@@ -76,6 +76,23 @@ local function stackLines(iNS)
     end
     return table.concat(out, " ")
 end
+local function shares(iNS)
+    local out, at = {}, {}
+    for _, tag in ipairs(iNS.Fresh.Shares()) do
+        if not at[tag.id] then
+            out[#out + 1] = { id = tag.id, n = 0 }
+            at[tag.id] = #out
+        end
+        -- red under: a tag's parts in two places
+        assertEqual(at[tag.id], #out, "side by side: " .. tag.id)
+        out[#out].n = out[#out].n + 1
+    end
+    for i, e in ipairs(out) do out[i] = e.id .. "=" .. e.n end
+    return table.concat(out, " ")
+end
+local function sayMany(w, word, n)
+    for i = 1, n do w.say(word .. " " .. ("q"):rep(i), "Mock" .. word .. i) end
+end
 local function parts(iNS)
     local n = 0
     for _, part in ipairs(iNS.Float.Frame("ring").parts) do if part:IsShown() then n = n + 1 end end
@@ -338,7 +355,7 @@ end)
 
 -- ── the ring ────────────────────────────────────────────────────────────────────────────────
 
-test("float: the ring has a part for each of the latest sixteen ads, a tag's side by side, and a number", function()
+test("float: the ring has a part for each new ad up to sixteen, a tag's side by side, and a number", function()
     local iNS, w = fresh()
     local ring = iNS.Float.Frame("ring")
     assertEqual(parts(iNS), 0)
@@ -358,6 +375,88 @@ test("float: the ring has a part for each of the latest sixteen ads, a tag's sid
     assertEqual(ring.number.text:GetText(), "99+")
     set(iNS, "ring.number", false)
     assertFalse(ring.number:IsShown())
+end)
+
+test("float: the rim is what is new", function()
+    for _, n in ipairs({ 0, 1, 16, 17 }) do
+        local iNS, w = fresh()
+        sayMany(w, "sampleware", n)
+        if n > 0 then w.say("sampleware q", "Mocksampleware1") end      -- said again
+        w.tick()
+        assertEqual(iNS.Fresh.Count(), n, n .. " ads")
+        assertEqual(parts(iNS), math.min(n, 16), n .. " ads")
+    end
+    -- an ad with two tags is one part, under the first of them that counts
+    local iNS, w = fresh()
+    w.say("sampleware and a moongem")
+    w.say("a moongem", "Mockb")
+    assertEqual(shares(iNS), "ware=1 gem=1")
+    iNS.PageRows.SetTagCounts("ware", false)
+    assertEqual(shares(iNS), "gem=2")
+end)
+
+test("float: past sixteen each tag has its share and at least one", function()
+    local iNS, w = fresh()
+    sayMany(w, "sampleware", 24)
+    sayMany(w, "moongem", 8)
+    -- red under: the parts going to the latest sixteen, eight of each
+    assertEqual(shares(iNS), "ware=12 gem=4")
+    sayMany(w, "sampleware later", 8)
+    assertEqual(shares(iNS), "ware=13 gem=3", "12.8 and 3.2")
+
+    iNS, w = fresh()
+    sayMany(w, "sampleware", 100)
+    w.say("a moongem", "Mockb")
+    assertEqual(shares(iNS), "ware=15 gem=1", "one in a hundred still has a part")
+end)
+
+test("float: with more tags than parts the busiest have them", function()
+    local function name(i) return "Mock " .. ("abcdefghijklmnopqr"):sub(i, i) end
+    local function word(i) return "thing" .. ("abcdefghijklmnopqr"):sub(i, i) end
+    -- `n` tags, the first two with one new ad and the others with three
+    local function with(n)
+        local iNS, w = fresh()
+        for i = 1, n do
+            local id = iNS.Rules.Save("tags", { name = name(i), color = "5fd07a", order = 10 + i, chat = "hide" })
+            iNS.Rules.Save("rules", { name = name(i), cond = { any = { { word(i) } } }, tags = { id } })
+        end
+        for i = 1, n do sayMany(w, word(i), i <= 2 and 1 or 3) end
+        assertEqual(iNS.Fresh.Count(), 3 * n - 4)
+        local out = {}
+        for i, tag in ipairs(iNS.Fresh.Shares()) do out[i] = tag.name end
+        return table.concat(out, " ")
+    end
+    local function each(from, to)
+        local out = {}
+        for i = from, to do out[#out + 1] = name(i) end
+        return table.concat(out, " ")
+    end
+    assertEqual(with(16), each(1, 16))
+    -- red under: a part for a small tag that leaves a busy one without
+    assertEqual(with(18), each(3, 18))
+end)
+
+test("float: the rim is empty once the board was open, and the ticker keeps the ad", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(parts(iNS), 2)
+    iNS.Board.OpenTag("gem")
+    assertEqual(shares(iNS), "ware=1", "one tag seen")
+    assertEqual(parts(iNS), 1)
+    iNS.Window.Hide()
+    iNS.Tabs.Open("board")
+    assertEqual(parts(iNS), 0)
+    assertEqual(iNS.Float.Frame("ticker").text:GetText(), "a moongem")
+    iNS.Window.Hide()
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(parts(iNS), 0, "said again is not new")
+    w.say("other sampleware 3g", "Mockc")
+    w.tick()
+    assertEqual(shares(iNS), "ware=1")
+    assertEqual(parts(iNS), 1)
 end)
 
 test("float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off", function()

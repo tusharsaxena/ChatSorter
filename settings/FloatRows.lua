@@ -93,7 +93,7 @@ end
 
 element("ring", {
     show = L["Show the ring"],
-    what = L["Shows a round button whose rim has the colors of the latest ads' tags. Click it for the board."],
+    what = L["Shows a round button whose rim has the colors of the new ads' tags. Click it for the board."],
     scale = L["Ring scale"], scales = L["Scales the ring."],
     opacity = L["Ring opacity"], opacities = L["Opacity of the ring."],
     lock = L["Lock the ring"], locks = L["Stops the ring being dragged."],

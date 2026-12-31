@@ -19,13 +19,15 @@ NS.Fresh = Fresh
 local Store = NS.Store
 
 Fresh.DRAW_S = 0.2      -- how long what came waits, so that a burst is one draw
-Fresh.LATEST = 16       -- how many of the latest ads are remembered, one for each part of the ring
+Fresh.LATEST = 16       -- how many of the latest ads are remembered
+Fresh.PARTS = 16        -- the parts of the ring; its texture is a sixteenth of the circle
 
 local change = 0        -- another one whenever what was counted may not count any more
 
 -- new: row id -> when it came, as a number that only grows. under: row id -> the tags it was counted under. tags: tag id ->
--- { n, seq }. latest: row ids, the newest last. change: the one this was counted at; the player's own may lie behind during a demo.
-local function nothing() return { new = {}, under = {}, count = 0, tags = {}, latest = {}, seq = 0, change = change } end
+-- { n, seq }. first: tag id -> how many go by it, each ad under one tag only. latest: row ids, the newest last. change: the one this
+-- was counted at; the player's own may lie behind during a demo.
+local function nothing() return { new = {}, under = {}, count = 0, tags = {}, first = {}, latest = {}, seq = 0, change = change } end
 local state = nothing()
 local hot               -- the tag of the newest new ad since the last draw
 local seeing            -- the one tag being opened, or nil
@@ -59,13 +61,16 @@ local function countedTag(row)
     return first
 end
 
-local function addTags(row, seq)
+-- One more new ad, `tag` the one it goes by.
+local function addNew(row, tag, seq)
+    state.count = state.count + 1
+    state.first[tag.id] = (state.first[tag.id] or 0) + 1
     state.under[row.id] = row.tags
     for _, id in ipairs(row.tags) do
         if Fresh.Counts(id) then
-            local tag = state.tags[id] or { n = 0, seq = 0 }
-            state.tags[id] = tag
-            tag.n, tag.seq = tag.n + 1, math.max(tag.seq, seq)
+            local under = state.tags[id] or { n = 0, seq = 0 }
+            state.tags[id] = under
+            under.n, under.seq = under.n + 1, math.max(under.seq, seq)
         end
     end
 end
@@ -73,12 +78,12 @@ end
 -- Count anew, without the rows that are gone or do not count any more.
 local function recount()
     state.change = change
-    state.count, state.tags, state.under = 0, {}, {}
+    state.count, state.tags, state.first, state.under = 0, {}, {}, {}
     for id, seq in pairs(state.new) do
         local row = Store.Get(id)
-        if row and countedTag(row) then
-            state.count = state.count + 1
-            addTags(row, seq)
+        local tag = row and countedTag(row)
+        if tag then
+            addNew(row, tag, seq)
         else
             state.new[id] = nil
         end
@@ -157,8 +162,7 @@ local function onRowsChanged(_, id, isNew)
     local behind = NS.World.Demo() and not NS.World.Kind()      -- a real ad while the made-up ones are on show
     if isNew and (behind or not NS.Board.OnScreen()) then
         state.new[id] = state.seq
-        state.count = state.count + 1
-        addTags(row, state.seq)
+        addNew(row, tag, state.seq)
     end
     if behind then return end
     if isNew then hot = tag end
@@ -218,16 +222,43 @@ function Fresh.Latest(most)
     return out
 end
 
---- The tag of each of the latest ads, those of one tag side by side, in the tags' order.
-function Fresh.Shares()
-    local n, out = {}, {}
-    for _, id in ipairs(current().latest) do
-        local row = Store.Get(id)
-        local tag = row and countedTag(row)
-        if tag then n[tag.id] = (n[tag.id] or 0) + 1 end
+-- The share furthest from what is due to it: short of it with `sign` 1, over it with -1. One of `least` parts gives none up.
+local function furthest(shares, sign, least)
+    local best, most
+    for _, s in ipairs(shares) do
+        local off = sign * (s.due - s.n)
+        if (sign > 0 or s.n > least) and (not most or off > most) then best, most = s, off end
     end
+    return best
+end
+
+--- The tag of each part of the ring, those of one tag side by side, in the tags' order. An ad is under the first of its tags
+--- that counts. Up to PARTS new ads have a part each. Past that the parts are shared out by the largest remainder, each tag at
+--- least one while there are no more tags than parts.
+function Fresh.Shares()
+    local first, shares, count, sum = current().first, {}, 0, 0
     for _, tag in ipairs(NS.Rules.All("tags")) do
-        for _ = 1, n[tag.id] or 0 do out[#out + 1] = tag end
+        local n = first[tag.id]
+        if n then
+            shares[#shares + 1] = { tag = tag, new = n }
+            count = count + n
+        end
+    end
+    local parts = math.min(Fresh.PARTS, count)
+    local least = #shares <= parts and 1 or 0
+    for _, s in ipairs(shares) do
+        s.due = parts * s.new / count
+        s.n = math.max(math.floor(s.due), least)
+        sum = sum + s.n
+    end
+    while sum ~= parts do
+        local sign = sum < parts and 1 or -1
+        local s = furthest(shares, sign, least)
+        s.n, sum = s.n + sign, sum + sign
+    end
+    local out = {}
+    for _, s in ipairs(shares) do
+        for _ = 1, s.n do out[#out + 1] = s.tag end
     end
     return out
 end

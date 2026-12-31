@@ -435,7 +435,9 @@ color. Where the accent has less than 3 to 1 of contrast with the ground the fun
 the screen's pixels and never more than the 64 its file has, so it stays sharp at every scale.
 
 **The ring's colors.** The client draws no arc. `media/ring/arc.tga` is one sixteenth of the ring, white. Sixteen of them lie on each other, each turned to its place and
-tinted: one for each of the latest sixteen ads, a tag's side by side. `tools/make_ring.py` made it ([DEPENDENCIES.md](../DEPENDENCIES.md)).
+tinted. They show new ads only, as the number does, each ad under the first of its tags that counts, a tag's parts side by side. Up to sixteen new ads have a part each. Past that
+the sixteen are shared out by how many each tag has (the largest remainder), and each tag keeps at least one, unless there are more than sixteen tags: then the busiest have them.
+With nothing new the ring is empty, while the ticker and the ring's list keep the latest ads. `tools/make_ring.py` made it ([DEPENDENCIES.md](../DEPENDENCIES.md)).
 
 Choices the design left open:
 

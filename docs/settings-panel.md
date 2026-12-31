@@ -88,4 +88,4 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | The picture on the floating buttons | `modules/Float.lua` `MakePicture` | the funnel | The owner picked it from a gallery | The owner wants another | 2026-12-30 (the owner) |
 | Their colors | `modules/Float.lua` | the skin's: accent, window background, border, text | They have to go with every skin, and a tag's color is set on the Tags tab | A player asks | 2026-12-30 (the owner) |
 | When they count as quiet, and how far they fade | `modules/Float.lua` `QUIET_S`, `QUIET` | after 30 seconds, to 40% of their opacity | Part of how they read | A player asks | 2026-12-30 (builder's call) |
-| The parts of the ring | `modules/Fresh.lua` `LATEST` | 16, one for each of the latest ads | The texture is a sixteenth of the circle | A busier picture is wanted | 2026-12-30 (builder's call) |
+| The parts of the ring | `modules/Fresh.lua` `PARTS` | 16: a part for each new ad, and past sixteen each tag's share, at least one | The texture is a sixteenth of the circle | A busier picture is wanted | 2026-12-31 (the owner) |

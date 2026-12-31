@@ -640,7 +640,7 @@ tag's color, in plain words with no codes and no cut-off frame. Move away → it
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-3. Clicks on the ring.** Client: both. Left-click → the board opens and the number goes. Left-click again → the window closes. Right-click →
+**FLOAT-3. Clicks on the ring.** Client: both. Left-click → the board opens, the number goes and the ring has no colored part. Left-click again → the window closes. Right-click →
 the minimap button's menu opens at the pointer; Floating buttons there opens three switches, each of which works at once.
 
 - Result (Retail):
