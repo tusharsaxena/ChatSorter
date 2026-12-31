@@ -10,9 +10,11 @@ it is: summons, water, gold selling, guild recruiting. What is hidden and what s
 tags the player can change.
 
 Version 0.1.0 is being built one piece at a time. So far public chat is read, judged and filed, ads are hidden, and the window lists
-them on its Board tab, one tag at a time or all of them, offers apart from wanted. The Rules tab changes the rules and the word lists, tries them on a message, and
+them on its Board tab, one tag at a time or all of them, offers apart from wanted. A message mostly in Cyrillic, Chinese, Korean or Japanese letters is tagged and blocked without a
+rule. What other addons print has rules of its own, and its errors stay in chat. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
-Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, measures how each client treats
+Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new, and a floating bar and a broker
+say which ads are, with one list to click. An in-game check, `/cs probe`, measures how each client treats
 chat before the code that depends on it is written.
 
 It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
@@ -25,7 +27,7 @@ The infrastructure files started as Ka0s Rating Master's, the window and the sim
 ## Module Map
 
 `core/` holds the setup files, the addon object, the store and the compat family; `modules/` the text
-cleaner, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the floating ring, ticker and tag stack and the broker over one count of what is new, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
+cleaner, the script reader behind the language filter, the regex engine, the rules, the side of an ad, the board's rows, the judge, learning mode, the listener, the addon lines, the window with its tabs, the board, the rule editor, the suggestions, the tags and the mute list, the entries in the chat menu, the tester, import and export, the notifications with their dots, list and toast, the floating ring, ticker and tag stack and the broker over one count of what is new, the first-run message, test mode's ads, the simulator's scenarios and host, the in-game probe and the diagnostics sections; `settings/` the schema, the slash dispatcher and the pages;
 `defaults/` the one defaults tree and the shipped tags, lists and rules; `locales/` the enUS strings. Load order and every file's job:
 [module-map.md](module-map.md). Every strata and frame level is in `NS.Constants.LAYERS`
 (`core/Constants.lua`), whose header comment is the stack.
@@ -160,6 +162,8 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 - An addon's line in a popped-out whisper's window or the combat log is not heard.
 - EllesmereUI's chat may keep its copy of a line that was taken out until the next line of chat.
 - When another addon's own function prints for everyone, as a shared debug window may, the line goes by that addon's name.
+- The language filter tells scripts, not languages: Ukrainian counts with Russian, and Spanish or German is never tagged. It does not look at what other addons print.
+- A bar that does not tell a broker of the mouse (`OnEnter`) shows no list on it.
 - Learning mode's list of common words is English. Its suggestions show in the window's Rules tab only.
 - The ids of the game's channels are from general knowledge, not measured. An unknown one falls back on the English name, so on a client in
   another language such a channel is not read. The probe's records will settle it.
@@ -199,7 +203,7 @@ Whispers are never read, in this version or any later one (`CLAUDE.md`).
 | `forever-quirks.md` | Present | Clients includes Forever; holds the vendored Forever catalog |
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (28 on 2026-12-30) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
-| `compat-layer.md` | Present | The compat family holds more than three function members (38 on 2026-12-30) |
+| `compat-layer.md` | Present | The compat family holds more than three function members (42 on 2026-12-31) |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `forever-probes.md` | Present | The in-game check of what WoW Forever does with chat, and its steps |
 | `message-bus.md` | Not applicable | Six messages, not more than ten |
@@ -228,7 +232,7 @@ Frozen and generated material is out of the map and named once per directory (do
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`, `docs/test-sim/<date>/`,
 `docs/settings-rework/<date>/`, `docs/superpowers/` and `docs/investigations/`. The spec
-and the plan this addon is built from are kept outside the repo, in the collection's planning workspace.
+and the plan of the first build are kept outside the repo, in the collection's planning workspace; those of later work are in `docs/superpowers/`.
 
 ## Documented deviations
 

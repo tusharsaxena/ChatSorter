@@ -44,7 +44,7 @@
 
 The minimap button and the broker object (`core/LauncherSetup.lua`). Left-click opens the settings. Right-click
 opens a menu with Enabled, Locked, Test mode, Sim mode, Show window, Notifications and Floating buttons. Notifications runs `/cs alerts`' handler. Dots on the
-button and the broker's text count what is new ([data-flow.md](data-flow.md#notifications)). Show window, `/cs toggle` and the key
+button and the launcher's text on a bar count what is new ([data-flow.md](data-flow.md#notifications)). Show window, `/cs toggle` and the key
 binding run one handler, `NS.Window.Toggle` (launcher-§6). Floating buttons opens a small menu with a switch for each of the three
 (`NS.Float.OpenSwitches`). A right-click on any of the three opens this same menu. The Minimap button row shows and hides it.
 

@@ -417,7 +417,7 @@ when what blocks it has the alert, so a gold seller does not get in by naming a 
 
 **The dots** (`modules/NotifyDots.lua`) are this addon's own small frames with LibDBIcon's button as their parent: they move, hide and fade with it, and
 nothing of the button is changed. Each shows how many the player has not seen. That they take a click is a documented deviation
-([ARCHITECTURE.md](ARCHITECTURE.md#documented-deviations)). The broker's text is the total, and its tooltip has a line for each kind.
+([ARCHITECTURE.md](ARCHITECTURE.md#documented-deviations)). The launcher's text, which a bar may show, is the total, and its tooltip has a line for each kind.
 
 **The list** (`modules/NotifyList.lua`) opens at a click on a dot, with `/cs alerts` and from the minimap button's menu. To open it is to have seen every
 kind, so the dots go, and the numbers stay in the list until it closes. A click on a line leads on: an ad to its place on the board, with the

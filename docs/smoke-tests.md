@@ -16,18 +16,20 @@ record each on its own `Result:` line.
 | INSTALL-1..4 | [Install](#install) | Load, reload, the logo, the first-run skin picker and message |
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
 | PANEL-1..9 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
-| WIN-1..3 | [Window](#window) | Opening, moving, folding, the lock, Escape. WIN-4 is retired |
+| WIN-1..5 | [Window](#window) | Opening, moving, folding, the lock, Escape, the smallest size in several skins. WIN-4 is retired |
 | BOARD-1..11 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
-| RULES-1..10 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export |
+| RULES-1..12 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export, rules for other addons |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
-| TAGS-1..6 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, muted players |
+| DEF-1..2 | [Offer or wanted](#offer-or-wanted) | The shipped rules in a busy channel on WoW Forever |
+| SUGGEST-1..4 | [Suggestions](#suggestions) | The suggestions page and its four answers |
+| TAGS-1..7 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, the languages, muted players |
 | MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
-| LISTEN-1..6 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances |
-| ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
+| LISTEN-1..7 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances, messages in another script |
+| ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window but for errors, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
+| FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
 | BROKER-1..3 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
@@ -180,6 +182,13 @@ Lock frame is ticked in the settings. Press it again → both are back.
 - Result (Retail):
 - Result (WoW Forever):
 
+**WIN-5. The smallest window, in several skins.** Client: both. Make the window as small as it goes. In at least three skins, a light one among them if there is one, and EllesmereUI's look if you have it, look at: the
+Tags tab's three views; the Rules tab with a rule for other addons open that names four addons and has a dozen words, and a line in the box under it; the board with an addon's line picked → nothing is cut off or on top of
+anything else, *addons* stands clear of the names in the list of rules, the slider and the switches are easy to see, and every word reads well.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Board
 
 Stand in a city with trade chat on and wait for a dozen ads.
@@ -315,6 +324,21 @@ will change is listed and nothing has changed yet. Take it over → it is there.
 - Result (Retail):
 - Result (WoW Forever):
 
+**RULES-11. Look at, and the addon menu.** Client: both. Press + New rule → *Look at* is the first line, with Players picked. Set Only offers, then press Other addons → the side is gone, *from* says Any addon and the first row of
+words Any words, and More has neither Only in some channels nor Alert me. Press Any addon → a menu with Any addon and your addons by name, whole on the screen, in menus of twenty when there are more. Tick two → the menu
+stays open, and both stand after *from*; a cross takes one off. Press Players → Only offers is back; Other addons → the addon is. Add a tag and Save → the rule has *addons* at the end of its line. Press Players
+on it → a line says it needs a word before it can be saved. Undo.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**RULES-12. Test and Make a rule on an addon's line.** Client: both. On the board right-click a line that an addon printed → Test, Make a rule and Change tags, and nothing to whisper, invite or mute. Test → the Rules tab with the
+line in the box and a rule for addons open; under the box what chat does and the rules that match, *Everything addons print* as one that matches every line. Go back and press Make a rule → a new rule, not saved, that looks at Other
+addons, from that addon, with a few of the line's words, never the addon's own name, and no tag. Give it a tag that is set to Show and save → the next such line stays in chat and is on the board.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Offer or wanted
 
 **SIDE-1. The side of an ad.** Client: both. In a busy city click ten ads on the board that begin with WTS, WTB, LFM, LFG or LF → **Side** at the right says Offer for one that has
@@ -394,8 +418,8 @@ tab. Put it back → the rule works again. Remove one of your own → it is gone
 - Result (Retail):
 - Result (WoW Forever):
 
-**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says what is set to Hide is on the board only. Set one to Show, `/reload` → it is
-still on Show.
+**TAGS-5. Other addons.** Client: both. Press Other addons → the addons that have printed something, and a sentence that says the rules for other addons decide. Set one to Show → what it prints next stays in
+chat, and is on the board. `/reload` → it is still on Show. Set the tag Addons to Block → its lines leave chat all the same. Set the tag back to Hide.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -403,6 +427,13 @@ still on Show.
 **TAGS-6. Muted.** Client: both. Mute someone from the board, then open the Muted tab → the name, and the number goes up by itself while they talk. Set This session and `/reload` → the name is gone. Type a
 name and press Enter → it is there with Always. Unmute → their ads are back on the board. On a character of another realm the
 player is listed with the realm, and Unmute there works too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**TAGS-7. Languages.** Client: both. Press Languages → a sentence with the tag's name, a slider at 50% and four scripts, each with a switch and its number of ads. All are on, but for the one of the game's own language. Drag the
+slider → it goes in steps of 5 from 10% to 100%, and the number beside it follows. Switch all four off → the sentence says that no message gets the tag. `/reload` → all is as you left it. Remove the tag Other languages →
+the sentence says the check is off; put it back. Chat → Defaults in the settings → 50%, and the switches as they came.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -481,10 +512,18 @@ reply key, in and out of combat → everything arrives and shows, with no Lua er
 
 - Result (Retail):
 
+**LISTEN-7. Another script.** Client: both. Have another account that is no friend, guild or group member say `Продам ткань, дешево` in Trade, or wait for a message in Cyrillic, Chinese, Korean or Japanese → it is not in chat. On
+the board it is under Other languages once you click that tag, not under All, and the ring does not count it. Say it yourself → your line shows. `/cs try` with it → the answer names the language filter. `/cs try` with an
+English ad that has one Cyrillic letter in it → the filter is not named. Set the tag to Show → the next one stays in chat. Set it back to Block and switch the script off under Languages → that has the next one stay too.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Addon lines
 
 **ADDON-1. They go to the board.** Client: both. Log in with your usual addons → what they print after Chat Sorter has started is not in chat, or goes with the next line of chat
-where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, and a blue dot on the minimap button counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
+where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, a line that says loaded or names a version under Addon startup too, and a blue dot on the minimap button counts
+what left chat. Only a line that looks like an error stays in chat: it is on the board under Addon errors as well, and a red dot counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
 heard is true, and filed and taken out are above zero. Several messages of one addon that differ in a name or a number each have a line on the board.
 
 - Result (Retail):
@@ -562,7 +601,7 @@ again and enter combat → it stops.
 - Result (WoW Forever):
 
 **STATE-4. Test mode's ads.** Client: both. With some ads of your own on the board and an unsaved new rule on the Rules tab, `/cs test` → the board shows made-up ads, and a toast that
-begins with `TEST:`. The Rules tab has a line for one suggestion, a rule that is off, one that is not saved, and a message the open rule catches. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
+begins with `TEST:`. A click on Other languages lists one in Russian, and Addons has three lines, one of them under Addon errors and one under Addon startup. The Rules tab has a line for one suggestion, a rule that is off, one that is not saved, and a message the open rule catches. Mute one of the players, change a tag's chat setting on the Tags tab, remove a tag, add the suggested rule. Whisper, Invite and Better Who
 on an ad each print one line that the player is made up, and nothing opens. `/cs test` again → your own ads, tags, mutes and the unsaved rule are as they were, also after a `/reload`.
 
 - Result (Retail):
@@ -679,7 +718,7 @@ each stays by its edge. Switch the profile → they go to that profile's places.
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-8. Every skin.** Client: both. With all three on, go through every skin in `/cs skin`, and EllesmereUI if you have it → funnel, ground, ring,
+**FLOAT-8. Every skin.** Client: both. With all three on, go through every skin in `/cs skin`, and EllesmereUI if you have it, once with the ring and the ticker joined and once apart, and open the ring's list in each → funnel, ground, ring,
 borders and words change at once, the funnel is easy to see in each, and they look at home beside the window.
 
 - Result (Retail):

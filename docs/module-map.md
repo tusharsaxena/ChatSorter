@@ -11,7 +11,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/CompatChat.lua` | The chat half of the compat family: the slash command import, the chat windows and their lines, the call stack, the channels, who a sender is, the filters, and what a click on the board reaches |
 | `core/SimSetup.lua` | LibKa0s-Sim-1.0's seam over `NS.Compat`, the Sim mode pair, the sample people |
 | `core/MediaSetup.lua` | `NS.Icon` and `NS.MediaFont` over LibKa0s-Media-1.0 |
-| `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's size, `HIDE_ADDON_LINES` |
+| `core/Constants.lua` | Brand, fonts, logo paths, the minimap row's path, the layers table, the window's size, `HIDE_ADDON_LINES`, the script of each client language |
 | `core/State.lua` | Session-only state: the debug flag and test mode |
 | `core/EnvSetup.lua` | LibKa0s-Env-1.0: the client's metadata reads |
 | `core/CoreSetup.lua` | LibKa0s-Core-1.0: the printer, the SafeRegister family, the window edge, the close button |
@@ -24,7 +24,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
 | `core/StepperSetup.lua` | LibKa0s-Stepper-1.0: `NS.NewStepper` (long work, one step a frame) and `NS.WhenIdle` (once, some seconds after the login) |
 | `core/ToastSetup.lua` | LibKa0s-Toast-1.0: `NS.NewToast` and its stub |
-| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep` and `boardDraw` |
+| `core/PerfSetup.lua` | LibKa0s-Perf-1.0: `/cs perf`; the buckets `chatLine`, `addonLine`, `addonBatch`, `learnStep`, `boardDraw`, `floatDraw` and `brokerDraw` |
 | `core/DebugLogSetup.lua` | LibKa0s-DebugLog-1.0: the console and `/cs diagnostics` |
 | `core/ChatSorter.lua` | The AceAddon: `OnInitialize`, `OnEnable`, the stand-down and stand-up, test mode |
 | `core/Database.lua` | AceDB and the migration runner (`SCHEMA_VERSION` 1) |
