@@ -1,6 +1,6 @@
 # Language filter and one floating bar: design
 
-Status: approved by the owner on 2026-12-31. Three parts. Part 3 and *Decided after the approval* came the same day, from the owner's answers to mockups.
+Status: approved by the owner on 2026-12-31. Four parts. Parts 3 and 4 and *Decided after the approval* came the same day, from the owner's answers to mockups.
 
 ## Why
 
@@ -15,9 +15,12 @@ Status: approved by the owner on 2026-12-31. Three parts. Part 3 and *Decided af
 | The bar with no ad to show | Only the ring stays. The line folds away and comes back with the next ad |
 | The list under the ring and the broker | One list for both: the tags with new ads on top, the latest ads below, all of it to click |
 | How many ads that list has | The last 10 to start, for the ring and the broker, and the player can change it |
+| Rules for what other addons print | In one list with the players' rules, each saying whose lines it looks at |
+| What comes ready-made for them | Three rules: all of it (Hide), errors (Show), startup lines (Hide) |
+| Old settings | Not released yet, so no migration and no old default kept. The owner resets the profile |
 | A second broker object, which launcher-§1 forbids | An accepted deviation, with a row in `docs/ARCHITECTURE.md` |
 
-The mockups are the deck "Chat Sorter floating buttons", slides 17 to 23.
+The mockups are the deck "Chat Sorter floating buttons", slides 17 to 26.
 
 # Part 1: the language filter
 
@@ -113,6 +116,27 @@ A second LibDataBroker object, type `data source`, beside the launcher. It is ne
 - It moves nothing and draws nothing in combat but the title's text and the list the player asks for.
 - The launcher keeps its own count of notifications.
 
+# Part 4: rules for what other addons print
+
+Until now every such line got the Addons tag and no rule was asked. Now rules decide that too.
+
+- **One list.** A rule looks at players' chat or at other addons, never both. The sentence of every rule starts with *Look at*: *Players* or *Other addons*. In the list an addon rule has the word *addons* at its end, in the muted color, unless a state such as *not saved* stands there.
+- **An addon rule reads:** *from* any addon or the ones picked, *and says any of* words, *but not* words, *then tag it*. With no words it takes every line of those addons. More rows, word lists, text and regex work as for players. *And it is* (offer or wanted) and *but only in* (channels) are not there, and go when the rule is changed to addons.
+- **The addon menu** lists the addons that are loaded and those with lines on the board. One that is picked and not installed stays in the rule.
+- **What decides** is the same as for players: Block wins, then Show, Show once, Hide. *Show* for one addon under *Other addons* on the Tags tab counts as one more tag set to Show. So a tag on Block wins over it, which is new.
+- **A line no rule matches** stays in chat and is not filed, as with players.
+- **Not changed:** whose line it is, answers to a slash command (they stay, and no rule is asked), lines over 300 bytes, the warning for a line that looks like an error, and taking a line out of chat. Learning and suggestions are for players only. The language filter does not look at these lines.
+
+| Ready-made rule | Looks for | Tag, and where its chat setting starts |
+|---|---|---|
+| Everything addons print | any addon, any words | Addons, Hide |
+| Addon errors | the words `Notify.LooksLikeError` knows, as far as a rule can say them | Addon errors (new), Show |
+| Loaded and version lines | loaded, version, new version, update available, type / for options | Addon startup (new), Hide |
+
+- **The tester** tries a pasted line as if the first addon the rule names had printed it, or any addon when it names none. *What all rules say* asks the rules of the same kind only.
+- **From the board:** right click on an addon's line has *Make a rule*, with the addon and the line's words filled in. *Test* works on it too.
+- **Saved** on the rule: `source = "addon"` (nothing for players) and `addons = { folder, ... }` (nothing for any). Export and import carry both.
+
 # All parts
 
 **Not in this work:** languages in Latin letters, translation, a setting for each script's chat behavior, a new look for the tag stack.
@@ -131,7 +155,9 @@ A second LibDataBroker object, type `data source`, beside the launcher. It is ne
 
 **Where the check lives.** A step of its own in the judge (picked: a share of letters is no word match), or a new kind of rule (it could be edited and shared, but the rule language has no way to say it and the owner asked for it to live in the addon).
 
-**Floating buttons.** A: one bar. B: a ticker of two lines, with the most room for the ad but 42 px high and still a second funnel and count. C: the ring opens into a list of tags. Picked: A and C, with B's two lines inside the bar, where they cost no height.
+**Floating buttons.** A: one bar. B: a ticker of two lines, with the most room for the ad but 42 px high and still a second funnel and count. C: the ring opens into a list of tags. **Where addon rules go.** A switch over the list, as on the Tags tab (short lists, no extra part in the sentence), or one list for both. Picked by the owner: one list.
+
+Picked for the bar: A and C, with B's two lines inside the bar, where they cost no height.
 
 ## Settled by the builder, to be checked by the owner
 

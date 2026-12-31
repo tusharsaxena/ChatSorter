@@ -17,6 +17,7 @@
 - Gate before each commit: both client profiles 0 failed, luacheck 0/0, no authored `.lua` over 1500 lines, no function over CCN 15. Run the three parts at the same time.
 - Every string through `L["..."]` and into `locales/enUS.lua` in key order. Sample names are `Sample...` or `Mock...`.
 - `modules/Judge.lua` stays free of garbage for a message that passes. `tests/perf.lua` stays within its limits.
+- Not released yet: no migration and no old default kept.
 - Subjects start `<ID>: `. Agents never push, merge, stash, tag or touch `master`. The lead does.
 
 ## Review focus
@@ -132,12 +133,45 @@ Produces: `NS.Broker.Object()`, `NS.Broker.Paint()`, `NS.Broker.NextView()`. `On
 - [ ] Tests first: `broker: one data source beside the launcher, not given to LibDBIcon`; one for each view; `broker: letters are cut whole, Cyrillic too, and codes do not leak`; `broker: alerts in their colors, only those with something new`; `broker: written only when it changes, and a burst is one draw`; `broker: left, shift and right click`; `broker: the list by what is set`; `broker: off with the addon and back`; `broker: no library, no error`; `broker: test mode's ads and none of them after`.
 - [ ] Implement, `lua tests/perf.lua`, gate, commit.
 
+## Track C: addon rules (branch `build/2026-12-31-addon-rules`, from the feature branch after M1)
+
+### CS-R1: rules that look at addon lines
+
+Modify `modules/Rules.lua`, `Judge.lua`, `AddonLines.lua`, `Tester.lua`, `Share.lua`, `Demo.lua`, `defaults/Rules_Shared.lua` (rules `addon_all`, `addon_errors`, `addon_startup`; tags `addon_errors` order 170 chat `show`, `addon_startup` order 180 chat `hide`); their suites; `docs/schema.md`, `data-flow.md`, `scope.md`.
+
+Produces:
+- A rule's `source` (`"addon"` or nil) and `addons` (a list of folders or nil), kept by `Save`, `Reset`, export and import. An addon rule may have no words; one for players still may not. It keeps no `side` and no `channels`.
+- `NS.Rules.MatchAddon(c, addon, again) -> hits, partly`, as `Rules.Match`, which never answers an addon rule.
+- `NS.Judge.AddonLine(msg, keep) -> verdict`, with the tags of the rules that match, then what the spec says decides.
+- `NS.Tester.Explain(raw, edited)`, for `edited.source == "addon"` against addon rules.
+
+- [ ] Tests first:
+  - `rules: an addon rule is not asked about players, nor a player rule about addons`
+  - `rules: without words it takes every line, from the addons it names or from all`
+  - `judge: an error stays in chat and has both tags`, `judge: a line no rule matches is left alone and not filed`
+  - `judge: a tag on block wins over an addon set to show, and show wins over hide`
+  - `judge: an answer to a command is asked of no rule`, `judge: a hidden value is never read`
+  - `share: source and addons go out and come back`, and a bad value of either is refused
+  - `learn: an addon rule covers no player's message`
+  - the ready-made rules against made-up lines: errors, "no errors found", startup lines, plain ones
+  - 1,000 lines at once stay within `STEP_MS` a frame, and `tests/perf.lua` within its limits
+- [ ] Implement, gate, commit.
+
+### CS-R2: the Rules tab for them
+
+Modify `modules/RuleDraft.lua`, `RuleEditor.lua`, `RulesTab.lua`, `RuleMenu.lua`, `RuleFrom.lua`, the board's menu, `TagPane.lua` (the Addons tag's rules are listed like any other's), `TagsTab.lua` (the sentence over *Other addons*); their suites; `docs/settings-panel.md`, `data-flow.md`, `common-tasks.md`.
+
+Look: deck slides 24 to 26.
+
+- [ ] Tests first: `rules tab: look at says whose lines, and changes the sentence`; `rules tab: changed to addons the side and channels go, and undo brings them back`; `rules tab: addons are picked, taken off, and one not installed stays`; `rules tab: the mark in the list gives way to a state`; `rules tab: changed to players without words it says why it cannot be saved`; `rules tab: the tester answers for an addon's line`; `board: make a rule from an addon's line`; `rules tab: text and regex for an addon rule`.
+- [ ] Implement, gate, commit.
+
 ## Milestones
 
 | | Items | At its end, by the lead |
 |---|---|---|
 | M1 | CS-L1, CS-L2, CS-L3 and, beside them, CS-B1, CS-B2, CS-B3 | review and fixes for each track, merge track A into the feature branch, full gate, push |
-| M2 | CS-K1 | review and fixes, full gate, push |
+| M2 | CS-K1 and, beside it, CS-R1, CS-R2 | review and fixes for each track, merge track C into the feature branch, full gate, push |
 | M3 | CS-END: smoke rows with blank results, README, the generated `docs/test-cases.md`, the docs against the code, `tests/_kit/run-automated-tests.sh` | a review of the whole branch, fixes, push, hand over to the owner |
 | End | Only on the owner's word: merge to `master`, push, then delete this run's branches and worktrees | |
 
@@ -148,7 +182,7 @@ Produces: `NS.Broker.Object()`, `NS.Broker.Paint()`, `NS.Broker.NextView()`. `On
 3. Dirty tree: read the diff and finish it. Never discard unread work.
 4. Start the workflow again with the items that are left, then go on at the milestone's end.
 
-This run made: the branches `feat/2026-12-31-languages-one-bar` and `build/2026-12-31-languages`, their worktrees, no stash. The older `build/2026-12-31-fix-*` and `feat/2026-12-31-review-audit` are another run's: leave them.
+This run made: the branches `feat/2026-12-31-languages-one-bar`, `build/2026-12-31-languages` and `build/2026-12-31-addon-rules`, their worktrees, no stash. The older `build/2026-12-31-fix-*` and `feat/2026-12-31-review-audit` are another run's: leave them.
 
 ## Ledger
 
