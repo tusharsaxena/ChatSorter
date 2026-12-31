@@ -29,6 +29,14 @@ Milestones, each pushed: the save boxes; the two reports; the fixes; the gate.
 - LibKa0s v1.151.0 is a tag on this computer only. The merge waits until it is on GitHub, and `tests/test_vendor_sync.lua` must pass against the tag as pushed, which may have been cut again.
 - The Retail rules, if any fix touches them, are measured again with `tools/chatlog/`, and the leak check runs over the whole branch.
 
+## Joined with `master`, 2026-12-31
+
+`feat/2026-12-31-audit-on-master` is this branch with `master` b8c33cc merged in: the languages, the joined bar, the broker, the rules for addon lines and the
+1-hour default. It takes the place of this branch for the merge.
+
+- LibKa0s is v1.152.0, which is on GitHub, and `tests/test_vendor_sync.lua` passes against it. CSB-03 is undone: a settings page has no save box.
+- **Still open before the merge to `master`:** the Retail rules measured with `tools/chatlog/`, and the leak check over the whole branch. Both need an extract of the owner's chat log.
+
 ## Rulings that stand
 
 - No tag, version bump, release or roster row. Smoke results are the owner's to write.
