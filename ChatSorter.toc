@@ -138,9 +138,11 @@ modules\RuleMenu.lua
 modules\RuleEditor.lua
 modules\Suggest.lua
 modules\ShareView.lua
-# LOAD-BEARING: both register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side into the Tags tab.
+# LOAD-BEARING: both tabs register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side and its Languages
+# view into the Tags tab.
 modules\TagsTab.lua
 modules\TagPane.lua
+modules\LanguagePane.lua
 modules\MutedTab.lua
 # Conventional: NS.RuleFrom, a rule made from one chat message; reached at CALL time.
 modules\RuleFrom.lua

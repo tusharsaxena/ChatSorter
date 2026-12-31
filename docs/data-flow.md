@@ -223,6 +223,14 @@ old one back.
 **Other addons** (the switch over the table) lists `NS.AddonLines.List()`, each addon with *Hide* or *Show*. A sentence over the list says what those do at the
 moment: that they are on the board only, that the Addons tag shows them all, or that the tag was removed.
 
+**Languages** (`modules/LanguagePane.lua`) has the settings of [the language filter](#judging-a-message): a slider for the share of the letters, 10% to 100% in steps
+of 5, and a switch for each script with how many ads on the board are in it (`NS.Store.ScriptCounts`). A sentence at the top names the tag, and says so when
+the check is off because the tag was removed or every script is off. The settings stay there to be changed either way.
+
+- A press, and each step of the slider, is saved at once through `NS.SetByPath`, for the profile. The next message is judged by it.
+- In test mode and the simulator the change goes to the made-up world's copy of the settings and is not kept.
+- Its page is made when it is first looked at, so the tab opens as fast as before.
+
 ## The Muted tab
 
 `modules/MutedTab.lua` lists `NS.Store.Mutes()` by name, those for this session and those for good together, with how many messages each had stopped. The switch

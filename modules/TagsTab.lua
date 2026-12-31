@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TagsTab.lua — NS.TagsTab, the Tags tab: every tag with what chat does with its ads, its alert and how many there
--- are, and at the right the one that is open (modules/TagPane.lua). Under a switch of its own the other addons that have
--- printed something, each with Hide or Show.
+-- are, and at the right the one that is open (modules/TagPane.lua). Under switches of their own the other addons that have
+-- printed something, each with Hide or Show, and the languages (modules/LanguagePane.lua).
 --
 -- NOTHING IS A DRAFT here: a press or a name that is entered works at once. A tag by itself hides nothing.
 --
@@ -22,7 +22,7 @@ local PAD, GAP, BAR_W = 10, 8, 20                -- BAR_W: the list's scroll bar
 local ADS_W, ALERT_W, CHAT_W, CHIPS_W = 52, 48, 72, 180
 local ABOUT_H = 34
 
-local kind = "tags"
+local kind = "tags"          -- or "addons", or "languages"
 local open                   -- the id of the tag that is open, one that was removed as well
 local note                   -- why the last press did nothing
 local tags, addons = {}, {}  -- what is listed: { tag, removed }, and NS.AddonLines.List()
@@ -166,15 +166,19 @@ local function aboutAddons()
     return L["What an addon set to Hide prints is on the board only. Answers to a command you typed always stay in chat."], false
 end
 
+-- Write the sentence over a list, `p.about`, in the color of a warning or not.
+local function sayAbout(p, text, warn)
+    p.about:SetText(text)
+    if p.aboutWarns ~= warn then
+        p.aboutWarns = warn
+        NS.Skin.Text(p.about, warn and "sem.statusWarn" or "muted")
+    end
+end
+
 local function paintAddons()
     addons = NS.AddonLines.List()
     if pane.addons then pane.addons:SetCount(#addons) end
-    local text, warn = aboutAddons()
-    pane.about:SetText(text)
-    if pane.aboutWarns ~= warn then
-        pane.aboutWarns = warn
-        NS.Skin.Text(pane.about, warn and "sem.statusWarn" or "muted")
-    end
+    sayAbout(pane, aboutAddons())
     pane.none:SetShown(#addons == 0 or pane.addons == nil)
 end
 
@@ -186,13 +190,30 @@ local function paintTags()
     Tab.PANE.paint(pane.edit)
 end
 
+local function newPage(p)
+    local page = CreateFrame("Frame", nil, p)
+    page:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -TOP)
+    page:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+    return page
+end
+
+-- Made when it is first looked at, so that the tab's opening does not pay for it.
+local function paintLanguages()
+    if not pane.languages then
+        pane.languagePage = newPage(pane)
+        pane.languages = Tab.LANGUAGES.build(pane.languagePage)
+    end
+    Tab.LANGUAGES.paint(pane.languages)
+end
+
 local function paint()
     local isTags = kind == "tags"
     pane.kinds:Set(kind)
     pane.new:SetShown(isTags)
     pane.tagPage:SetShown(isTags)
-    pane.addonPage:SetShown(not isTags)
-    if isTags then paintTags() else paintAddons() end
+    pane.addonPage:SetShown(kind == "addons")
+    if pane.languagePage then pane.languagePage:SetShown(kind == "languages") end
+    if isTags then paintTags() elseif kind == "addons" then paintAddons() else paintLanguages() end
 end
 
 --- Draw the tab again if it is on the screen.
@@ -214,7 +235,7 @@ local function leave()
     if pane then Tab.PANE.commit(pane.edit) end
 end
 
---- "tags", or "addons" for what other addons print.
+--- "tags", "addons" for what other addons print, or "languages" for the language filter.
 function Tab.SetKind(to)
     leave()
     kind = to
@@ -302,12 +323,19 @@ local function buildList(host, top, head, opts)
     return NS.MakeList(body, opts), body
 end
 
-local function newPage(p)
-    local page = CreateFrame("Frame", nil, p)
-    page:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -TOP)
-    page:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
-    return page
+-- The sentence at a page's top.
+local function buildAbout(page)
+    local about = UI.Label(page, "muted", { wrap = true })
+    about:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -2)
+    about:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD, -2)
+    about:SetHeight(ABOUT_H)
+    about:SetJustifyV("TOP")
+    return about
 end
+
+--- What modules/LanguagePane.lua builds its page from, so that it looks as the other two.
+Tab.PARTS = { buildHeader = buildHeader, lay = lay, buildAbout = buildAbout, sayAbout = sayAbout,
+    PAD = PAD, ROW_H = ROW_H, HEADER_H = HEADER_H, ABOUT_H = ABOUT_H, ADS_W = ADS_W, SWITCH_W = ALERT_W }
 
 local function middle(host, words)
     local fs = UI.Label(host, "muted", { font = "GameFontHighlight", justify = "CENTER", wrap = true })
@@ -342,11 +370,7 @@ end
 local function buildAddons(p)
     local page = newPage(p)
     p.addonPage = page
-    p.about = UI.Label(page, "muted", { wrap = true })
-    p.about:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -2)
-    p.about:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD, -2)
-    p.about:SetHeight(ABOUT_H)
-    p.about:SetJustifyV("TOP")
+    p.about = buildAbout(page)
     local head = buildHeader(page, L["Addon"], { { L["On board"], ADS_W }, { L["In chat"], #ADDON_CHAT * CHAT_W } })
     local host
     p.addons, host = buildList(page, ABOUT_H + 4, head, { rowHeight = ROW_H, create = createAddon, bind = bindAddon })
@@ -359,6 +383,7 @@ local function build(p)
     p.kinds = UI.Choice(p, {
         { "tags", L["Tags"], L["What chat does with each kind of ad."] },
         { "addons", L["Other addons"], L["What your other addons print, one by one."] },
+        { "languages", L["Languages"], L["Messages in Cyrillic, Chinese, Korean or Japanese letters."] },
     }, 110, Tab.SetKind)
     p.kinds:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6)
     p.new = UI.Button(p, 90, L["+ New tag"], function() Tab.New() end,
@@ -372,6 +397,7 @@ local function footer()
     if kind == "addons" then
         return #addons == 1 and L["1 addon"] or L["%d addons"]:format(#addons), ""
     end
+    if kind == "languages" then return L["Click a setting to change it"], L["These settings go with your profile."] end
     return L["Click a setting to change it"], L["Settings and alerts are for this profile. The tags are for all your characters."]
 end
 

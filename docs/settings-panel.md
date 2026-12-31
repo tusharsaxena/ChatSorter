@@ -60,6 +60,8 @@ settings, and says so.
 - There is no page for the window. Its only setting was which of two sizes it had, and there is one now. The buttons that page had are on the Ads tab.
 - Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
   Notifications page's does not.
+- The language filter's switches and share are set on the window's Tags tab, under *Languages*, beside the number of ads each script has. The Chat page
+  does not draw them, though its Defaults resets them.
 - A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a

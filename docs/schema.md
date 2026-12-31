@@ -17,7 +17,7 @@
 | `general.toolScale` | `1` | the Window tab's tool-window size |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); the Chat page sets it. `["#name"]` sets one channel by itself: `modules/Listen.lua` (`Listen.SetChannels`), the row `watch.channels` |
-| `languages.cyrillic`, `.chinese`, `.korean`, `.japanese` | `true`; the one of the client's own language `false` | which scripts the language filter looks for ([data-flow.md](data-flow.md#the-script-of-a-message)). Five rows of the Chat page that it does not draw; its Defaults button resets them |
+| `languages.cyrillic`, `.chinese`, `.korean`, `.japanese` | `true`; the one of the client's own language `false` | which scripts the language filter looks for ([data-flow.md](data-flow.md#the-script-of-a-message)). The Tags tab sets them, under *Languages* (`modules/LanguagePane.lua`). Five rows of the Chat page that it does not draw; its Defaults button resets them |
 | `languages.share` | `0.5` | the share of a message's letters that have to be in them, 0.1 to 1 |
 | `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |

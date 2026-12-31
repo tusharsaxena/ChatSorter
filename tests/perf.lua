@@ -51,7 +51,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
--- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. A figure that has to grow moves its row in the same commit, and the
+-- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
+-- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -188,11 +189,11 @@ B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1741000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
-B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 505700, api = 150 } })
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 534900, api = 160 } })
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
-B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 13600, api = 0 } })
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 14600, api = 0 } })
 B:frame("tagsTabMove2000", function()
     turn = turn + 1
     NS.Rules.Move("junk", turn % 2 * 2 - 1)

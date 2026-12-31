@@ -59,7 +59,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_rules_tab` | the Rules tab: the squares, everything under *More*, Save only after a change, the tester's one line, sentence and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
 | `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns |
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |
-| `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, drawing by itself; the Muted tab |
+| `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, the languages, drawing by itself; the Muted tab |
 | `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
 | `test_float` | the floating buttons: which show and when, what counts as new and when it is seen, one draw for a burst, no timer and no frame while off, the ring, the ticker and the stack, the dots, the menu, dragging and the saved place, whole pixels, contrast in every skin, test mode |
