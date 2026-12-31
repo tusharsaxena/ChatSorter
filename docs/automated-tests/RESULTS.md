@@ -32,15 +32,16 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261231-082027`](20261231-082027/) | `992ffcf` | clean | 0.1.0 | 0/0 | 134 | 722/1/723 | pass (budgets 38/38) | 29046 | 3864 | 6.8 | 2.6 | 15 | 0 | **green** |
 | [`20261231-014746`](20261231-014746/) | `7649666` | clean | 0.1.0 | 0/0 | 134 | 667/1/668 | pass (budgets 36/36) | 27126 | 3652 | 6.7 | 2.6 | 15 | 0 | **green** |
 
 ## Test suite
 
-**668 cases** — 667 passed, 0 failed, 1 skipped. The generated inventory
-[`20261231-014746/test-cases.md`](20261231-014746/test-cases.md) is the authority on which cases existed at this run;
+**723 cases** — 722 passed, 0 failed, 1 skipped. The generated inventory
+[`20261231-082027/test-cases.md`](20261231-082027/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-This is the first recorded run, so there is no trend to read yet.
+Moved **668 → 723** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -57,68 +58,70 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **7 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261231-014746/perf.json`](20261231-014746/perf.json).
+[`20261231-082027/perf.json`](20261231-082027/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `settingsRead` | 10000 | 0.00053 | 0.0 | 0.0 |
-| `windowRender` | 2000 | 0.01107 | 0.0 | 344.0 |
-| `cleanMessage` | 10000 | 0.02878 | 0.0 | 176.2 |
-| `rulesNoMatch200` | 10000 | 0.00380 | 0.0 | 185.3 |
-| `rulesMatch200` | 10000 | 0.00653 | 0.0 | 304.0 |
-| `regexNoMatch` | 10000 | 0.02368 | 0.0 | 0.2 |
-| `regexStepLimit` | 200 | 0.35231 | 0.0 | 3.2 |
+| `settingsRead` | 10000 | 0.00075 | 0.0 | 0.0 |
+| `windowRender` | 2000 | 0.00913 | 0.0 | 344.0 |
+| `cleanMessage` | 10000 | 0.02283 | 0.0 | 272.2 |
+| `rulesNoMatch200` | 10000 | 0.00468 | 0.0 | 187.9 |
+| `rulesMatch200` | 10000 | 0.00513 | 0.0 | 304.0 |
+| `regexNoMatch` | 10000 | 0.01608 | 0.0 | 0.2 |
+| `regexStepLimit` | 200 | 0.28060 | 0.0 | 3.2 |
 
-**Frame budgets: 36 of 36 checks within budget** (`performance-§13`; the kit's
+**Frame budgets: 38 of 38 checks within budget** (`performance-§13`; the kit's
 `perf_budget.lua`: ms against the budget times the machine factor, the other figures against
 their ceilings).
 
 | Check | Kind | Result | Figures |
 |---|---|---|---|
-| `windowFirstOpen` | frame | ok | `ms=5.333/32 bytes=1103011/1181800 api=346/353` |
-| `windowReopen` | transition | ok | `ms=0.169/32 bytes=3419/3500 api=1/2` |
-| `windowRender` | frame | ok | `ms=0.479/32 bytes=2955/3100 api=1/2` |
-| `windowApplySettings` | frame | ok | `ms=0.524/32 bytes=3899/4000 api=1/2` |
-| `testModeToggle` | transition | ok | `ms=8.576/32 bytes=768808/921300 api=127/130` |
-| `reportDiagnostics` | frame | ok | `ms=1.145/32 bytes=83605/85300 api=5/6` |
-| `simToggle` | transition | ok | `ms=2.553/32 bytes=645303/658300 api=161/173` |
-| `settingsChatOpen` | frame | ok | `ms=1.361/32 bytes=599276/611400 api=8/9` |
-| `settingsChatTabs` | transition | ok | `ms=1.966/32 bytes=490890/500800 api=1/2` |
-| `settingsFloatOpen` | frame | ok | `ms=1.716/32 bytes=413556/431900 api=7/8` |
-| `settingsFloatTabs` | transition | ok | `ms=2.053/32 bytes=386331/394100 api=1/2` |
-| `rulesRebuild200` | frame | ok | `ms=15.502/32 bytes=1980001/2265000 api=0/0` |
-| `boardQuery2000` | frame | ok | `ms=5.247/32 bytes=3912/4000 api=0/0` |
-| `boardPrune2000` | frame | ok | `ms=0.525/32 bytes=0/100 api=0/0` |
-| `boardDraw2000` | frame | ok | `ms=9.624/32 bytes=52375/53700 api=1/2` |
-| `boardScroll` | frame | ok | `ms=0.638/32 bytes=17480/17900 api=0/0` |
-| `rulesTabOpen` | frame | ok | `ms=11.195/32 bytes=1542363/1650000 api=560/572` |
-| `rulesTabType200` | frame | ok | `ms=0.920/32 bytes=74569/76000 api=4/5` |
-| `rulesTabScroll` | frame | ok | `ms=0.384/32 bytes=5632/5800 api=0/0` |
-| `chatMenuOpen` | frame | ok | `ms=5.333/32 bytes=415438/456500 api=0/0` |
-| `chatMenuFilter200` | transition | ok | `ms=5.758/32 bytes=717500/763200 api=32/33` |
-| `suggestOpen10` | frame | ok | `ms=12.585/32 bytes=2112849/2155800 api=854/872` |
-| `suggestDraw10` | frame | ok | `ms=1.238/32 bytes=99787/101800 api=0/0` |
-| `shareExport200` | frame | ok | `ms=19.314/32 bytes=1321285/1402600 api=0/0` |
-| `shareImport200` | frame | ok | `ms=22.909/32 bytes=1676610/1741000 api=0/0` |
-| `tagsTabOpen` | frame | ok | `ms=4.391/32 bytes=494796/505700 api=147/150` |
-| `tagsTabDraw2000` | frame | ok | `ms=3.192/32 bytes=12392/13600 api=0/0` |
-| `tagsTabMove2000` | frame | ok | `ms=6.810/32 bytes=170557/175800 api=16/17` |
-| `mutedTabOpen` | frame | ok | `ms=5.998/32 bytes=267163/273700 api=67/69` |
-| `mutedTabDraw200` | frame | ok | `ms=1.345/32 bytes=49880/51100 api=0/0` |
-| `windowFold` | transition | ok | `ms=2.899/32 bytes=22842/23300 api=2/3` |
-| `notifyOpen150` | frame | ok | `ms=2.501/32 bytes=344479/350400 api=186/190` |
-| `notifyDraw150` | frame | ok | `ms=1.095/32 bytes=12057/12400 api=19/20` |
-| `floatBurst40` | frame | ok | `ms=0.999/32 bytes=11215/11500 api=19/20` |
-| `learn_search_step` | step | ok | `ms=2.020/10 bytes=4443774 steps=131` |
-| `addon_burst_100_step` | step | ok | `ms=7.608/10 bytes=310234 steps=2` |
+| `windowFirstOpen` | frame | ok | `ms=5.900/32 bytes=1104760/1181800 api=349/353` |
+| `windowReopen` | transition | ok | `ms=0.190/32 bytes=4711/4800 api=4/5` |
+| `windowRender` | frame | ok | `ms=0.137/32 bytes=2955/3100 api=1/2` |
+| `windowApplySettings` | frame | ok | `ms=0.261/32 bytes=3899/4000 api=1/2` |
+| `testModeToggle` | transition | ok | `ms=7.306/32 bytes=800129/911000 api=130/130` |
+| `reportDiagnostics` | frame | ok | `ms=1.072/32 bytes=86136/87900 api=5/6` |
+| `simToggle` | transition | ok | `ms=1.730/32 bytes=645303/658300 api=161/173` |
+| `settingsChatOpen` | frame | ok | `ms=0.713/32 bytes=596588/611400 api=7/9` |
+| `settingsChatTabs` | transition | ok | `ms=1.109/32 bytes=491802/500800 api=1/2` |
+| `settingsFloatOpen` | frame | ok | `ms=0.960/32 bytes=413556/431900 api=7/8` |
+| `settingsFloatTabs` | transition | ok | `ms=1.057/32 bytes=386331/394100 api=1/2` |
+| `rulesRebuild200` | frame | ok | `ms=15.060/32 bytes=2147275/2230500 api=0/0` |
+| `boardQuery2000` | frame | ok | `ms=2.001/32 bytes=3912/4000 api=0/0` |
+| `boardPrune2000` | frame | ok | `ms=0.248/32 bytes=0/100 api=0/0` |
+| `boardDraw2000` | frame | ok | `ms=9.554/32 bytes=52375/53700 api=1/2` |
+| `boardScroll` | frame | ok | `ms=0.434/32 bytes=17480/17900 api=0/0` |
+| `rulesTabOpen` | frame | ok | `ms=7.287/32 bytes=1584928/1610500 api=591/603` |
+| `rulesTabType200` | frame | ok | `ms=0.760/32 bytes=71910/76000 api=4/5` |
+| `rulesTabScroll` | frame | ok | `ms=0.295/32 bytes=5632/5800 api=0/0` |
+| `chatMenuOpen` | frame | ok | `ms=2.921/32 bytes=369942/410200 api=0/0` |
+| `chatMenuFilter200` | transition | ok | `ms=5.340/32 bytes=670121/705500 api=32/33` |
+| `suggestOpen10` | frame | ok | `ms=8.767/32 bytes=2112934/2155800 api=854/872` |
+| `suggestDraw10` | frame | ok | `ms=1.422/32 bytes=99872/101800 api=0/0` |
+| `shareExport200` | frame | ok | `ms=20.090/32 bytes=1271628/1402600 api=0/0` |
+| `shareImport200` | frame | ok | `ms=27.359/32 bytes=1779805/1835500 api=0/0` |
+| `shareApply200` | frame | ok | `ms=18.355/32 bytes=2723033/2881200 api=0/0` |
+| `tagsTabOpen` | frame | ok | `ms=4.129/32 bytes=545973/558200 api=171/175` |
+| `tagsTabDraw2000` | frame | ok | `ms=2.156/32 bytes=12680/13900 api=0/0` |
+| `tagsTabMove2000` | frame | ok | `ms=3.866/32 bytes=171102/175800 api=16/17` |
+| `mutedTabOpen` | frame | ok | `ms=3.465/32 bytes=269467/275500 api=70/72` |
+| `mutedTabDraw200` | frame | ok | `ms=0.401/32 bytes=49880/51100 api=0/0` |
+| `windowFold` | transition | ok | `ms=1.739/32 bytes=24134/24700 api=5/6` |
+| `notifyOpen150` | frame | ok | `ms=1.194/32 bytes=344479/350400 api=186/190` |
+| `notifyDraw150` | frame | ok | `ms=0.679/32 bytes=12057/12400 api=19/20` |
+| `floatBurst40` | frame | ok | `ms=0.538/32 bytes=8894/9100 api=13/14` |
+| `floatFirstBuild` | frame | ok | `ms=1.927/32 bytes=382260/415000 api=119/122` |
+| `learn_search_step` | step | ok | `ms=2.120/10 bytes=4757442 steps=119` |
+| `addon_burst_100_step` | step | ok | `ms=7.068/10 bytes=328831 steps=2` |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261231-014746`](20261231-014746/) — **this run's measurement, not its diff.** Max CCN **15** across 3652
-functions, **0** of them warned on; 1 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261231-082027`](20261231-082027/) — **this run's measurement, not its diff.** Max CCN **15** across 3864
+functions, **0** of them warned on; 2 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -137,7 +140,8 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-| 1000–1500 (on notice) | `modules/Learn.lua` | 1221 |  |
+| 1000–1500 (on notice) | `modules/Learn.lua` | 1221 | Accepted: one module with one writer, and its two halves share the same private tables. If it grows, the search for suggestions (from "LOOKING FOR SUGGESTIONS" on) is the part to move out. |
+| 1000–1500 (on notice) | `tests/test_rules_tab.lua` | 1024 | Accepted: the cases of one page. If it grows, those of the word lists go to a file of their own. |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN
