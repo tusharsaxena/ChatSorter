@@ -785,7 +785,8 @@ measured on the other, judged by hand. The placeholders had 58% of that half's m
 these wrongly. What that half still showed then went into the rules as well, which gives 84% of its messages and 97% of its lines, so those two figures are
 no longer from messages the rules had not seen. The rest is talk and a few ads. The Retail log was small, 38 different messages in 616 lines, so all of
 it was read: 26 of the messages and 98% of the lines are tagged, and what is left is talk and one ad with its words run together. No message was kept apart to test on, so how well the Retail
-rules do on other chat is not known. How it is done again with more log, and what came of each run:
+rules do on other chat is not known. On the newest log of WoW Forever, 882 different messages in 5,422 lines, 77% of the messages and 96% of the lines are tagged. Of the half
+kept apart it is 75% and 95%, and 2.7% of the tagged messages there wrongly. How it is done again with more log, and what came of each run:
 [chatlog-rules.md](chatlog-rules.md).
 
 Choices behind them:
@@ -814,6 +815,9 @@ Choices behind them:
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
   (`{craft goods}`, `{service goods}`). They too have a rule for the opening words and one for plain words.
+- **What is made for somebody is not Goods** on WoW Forever: with `my mats`, `your mats` and the like (`{whose mats}`) beside `wts` or `wtb` it is Crafting. `fiery` or
+  `agi gloves` stand in the names of items too, so they are an enchant only beside those words (`{enchant short}`).
+- **A sleeping bag tour is a summon**, and needs an opening word, somebody who looks for one or a call: people talk about the quest as well.
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
   only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and
