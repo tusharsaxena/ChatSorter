@@ -63,7 +63,7 @@ holds and who said them, the rows and open suggestions when `keep` is `0`, and e
 | `minimap.hide` | `false` | LibDBIcon's own table; the Minimap button row shows it inverted (launcher-§3) |
 | `content.rules`, `content.tags`, `content.lists` | empty | the player's changes, by id ([below](#rules-tags-and-lists)); `modules/Rules.lua` alone writes them, and no profile switch or reset touches them |
 | `content.lastId` | `0` | the number of the player's newest rule or tag; an id is never used twice |
-| `keep` | `86400` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. General > Ads sets it, and `NS.Store.ApplyKeep` follows, for the open suggestions too |
+| `keep` | `3600` | seconds an ad stays after it was last seen; `0` keeps ads for this session only. For the whole account, because characters share their rows. General > Ads sets it, and `NS.Store.ApplyKeep` follows, for the open suggestions too |
 | `welcomed` | `false` | the first-run message was answered; `modules/FirstRun.lua` alone writes it |
 | `learn.on` | `true` | learning mode; `NS.Learn.SetOn` also clears what it holds. The Chat page and `/cs learn` set it; the page sets the limits |
 | `learn.adRepeats`, `learn.adWithin` | `4`, `3600` | the same ad: how often, within how many seconds |

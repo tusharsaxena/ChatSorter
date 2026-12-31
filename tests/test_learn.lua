@@ -567,6 +567,29 @@ test("learn: old suggestions go with the ads, at login and once a minute", funct
     assertEqual(#iNS.Learn.Suggestions(), 0)
 end)
 
+test("learn: what is too old to be kept is not suggested anew, until it is said again", function()
+    -- red under: a phrase counted over a day and ads kept for an hour, so that one suggestion goes and comes every minute
+    local iNS, w, m = fresh()
+    local run = minute(iNS, m)
+    w.round(GEMS)
+    assertEqual(#w.look(), 1)
+    w.at = w.at + iNS.db.global.keep + 10
+    for _ = 1, 3 do
+        w.say("where is the harbor")
+        run()
+        assertEqual(#iNS.Learn.Suggestions(), 0)
+    end
+    w.say(GEMS[1])
+    run()
+    assertEqual(#iNS.Learn.Suggestions(), 1, "somebody sells it again")
+    -- with "this session only" nothing is too old
+    local jNS, v = fresh()
+    jNS.db.global.keep = 0
+    v.round(GEMS)
+    v.at = v.at + 7200
+    assertEqual(#v.look(), 1)
+end)
+
 test("learn: with ads kept for this session only, suggestions are not saved", function()
     local iNS, w = fresh()
     iNS.db.global.keep = 0
@@ -647,6 +670,7 @@ end)
 test("learn_limit_change_applies_to_counts", function()
     local iNS, w = fresh()
     local set = iNS.db.global.learn
+    iNS.db.global.keep = 604800     -- so that the limits alone decide
     w.round({ GEMS[1], GEMS[2], GEMS[3] })
     w.say("visit the moonbright tavern")
     w.at = w.at + 7200
@@ -658,6 +682,7 @@ test("learn_limit_change_applies_to_counts", function()
     assertEqual(#w.look(), 2)
     -- a longer window reaches back past the old one
     local jNS, v = fresh()
+    jNS.db.global.keep = 604800
     v.round(GEMS)
     v.at = v.at + 3 * 86400
     assertEqual(#v.look(), 0)

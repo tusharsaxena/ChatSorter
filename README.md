@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-795%2F795_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-796%2F796_passing-green)](docs/automated-tests/RESULTS.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
 moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -167,7 +167,7 @@ Whispers are left alone. Chat Sorter never reads them, and there's no setting th
 
 | Question | Answer |
 | -------- | ------ |
-| Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped a day after it was last seen, unless you change that under **General → Ads**. |
+| Why is the window empty? | No ads have come in yet, or your filters leave none. Press **Clear**. An ad is dropped an hour after it was last seen, unless you change that under **General → Ads**. |
 | Where did my other addons' messages go? | To the board, under the Addons tag. Errors stay in chat. To keep everything one addon prints, set it to Show under **Other addons** on the **Tags** tab. |
 | Where are the gold sellers? | Blocked ads only show when you click their tag. |
 | Why don't I see messages in Russian? | They have the Other languages tag, which blocks them. Switch Cyrillic off under **Languages** on the **Tags** tab, or set the tag to Show. |

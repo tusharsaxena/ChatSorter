@@ -347,11 +347,16 @@ local function strongestFirst(a, b)
     return a.id < b.id
 end
 
+-- Whether what was last said then is older than ads are kept.
+local function isTooOld(last, now)
+    local keep = NS.World.Db().global.keep
+    return keep ~= 0 and now - last > keep
+end
+
 local function expire(now)
-    local keep, open, gone = NS.World.Db().global.keep, openList(), false
-    if keep == 0 then return end
+    local open, gone = openList(), false
     for i = #open, 1, -1 do
-        if now - open[i].last > keep then
+        if isTooOld(open[i].last, now) then
             table.remove(open, i)
             gone = true
         end
@@ -1010,7 +1015,8 @@ local function look()
         candidate.weight = w
         -- what was counted before the last login is no longer held
         candidate.caught = math.max(w.caught, (candidate.counted or 0) - w.alsoCatches)
-        if #w.ads > 0 and w.alsoCatches <= w.caught then good[#good + 1] = candidate end
+        -- a phrase is counted for longer than ads are kept: one that expire would take is not offered
+        if #w.ads > 0 and w.alsoCatches <= w.caught and not isTooOld(w.last, now) then good[#good + 1] = candidate end
     end
     table.sort(good, strongest)
     for _, candidate in ipairs(good) do offer(candidate, entries) end

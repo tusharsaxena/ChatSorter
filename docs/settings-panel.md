@@ -73,7 +73,7 @@ settings, and says so.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a
   line whose sender the client does not name, have no switch.
 - Different players is never more than Messages. It follows when Messages is lowered, and cannot be raised past it.
-- A shorter Keep ads for asks nothing, though it takes older ads off the board at once. They would be gone within days anyway.
+- A shorter Keep ads for asks nothing, though it takes older ads off the board at once. They would be gone within days at most anyway.
 - Floating buttons has a tab for each of the three, so that none has to be read past. Its Defaults leaves them where they were dragged, as Reset position is for that.
 - The broker's settings are on the Floating buttons page, since it shows the same things and *Tags that count* holds for both.
 - What an open window shows follows every one of these at once.
