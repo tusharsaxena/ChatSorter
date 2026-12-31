@@ -377,20 +377,23 @@ end
 
 local function key(text) return NS.Clean.Text(text).text end
 
-local byName = {}      -- kind -> name as cleaned -> the items in use with it that no entry has taken yet, for one plan
+local byName = {}      -- kind -> whose lines and the name as cleaned -> the items in use with it that no entry has taken yet, for one plan
 
-local function find(kind, name)
+-- A rule for addon lines is never the one for players of the same name.
+local function nameKey(item) return (item.source or "") .. ":" .. key(item.name) end
+
+local function find(kind, entry)
     if not byName[kind] then
         byName[kind] = {}
         for _, item in ipairs(NS.Rules.All(kind)) do
-            local text = item.name and key(item.name)
+            local text = item.name and nameKey(item)
             if text then
                 byName[kind][text] = byName[kind][text] or {}
                 table.insert(byName[kind][text], item)
             end
         end
     end
-    local items = byName[kind][key(name)]
+    local items = byName[kind][nameKey(entry)]
     return items and table.remove(items, 1)
 end
 
@@ -413,7 +416,7 @@ local function here(kind, entry)
         if item then return item, true end
         if kind == "rules" then return nil end
     end
-    local item = find(kind, entry.name)
+    local item = find(kind, entry)
     if item and kind == "rules" and item.shipped then return nil end
     return item
 end

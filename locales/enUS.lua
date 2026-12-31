@@ -766,6 +766,7 @@ L["This rule has no pattern yet."] = true
 L["This rule has no tag, so what it finds would go nowhere."] = true
 L["This rule has no words to look for, so it matches nothing."] = true
 L["This rule is off because its tag was removed. Give it another tag first."] = true
+L["This rule looks at what players say, and an addon printed this line."] = true
 L["This rule would catch it, but it has no tag."] = true
 L["This rule would catch it, but it is off."] = true
 L["This rule would catch it, but it was stopped for being too slow."] = true

@@ -334,6 +334,25 @@ test("share: source and addons go out and come back", function()
     assertEqual(b.Rules.Get("rules", "all").source, nil)
 end)
 
+test("share: a rule for addons and one for players may have the same name", function()
+    -- red under: found by the name alone, so one was made into the other
+    for _, source in ipairs({ "addon", "chat" }) do
+        local a, b = fresh(), fresh()
+        local function save(iNS, forAddons, words)
+            return iNS.Rules.Save("rules", { name = "Sample stone", source = forAddons and "addon" or nil, addons = forAddons and { "MockTalker" } or nil,
+                channels = not forAddons and { "trade" } or nil, cond = iNS.RuleText.Parse(words), tags = { "ware" } })
+        end
+        save(a, source == "addon", "stone")
+        local mine = save(b, source ~= "addon", '"sample stone"')
+        local before, s = show(b.Rules.Get("rules", mine)), a.Share.Export()
+        assertEqual(said(b, s), "New rule: Sample stone")
+        take(b, s)
+        assertEqual(show(b.Rules.Get("rules", mine)), before)
+        assertEqual(#b.Rules.All("rules"), 4)
+        assertEqual(said(b, s), "", "the second time it finds its own")
+    end
+end)
+
 test("share: a source or addons that are none are refused", function()
     local a = fresh()
     local id = a.Rules.Save("rules", { name = "Sample noise", source = "addon", addons = { "MockTalker" }, cond = a.RuleText.Parse(""), tags = { "ware" } })

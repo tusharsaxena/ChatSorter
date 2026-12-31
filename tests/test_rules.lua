@@ -583,6 +583,21 @@ test("rules: without words it takes every line, from the addons it names or from
     assertEqual(match(iNS, "sample"), "")
 end)
 
+test("rules: a phrase that an addon rule leaves out stands within one part of the line", function()
+    local iNS = both({ { "printed", 'sample -"no crate" -"1.5 k" -alarm', true }, { "pattern", nil, true, { regex = "sample" } }, { "said", 'sample -"no crate"' } })
+    local item = iNS.Rules.Copy("rules", "pattern")
+    item.cond.none = { "no crate" }
+    iNS.Rules.Save("rules", item)
+    for line, want in pairs({
+        ["sample: no crate"] = "", ["sample, No  |cffff0000Crate|r."] = "", ["sample no-crate"] = "",
+        ["sample: no, crate 3"] = "printed pattern", ["sample no. Crate"] = "printed pattern", ["sample [no] crate"] = "printed pattern",
+        ["sample no - crate"] = "printed pattern", ["sample no, crate, no crate"] = "",
+        ["sample 1.5 k"] = "pattern", ["sample 1, alarm"] = "pattern",
+    }) do assertEqual(matchAddon(iNS, line, "MockTalker"), want, line) end
+    -- for players punctuation says nothing, as before
+    assertEqual(match(iNS, "sample: no, crate 3"), "")
+end)
+
 test("rules: an addon rule keeps its addons, and neither a side nor channels", function()
     local iNS = both({ { "said", "sample =offer", false, { channels = { "trade" } } }, { "printed", nil, true, { addons = { "MockTalker" } } } })
     local R = iNS.Rules

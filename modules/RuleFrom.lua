@@ -166,7 +166,7 @@ local function readWords(raw, c, sender)
             if standsAt(list, at, words) then for i = at, at + #words - 1 do list[i].linked = true end end
         end
     end
-    markNames(list, raw, c.set, #name > 1)
+    markNames(list, raw, c.set, NS.Compat.ClientKey() == "forever")
     return list
 end
 

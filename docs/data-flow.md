@@ -162,9 +162,9 @@ chat does with the message, then each rule that matches with its words and tags.
 rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
 looked at; a rule kept to some channels says so. When the open rule is for addon lines, the message is taken as one that the first addon it names printed, or any addon
 when it names none; only the addon rules are asked, and the language filter is not. A line that came from an addon's row on the board is tried as that addon's, when the rule
-looks at it, until something else is typed. It files nothing and counts no slow pattern against a rule, but says when the open rule's
+looks at it, until something else is typed. With a rule for players open it says so, and still asks the saved addon rules alone. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad or an addon's line puts it there as it was said, links and all. The rule that is
-open stays open when it looks at such lines; else the first that matches opens. When the language filter catches the message, that has a line of its own and counts for what chat does.
+open stays open when it looks at such lines; else the first that matches opens, leaving out one with an unsaved change to look at others. When the language filter catches the message, that has a line of its own and counts for what chat does.
 
 **What is wrong with a rule** stands on its line (`stopped`, `check it`) and under the sentence. The footer says how many rules are on, how many
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
@@ -316,7 +316,7 @@ and `Export` puts what it gives out through the same checks first. With more in 
 
 - A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
 - A list gets the words put in and loses the words taken out; words of one's own stay.
-- The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. The same string twice changes nothing the second time.
+- The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. A rule for addon lines and one for players are two rules, also under one name. The same string twice changes nothing the second time.
 - An own tag with the name of a shipped one becomes that tag and keeps its look here.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
@@ -366,8 +366,11 @@ ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 | Loaded and version lines | `loaded`, `version`, `update available`, `for options` | Addon startup, Hide |
 
 An error has two tags and stays in chat, since Show wins over Hide. The warning about it does not ask the rules: it goes by `LooksLikeError`, for each line that
-is filed. The two differ in a line that says both, such as "no errors, but could not save": a rule leaves it out whole for "no errors", so it has the
-Addons tag alone and leaves chat, and the warning is there all the same. `lua` stands for the `.lua:12` of Lua's own messages.
+is filed. `lua` stands for the `.lua:12` of Lua's own messages.
+
+The two differ in a line that says both, such as "no errors, but could not save": a rule leaves it out whole for "no errors", so it has the
+Addons tag alone and leaves chat, and the warning is there all the same. "skipped 0, failed 3" and "[0] Error: sample" say no "0 failed" and no "0 error", so they
+stay in chat ([Rules](#rules)).
 
 **Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
 differs in one name or number has a row of its own.
@@ -525,7 +528,7 @@ The choice is the profile's `paused`, so a profile made later hides ads again. T
 
 ## Cleaning a line
 
-`NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price }`. The rules
+`NS.Clean.Text(raw, into)` turns a chat line into `{ text, words, set, price, raw }`. The rules
 clean their own words with it, and the judge cleans the messages. The steps, in order:
 
 1. The client's codes go: colors, textures, link codes and the raid icon tags. A link keeps its name, and any
@@ -647,7 +650,8 @@ shared empty table, so it costs no memory.
 **Two kinds of line.** A rule looks at what players say or at what other addons print, never both (`source`). `Match` asks the first kind and
 `NS.Rules.MatchAddon(cleaned, addon)` the second, in the same way, each over an index of its own. An addon rule may name addons, by folder, and then counts only for
 those; without an addon to go by, as in the tester, it counts for every one. It may do without words: then it takes every line those addons print, but for
-the words it leaves out. Learning looks at no addon rule.
+the words it leaves out. A phrase it leaves out has to stand within one part of the line (`NS.Clean.InOnePart`): "0 failed" does in "12 read, 0 failed" and not in "skipped 0, failed 3". A part
+ends at punctuation, at a dash that stands alone, and after the number of "read:0". Players write commas and dots anywhere, so for them punctuation says nothing. Learning looks at no addon rule.
 
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
 message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with

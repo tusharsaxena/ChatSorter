@@ -57,7 +57,11 @@ local TALK = {
 -- What addons print: an error, and what only sounds like one.
 local ERRORS = { "Sample: 3 errors", "failed to read the samples", "Sample failure", "exception in the sample", "could not find it", "couldn't open the list",
     "unable to load samples", "core.lua:12: attempt to index a nil value", "stack traceback: sample", "samples.lua:4: bad thing" }
-local FINE = { "scan done, no errors found", "scan done: 0 errors", "finished without errors", "finished without any errors", "12 read, 0 failed", "no failures" }
+local FINE = { "scan done, no errors found", "scan done: 0 errors", "finished without errors", "finished without any errors", "12 read, 0 failed", "no failures",
+    "12 read, 0 failed, 2 skipped", "scan done (0 errors)", "|cff00ff000|r errors" }
+-- The 0 or the "no" that ends one part of a line says nothing of the error in the next.
+local JOINED = { "SampleAddon: 12 updated, skipped 0, failed 3", "SampleAddon: sent 0, errors 4", "[0] Error: sample list is broken", "Step 0: error in module",
+    "Phase 0 - failed to load data", "Errors:0 failed:3", "Saved: no, errors: 4", "Saved: no. Failed: 3", "read 0 \226\128\148 failed 3", "10 errors", "piano failed" }
 
 -- The rules both clients share, by id.
 local SHARED = {
@@ -329,6 +333,11 @@ test("defaults: the rules for addon lines know the errors NS.Notify.LooksLikeErr
         return iNS.Judge.Decide(tags)
     end
     for _, line in ipairs(ERRORS) do
+        assertTrue(iNS.Notify.LooksLikeError(line), line)
+        assertEqual(inChat(line), "show", line)
+    end
+    -- red under: "0 failed" and the like left out by the cleaned words, which hold no comma
+    for _, line in ipairs(JOINED) do
         assertTrue(iNS.Notify.LooksLikeError(line), line)
         assertEqual(inChat(line), "show", line)
     end

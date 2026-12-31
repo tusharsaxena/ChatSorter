@@ -375,12 +375,16 @@ local function looksAt(rule, addon)
     return rule.source == "addon" and NS.Tester.PrinterOf(rule, addon) == addon
 end
 
--- The first rule that matches the line, else the first that looks at such lines.
+-- A saved rule as it opens, with the changes that are not saved.
+local function asOpened(rule)
+    return Draft.IsChanged("rules", rule.id) and Draft.Open("rules", rule.id).item or rule
+end
+
+-- The first rule that matches the line, else the first that looks at such lines. One that was changed to look at others is passed over.
 local function ruleFor(raw, addon)
     local ask = addon and NS.Rules.MatchAddon or NS.Rules.Match
-    local hit = ask(NS.Clean.Text(raw), addon, true)[1]
-    if hit then return hit.rule end
-    for _, rule in ipairs(NS.Rules.All("rules")) do if looksAt(rule, addon) then return rule end end
+    for _, hit in ipairs((ask(NS.Clean.Text(raw), addon, true))) do if looksAt(asOpened(hit.rule), addon) then return hit.rule end end
+    for _, rule in ipairs(NS.Rules.All("rules")) do if looksAt(asOpened(rule), addon) then return rule end end
 end
 
 --- Open the tab with a message in the tester and what every rule makes of it, or with `addon` a line that addon printed. What is

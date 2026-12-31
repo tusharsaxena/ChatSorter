@@ -227,8 +227,8 @@ a player for this session → their ads leave the board and stay out of chat. Af
 - Result (Retail):
 - Result (WoW Forever):
 
-**BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Change tags
-is the only button.
+**BOARD-8. An addon's line.** Client: both. Click a row that another addon printed → its name stands where the player's would, and Test and
+Change tags are the only buttons.
 
 - Result (Retail):
 - Result (WoW Forever):

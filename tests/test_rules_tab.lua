@@ -621,6 +621,39 @@ test("rules tab: the tester answers for an addon's line", function()
     assertEqual(t.answer:GetText(), "This rule catches it, but only in Trade.")
 end)
 
+test("rules tab: an addon's line is never answered from the players' rules", function()
+    -- red under: the rules asked by whose lines the open draft looks at
+    local iNS = fresh({ rules = ADDON_RULES, closed = true })
+    iNS.Rules.Save("rules", { name = "Samples", cond = iNS.RuleText.Parse("sample"), tags = { "ware" } })
+    local row = printed(iNS, "MockOther", "a sample line")
+    iNS.Window.Show()
+    iNS.Tabs.Select("rules")
+    local p, t = editor(iNS), editor(iNS).tester
+    -- the one rule that has the line is open for players and not saved: the saved one still counts
+    open(iNS, 2)
+    click(p.look.buttons.players)
+    open(iNS, 4)
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "Samples")
+    assertEqual(t.answer:GetText(), "This rule looks at what players say, and an addon printed this line.")
+    assertEqual(t.lines[1]:GetText(), "Chat hides it, and the board lists it.")
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line")
+    assertFalse(t.lines[3]:IsShown() and t.lines[3]:GetText() ~= "")
+    -- also with that draft itself open
+    open(iNS, 2)
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line")
+    click(p.undo)
+    -- with no rule left that looks at the addon
+    iNS.Rules.Remove("rules", "all")
+    iNS.RulesTab.OpenRule("p1")
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "Samples")
+    assertEqual(t.lines[1]:GetText(), "No rule matches, so this message stays in chat.")
+    -- what is typed is a player's again
+    typeIn(t.box, "a sample")
+    assertEqual(t.answer:GetText(), "This rule catches it.")
+end)
+
 test("board: make a rule from an addon's line", function()
     local iNS = fresh({ rules = ADDON_RULES, closed = true })
     local raw = "|cff00ff00MockTalker|r: top damage 1.2k by Mocka"

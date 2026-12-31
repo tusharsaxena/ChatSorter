@@ -47,10 +47,13 @@ end
 --- `off` is a match that does not count because the rule is off or has no tag; `show` is the chat setting that wins, nil
 --- when no tag is given. A rule's own channels are not looked at. When `edited` is for addon lines, the message is one that the
 --- first addon it names (`addon`) printed, or any addon when it names none, and only the rules for those are asked. `from` is the addon
---- that did print it, when that is known (PrinterOf).
+--- that did print it, when that is known (PrinterOf). With it and an `edited` for players that one is not tried, since it is never
+--- asked about such a line; the rules for addon lines are, as they are saved.
 function Tester.Explain(raw, edited, from)
-    local c, printed = NS.Clean.Text(raw), edited ~= nil and edited.source == "addon"
-    local out = { empty = #c.words == 0, matches = {}, tags = {}, addon = printed and Tester.PrinterOf(edited, from) or nil }
+    local c, addon = NS.Clean.Text(raw), from
+    local printed = edited ~= nil and edited.source == "addon"
+    if printed then addon = Tester.PrinterOf(edited, from) elseif from then printed, edited = true, nil end
+    local out = { empty = #c.words == 0, matches = {}, tags = {}, addon = addon }
     if out.empty then return out end
     local ask = printed and NS.Rules.MatchAddon or NS.Rules.Match
     local hits, partly = ask(c, out.addon, true)
@@ -88,6 +91,7 @@ local IN_CHAT = {
 --- @param rule table
 function Tester.Verdict(found, rule)
     if found.empty then return nil end
+    if found.addon and not rule.source then return L["This rule looks at what players say, and an addon printed this line."], "muted" end
     if found.slow then return L["Its pattern took too long on this message, so it counts as no match."], "sem.bad" end
     local match = found.matches[1]
     if not (match and match.edited) then return L["This rule does not catch it."], "muted" end
