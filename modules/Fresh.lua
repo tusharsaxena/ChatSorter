@@ -22,6 +22,7 @@ Fresh.DRAW_S = 0.2      -- how long what came waits, so that a burst is one draw
 Fresh.LATEST = 16       -- how many of the latest ads are remembered
 Fresh.PARTS = 16        -- the parts of the ring; its texture is a sixteenth of the circle
 
+local lastSeq = 0       -- one count for every board and the whole session, so that no two ads ever have the same number
 local change = 0        -- another one whenever what was counted may not count any more
 
 -- new: row id -> when it came, as a number that only grows. under: row id -> the tags it was counted under. tags: tag id ->
@@ -119,7 +120,10 @@ local function drawSoon()
     if not timer and NS.Float.AnyShown() then timer = NS.addon:ScheduleTimer(draw, Fresh.DRAW_S) end
 end
 
+-- The latest ad now, with the next number.
 local function putLast(id)
+    lastSeq = lastSeq + 1
+    state.seq = lastSeq
     local latest = state.latest
     for i, other in ipairs(latest) do
         if other == id then table.remove(latest, i) break end
@@ -157,7 +161,6 @@ local function onRowsChanged(_, id, isNew)
         drawSoon()
     end
     if not tag then return end
-    state.seq = state.seq + 1
     putLast(id)
     local behind = NS.World.Demo() and not NS.World.Kind()      -- a real ad while the made-up ones are on show
     if isNew and (behind or not NS.Board.OnScreen()) then
@@ -187,7 +190,7 @@ end
 
 function Fresh.Count() return current().count end
 
---- A number that grows with each ad that comes, new or said again.
+--- The number of the ad that came last, new or said again; 0 before the first. No other ad has it.
 function Fresh.Seq() return state.seq end
 
 local ORDER = {
@@ -351,7 +354,6 @@ function Fresh.Pretend()
     local rows = Store.Query({})
     for i = #rows, 1, -1 do
         if countedTag(rows[i]) then
-            state.seq = state.seq + 1
             putLast(rows[i].id)
             state.new[rows[i].id] = state.seq
         end

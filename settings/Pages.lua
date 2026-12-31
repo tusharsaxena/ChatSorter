@@ -122,6 +122,15 @@ local function tagsThatCount(ctx)
     end
 end
 
+-- The ring can be switched on or off from the menu or a command while the ticker's tab is open. The tab is then drawn again, for its
+-- button or the sentence in its place. LOAD-BEARING: the tab's last refresher, since a drawing lets go of the widgets of the others.
+local function redrawWhenJoined(ctx)
+    local was = NS.Float.IsJoined()
+    ctx.refreshers[#ctx.refreshers + 1] = function()
+        if NS.Float.IsJoined() ~= was then H.RefreshPanel(ctx, true) end
+    end
+end
+
 local function floatPage()
     local before = { [PR.GENERAL] = says(PR.PROFILE_LINE,
         L["Three small buttons for the screen that show what comes in. A left click opens the board, a right click the menu, and you can drag them where you want."]) }
@@ -129,6 +138,7 @@ local function floatPage()
     for tab, key in pairs(PR.FLOAT_TABS) do
         before[tab] = says(PR.PROFILE_LINE)
         after[tab] = function(ctx)
+            if key == "ticker" then redrawWhenJoined(ctx) end
             if key == "ticker" and NS.Float.IsJoined() then
                 return H.TextRow(ctx, L["The ticker is joined to the ring and moves with it."])
             end

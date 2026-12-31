@@ -162,6 +162,79 @@ test("list: it stays while the mouse crosses, and closes 0.3 s after", function(
     assertEqual(w.waits(), 0)
 end)
 
+test("list: under the mouse the lines and the chips keep their places, and what went leaves its own empty", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.say("other sampleware 3g", "Mockc")
+    w.tick()
+    enter(w.ring)
+    local list, over = iNS.FreshList.Frame(), true
+    rawset(list, "IsMouseOver", function() return over end)
+    leave(w.ring)
+    enter(list)
+    local line, chip = lines(iNS)[2], list.chips.shown[1]
+    assertEqual(line.text:GetText(), "a moongem")
+    assertEqual(chips(iNS), "Ware 2, Gem 1")
+    local high = list.__high
+    w.at = w.at + 120
+    for i, text in ipairs({ "another moongem here", "third moongem of the day" }) do w.say(text, "Mockd" .. i) end
+    w.tick()
+    -- red under: a click that lands on what came in under the mouse
+    assertEqual(line.text:GetText(), "a moongem")
+    assertEqual(line.age:GetText(), "2m", "its age goes on")
+    assertEqual(chips(iNS), "Ware 2, Gem 3", "the numbers go on, in the same places")
+    assertEqual(#lines(iNS), 3)
+    assertEqual(list.__high, high)
+    -- a tag that counts no more, and with it its ads
+    iNS.Judge.SetTagChat("ware", "block")
+    w.tick()
+    assertFalse(chip:IsShown())
+    assertEqual(#lines(iNS), 1)
+    assertTrue(lines(iNS)[1] == line, "the one under the mouse did not move")
+    click(line)
+    assertEqual(iNS.Board.Picked().row, 2)
+    iNS.Window.Hide()
+    -- the mouse off the list: all that waited comes in
+    enter(w.ring)
+    assertEqual(#lines(iNS), 3)
+    assertEqual(lines(iNS)[1].text:GetText(), "third moongem of the day")
+    over = false
+    w.say("fourth moongem", "Mocke")
+    w.tick()
+    assertEqual(#lines(iNS), 4)
+end)
+
+test("list: it does not go over from one board to another", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.tick()
+    enter(w.ring)
+    rawset(iNS.FreshList.Frame(), "IsMouseOver", function() return true end)
+    -- red under: a line held under the mouse whose number is another ad's on test mode's board
+    iNS.ToggleTestMode()
+    assertFalse(iNS.FreshList.IsOpen(w.ring))
+    iNS.ToggleTestMode()
+end)
+
+test("list: it stays while the mouse is on an alert dot of the ring", function()
+    local iNS, w = fresh()
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local dot = w.ring.dots.wanted
+    enter(w.ring)
+    leave(w.ring)      -- as the client tells it when the mouse comes on a button that lies on the ring
+    enter(dot)
+    assertEqual(w.waits(), 0)
+    assertTrue(iNS.FreshList.IsOpen(w.ring))
+    assertTrue(w.ring.hot)
+    leave(dot)
+    assertEqual(w.waits(), 1)
+    w.tick()
+    assertFalse(iNS.FreshList.IsOpen(w.ring))
+end)
+
 test("list: the ring stays lit while it is open", function()
     local iNS, w = fresh()
     local alpha

@@ -5,9 +5,11 @@ local _, NS = ...
 -- docs/data-flow.md, "The floating buttons".
 --
 -- IT STAYS while the mouse crosses the gap to it: it closes GRACE_S after the mouse left both. It also closes at a click, when what
--- it is open on is dragged or hidden, and with the addon.
+-- it is open on is dragged or hidden, when test mode or a simulation comes or goes, and with the addon.
 --
--- LOAD ORDER. After modules/Fresh.lua and core/ChatSorter.lua (NS.STAND_DOWN), at FILE SCOPE; the floating buttons call it at CALL time.
+-- IT HOLDS STILL under the mouse, as the board does: its lines and chips keep their places, and what came waits (hold).
+--
+-- LOAD ORDER. After modules/Fresh.lua, core/World.lua and core/ChatSorter.lua (NS.STAND_DOWN), at FILE SCOPE; the floating buttons call it at CALL time.
 local List = {}
 NS.FreshList = List
 
@@ -109,13 +111,20 @@ end
 
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
 
+-- The tags with new ads, the busiest first, when it is to show them.
+local function newTags() return opts.tags and NS.Fresh.Tags("busy") or {} end
+
+local function chipWords(new) return new.tag.name .. " " .. (new.n > 99 and "99+" or new.n) end
+
+local function paintHint(any)
+    frame.hint:SetText(any and L["Click a tag or an ad to open the board on it."] or L["Waiting for ads"])
+end
+
 -- Each of these puts its part `y` under the top and answers where the next one goes.
 
 local function paintChips(y)
     local tags = {}
-    for i, new in ipairs(opts.tags and NS.Fresh.Tags("busy") or {}) do
-        tags[i] = { id = new.tag.id, color = new.tag.color, name = new.tag.name .. " " .. (new.n > 99 and "99+" or new.n) }
-    end
+    for i, new in ipairs(newTags()) do tags[i] = { id = new.tag.id, color = new.tag.color, name = chipWords(new) } end
     local chips = frame.chips
     chips:SetTags(tags, List.WIDTH - 2 * PAD)
     chips:SetShown(#tags > 0)
@@ -139,7 +148,7 @@ local function paintRule(y, between)
     return y + GAP
 end
 
-local function paintAd(line, row, y)
+local function sayAd(line, row)
     local name, text = NS.Fresh.Words(row)
     line.id = row.id
     line.square:SetColorTexture(NS.UI.TagColor(NS.Fresh.TagOf(row) or row))
@@ -147,6 +156,10 @@ local function paintAd(line, row, y)
     line.name:SetWidth(math.min(NAME_W, math.ceil(line.name:GetUnboundedStringWidth()) + 1))
     line.text:SetText(text)
     line.age:SetText(NS.Board.Age(Compat.ServerTime() - row.last))
+end
+
+local function paintAd(line, row, y)
+    sayAd(line, row)
     line:ClearAllPoints()
     line:SetPoint("TOPLEFT", frame, "TOPLEFT", 1, -y)
     line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -1, -y)
@@ -180,19 +193,48 @@ local function place()
     frame:SetPoint((over and "BOTTOM" or "TOP") .. side, anchor, (over and "TOP" or "BOTTOM") .. side, 0, over and GAP or -GAP)
 end
 
---- Draw it again, if it is open, with what there is now. Float.Paint calls it with every draw of the floating buttons.
-function List.Repaint()
-    if not anchor then return end
+local function draw()
     local rows = NS.Fresh.Latest(opts.ads)
     local y = paintChips(PAD)
     local tags = y > PAD
     y = paintRule(y, tags and #rows > 0)
     for i, row in ipairs(rows) do y = paintAd(frame.lines[i] or makeLine(i), row, y) end
     for i = #rows + 1, #frame.lines do frame.lines[i]:Hide() end
-    frame.hint:SetText((tags or #rows > 0) and L["Click a tag or an ad to open the board on it."] or L["Waiting for ads"])
+    paintHint(tags or #rows > 0)
     frame:SetHeight(y + LINE_H + PAD)
     NS.UI.SizeEdges(frame.edges, frame)
-    if frame:IsMouseOver() ~= true then place() end      -- never to the other side from under the mouse
+    place()
+end
+
+-- The mouse is on the list, and a click must not land on something that just came in under it. So each chip and each ad stays
+-- where it is, with its number and its age as they are now. One that is gone leaves its place empty.
+local function hold()
+    local any, now = false, {}
+    for _, new in ipairs(newTags()) do now[new.tag.id] = new end
+    for _, chip in ipairs(frame.chips.shown) do
+        local new = now[chip.tag.id]
+        chip:SetShown(new ~= nil)
+        if new then
+            chip.text:SetText(chipWords(new))
+            any = true
+        end
+    end
+    for _, line in ipairs(frame.lines) do
+        local row = line:IsShown() and NS.Store.Get(line.id)
+        if row and NS.Fresh.TagOf(row) then
+            sayAd(line, row)
+            any = true
+        else
+            line:Hide()
+        end
+    end
+    paintHint(any)
+end
+
+--- Bring it up to date, if it is open. Float.Paint calls it with every draw of the floating buttons.
+function List.Repaint()
+    if not anchor then return end
+    if frame:IsMouseOver() == true then hold() else draw() end
 end
 
 -- ── opening and closing ─────────────────────────────────────────────────────────────────────
@@ -215,7 +257,7 @@ function List.Enter(on, with)
     watch(on)
     anchor, opts = on, with
     frame:Show()
-    List.Repaint()
+    draw()
 end
 
 --- The mouse left `on`: the list goes GRACE_S later, unless the mouse is on it by then.
@@ -230,5 +272,8 @@ function List.Close()
     frame:Hide()
     NS.Float.ApplyOpacity()      -- what it was open on may fade again
 end
+
+-- What it lists is on the board that goes.
+NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = List.Close
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = List.Close

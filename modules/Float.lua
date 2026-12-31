@@ -388,13 +388,21 @@ end
 -- DRAWING
 -- ---------------------------------------------------------------------------------------------
 
+-- A dot is a button of its own, so the client says the mouse left what it lies on. It has not.
+local function makeDot(f, kind)
+    local dot = NS.NotifyDots.Make(f, kind, f)
+    dot:HookScript("OnEnter", function() hover(f, true) end)
+    dot:HookScript("OnLeave", function() hover(f, false) end)
+    return dot
+end
+
 local function alertsOf(f)
     local shown = {}
     for _, kind in ipairs(NS.Notify.KINDS) do
         local n = NS.db.profile.float.dots and not isLine(f.key) and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
         local dot = f.dots[kind]
         if n > 0 then
-            dot = dot or NS.NotifyDots.Make(f, kind, f)
+            dot = dot or makeDot(f, kind)
             f.dots[kind], dot.kind = dot, kind
             dot.size = NS.NotifyDots.Fill(dot, kind, n)
             shown[#shown + 1] = dot
@@ -495,6 +503,8 @@ end
 function Float.Sync()
     if not Float.AnyOn() then NS.Fresh.Forget() end
     NS.Fresh.Refresh()
+    local line = frames.ticker
+    if line and line.moving and isLine("ticker") then drop(line) end      -- joined in mid-drag: let go where it is, with its own place kept
     for _, key in ipairs(Float.KEYS) do showOrHide(key) end      -- the ring first, for the line to stand against
     NS.FreshList.Repaint()
     if not Float.AnyShown() then stop() end

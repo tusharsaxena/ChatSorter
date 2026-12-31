@@ -421,7 +421,8 @@ and the ticker's width long. The line is 42 high: the ad on the first line, the 
 - **The ring leads.** Its place, scale, opacity, lock, fading and hiding hold for the bar. The ticker's own are kept, grayed on its tab, and return when the two stand apart. Its width,
   its name switch and how long it keeps an ad go on to hold. A drag that starts on the line moves the ring, and the mouse on either of the two lights both.
 - **Folded.** Without an ad, before the first and once `hold` is over, only the ring is there. The line is hidden at once, with no fading out, so it never takes a click meant for the
-  game. While the player drags the bar by the line it stays until it is let go.
+  game. While the player drags the bar by the line it stays until it is let go. In test mode it stays for as long as that is on.
+- **Joined in mid-drag.** A ticker that is dragged by itself when the two are joined is let go where it is, and that is the place it has when they are apart again.
 - **Which side.** It goes to the right, and to the left where the screen ends before it and there is more room on that side (`NS.Float.Beside`). With too little room on both it is as
   long as the better side allows. That is worked out when the bar is placed: at a drop, a new scale, a new screen size, and when the line comes back.
 - **In combat** the line still comes and goes with the ads, at once and without a fade or a flash.
@@ -436,9 +437,10 @@ the board on that tag and takes off that tag's number only. A right click opens 
 **The list on the ring** (`NS.FreshList`) opens while the mouse is on it: a chip with its number for each tag with new ads, the busiest first, in as many lines as they
 need, then the latest ads, new or not, each with its tag's color, who said it and how long ago. `float.ring.peek` says how many, 10 to start; with none no list opens. A click on a chip
 opens the board on that tag and takes off that tag's number only. A click on an ad opens the board at it, or the board as it is when the ad is gone. The list stays while the mouse
-crosses the gap to it and closes 0.3 seconds after the mouse left both. A click on it or on the ring, a drag, the ring going away and the stand-down close it at once. The ring does not fade
-while it is open. It is drawn with every draw of the buttons, so an ad that goes leaves it and one that comes joins it. It is under the ring, or over it where that has more room, and
-never changes sides while the mouse is on it. There is one frame, and `Enter` takes what it opens on and what it shows.
+crosses the gap to it and closes 0.3 seconds after the mouse left both; an alert dot is part of the ring. A click on it or on the ring, a drag, the ring going away, test mode or a simulation
+that comes or goes and the stand-down close it at once. The ring does not fade while it is open. It is drawn with every draw of the buttons, so an ad that goes leaves it and one that comes
+joins it. While the mouse is on it, it holds still as the board does: chips and ads keep their places while their numbers and ages go on, one that is gone leaves its place empty, and what came
+waits until the mouse is off the list. It is under the ring, or over it where that has more room, and never changes sides while the mouse is on it. There is one frame, and `Enter` takes what it opens on and what it shows.
 
 **Plain words.** The ticker and the ring's list say a message without colors, links, pictures and raid signs (`NS.Fresh.Words`). A secret value never gets that far: the listener
 drops it, and `Words` asks again. A whisper is never read, so none can show.

@@ -651,6 +651,40 @@ test("float: with no ad, or past the hold time, only the ring is there", functio
     assertEqual(onShow(iNS), "ring")
 end)
 
+test("float: off and on again, the first ad brings the line out", function()
+    local iNS, w = joined()
+    set(iNS, "ticker.hold", 3)
+    w.at = w.at + 4
+    w.tick()
+    assertEqual(onShow(iNS), "ring")
+    for _, on in ipairs({ false, true }) do
+        for _, key in ipairs({ "ring", "ticker" }) do set(iNS, key .. ".on", on) end
+    end
+    w.at = w.at + 60
+    w.say("a moongem", "Mockb")
+    w.tick()
+    -- red under: numbers that start over, so that this ad has the last one's and is taken for over
+    assertEqual(onShow(iNS), "ring ticker")
+end)
+
+test("float: test mode's ad stays on the line past the hold time", function()
+    local at = 1000000
+    local iNS, m = T.enableAddon({ mock = function(m)
+        Chat.install(m)
+        m.GetTime = function() return at end
+    end })
+    set(iNS, "ticker.hold", 3)
+    iNS.ToggleTestMode()
+    assertEqual(onShow(iNS), "ring ticker")
+    at = at + 4
+    m.__fireTimers()
+    iNS.Float.Paint()
+    -- red under: half a bar for the rest of test mode, with nothing to see or place beside the ring
+    assertEqual(onShow(iNS), "ring ticker")
+    iNS.ToggleTestMode()
+    assertEqual(onShow(iNS), "ring")
+end)
+
 test("float: joined the ring's settings hold, and apart the ticker's own return, place included", function()
     local iNS, w, m, ring, line = joined({ before = function(iNS)
         local c = iNS.db.profile.float
@@ -785,6 +819,26 @@ test("float: drag, right click and fade work on the line", function()
     assertEqual(alphas(), "0.4 0.4")
     ring:GetScript("OnEnter")(ring)
     assertEqual(alphas(), "1 1")
+end)
+
+test("float: joined while the ticker is dragged, it is let go where it is", function()
+    for _, ad in ipairs({ true, false }) do
+        local iNS, w, m = fresh({ before = function(iNS) iNS.db.profile.float.ticker.point = { "TOPLEFT", 50, -60 } end })
+        if ad then w.say("sampleware 2g") end
+        w.tick()
+        local line, stopped = iNS.Float.Frame("ticker"), 0
+        rawset(line, "StopMovingOrSizing", function() stopped = stopped + 1 end)
+        putAt(m, line, 700, 800, 1600, 1000)
+        line:GetScript("OnDragStart")(line)
+        set(iNS, "join", true)
+        assertEqual(stopped, 1)
+        assertEqual(line.moving, nil)
+        assertEqual(onShow(iNS), ad and "ring ticker" or "ring")
+        -- red under: the place beside the ring saved as the ticker's own
+        putAt(m, line, 68, 323, 1600, 1000)
+        line:GetScript("OnDragStop")(line)
+        assertEqual(table.concat(iNS.db.profile.float.ticker.point, " "), "TOPLEFT 700 -200")
+    end
 end)
 
 test("float: a click on the line opens its ad", function()

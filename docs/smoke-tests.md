@@ -638,7 +638,8 @@ to the number.
 busiest first, and under them up to ten of the latest ads, newest first, each with its tag's color, the player and how long ago, in plain words with no
 codes and no cut-off frame. Move slowly from the ring onto the list → it stays, and the line under the mouse lights up. Move away → it goes a moment later.
 Click a chip → the board opens on that tag, and only that tag's number goes. Click an ad → the board opens at that ad. Near the bottom edge of the
-screen the list opens upward.
+screen the list opens upward. Rest the mouse on the list while ads come in → no line and no chip moves, and what came is there once you go back to the ring. Rest it on an alert dot of the ring → the list
+stays open.
 
 - Result (Retail):
 - Result (WoW Forever):

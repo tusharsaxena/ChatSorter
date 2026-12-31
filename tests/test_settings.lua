@@ -417,6 +417,23 @@ test("settings: joined, what the ring decides is gray on the ticker's tab, which
     grays("General", { "Join the ring and the ticker" }, true)
 end)
 
+test("settings: joined from elsewhere, the open Ticker tab trades its button for the sentence, and back", function()
+    local iNS = fresh()
+    set(iNS, "float.ring.on", false)
+    local ctx = showPage(iNS, "floating", "Ticker")
+    local function has() return labeled(ctx, "Reset position") ~= nil, words(ctx):find("moves with it.", 1, true) ~= nil end
+    local button, sentence = has()
+    assertTrue(button and not sentence)
+    iNS.Float.Switch("ring", true)
+    button, sentence = has()
+    -- red under: a button that takes away the ticker's own place and moves nothing
+    assertTrue(sentence and not button)
+    assertTrue(labeled(ctx, "Ticker scale").disabled)
+    iNS.Float.Switch("ring", false)
+    button, sentence = has()
+    assertTrue(button and not sentence)
+end)
+
 test("settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm", function()
     local iNS, w = fresh()
     w.hidden("trade", "sampleware one")

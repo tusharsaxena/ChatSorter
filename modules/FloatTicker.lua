@@ -92,8 +92,9 @@ local function colors(f)
     f.picture:SetVertexColor(Float.PictureColor())
 end
 
--- Whether the latest ad is still on show, and a look again when it will not be.
+-- Whether the latest ad is still on show, and a look again when it will not be. Test mode's stays: no other comes after it.
 local function holds(hold)
+    if NS.World.Demo() == "test" then return true end
     if seq ~= Fresh.Seq() then seq, at = Fresh.Seq(), GetTime() end
     if hold == 0 then return true end
     local left = at + hold - GetTime()
