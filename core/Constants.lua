@@ -33,7 +33,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              its title-bar marks + CHROME and its test and sim strips + OVERLAY over the window's own level
 --   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped; the numbers and dots on them
 --              + OVERLAY over their own level, their test and sim strips the library's five
---   T3 popup   HUD_POPUP, HIGH: the ring's list of the latest ads (modules/FloatRing.lua), clamped, takes no mouse
+--   T3 popup   HUD_POPUP, HIGH: the list of new ads on the ring (modules/FreshList.lua), clamped, takes the mouse while it is open
 --   T8 popup   POPUP, FULLSCREEN_DIALOG: the notification list (modules/NotifyList.lua), clamped, gone at the next press outside
 --   on the minimap button, in its strata, + OVERLAY over its level: the dots (modules/NotifyDots.lua)
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console, the perf

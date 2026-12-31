@@ -43,7 +43,7 @@ NS.defaults = {
         float = {
             dots = true, skip = {},
             ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                     number = true, wave = true, peek = 3 },
+                     number = true, wave = true, peek = 10 },
             ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
                        width = 300, name = true, hold = 0 },
             stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,

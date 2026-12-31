@@ -401,8 +401,8 @@ Choices the spec left open:
 ## The floating buttons
 
 Three plain buttons on the screen that say what comes in and open the board: a **ring** and a **ticker**, on as they come, and a **tag stack**, off. Each has its own switch,
-look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is the one model behind them, `modules/Float.lua` what they share, and
-`FloatRing.lua`, `FloatTicker.lua` and `FloatStack.lua` what each one draws.
+look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is the one model behind them, `modules/Float.lua` what they share,
+`FloatRing.lua`, `FloatTicker.lua` and `FloatStack.lua` what each one draws, and `FreshList.lua` the list that opens on the ring.
 
 **What is new.** An ad that got a row of its own on the board while the board was not on the screen, until the board opens, by any way. The same ad said again is not new,
 but is the latest again. Not counted: an addon's lines, the player's own ads, muted players, blocked ads, and ads that only have tags the player took out
@@ -418,6 +418,13 @@ is one draw. With none on the screen there is no timer and no draw, and with all
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
 (`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one opens the notification list beside it.
+
+**The list on the ring** (`NS.FreshList`) opens while the mouse is on it: a chip with its number for each tag with new ads, the busiest first, in as many lines as they
+need, then the latest ads, new or not, each with its tag's color, who said it and how long ago. `float.ring.peek` says how many, 10 to start; with none no list opens. A click on a chip
+opens the board on that tag and takes off that tag's number only. A click on an ad opens the board at it, or the board as it is when the ad is gone. The list stays while the mouse
+crosses the gap to it and closes 0.3 seconds after the mouse left both. A click on it or on the ring, a drag, the ring going away and the stand-down close it at once. The ring does not fade
+while it is open. It is drawn with every draw of the buttons, so an ad that goes leaves it and one that comes joins it. It is under the ring, or over it where that has more room, and
+never changes sides while the mouse is on it. There is one frame, and `Enter` takes what it opens on and what it shows.
 
 **Plain words.** The ticker and the ring's list say a message without colors, links, pictures and raid signs (`NS.Fresh.Words`). A secret value never gets that far: the listener
 drops it, and `Words` asks again. A whisper is never read, so none can show.
@@ -443,6 +450,8 @@ Choices the design left open:
 
 - The launcher library's menu takes two entries of an addon's own and does not say who opened it. So *Floating buttons* there opens a small menu with the three switches,
   the same for each, in place of a *Turn this off* for the one that was clicked.
+- The list hangs on `UIParent` and not on the ring, so it has the size of the interface and is never see-through, whatever the ring's scale and opacity are.
+- Before the first ad it says *Waiting for ads*.
 - In test mode everything on the made-up board counts as new, though the window is open beside it. A simulation is the real thing, so its ads are seen as they come.
 - A real ad that comes in during a demo counts on the player's own board and moves nothing on the screen.
 - The first-run place is over the chat window at the lower left, where the ads used to be.

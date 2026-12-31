@@ -133,7 +133,8 @@ The dots are this addon's own frames with LibDBIcon's button as their parent. Th
 its fields or scripts is written. SMOKE: NOTIFY-1 and NOTIFY-2.
 
 The floating ring, ticker and tag stack are plain buttons on `UIParent` with no secure template and no secure child. They are shown, hidden, sized, moved and dragged in
-combat too, never through a protected frame, and nothing on them moves by itself then. Their right-click hands their own frame to the launcher library's menu. SMOKE: FLOAT-9.
+combat too, never through a protected frame, and nothing on them moves by itself then. Their right-click hands their own frame to the launcher library's menu.
+The list on the ring (`modules/FreshList.lua`) is a plain frame on `UIParent` too, and shows only while the mouse is there. SMOKE: FLOAT-9.
 
 Whispers are never read, in this version or any later one (`CLAUDE.md`).
 

@@ -93,7 +93,7 @@ addon messages. Click a dot, or type `/cs alerts`, for the list.
 
 These show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
 
-- **The ring** has a number for the new ads and the colors of the latest ones' tags. Hold your mouse on it to read them.
+- **The ring** has a number for the new ads and the colors of their tags. Hold your mouse on it for a list, and click a tag or an ad there.
 - **The ticker** shows the latest ad on one line. A click takes you to it.
 - **The tag stack** lists the tags that have new ads. It's off until you type `/cs float stack`.
 

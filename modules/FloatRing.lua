@@ -1,7 +1,7 @@
 local addonName, NS = ...
 -- modules/FloatRing.lua — the floating ring (modules/Float.lua): the funnel on a round ground, and around it a ring in the colors
--- of the new ads' tags: up to sixteen a part for each ad, past that each tag's share (NS.Fresh.Shares). A number says how many are new, a wave goes out when one comes, and the latest
--- ads show under it while the mouse is on it.
+-- of the new ads' tags: up to sixteen a part for each ad, past that each tag's share (NS.Fresh.Shares). A number says how many are
+-- new, a wave goes out when one comes, and while the mouse is on it the list of them is open (modules/FreshList.lua).
 --
 -- HOW THE RING IS DRAWN. The client draws no arc. media/ring/arc.tga is one sixteenth of the circle, white, at the top of a square
 -- as large as the ring; sixteen of them are laid over each other, each turned to its place and tinted. tools/make_ring.py made it
@@ -9,7 +9,6 @@ local addonName, NS = ...
 --
 -- LOAD ORDER. After modules/Float.lua, at FILE SCOPE.
 local Float, Fresh = NS.Float, NS.Fresh
-local L = NS.L
 
 local SIZE, PICTURE = 56, 26      -- the ring's and the funnel's, at 100%
 local GROUND = 0.84               -- the round ground, as much of the ring's size; it ends under the track
@@ -21,68 +20,6 @@ local MEDIA = ("Interface\\AddOns\\%s\\media\\ring\\"):format(addonName)
 
 -- Where a dot's center is, as a direction from the middle.
 local AT = { wanted = { -0.71, 0.71 }, warning = { 0.71, 0.71 }, suggestion = { -1, -0.1 }, addon = { -0.71, -0.75 } }
-
--- ── the list under it ───────────────────────────────────────────────────────────────────────
-
-local PEEK_W, PAD, LINE_H, SQUARE = 270, 8, 17, 8
-
-local function peekLine(peek, i)
-    local line = CreateFrame("Frame", nil, peek)
-    line:SetHeight(LINE_H)
-    line:SetPoint("TOPLEFT", peek, "TOPLEFT", PAD, -PAD - (i - 1) * LINE_H)
-    line:SetPoint("TOPRIGHT", peek, "TOPRIGHT", -PAD, -PAD - (i - 1) * LINE_H)
-    line.square = line:CreateTexture(nil, "ARTWORK")
-    line.square:SetSize(SQUARE, SQUARE)
-    line.square:SetPoint("LEFT", line, "LEFT", 0, 0)
-    line.text = NS.UI.Label(line, "body")
-    line.text:SetPoint("LEFT", line, "LEFT", SQUARE + 6, 0)
-    line.text:SetPoint("RIGHT", line, "RIGHT", 0, 0)
-    peek.lines[i] = line
-    return line
-end
-
-local function buildPeek(f)
-    local peek = CreateFrame("Frame", nil, f)
-    peek:Hide()
-    peek:SetFrameStrata(NS.Constants.LAYERS.STRATA.HUD_POPUP)
-    peek:SetClampedToScreen(true)
-    peek:SetWidth(PEEK_W)
-    peek.lines = {}
-    Float.MakePanel(peek)
-    peek.hint = NS.UI.Label(peek, "muted")
-    peek.hint:SetPoint("BOTTOMLEFT", peek, "BOTTOMLEFT", PAD, PAD)
-    peek.hint:SetText(L["Click for the board, right-click for the menu."])
-    NS.SkinPaint(peek, Float.PaintPanel)
-    f.peek = peek
-end
-
-local function placePeek(f)
-    local bottom = f:GetBottom()
-    local low = not NS.Compat.IsSecret(bottom) and type(bottom) == "number" and bottom < f.peek:GetHeight() + 10
-    f.peek:ClearAllPoints()
-    if low then
-        f.peek:SetPoint("BOTTOM", f, "TOP", 0, 6)
-    else
-        f.peek:SetPoint("TOP", f, "BOTTOM", 0, -6)
-    end
-end
-
-local function paintPeek(f)
-    local rows = Fresh.Latest(Float.Config("ring").peek)
-    for i, row in ipairs(rows) do
-        local line = f.peek.lines[i] or peekLine(f.peek, i)
-        local name, text = Fresh.Words(row)
-        line.square:SetColorTexture(NS.UI.TagColor(Fresh.TagOf(row) or row))
-        line.text:SetText(name .. ": " .. text)
-        line:Show()
-    end
-    for i = #rows + 1, #f.peek.lines do f.peek.lines[i]:Hide() end
-    f.peek:SetHeight(2 * PAD + (#rows + 1) * LINE_H)
-    NS.UI.SizeEdges(f.peek.edges, f.peek)
-    placePeek(f)
-end
-
--- ── the ring ────────────────────────────────────────────────────────────────────────────────
 
 local function layer(f, name, level, sub)
     local t = f:CreateTexture(nil, level, nil, sub)
@@ -107,7 +44,6 @@ local function build(f)
     f.picture = Float.MakePicture(f)
     f.number = NS.NotifyDots.MakeSpot(f)
     f.number:Hide()
-    buildPeek(f)
 end
 
 local function layout(f)
@@ -152,7 +88,6 @@ local function paint(f, tag)
     f.number:SetShown(c.number and n > 0)
     if n > 0 then NS.NotifyDots.SetNumber(f.number, n) end
     if tag and c.wave then Float.Wave(f.waveRing, tag) end
-    if f.peek:IsShown() then paintPeek(f) end
 end
 
 local function placeDots(f, shown)
@@ -167,7 +102,12 @@ Float.Register("ring", {
     build = build, layout = layout, colors = colors, paint = paint, placeDots = placeDots,
     click = Float.ToggleBoard,
     hover = function(f, on)
-        if on then paintPeek(f) end
-        f.peek:SetShown(on)
+        local ads = Float.Config("ring").peek
+        if not on then
+            NS.FreshList.Leave(f)
+        elseif ads > 0 then
+            NS.FreshList.Enter(f, { tags = true, ads = ads, place = "under" })
+        end
     end,
+    stop = function() if NS.FreshList.IsOpen(Float.Frame("ring")) then NS.FreshList.Close() end end,
 })

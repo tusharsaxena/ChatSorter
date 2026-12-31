@@ -145,8 +145,8 @@ Kit.skinSwitch = {
         { name = "the ring's list", build = function()
             local ring = NS.Float.Frame("ring")
             ring:GetScript("OnEnter")(ring)
-            return ring.peek
-        end, reset = function() NS.Float.Frame("ring").peek:Hide() end },
+            return NS.FreshList.Frame()
+        end, reset = function() NS.FreshList.Close() end },
         { name = "the floating ticker", build = function()
             NS.Float.Sync()
             return NS.Float.Frame("ticker")
@@ -204,6 +204,7 @@ Kit.run{
         "test_suggest",
         "test_notify",
         "test_float",
+        "test_fresh_list",
         "test_settings",
         "test_chat_menu",
         "test_first_run",

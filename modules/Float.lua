@@ -111,7 +111,7 @@ function Float.SizePicture(frame, picture, size)
     return side, n
 end
 
---- A flat ground with an edge of one pixel, for the ticker, the stack and the ring's list.
+--- A flat ground with an edge of one pixel, for the ticker, the stack and the list (modules/FreshList.lua).
 function Float.MakePanel(f)
     f.ground = f:CreateTexture(nil, "BACKGROUND")
     f.ground:SetAllPoints(f)
@@ -234,6 +234,7 @@ function Float.OpenSwitches()
 end
 
 local function onClick(f, button)
+    NS.FreshList.Close()
     if button == "RightButton" then return openMenu(f) end
     specs[f.key].click(f)
 end
@@ -245,7 +246,8 @@ end
 local function applyOpacity(f)
     local c = Float.Config(f.key)
     local alpha = c.opacity
-    if quiet and c.fade and not f.hot and not NS.World.Demo() then alpha = alpha * Float.QUIET end
+    local lit = f.hot or NS.FreshList.IsOpen(f)
+    if quiet and c.fade and not lit and not NS.World.Demo() then alpha = alpha * Float.QUIET end
     if f.fader then f.fader:SetRestingAlpha(alpha) else f:SetAlpha(alpha) end
 end
 
@@ -280,6 +282,7 @@ local function build(key)
     f:SetScript("OnClick", onClick)
     f:SetScript("OnDragStart", function(self)
         if Float.Config(key).lock then return end
+        NS.FreshList.Close()
         self.moving = true
         self:StartMoving()
     end)
@@ -355,7 +358,8 @@ function Float.PaintAlerts()
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then alertsOf(frames[key]) end end
 end
 
-local function applyAll()
+--- Give each its opacity, as it is quiet or lit now.
+function Float.ApplyOpacity()
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then applyOpacity(frames[key]) end end
 end
 
@@ -367,7 +371,7 @@ local function onQuiet()
         timer = NS.addon:ScheduleTimer(onQuiet, left)
     else
         quiet = true
-        applyAll()
+        Float.ApplyOpacity()
     end
 end
 
@@ -377,7 +381,7 @@ local function stir()
     if not timer then timer = NS.addon:ScheduleTimer(onQuiet, Float.QUIET_S) end
     if not quiet then return end
     quiet = false
-    applyAll()
+    Float.ApplyOpacity()
 end
 
 --- Draw those that can be seen. `tag`: an ad of it just came.
@@ -390,6 +394,7 @@ function Float.Paint(tag)
     end
     if combat then tag = nil end
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then specs[key].paint(frames[key], tag) end end
+    NS.FreshList.Repaint()
     if t0 then Perf.Note("floatDraw", debugprofilestop() - t0) end
 end
 
@@ -429,6 +434,7 @@ function Float.Sync()
     for _, key in ipairs(Float.KEYS) do
         if isWanted(key) then show(key) else hide(key) end
     end
+    NS.FreshList.Repaint()
     if not Float.AnyShown() then stop() end
 end
 

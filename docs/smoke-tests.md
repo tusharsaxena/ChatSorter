@@ -634,8 +634,11 @@ to the number.
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-2. The ring's list.** Client: both. Hold the mouse on the ring → up to three of the latest ads show beside it, newest first, each with its
-tag's color, in plain words with no codes and no cut-off frame. Move away → it goes. Near the bottom edge of the screen it opens upward.
+**FLOAT-2. The ring's list.** Client: both. Hold the mouse on the ring → a list opens beside it: a chip with a number for each tag with new ads,
+busiest first, and under them up to ten of the latest ads, newest first, each with its tag's color, the player and how long ago, in plain words with no
+codes and no cut-off frame. Move slowly from the ring onto the list → it stays, and the line under the mouse lights up. Move away → it goes a moment later.
+Click a chip → the board opens on that tag, and only that tag's number goes. Click an ad → the board opens at that ad. Near the bottom edge of the
+screen the list opens upward.
 
 - Result (Retail):
 - Result (WoW Forever):

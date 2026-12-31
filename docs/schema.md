@@ -31,7 +31,7 @@
 | `float.<which>.scale`, `.opacity` | `1`, `1` | 0.6 to 1.6, 0.3 to 1 |
 | `float.<which>.lock`, `.fade`, `.hideCombat`, `.hideInstance` | `false`, `true`, `false`, `true` | whether it can be dragged, fades when quiet, and hides in combat and in instances |
 | `float.<which>.point` | none (above the chat window) | `modules/Float.lua`: a drag; Reset position clears it. `{ corner, x, y }`: its top left corner from the nearest corner of the screen, in `UIParent`'s units |
-| `float.ring.number`, `.wave`, `.peek` | `true`, `true`, `3` | the number of new ads, the wave when one comes, and how many the list on hover has: `0`, `3` or `5` |
+| `float.ring.number`, `.wave`, `.peek` | `true`, `true`, `10` | the number of new ads, the wave when one comes, and how many ads the list on hover has: `0` (no list), `3`, `5`, `10` or `15` |
 | `float.ticker.width`, `.name`, `.hold` | `300`, `true`, `0` | 180 to 320 pixels, the player's name, and how many seconds an ad stays: `3`, `5`, or `0` until the next |
 | `float.stack.rows`, `.order` | `6`, `busy` | 3 to 6 tags, and which is first: `busy`, `newest` or `tags` |
 | `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |

@@ -224,11 +224,11 @@ local EFFECTS = {
         ad(w)
         return n
     end), 2, 1 },      -- the ticker has one of its own
-    ["float.ring.peek"] = { 5, floats("ring", function(f, _, w)
-        for i = 1, 6 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
+    ["float.ring.peek"] = { 5, floats("ring", function(f, iNS, w)
+        for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
         f:GetScript("OnEnter")(f)
-        return #f.peek.lines
-    end), 3, 5 },
+        return #iNS.FreshList.Frame().lines
+    end), 10, 5 },
     ["float.ticker.width"] = { 200, floats("ticker", function(f) return f.__wide end), 300, 200 },
     ["float.ticker.name"] = { false, floats("ticker", function(f, _, w) ad(w) return f.name:GetText() end), "Mocka", "" },
     ["float.ticker.hold"] = { 3, floats("ticker", function(f, _, w)

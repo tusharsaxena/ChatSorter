@@ -276,7 +276,7 @@ end
 
 local words = setmetatable({}, { __mode = "k" })      -- row -> { raw, name, text }
 
---- What the ticker and the ring's list say of a row: the player's name without the realm, and the message in plain words.
+--- What the ticker and the list (modules/FreshList.lua) say of a row: the player's name without the realm, and the message in plain words.
 --- @return string, string
 function Fresh.Words(row)
     if NS.Compat.IsSecret(row.raw) then return "", "" end

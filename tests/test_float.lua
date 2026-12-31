@@ -479,29 +479,6 @@ test("float: a wave goes out for a new ad, not for one said again, not in combat
     assertEqual(w.waves, 1)
 end)
 
-test("float: the ring lists the latest ads while the mouse is on it, in plain words", function()
-    local iNS, w = fresh()
-    local ring = iNS.Float.Frame("ring")
-    for i = 1, 4 do w.say("|cffff0000|Hitem:1::::|h[Sampleware]|h|r |TInterface\\x:0|t {star} no " .. i .. ("u"):rep(i * 9), "Mock" .. i) end
-    w.tick()
-    local function listed()
-        ring:GetScript("OnEnter")(ring)
-        assertTrue(ring.peek:IsShown())
-        local out = {}
-        for _, line in ipairs(ring.peek.lines) do if line:IsShown() then out[#out + 1] = line.text:GetText() end end
-        ring:GetScript("OnLeave")(ring)
-        assertFalse(ring.peek:IsShown())
-        return out
-    end
-    local lines = listed()
-    assertEqual(#lines, 3)
-    assertEqual(lines[1], "Mock4: [Sampleware] no 4" .. ("u"):rep(36), "the newest first, no color, link, picture or sign")
-    set(iNS, "ring.peek", 5)
-    assertEqual(#listed(), 4)
-    set(iNS, "ring.peek", 0)
-    assertEqual(#listed(), 0)
-end)
-
 test("float: a message the client hides is never read, and breaks nothing", function()
     local iNS, w, m = fresh({ mock = function(m) m.issecretvalue = T.isSecret end })
     w.say(T.secret("sampleware"), "Mocka")
@@ -748,6 +725,7 @@ test("float: quiet for a while they fade, and an ad or the mouse brings them bac
     ring:GetScript("OnEnter")(ring)
     assertEqual(alpha.ring, 0.5)
     ring:GetScript("OnLeave")(ring)
+    w.tick()      -- its list, which keeps it lit, goes a moment later
     assertEqual(alpha.ring, 0.5 * iNS.Float.QUIET)
     w.say("sampleware 2g")
     w.tick()

@@ -101,8 +101,9 @@ element("ring", {
     switch("number", CONTENT, L["Show the number of new ads"], L["Shows how many ads came in since you last opened the board."])
     switch("wave", CONTENT, L["Show a wave when an ad comes in"], L["Sends a ring in the tag's color outward with each new ad. Never in combat."])
     add(put("peek", CONTENT, { type = "number", widget = "Dropdown", label = L["Latest ads on hover"],
-        values = choices({ { 0, L["none"] }, { 3, "3" }, { 5, "5" } }),
-        desc = PR.Tip(L["How many of the latest ads are listed while your mouse is on the ring."], "3", needs) }))
+        values = choices({ { 0, L["none"] }, { 3, "3" }, { 5, "5" }, { 10, "10" }, { 15, "15" } }),
+        desc = PR.Tip(L["How many of the latest ads are listed while your mouse is on the ring, under the tags that have new ads. With none, no list opens."],
+            P.ring.peek, needs) }))
 end)
 
 element("ticker", {
