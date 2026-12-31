@@ -135,7 +135,7 @@ default*, *Remove rule*; and under a line *Put back* with what came with the add
 is left out or gray.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo*, which for a new one says *Throw away*. A word in *+ word* that was not added
+stays for the session, is marked in the list, and goes with *Undo*, which for a new one says *Throw away*, or with [an import](#import-and-export) that changes the same rule. A word in *+ word* that was not added
 is no change: it goes when another rule or list is opened. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
 kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset, and *Yes* is about
 what was open when the question came, wherever the player went since.

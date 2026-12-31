@@ -336,6 +336,12 @@ test("notify: the toast goes when its player is muted, and the next one comes", 
     assertTrue(line():find("^Mockb:") ~= nil, line())
     iNS.Store.Mute("Mockb-Samplerealm")
     assertEqual(line(), "none")
+    -- an ad that is taken off the board goes too, since the buttons would do nothing. red under: only a mute that is looked at
+    w.say("sampleware 5g", "Mockd")
+    w.tick()
+    assertTrue(line():find("^Mockd:") ~= nil, line())
+    iNS.Store.Prune(iNS.Compat.ServerTime() + 30 * 86400)
+    assertEqual(line(), "none")
 end)
 
 test("notify: the toast's words, buttons and sound", function()
