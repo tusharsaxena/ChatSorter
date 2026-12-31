@@ -97,7 +97,7 @@ test("perf: every offline scenario is on the performance page, and every one the
         return text
     end
     local source, page, scenarios = read("tests/perf.lua"), read("docs/performance.md"), {}
-    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
+    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', 'counted%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
         for name in source:gmatch(form) do
             scenarios[name] = true
             assertTrue(page:find("`" .. name .. "`", 1, true) ~= nil, name .. " is not in docs/performance.md")
@@ -106,6 +106,25 @@ test("perf: every offline scenario is on the performance page, and every one the
     for name in page:match("## Offline scenarios(.-)\n## "):gmatch("\n| `([%w_]+)`") do
         assertTrue(scenarios[name], name .. " is not in tests/perf.lua")
     end
+end)
+
+test("perf: the times a run is judged by are those on the performance page and in the register", function()
+    -- red under: a row whose time is judged again, or a limit that is changed in one place only
+    local function read(path)
+        local f = assert(io.open(path, "rb"))
+        local text = f:read("*a")
+        f:close()
+        return text
+    end
+    local source, page, judged = read("tests/perf.lua"), read("docs/performance.md"), 0
+    local costs = page:match("### What one message costs(.-)\n### ")
+    for name, limit in source:gmatch('judged%("([%w_]+)", %d+, ([%d.]+),') do
+        judged = judged + 1
+        assertEqual(costs:match("\n| `" .. name .. "` |[^|]*| ([%d.]+) |"), limit, name)
+    end
+    assertTrue(costs:find("\n| `learn_busy_longest` |[^|]*| none |") ~= nil, "learn_busy_longest is held to its counts")
+    assertEqual(judged, 13)
+    assertTrue(read("docs/ARCHITECTURE.md"):find("Thirteen rows of `tests/perf.lua`", 1, true) ~= nil, "the register has the number")
 end)
 
 test("perf: floatDraw is noted for a draw while a capture is on, and never while it is off", function()

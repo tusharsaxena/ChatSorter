@@ -160,7 +160,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (8)
+### test_perf.lua (9)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -169,6 +169,7 @@ Total.
 - perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
 - perf: every offline scenario is on the performance page, and every one there exists
+- perf: the times a run is judged by are those on the performance page and in the register
 - perf: floatDraw is noted for a draw while a capture is on, and never while it is off
 
 ### test_probe.lua (17)
@@ -894,7 +895,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 8 |
+| test_perf.lua | 9 |
 | test_probe.lua | 17 |
 | test_clean.lua | 10 |
 | test_regex.lua | 9 |
@@ -934,4 +935,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **704** |
+| **Total** | **705** |

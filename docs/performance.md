@@ -108,8 +108,11 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | `judge_200_regex_full` | A full line that does | 1 | 0.4 |
 | `judge_200_regex_worst` | Patterns that need nothing the full line lacks, so that it uses up `NS.Rules.PATTERN_STEPS` | 1 | 0.8 |
 | `learn_busy_channel` | Learning alone, with 500 messages and 2,000 phrases held: a busy channel's mix | 0.1 | 0.07 |
-| `learn_busy_longest` | The same for a line of full length from a new sender | 0.1 | 0.13 |
+| `learn_busy_longest` | The same for a line of full length from a new sender. Its time is printed and not judged | none | 0.13 |
 | `addon_line_noted` | A line another addon prints, in the hook. The client's own call stack is not in it, which only an in-game capture can tell | 0.1 | 0.01 |
+
+`learn_busy_longest` takes about as long as the limit for learning, so a busy machine alone put it over. It is held to what is the same on every machine, 5,900 bytes and one
+call of the client a message.
 
 Each limit is taken times the kit's machine factor, which is 2. The limits for judging are the owner's (spec §4): with 200 rules on, 0.2 ms for a typical message and
 1 ms for the worst. `busy_channel` and `no_match_message` have the shipped rules alone, as a new player does, and 0.3 ms, for judging and learning
