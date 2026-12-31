@@ -15,7 +15,7 @@ gives them away or takes them over as a string. The Tags tab says what chat does
 Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new. An in-game check, `/cs probe`, showed how each client treats
 chat before the code that depends on it was switched on, and can be run again.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.151.0, vendored
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.151.1, vendored
 into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a degradation stub
 (library-stack-§7). One codebase and one TOC serve both clients (`## Interface: 120107, 16001`); every
 client difference goes through the compat family (clients-§3, [compat-layer.md](compat-layer.md)).
