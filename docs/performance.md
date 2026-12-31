@@ -4,11 +4,11 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `ChatSo
 
 ## Buckets
 
-Six. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
+Seven. `chatLine` (`modules/Listen.lua`) is a chat line read, from the event or the filter to the answer. A line shown in three windows
 notes it four times. `addonLine` (`modules/AddonLines.lua`) is a line without a chat event traced to its addon, inside the hook, and
 `addonBatch` one step of filing such lines and taking them out. `learnStep` (`modules/Learn.lua`) is one step of looking for suggestions.
 `boardDraw` (`modules/Board.lua`) is one draw of the open board: read, put in order and painted. `floatDraw` (`modules/Float.lua`) is
-one draw of the floating buttons that are on the screen, all of them together. A bucket is bracketed in the gated shape (performance-§2):
+one draw of the floating buttons that are on the screen, all of them together. `brokerDraw` (`modules/Broker.lua`) is the broker's title made anew, and written if it changed. A bucket is bracketed in the gated shape (performance-§2):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
@@ -35,7 +35,7 @@ The four scenarios the plan asked for, and the rows that are them:
 - `busy_channel`: `busy_channel`, and `learn_busy_channel` for learning alone.
 - `no_match_message`: `no_match_message`, and `judge_200_rules` with 200 rules.
 - `board_2000_rows`: `boardDraw2000`, `boardScroll`, `boardQuery2000`, `boardPrune2000`, `tagsTabDraw2000` and `tagsTabMove2000`.
-- `addon_burst`: `addon_burst_100_step` and `addon_line_noted`.
+- `addon_burst`: `addon_burst_100_step`, `addon_burst_1000_step` and `addon_line_noted`.
 
 ### What can take a frame
 
@@ -78,7 +78,7 @@ commit that moves one says why.
 | `notifyOpen150` | The notification list opened with 150 entries | 1.3 |
 | `notifyDraw150` | One more entry while it is open | 0.7 |
 | `windowFold` | The window folded to its title bar, or unfolded | 1.4 |
-| `floatBurst40` | Forty ads at once with the floating ring, ticker and tag stack on the screen: each noted, then one draw | 0.8 |
+| `floatBurst40` | Forty ads at once with the floating ring, ticker and tag stack on the screen: each noted, then one draw, the broker's title with it | 0.8 |
 
 `shareExport200` and `shareImport200` are over 16 ms without the machine factor. Each runs once, at a button's press.
 
@@ -90,6 +90,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | Row | What it is | Limit, ms | About, ms |
 |---|---|---|---|
 | `busy_channel` | New lines, ads of every kind and a third of them talk, all the way: the event, the filter of three windows, judging, a full board, learning | 0.3 | 0.2 |
+| `foreign_talk` | The same way for new lines in Russian that the language filter takes, with all the rows of its own there may be. Measured on a busy machine, where `busy_channel` took 0.3 | 0.3 | 0.35 |
 | `no_match_message` | The same way for a long line of talk that has many of the rules' words and matches none | 0.3 | 0.2 |
 | `chat_line_3_windows` | A line that was said before, the same way, with 200 rules | 0.2 | 0.04 |
 | `judge_200_rules` | Judging alone, 200 rules on, no rule matches | 0.2 | 0.01 |
@@ -105,7 +106,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | `addon_line_noted` | A line another addon prints, in the hook. The client's own call stack is not in it, which only an in-game capture can tell | 0.1 | 0.01 |
 
 Each limit is taken times the kit's machine factor, which is 2. The limits for judging are the owner's (spec §4): with 200 rules on, 0.2 ms for a typical message and
-1 ms for the worst. `busy_channel` and `no_match_message` have the shipped rules alone, as a new player does, and 0.3 ms, for judging and learning
+1 ms for the worst. `busy_channel`, `no_match_message` and `foreign_talk` have the shipped rules alone, as a new player does, and 0.3 ms, for judging and learning
 together. Learning's time holds 0.02 to 0.03 ms for cleaning the line, which the judge has done by then.
 
 ### Work done in steps
@@ -113,10 +114,11 @@ together. Learning's time holds 0.02 to 0.03 ms for cleaning the line, which the
 | Row | What it is | Limit, ms | The longest, ms |
 |---|---|---|---|
 | `learn_search_step` | One step of a whole search for suggestions | 10 | 2.3 |
-| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 10 | 6.8 |
+| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 10 | 7.9 |
+| `addon_burst_1000_step` | The same for a thousand, the most that may wait | 10 | 4.7 |
 
 A step ends at the next place it can stop, so it runs a little past the time it aims for (`NS.Learn.STEP_MS`, `NS.AddonLines.STEP_MS`). The limit is the kit's for one step, 5 ms, times the machine
-factor. A search takes about 130 steps, the hundred lines two.
+factor. A search takes about 130 steps, the hundred lines two or three, and the thousand about 20.
 
 ### For comparison only
 

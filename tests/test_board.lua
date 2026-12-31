@@ -363,8 +363,8 @@ test("board_addon_rows_no_whisper", function()
     click(view.list.rows[1])
     assertEqual(view.detail.name:GetText(), "MockTalker")
     for _, key in ipairs({ "whisper", "invite", "mute" }) do assertFalse(view.buttons[key]:IsShown(), key) end
-    assertTrue(view.buttons.tags:IsShown())
-    assertEqual(labels(iNS.Board.MenuRows(row)), "MockTalker, Change tags")
+    assertTrue(view.buttons.tags:IsShown() and view.buttons.test:IsShown())
+    assertEqual(labels(iNS.Board.MenuRows(row)), "MockTalker, Test, Make a rule, Change tags")
     click(view.list.rows[2])
     click(view.buttons.whisper)
     click(view.buttons.invite)
@@ -453,6 +453,7 @@ end)
 test("board: a closed or folded window draws nothing, and catches up when it opens", function()
     local iNS, file, _, _, m = fresh()
     for _, key in ipairs(iNS.Float.KEYS) do iNS.SetByPath("float." .. key .. ".on", false) end      -- they have a timer of their own
+    iNS.Broker.Object = function() end      -- and so does the broker
     file("Mocka", "wts one", 30)
     open(iNS)
     iNS.Window.Hide()

@@ -306,3 +306,82 @@ test("share_chat_settings_optional", function()
     d.Judge.SetTagChat("ware", "show")
     assertEqual(said(fresh(), d.Share.Export(true), true), "In chat, Ware: Show instead of Hide")
 end)
+
+test("share: source and addons go out and come back", function()
+    local function ship(S)
+        S.shared.rules[3] = { id = "all", name = "All addons", source = "addon", tags = { "ware" } }
+    end
+    local a, b = fresh(ship), fresh(ship)
+    a.Rules.Save("rules", { name = "Sample noise", source = "addon", addons = { "MockTalker", "MockOther" }, cond = a.RuleText.Parse("-ready"), tags = { "ware" } })
+    local item = a.Rules.Copy("rules", "all")
+    item.addons = { "MockThird" }
+    a.Rules.Save("rules", item)
+    item = a.Rules.Copy("rules", "gems")
+    item.source = "addon"
+    a.Rules.Save("rules", item)
+    local s = a.Share.Export()
+    assertTrue(s ~= nil)
+    assertEqual(said(b, s), "Rule Gems: whose lines\nRule All addons: addons\nNew rule: Sample noise")
+    take(b, s)
+    assertEqual(state(b), state(a))
+    assertEqual(said(b, s), "")
+    -- and back to players
+    item = a.Rules.Copy("rules", "all")
+    item.source, item.cond = nil, a.RuleText.Parse("sample")
+    a.Rules.Save("rules", item)
+    take(b, a.Share.Export())
+    assertEqual(state(b), state(a))
+    assertEqual(b.Rules.Get("rules", "all").source, nil)
+end)
+
+test("share: a rule for addons and one for players may have the same name", function()
+    -- red under: found by the name alone, so one was made into the other
+    for _, source in ipairs({ "addon", "chat" }) do
+        local a, b = fresh(), fresh()
+        local function save(iNS, forAddons, words)
+            return iNS.Rules.Save("rules", { name = "Sample stone", source = forAddons and "addon" or nil, addons = forAddons and { "MockTalker" } or nil,
+                channels = not forAddons and { "trade" } or nil, cond = iNS.RuleText.Parse(words), tags = { "ware" } })
+        end
+        save(a, source == "addon", "stone")
+        local mine = save(b, source ~= "addon", '"sample stone"')
+        local before, s = show(b.Rules.Get("rules", mine)), a.Share.Export()
+        assertEqual(said(b, s), "New rule: Sample stone")
+        take(b, s)
+        assertEqual(show(b.Rules.Get("rules", mine)), before)
+        assertEqual(#b.Rules.All("rules"), 4)
+        assertEqual(said(b, s), "", "the second time it finds its own")
+    end
+end)
+
+test("share: a source or addons that are none are refused", function()
+    local a = fresh()
+    local id = a.Rules.Save("rules", { name = "Sample noise", source = "addon", addons = { "MockTalker" }, cond = a.RuleText.Parse(""), tags = { "ware" } })
+    local function with(spoil)
+        local real = a.Rules.All
+        a.Rules.All = function(kind)
+            local out = {}
+            for i, item in ipairs(real(kind)) do
+                out[i] = item
+                if item.id == id then
+                    out[i] = setmetatable({}, { __index = item })
+                    spoil(out[i])
+                end
+            end
+            return out
+        end
+        local s = a.Share.Export()
+        a.Rules.All = real
+        return a.Share.Read(s)
+    end
+    assertEqual(with(function() end).rules[1].addons[1], "MockTalker")
+    for why, spoil in pairs({
+        ["a source that is none"] = function(r) r.source = "whisper" end,
+        ["a source that is a number"] = function(r) r.source = 1 end,
+        ["an addon without a name"] = function(r) r.addons = { " " } end,
+        ["an addon that is a number"] = function(r) r.addons = { 5 } end,
+        ["addons that are no list"] = function(r) r.addons = "MockTalker" end,
+        ["addons that are false"] = function(r) r.addons = false end,
+    }) do
+        assertEqual(with(spoil), nil, why)
+    end
+end)

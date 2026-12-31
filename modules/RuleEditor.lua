@@ -17,8 +17,6 @@ local TRY_H, LINES, LINE_H, CHIPS_W = 64, 5, 22, 190
 local CAPTION_W, ROW_GAP, AREA_H = 120, 10, 66
 local DROP_W, CHANGE_W = 20, 84
 
-local CAPTIONS = Menu.CAPTIONS
-
 -- Lay parts under one another in the scrolling middle.
 local function stack(p)
     local s = { y = 0, w = math.max(200, p.width - 4) }
@@ -63,11 +61,17 @@ local function makeWordRow(p, row)
     return r
 end
 
+-- With no word at all a rule for addons takes every line, which its first row says.
+local function hintFor(d, row)
+    return row == 1 and d.item.source and Draft.IsEmpty(d) and L["Any words"] or L["+ word"]
+end
+
 local function putWords(p, s, row, d, caption)
     local r = p.rows[row] or makeWordRow(p, row)
     p.rows[row] = r
     local x = caption and CAPTION_W or 0
     r.caption:SetText(caption or "")
+    r.words.add.hint:SetText(hintFor(d, row))
     r.words:ClearAllPoints()
     r.words:SetPoint("TOPLEFT", r, "TOPLEFT", x, 0)
     local h = r.words:SetWords(Draft.Row(d, row), s.w - x - (r.drop and DROP_W + 6 or 0))
@@ -86,10 +90,26 @@ local function putArea(p, s, d, area, caption, hint)
     s.gap(ROW_GAP)
 end
 
--- What stands for a rule that asks for neither side.
-local EITHER = "either"
+-- What stands for a rule that asks for neither side, and for one that looks at what players say.
+local EITHER, PLAYERS = "either", "players"
 
+-- Whose lines the rule looks at, and for other addons' which ones.
+local function putSource(p, s, d)
+    s.caption(p.lookLabel, L["Look at"])
+    p.look:Set(d.item.source or PLAYERS)
+    s.put(p.look, UI.BUTTON_H, CAPTION_W)
+    s.gap(ROW_GAP)
+    if not d.item.source then return end
+    local addons = d.item.addons or {}
+    s.caption(p.fromLabel, L["from"])
+    p.from.add.text:SetText(#addons == 0 and L["Any addon"] or L["+ addon"])
+    s.put(p.from, p.from:SetWords(addons, s.w - CAPTION_W), CAPTION_W)
+    s.gap(ROW_GAP)
+end
+
+-- Only what players say has a side.
 local function putSide(p, s, d)
+    if d.item.source then return end
     s.caption(p.sideLabel, L["and it is"])
     p.side:Set(d.item.cond.side or EITHER)
     s.put(p.side, UI.BUTTON_H, CAPTION_W)
@@ -99,20 +119,24 @@ end
 local VIEWS = {}
 
 function VIEWS.builder(p, s, d)
-    for i = 1, Draft.Rows(d) do putWords(p, s, i, d, i == 1 and CAPTIONS.first or CAPTIONS.more) end
-    putWords(p, s, "none", d, CAPTIONS.none)
+    for i = 1, Draft.Rows(d) do putWords(p, s, i, d, Menu.CaptionOf(d, i)) end
+    putWords(p, s, "none", d, Menu.CaptionOf(d, "none"))
     putSide(p, s, d)
 end
 
 function VIEWS.text(p, s, d)
+    if d.item.source then
+        return putArea(p, s, d, p.textArea, L["and says"],
+            L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. With nothing here it takes every line."])
+    end
     putArea(p, s, d, p.textArea, L["If it says"],
         L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
 end
 
 function VIEWS.regex(p, s, d)
-    putArea(p, s, d, p.regexArea, L["If it matches"],
+    putArea(p, s, d, p.regexArea, d.item.source and L["and matches"] or L["If it matches"],
         L["It looks at the message in small letters, without punctuation. Works with ( | ) [ ] ? * + \\b \\d and more. A pattern that takes too long is stopped and marked."])
-    putWords(p, s, "none", d, CAPTIONS.none)
+    putWords(p, s, "none", d, Menu.CaptionOf(d, "none"))
     putSide(p, s, d)
 end
 
@@ -196,10 +220,12 @@ local function putProblem(p, s, d)
     s.gap(4)
 end
 
--- For a rule that was made from a chat message: the rules that catch it as it is.
+-- For a rule that was made from a message or an addon's line: the rules that catch that as it is, while the rule still looks at
+-- lines of its kind.
 local function putCaught(p, s, d)
-    if not d.from or Tab.Message() ~= d.from.raw then return end
-    local names = NS.Tester.CaughtBy(d.from.raw, d.from.channel)
+    local from = d.from
+    if not from or Tab.Message() ~= from.raw or (from.addon ~= nil) ~= (d.item.source ~= nil) then return end
+    local names = NS.Tester.CaughtBy(from.raw, from.channel, from.addon)
     if #names == 0 then return end
     s.text(p.caught, L["This message is already caught by: %s."]:format(table.concat(names, ", ")))
     s.gap(4)
@@ -218,6 +244,7 @@ local function paintBody(p, d)
     if d.kind == "lists" then
         putList(p, s, d)
     else
+        putSource(p, s, d)
         VIEWS[d.view](p, s, d)
         putTags(p, s, d)
         putWhere(p, s, d)
@@ -245,6 +272,13 @@ local function buildBody(p, f)
     p.problem = UI.Label(body, "sem.statusWarn", { wrap = true })
     p.caught = UI.Label(body, "body", { wrap = true })
     p.areaLabel, p.sideLabel, p.tagsLabel, p.whereLabel = UI.Label(body, "heading"), UI.Label(body, "heading"), UI.Label(body, "heading"), UI.Label(body, "heading")
+    p.lookLabel, p.fromLabel = UI.Label(body, "heading"), UI.Label(body, "heading")
+    p.look = UI.Choice(body, {
+        { PLAYERS, L["Players"], L["What players say in the channels you watch."] },
+        { "addon", L["Other addons"], L["What your other addons print in chat."] },
+    }, 112, function(source) Tab.Do(function(d) Draft.SetSource(d, source ~= PLAYERS and source or nil) return true end) end)
+    p.from = UI.Words(body, { menu = Menu.OpenAddons, tip = L["Pick the addons this rule looks at."],
+        onRemove = function(i) Tab.Do(function(d) Draft.FlipAddon(d, d.item.addons[i]) return true end) end })
     local function typed(text) Tab.Do(function(d) Draft.Type(d, text) return true end) end
     p.textArea = UI.Area(body, { onType = typed, hint = L["{selling} / cheap + {summon} -lf"] })
     p.regexArea = UI.Area(body, { onType = typed, hint = L["\\b(wts|selling)\\b.*summon"] })
@@ -259,7 +293,7 @@ local function buildBody(p, f)
         onPick = function(id) Tab.Do(function(d) Draft.FlipTag(d, id) return true end) end })
     p.where = UI.Button(body, 200, "", Menu.OpenChannels, { tip = L["The channels this rule looks at."] })
     p.parts = { p.label, p.opens, p.hint, p.problem, p.caught, p.areaLabel, p.sideLabel, p.tagsLabel, p.whereLabel, p.textArea, p.regexArea,
-        p.side, p.tagButton, p.tags, p.where }
+        p.side, p.tagButton, p.tags, p.where, p.lookLabel, p.look, p.fromLabel, p.from }
 end
 
 -- ── the head ────────────────────────────────────────────────────────────────────────────────
@@ -358,8 +392,10 @@ local function paintTester(p, d)
     t:SetShown(isRule)
     p.tryH = 0
     if not isRule then return end
-    t.box:Fill(Tab.Message())
-    local found = NS.Tester.Explain(Tab.Message(), d.item)
+    local message, addon = Tab.Message()
+    t.box:Fill(message)
+    t.box.hint:SetText(d.item.source and L["Paste a line to try this rule"] or L["Paste a message to try this rule"])
+    local found = NS.Tester.Explain(message, d.item, addon)
     local words, color = NS.Tester.Verdict(found, d.item)
     say(t.answer, words or "", color or "muted")
     local all = words ~= nil and Tab.ShowsAll()

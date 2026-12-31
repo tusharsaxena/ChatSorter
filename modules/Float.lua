@@ -4,10 +4,13 @@ local addonName, NS = ...
 -- the screen, the colors and the picture. What each one shows is its own file's, which registers here.
 -- docs/data-flow.md, "The floating buttons".
 --
+-- ONE BAR. Joined (Float.IsJoined), the ticker is a line that starts at the ring's middle, and only there while it has an ad. The
+-- ring leads: its settings and its place hold for both, and the line's dragging and fading are handed to it.
+--
 -- NEVER PROTECTED. Each is this addon's own plain button on UIParent. It is shown, hidden and moved in combat too, and only
 -- with the library's fader. Nothing moves by itself in combat: no wave, no flash.
 --
--- NOTHING WHILE HIDDEN. One that is off or hidden is not drawn, and with none on the screen modules/Fresh.lua starts no timer.
+-- NOTHING WHILE HIDDEN. One that is off or hidden is not drawn, and with none on the screen modules/Fresh.lua draws for the broker alone.
 --
 -- GEOMETRY (architecture-§5's named owner): `float.<which>.point` is written here alone, by a drag and by Reset position.
 --
@@ -42,6 +45,17 @@ function Float.Register(key, spec) specs[key] = spec end
 
 --- Its settings, `profile.float.<key>`.
 function Float.Config(key) return NS.db.profile.float[key] end
+
+--- Whether the ring and the ticker are one bar: the player's switch, and both of them on.
+function Float.IsJoined()
+    local c = NS.db.profile.float
+    return c.join == true and c.ring.on == true and c.ticker.on == true
+end
+
+local function isLine(key) return key == "ticker" and Float.IsJoined() end
+
+-- Whose settings and place hold for it.
+local function leader(key) return isLine(key) and "ring" or key end
 
 --- Its frame, or nil before it was first shown.
 function Float.Frame(key) return frames[key] end
@@ -111,7 +125,7 @@ function Float.SizePicture(frame, picture, size)
     return side, n
 end
 
---- A flat ground with an edge of one pixel, for the ticker, the stack and the ring's list.
+--- A flat ground with an edge of one pixel, for the ticker, the stack and the list (modules/FreshList.lua).
 function Float.MakePanel(f)
     f.ground = f:CreateTexture(nil, "BACKGROUND")
     f.ground:SetAllPoints(f)
@@ -176,7 +190,9 @@ local function save(f)
         across and left - width or left, down and top - height or top }
 end
 
+-- The joined line stands against the ring: its own file lays it there.
 local function place(f)
+    if isLine(f.key) then return end
     local at = Float.Config(f.key).point
     if type(at) ~= "table" or type(at[1]) ~= "string" then at = START[f.key] end
     local scale, px = coord(f:GetScale()) or 1, NS.PixelSize(f, 1)
@@ -186,12 +202,32 @@ local function place(f)
     for _, strip in pairs(f.strips) do strip:Place() end
 end
 
+-- With the line, which may have to change sides.
+local function placeBar(f)
+    place(f)
+    if f.key ~= "ring" or not (Float.IsJoined() and Float.IsShown("ticker")) then return end
+    specs.ticker.layout(frames.ticker, Float.Config("ticker"))
+    Float.Paint()
+end
+
+--- How much of `width` the joined line gets from the ring's middle on, and whether it goes to the left: where the screen ends
+--- before it on the right and there is more room on the other side. It is never longer than its side has room for.
+function Float.Beside(width)
+    local ring = frames.ring
+    local left, screen = coord(ring:GetLeft()), coord(UIParent:GetWidth())
+    if not (left and screen and screen > 0) then return width, false end
+    local before = left + ring.side / 2
+    local after = screen / (coord(ring:GetScale()) or 1) - before
+    local toLeft = width > after and before > after
+    return math.min(width, toLeft and before or after), toLeft
+end
+
 --- Put one of them back where it first was, or all without a key.
 function Float.ResetPosition(key)
     for _, each in ipairs(Float.KEYS) do
         if key == nil or key == each then
             Float.Config(each).point = nil
-            if frames[each] then place(frames[each]) end
+            if frames[each] then placeBar(frames[each]) end
         end
     end
 end
@@ -234,6 +270,7 @@ function Float.OpenSwitches()
 end
 
 local function onClick(f, button)
+    NS.FreshList.Close()
     if button == "RightButton" then return openMenu(f) end
     specs[f.key].click(f)
 end
@@ -242,16 +279,20 @@ end
 -- THE FRAME
 -- ---------------------------------------------------------------------------------------------
 
+local function isLit(f) return f ~= nil and (f.hot or NS.FreshList.IsOpen(f)) end
+
 local function applyOpacity(f)
-    local c = Float.Config(f.key)
+    local c = Float.Config(leader(f.key))
     local alpha = c.opacity
-    if quiet and c.fade and not f.hot and not NS.World.Demo() then alpha = alpha * Float.QUIET end
+    local lit = isLit(f)
+    if f.key ~= "stack" and Float.IsJoined() then lit = isLit(frames.ring) or isLit(frames.ticker) end
+    if quiet and c.fade and not lit and not NS.World.Demo() then alpha = alpha * Float.QUIET end
     if f.fader then f.fader:SetRestingAlpha(alpha) else f:SetAlpha(alpha) end
 end
 
 local function hover(f, on)
     f.hot = on
-    applyOpacity(f)
+    Float.ApplyOpacity()
     if specs[f.key].hover then specs[f.key].hover(f, on) end
 end
 
@@ -264,8 +305,26 @@ local function buildStrips(f)
 end
 
 local function showStrips(f)
-    local demo = NS.World.Demo()
+    local demo = not isLine(f.key) and NS.World.Demo()      -- one for the bar, on the ring
     for kind, strip in pairs(f.strips) do strip:SetShown(kind == demo) end
+end
+
+-- A drag moves the frame that leads, whichever of the two was gripped.
+local function grip(f)
+    local moved = frames[leader(f.key)]
+    if Float.Config(moved.key).lock then return end
+    NS.FreshList.Close()
+    f.drags, moved.grip, moved.moving = moved, f, true
+    moved:StartMoving()
+end
+
+local function drop(f)
+    local moved = f.drags
+    if not moved then return end
+    f.drags, moved.grip, moved.moving = nil, nil, nil
+    moved:StopMovingOrSizing()
+    save(moved)
+    placeBar(moved)
 end
 
 local function build(key)
@@ -273,27 +332,18 @@ local function build(key)
     f:Hide()
     f.key, f.dots = key, {}
     f:SetFrameStrata(LAYERS.STRATA.HUD)
+    if key == "ring" then f:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.RING) end      -- over the line that starts under it
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnClick", onClick)
-    f:SetScript("OnDragStart", function(self)
-        if Float.Config(key).lock then return end
-        self.moving = true
-        self:StartMoving()
-    end)
-    f:SetScript("OnDragStop", function(self)
-        if not self.moving then return end
-        self.moving = nil
-        self:StopMovingOrSizing()
-        save(self)
-        place(self)
-    end)
+    f:SetScript("OnDragStart", grip)
+    f:SetScript("OnDragStop", drop)
     f:HookScript("OnEnter", function(self) hover(self, true) end)
     f:HookScript("OnLeave", function(self) hover(self, false) end)
     f:HookScript("OnHide", function(self)
-        if self.moving then self:GetScript("OnDragStop")(self) end      -- the client tells of no drop on a hidden frame
+        drop(self.grip or self)      -- the client tells of no drop on a hidden frame
         if self.hot then hover(self, false) end
     end)
     specs[key].build(f)
@@ -316,30 +366,38 @@ function Float.AnyShown()
     return false
 end
 
-function Float.AnyOn()
-    for _, key in ipairs(Float.KEYS) do if Float.Config(key).on then return true end end
-    return false
-end
-
 -- A demo shows it whatever it hides for, but not one that is off (preview-mode).
 local function isWanted(key)
-    local c = Float.Config(key)
+    local c = Float.Config(leader(key))
     if NS.IsStoodDown() or not c.on then return false end
     if NS.World.Demo() then return true end
     return not (c.hideCombat and combat) and not (c.hideInstance and NS.Compat.IsInInstance())
+end
+
+-- Whether the joined line is folded away: it has no ad to show, and the player does not hold it.
+local function isFolded(key)
+    return isLine(key) and not (frames.ticker and frames.ticker.drags) and not specs.ticker.hasAd()
 end
 
 -- ---------------------------------------------------------------------------------------------
 -- DRAWING
 -- ---------------------------------------------------------------------------------------------
 
+-- A dot is a button of its own, so the client says the mouse left what it lies on. It has not.
+local function makeDot(f, kind)
+    local dot = NS.NotifyDots.Make(f, kind, f)
+    dot:HookScript("OnEnter", function() hover(f, true) end)
+    dot:HookScript("OnLeave", function() hover(f, false) end)
+    return dot
+end
+
 local function alertsOf(f)
     local shown = {}
     for _, kind in ipairs(NS.Notify.KINDS) do
-        local n = NS.db.profile.float.dots and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
+        local n = NS.db.profile.float.dots and not isLine(f.key) and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
         local dot = f.dots[kind]
         if n > 0 then
-            dot = dot or NS.NotifyDots.Make(f, kind, f)
+            dot = dot or makeDot(f, kind)
             f.dots[kind], dot.kind = dot, kind
             dot.size = NS.NotifyDots.Fill(dot, kind, n)
             shown[#shown + 1] = dot
@@ -355,7 +413,8 @@ function Float.PaintAlerts()
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then alertsOf(frames[key]) end end
 end
 
-local function applyAll()
+--- Give each its opacity, as it is quiet or lit now.
+function Float.ApplyOpacity()
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then applyOpacity(frames[key]) end end
 end
 
@@ -367,7 +426,7 @@ local function onQuiet()
         timer = NS.addon:ScheduleTimer(onQuiet, left)
     else
         quiet = true
-        applyAll()
+        Float.ApplyOpacity()
     end
 end
 
@@ -377,7 +436,40 @@ local function stir()
     if not timer then timer = NS.addon:ScheduleTimer(onQuiet, Float.QUIET_S) end
     if not quiet then return end
     quiet = false
-    applyAll()
+    Float.ApplyOpacity()
+end
+
+local function show(key)
+    local f = frames[key] or build(key)
+    local c = Float.Config(leader(key))
+    f:SetScale(c.scale)
+    specs[key].layout(f, Float.Config(key))
+    if not f.moving then place(f) end       -- it is under the player's pointer
+    showStrips(f)
+    applyOpacity(f)
+    specs[key].paint(f)
+    if not Float.IsShown(key) then
+        NS.FadeShow(f)
+        if not isLine(key) then
+            stir()
+        elseif combat and f.fader then      -- the ring has stirred for both; in combat it does not fade in
+            f.fader:Finish()
+        end
+    end
+    alertsOf(f)
+end
+
+local function hide(key)
+    if not Float.IsShown(key) then return end
+    local f = frames[key]
+    NS.FadeHide(f)
+    -- the line goes at once from beside the ring: fading out it would still take a click
+    if isLine(key) and Float.IsShown("ring") and f.fader then f.fader:Finish() end
+    if specs[key].stop then specs[key].stop() end
+end
+
+local function showOrHide(key)
+    if isWanted(key) and not isFolded(key) then show(key) else hide(key) end
 end
 
 --- Draw those that can be seen. `tag`: an ad of it just came.
@@ -389,46 +481,25 @@ function Float.Paint(tag)
         stir()
     end
     if combat then tag = nil end
+    if Float.IsJoined() and Float.IsShown("ring") and Float.IsShown("ticker") == isFolded("ticker") then showOrHide("ticker") end
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then specs[key].paint(frames[key], tag) end end
     if t0 then Perf.Note("floatDraw", debugprofilestop() - t0) end
 end
 
-local function show(key)
-    local f = frames[key] or build(key)
-    local c = Float.Config(key)
-    f:SetScale(c.scale)
-    specs[key].layout(f, c)
-    if not f.moving then place(f) end       -- it is under the player's pointer
-    showStrips(f)
-    applyOpacity(f)
-    specs[key].paint(f)
-    if not Float.IsShown(key) then
-        NS.FadeShow(f)
-        stir()
-    end
-    alertsOf(f)
-end
-
-local function hide(key)
-    if not Float.IsShown(key) then return end
-    NS.FadeHide(frames[key])
-    if specs[key].stop then specs[key].stop() end
-end
-
--- With none on the screen nothing is waited for.
+-- With none on the screen their fading waits for nothing, and with no broker either the ads do not.
 local function stop()
     if timer then NS.addon:CancelTimer(timer) end
     timer, quiet = nil, false
-    NS.Fresh.Stop()
+    if not NS.Fresh.IsWatched() then NS.Fresh.Stop() end
 end
 
 --- Go by the settings and by where the player is: show, hide, size, place and draw each of them.
 function Float.Sync()
-    if not Float.AnyOn() then NS.Fresh.Forget() end
     NS.Fresh.Refresh()
-    for _, key in ipairs(Float.KEYS) do
-        if isWanted(key) then show(key) else hide(key) end
-    end
+    local line = frames.ticker
+    if line and line.moving and isLine("ticker") then drop(line) end      -- joined in mid-drag: let go where it is, with its own place kept
+    for _, key in ipairs(Float.KEYS) do showOrHide(key) end      -- the ring first, for the line to stand against
+    NS.FreshList.Repaint()
     if not Float.AnyShown() then stop() end
 end
 
@@ -451,6 +522,7 @@ end
 if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function()
         Float.Paint()
+        NS.FreshList.Repaint()
         Float.PaintAlerts()
     end)
 end

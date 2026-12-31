@@ -347,10 +347,10 @@ test("demo: the made-up ads have the tags the shipped rules give them, so Test o
     local n = 0
     for _, row in ipairs(iNS.Store.Query({ tag = "junk" })) do assertEqual(row.tags[1], "junk") end
     for _, row in ipairs(iNS.Store.Query()) do
-        if not row.addon then
-            n = n + 1
-            assertEqual(table.concat(row.tags, ","), table.concat(iNS.Tester.Explain(row.raw).tags, ","), row.raw)
-        end
+        n = n + 1
+        -- an addon's line is asked of the addon rules, for which a rule for them stands here
+        local forAddons = row.addon and { name = "Sample", source = "addon", addons = { row.addon }, cond = { any = { { "nothing" } }, none = {} }, tags = {} } or nil
+        assertEqual(table.concat(row.tags, ","), table.concat(iNS.Tester.Explain(row.raw, forAddons).tags, ","), row.raw)
     end
     assertTrue(n >= 10)
 end)
@@ -546,6 +546,20 @@ test("demo: the simulator can be started again, and test mode after it", functio
     iNS.Sim:Stop()
     iNS.ToggleTestMode()
     assertTrue(iNS.IsTestMode())
+    iNS.ToggleTestMode()
+    assertEqual(iNS.Store.Count(), 0)
+end)
+
+test("demo: test mode has an ad in another script, which the filter catches", function()
+    local iNS = fresh()
+    iNS.SetByPath("languages.chinese", false)
+    iNS.ToggleTestMode()
+    assertEqual(iNS.World.Db().profile.languages.chinese, false, "with the player's own settings")
+    local rows = iNS.Store.Query({ tag = iNS.Judge.LANGUAGE_TAG })
+    assertEqual(#rows, 1)
+    assertEqual(rows[1].script, "cyrillic")
+    assertEqual(iNS.Tester.Explain(rows[1].raw).script, "cyrillic")
+    assertEqual(iNS.Store.ScriptCounts().cyrillic, 1)
     iNS.ToggleTestMode()
     assertEqual(iNS.Store.Count(), 0)
 end)

@@ -26,6 +26,8 @@
 - Edit `defaults/Rules_Shared.lua`, or the client's own `Rules_Forever.lua` or `Rules_Retail.lua`. Write a rule as text in
   `when`, or as `regex`.
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
+- A rule with `source = "addon"` looks at what other addons print, and may name them in `addons`. It needs no `when`. In the game it is a rule with *Look at* set to
+  *Other addons*; *Make a rule* on an addon's line on the board fills one in.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads
   plain words such as `selling` leaves out `{talk}`. A rule with `{trade words}` or `lfm` does not.
@@ -40,6 +42,19 @@
   `wanted hints`. What comes after `lf`, `looking for` and `need` is in the
   word sets of `modules/Side.lua`.
 - Add the line it is about to the tables in `tests/test_side.lua`, with a made-up name.
+
+## Add a script to the language filter
+
+- In `modules/Script.lua` give it a key in `Script.KEYS`, a name in `Script.NAMES`, its characters in `RANGES`, in order, and its count in `clear` and `byScript`. A script
+  with a character that starts below byte 0xD0 needs a lower `MAYBE` too, and every message with such a byte is then read whole.
+- Add its switch to `languages` in `defaults/Profile.lua`, and the client's locale to `C.OWN_SCRIPT` in `core/Constants.lua` when the game comes in it. The Languages view and
+  the settings rows go by `Script.KEYS`.
+- Add texts to `tests/test_script.lua`, both sides of the share, and run `lua tests/perf.lua`.
+
+## Add a view to the broker's title
+
+- In `modules/Broker.lua` add its key to `Broker.VIEWS`, its name to `Broker.VIEW_NAMES` and what it says to `SAYS`. The setting, the menu and Shift-click go by the first.
+- Add a case to `tests/test_broker.lua`, and the key to `broker.view` in `docs/schema.md`.
 
 ## Switch hiding of addon lines off
 

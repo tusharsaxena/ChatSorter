@@ -51,8 +51,11 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
--- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. A figure that has to grow moves its row in the same commit, and the
--- commit says why.
+-- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
+-- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
+-- for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what addons print (CS-R1). That page
+-- also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The Rules tab's first opening
+-- grew by *Look at* and the strip of addons (CS-R2). A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
@@ -61,7 +64,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 921300, api = 130 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 943000, api = 131 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
@@ -85,9 +88,9 @@ end
 B:frame("settingsChatOpen", function() openPage("chat") end, { iters = 1, ceilings = { bytes = 611400, api = 9 } })
 local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
-B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 431900, api = 8 } })
+B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 514800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
-B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 394100, api = 2 } })
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 424700, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -130,7 +133,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1650000, api = 572 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1711500, api = 605 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -188,11 +191,11 @@ B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters
 B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1741000, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
-B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 505700, api = 150 } })
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 534900, api = 160 } })
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
-B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 13600, api = 0 } })
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 16500, api = 0 } })
 B:frame("tagsTabMove2000", function()
     turn = turn + 1
     NS.Rules.Move("junk", turn % 2 * 2 - 1)
@@ -223,7 +226,7 @@ end, { iters = 20, ceilings = { bytes = 12400, api = 20 } })
 assert(#NS.NotifyList.Lines() == 15, "notifyDraw150 does not draw the lines it is there for")
 NS.NotifyList.Hide()
 NS.Notify.Clear()
--- The floating ring, ticker and tag stack: all three on the screen, and forty ads at once, which is one draw.
+-- The floating ring, ticker and tag stack: all three on the screen, and forty ads at once, which is one draw, the broker's title with it.
 NS.SetByPath("float.stack.on", true)
 local prune = NS.Store.Prune
 NS.Store.Prune = function() end      -- the timers run too, and by the machine's clock every ad here is old
@@ -235,7 +238,7 @@ end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 11500, api = 20 } })
+end, { iters = 20, ceilings = { bytes = 12300, api = 22 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)
@@ -356,8 +359,8 @@ mocks.debugprofilestop = function() return os.clock() * 1000 end
 local SB = PB.new{}
 SB:stepped("learn_search_step", function() return NS.Learn.Step(NS.Learn.STEP_MS) end)
 
--- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
--- STEP_MS. Each step may run past that by one line and the last one also empties the window.
+-- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones, then a thousand, asked of the rules, filed and taken
+-- out at once, in steps of STEP_MS. Each step may run past that by one line and the last one also empties the window.
 local LineChat = dofile("tests/chat_client.lua")
 local am, aNS = buildMocks(), {}
 LineChat.install(am)
@@ -379,11 +382,14 @@ end
 aNS.AddonLines.MAX_WAITING = 5000
 local noted = judged("addon_line_noted", 2000, 0.1, printLine)
 repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
-for _ = 1, 100 do printLine() end
-SB:stepped("addon_burst_100_step", function()
+local function takenOut()
     am.__fireTimers()
     return #am.DEFAULT_CHAT_FRAME.store == 0
-end)
+end
+for _ = 1, 100 do printLine() end
+SB:stepped("addon_burst_100_step", takenOut)
+for _ = 1, 1000 do printLine() end
+SB:stepped("addon_burst_1000_step", takenOut)
 budgetsOver = budgetsOver + SB:finish(true)
 rows[#rows + 1] = noted
 
@@ -424,6 +430,12 @@ for _ = 1, 12000 do traffic() end
 assert(#aNS.Store.Query({}) == aNS.Store.MAX_ROWS, "busy_channel does not fill the board")
 rows[#rows + 1] = judged("busy_channel", 5000, 0.3, traffic)
 rows[#rows + 1] = judged("no_match_message", 2000, 0.3, function() heardInThree(TALK .. shippedLine, shippedLine % 2500) end)
+-- Lines the language filter takes, each a new one of plain talk, with the full board of ads and all the rows of its own there may be.
+local RUSSIAN = "кто идет сегодня в подземелье, нужен лекарь и еще два бойца, выход через %d минут от ворот города"
+local function foreignTalk() heardInThree(RUSSIAN:format(shippedLine) .. " " .. ("ы"):rep(shippedLine % 40 + 1), "Foreign" .. shippedLine) end
+for _ = 1, aNS.Store.MAX_LANGUAGE_ROWS + 1 do foreignTalk() end
+assert(aNS.Store.Count() == aNS.Store.MAX_ROWS + aNS.Store.MAX_LANGUAGE_ROWS, "foreign_talk does not fill its rows")
+rows[#rows + 1] = judged("foreign_talk", 2000, 0.3, foreignTalk)
 assert(aNS.Listen.Status().errors == 0, "a line of busy_channel raised")
 
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

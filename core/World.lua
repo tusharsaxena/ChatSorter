@@ -73,7 +73,7 @@ local function newScratch(kind)
     local first, own = NS.defaults, kind == "test" and NS.db or NS.defaults
     local profile = {
         tags = copy(own.profile.tags), rules = copy(own.profile.rules), addons = copy(own.profile.addons),
-        watch = copy(first.profile.watch), neverHide = copy(first.profile.neverHide), paused = false,
+        languages = copy(own.profile.languages), watch = copy(first.profile.watch), neverHide = copy(first.profile.neverHide), paused = false,
     }
     local board = { rows = {}, lastRow = 0 }
     return {

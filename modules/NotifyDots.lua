@@ -79,7 +79,10 @@ end
 --- A kind's dot on `parent`. A click opens the list beside `anchor`, by default the minimap button.
 function Dots.Make(parent, kind, anchor)
     local dot = Dots.MakeSpot(parent, "Button")
-    dot:SetScript("OnClick", function() NS.NotifyList.Show(anchor) end)
+    dot:SetScript("OnClick", function()
+        NS.FreshList.Close()      -- the ring's own, which the mouse on the dot keeps open
+        NS.NotifyList.Show(anchor)
+    end)
     NS.Tip.Attach(dot, function()
         return L["%s: %d"]:format(NS.Notify.NAMES[kind], NS.Notify.Count(kind)) .. "\n" .. L["Click for the list."]
     end)

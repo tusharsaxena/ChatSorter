@@ -29,6 +29,7 @@ local function fresh(opts)
                   { id = "offers", words = { "wts", "selling", "lfm" } }, { id = "wanted", words = { "wtb", "lfg" } } },
         rules = opts.rules or { { id = "ware", name = "Ware", when = "sampleware", tags = { "ware" } } },
     }, {}, {}
+    if opts.filter then S.shared.tags[3] = { id = "languages", name = "Other languages", order = 3, chat = "block" } end
     if opts.saved then _G.ChatSorterDB = opts.saved end
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
@@ -757,4 +758,68 @@ test("learn: a slow pattern is not blamed again when held messages are looked at
         w.look()
     end
     assertFalse(iNS.Rules.IsStopped("ware"))
+end)
+
+-- ── the language filter ─────────────────────────────────────────────────────────────────────
+
+local AMBER = { "продам янтарь 2g", "wts янтарь дешево", "wtb янтарь быстро", "wts янтарь стопка 5g", "wtb янтарь сейчас" }
+
+test("learn: what the filter takes is not learned, and what was held or suggested goes", function()
+    local iNS, w = fresh({ filter = true })
+    w.round(AMBER)
+    assertEqual(iNS.Learn.Status().held, 0)
+    assertEqual(iNS.Learn.Status().phrases, 0)
+    assertEqual(#w.look(), 0)
+    -- held and suggested while the script was off
+    assertTrue(iNS.SetByPath("languages.cyrillic", false))
+    w.round(AMBER)
+    w.round(GEMS)
+    assertEqual(#w.look(), 2)
+    assertTrue(iNS.SetByPath("languages.cyrillic", true))
+    assertEqual(list(w.look()), "moongem", "the one in Cyrillic went, the other stays")
+    assertEqual(iNS.Learn.Status().held, #GEMS)
+end)
+
+test("learn: a change of the filter's settings, or its tag put back, is looked at within the minute", function()
+    local iNS, w, m = fresh({ filter = true })
+    local run = minute(iNS, m)
+    assertTrue(iNS.SetByPath("languages.share", 1))
+    w.round(AMBER)
+    run()
+    assertEqual(#iNS.Learn.Suggestions(), 1, "a few of the letters are Latin")
+    -- red under: a minute that starts no search because no message came
+    assertTrue(iNS.SetByPath("languages.share", 0.1))
+    run()
+    assertEqual(#iNS.Learn.Suggestions(), 0)
+    assertEqual(iNS.Learn.Status().held, 0)
+    iNS.Rules.Remove("tags", "languages")
+    w.round(AMBER)
+    run()
+    assertEqual(#iNS.Learn.Suggestions(), 1, "without the tag the filter is off")
+    iNS.Rules.Reset("tags", "languages")
+    run()
+    assertEqual(#iNS.Learn.Suggestions(), 0)
+end)
+
+test("learn: after a login a suggestion the filter covers goes by its examples", function()
+    local iNS, w = fresh({ filter = true })
+    iNS.SetByPath("languages.cyrillic", false)
+    w.round(AMBER)
+    assertEqual(#w.look(), 1)
+    local saved = { global = { learned = iNS.db.global.learned } }
+    local jNS, v = fresh({ filter = true, saved = saved })
+    assertEqual(#jNS.Learn.Suggestions(), 1)
+    assertEqual(#v.look(), 0)
+end)
+
+test("learn: an addon rule covers no player's message", function()
+    local iNS, w = fresh()
+    iNS.Rules.Save("rules", { name = "All", source = "addon", cond = { any = {}, none = {} }, tags = { "ride" } })
+    iNS.Rules.Save("rules", { name = "Gems", source = "addon", cond = iNS.RuleText.Parse("moongem"), tags = { "ride" } })
+    w.round(GEMS)
+    local s = w.look()[1]
+    -- red under: messages dropped as if a rule had them, or a tag guessed from words that are not about players
+    assertEqual(terms(s), "moongem")
+    assertEqual(s.tag, nil)
+    assertEqual(#iNS.Store.Query(), 0)
 end)

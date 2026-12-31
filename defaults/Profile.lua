@@ -2,6 +2,8 @@ local _, NS = ...
 -- defaults/Profile.lua — the AceDB defaults tree, the only place a default is written
 -- (savedvariables-§2). Every schema row's `default` reads it.
 
+local own = NS.Constants.OWN_SCRIPT[NS.Compat.Locale() or ""]      -- the script of the client's own language
+
 NS.defaults = {
     profile = {
         enabled = true,     -- the Enable Ka0s Chat Sorter row (slash `enable` / `disable`)
@@ -41,14 +43,17 @@ NS.defaults = {
         -- when it fades or hides, and what it alone has. `hold` is how long the ticker keeps an ad, in seconds; 0 is until
         -- the next one. Where it stands, `point`, has no default: drag-only state, modules/Float.lua the one writer.
         float = {
-            dots = true, skip = {},
+            dots = true, join = true, skip = {},
             ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                     number = true, wave = true, peek = 3 },
+                     number = true, wave = true, peek = 10 },
             ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
                        width = 300, name = true, hold = 0 },
             stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
                       rows = 6, order = "busy" },
         },
+        -- The broker (modules/Broker.lua): what its title says, `count`, `latest` or `tags`, how many letters of the latest ad and
+        -- how many tags, and whether the alerts follow; what its list shows, `both`, `tags` or `ads`, and how many ads.
+        broker = { view = "count", letters = 40, tags = 3, alerts = true, list = "both", ads = 10 },
         -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
         -- not saved (modules/AddonLines.lua, the one writer).
         addons = {},
@@ -57,6 +62,12 @@ NS.defaults = {
         watch = {
             trade = true, services = true, lfg = true, general = true, custom = true, say = true, yell = true,
             guild = false, party = false, raid = false, system = false,
+        },
+        -- The language filter (modules/Script.lua): which scripts it looks for, and the share of a message's letters that
+        -- have to be in them. The one of the client's own language starts off.
+        languages = {
+            cyrillic = own ~= "cyrillic", chinese = own ~= "chinese", korean = own ~= "korean", japanese = own ~= "japanese",
+            share = 0.5,
         },
         -- Whose ads are never hidden (modules/Listen.lua). The player's own messages never are, and that is no setting.
         neverHide = { friend = true, guild = true, group = true },

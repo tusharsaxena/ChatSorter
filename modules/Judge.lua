@@ -114,14 +114,66 @@ function Judge.ForgetRule(id)
     end
 end
 
---- The setting that wins among these tags; "show" when there is none.
-function Judge.Decide(tags)
-    local best
+--- The setting that wins among these tags; "show" when there is none. For a line an addon printed `addon` is its folder: one
+--- the player set to Show (modules/AddonLines.lua) counts as one more tag set to Show.
+function Judge.Decide(tags, addon)
+    local best = addon and NS.AddonLines.Chat(addon) == "show" and "show" or nil
     for _, id in ipairs(tags) do
         local chat = Judge.TagChat(id)
         if chat and (not best or RANK[chat] > RANK[best]) then best = chat end
     end
     return best or "show"
+end
+
+-- ---------------------------------------------------------------------------------------------
+-- THE LANGUAGE FILTER: a tag for messages that are mostly in another script (modules/Script.lua). No rule gives it. It is
+-- off while the tag is removed or no script is on.
+-- ---------------------------------------------------------------------------------------------
+
+--- The tag it gives.
+Judge.LANGUAGE_TAG = "languages"
+
+-- Its settings, or nil while it is off.
+local function filterNow()
+    if not NS.Rules.Get("tags", Judge.LANGUAGE_TAG) then return nil end
+    local conf = NS.World.Db().profile.languages
+    for _, key in ipairs(NS.Script.KEYS) do
+        if conf[key] then return conf end
+    end
+end
+
+--- Whether only rules for other addons give a tag and no player's ad on the board has it, so that what goes by players' ads, as
+--- alerts and the floating buttons do, says nothing about it. The player can put any tag on an ad by hand, and its repeats keep
+--- it. False for a tag nothing gives.
+function Judge.OnlyAddons(id)
+    if id == Judge.LANGUAGE_TAG then return false end
+    local any = false
+    for _, rule in ipairs(NS.Rules.All("rules")) do
+        for _, tag in ipairs(rule.tags) do
+            if tag == id then
+                if rule.source ~= "addon" then return false end
+                any = true
+            end
+        end
+    end
+    return any and not NS.Store.PlayersHave(id)
+end
+
+--- The script the filter finds a message in, one of NS.Script.KEYS, or nil. The caller has turned a secret value away.
+function Judge.ScriptOf(raw)
+    local conf = filterNow()
+    return conf and NS.Script.Of(raw, conf)
+end
+
+--- What the filter goes by now as one number, another one for every setting of it, to tell a change; 0 while it is off.
+function Judge.FilterMark()
+    local conf = filterNow()
+    if not conf then return 0 end
+    local mark = conf.share      -- at most 1, so each script has a power of 2 to itself
+    for i, key in ipairs(NS.Script.KEYS) do
+        if conf[key] then mark = mark + 2 ^ i end
+    end
+    return mark
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -140,10 +192,11 @@ local function hasSecret(msg)
     return false
 end
 
--- The tags of every rule that matched, in the board's order.
+-- The tags of every rule that matched, and the filter's for a message in a `script` of its, in the board's order.
 local found = {}
-local function tagsOf(hits)
+local function tagsOf(hits, script)
     for id in pairs(found) do found[id] = nil end
+    if script then found[Judge.LANGUAGE_TAG] = true end
     for _, hit in ipairs(hits) do
         for _, id in ipairs(hit.rule.tags) do found[id] = true end
     end
@@ -164,7 +217,7 @@ end
 
 -- Judged by the row's own tags, which the player may have changed.
 local function verdictOf(row, known, quiet)
-    local show = Judge.Decide(row.tags)
+    local show = Judge.Decide(row.tags, row.addon)
     return {
         tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
         muted = false, known = known,
@@ -200,24 +253,25 @@ local function judge(msg)
     end
     cleaned = NS.Clean.Text(msg.raw, cleaned)
     local hits = NS.Rules.Match(cleaned, msg.channel)
-    if #hits == 0 then return PASS, cleaned end
+    local script = Judge.ScriptOf(msg.raw)
+    if #hits == 0 and not script then return PASS, cleaned end
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
-    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits, script), now, script)
     local verdict = verdictOf(row, known, quiet)
     if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end
     return verdict, cleaned
 end
 
--- The tag of what other addons print; the lines have no rules, so nothing else gives it.
-local ADDON_TAG = "addons"
-
---- Judge a line another addon printed: { kind = "addon", addon, raw }. It is always filed, under the Addons tag, as long as
---- there is that tag. With `keep` chat shows it whatever the tag says. Answers a verdict, as Judge.Message does.
+--- Judge a line another addon printed: { kind = "addon", addon, raw }. The rules for addon lines give its tags; one that none
+--- of them matches passes and is not filed. With `keep` chat shows it whatever its tags say. Answers a verdict, as
+--- Judge.Message does, without an alert.
 function Judge.AddonLine(msg, keep)
-    if not seam or hasSecret(msg) or not NS.Rules.Get("tags", ADDON_TAG) then return PASS end
+    if not seam or hasSecret(msg) then return PASS end
     cleaned = NS.Clean.Text(msg.raw, cleaned)
-    local row, _, quiet = NS.Store.File(msg, cleaned, { ADDON_TAG }, seam.now())
+    local hits = NS.Rules.MatchAddon(cleaned, msg.addon)
+    if #hits == 0 then return PASS end
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), seam.now())
     return verdictOf(row, keep and "kept" or nil, quiet)
 end
 

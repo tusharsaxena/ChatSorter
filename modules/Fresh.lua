@@ -1,6 +1,7 @@
 local _, NS = ...
 -- modules/Fresh.lua — NS.Fresh, what is new on the board since the player last looked: the one model behind the floating ring,
--- ticker and tag stack (modules/Float.lua). It holds ids of the board's own rows and counts, never an ad.
+-- ticker and tag stack (modules/Float.lua), their list (modules/FreshList.lua) and the broker (modules/Broker.lua).
+-- It holds ids of the board's own rows and counts, never an ad.
 -- docs/data-flow.md, "The floating buttons".
 --
 -- WHAT IS NEW. An ad that went on the board as a row of its own while the board was not on the screen, until the board opens. The
@@ -8,24 +9,30 @@ local _, NS = ...
 -- muted players, blocked ads, and ads that only have tags the player left out.
 --
 -- NOTING IS LIGHT. The message comes from inside the client's chat code, many times a second: the id is noted, and a timer
--- started only when one of the three can be seen. Everything that came until it fires is one draw.
+-- started only when something shows it. Everything that came until it fires is one draw (Fresh.Draw).
+--
+-- IT COUNTS while the addon is on, with every floating button off too: the addon cannot know whether a bar shows the broker.
 --
 -- Nothing is saved: it lasts for the session.
 --
--- LOAD ORDER. After core/Bus.lua (its bus target) and core/World.lua, at FILE SCOPE. modules/Float.lua stops it with the addon.
+-- LOAD ORDER. After core/Bus.lua (its bus target), core/World.lua and core/ChatSorter.lua (NS.STAND_UP), at FILE SCOPE, and before
+-- modules/Float.lua, which stops it with the addon, and modules/Broker.lua.
 local Fresh = {}
 NS.Fresh = Fresh
 
 local Store = NS.Store
 
 Fresh.DRAW_S = 0.2      -- how long what came waits, so that a burst is one draw
-Fresh.LATEST = 16       -- how many of the latest ads are remembered, one for each part of the ring
+Fresh.LATEST = 16       -- how many of the latest ads are remembered
+Fresh.PARTS = 16        -- the parts of the ring; its texture is a sixteenth of the circle
 
+local lastSeq = 0       -- one count for every board and the whole session, so that no two ads ever have the same number
 local change = 0        -- another one whenever what was counted may not count any more
 
 -- new: row id -> when it came, as a number that only grows. under: row id -> the tags it was counted under. tags: tag id ->
--- { n, seq }. latest: row ids, the newest last. change: the one this was counted at; the player's own may lie behind during a demo.
-local function nothing() return { new = {}, under = {}, count = 0, tags = {}, latest = {}, seq = 0, change = change } end
+-- { n, seq }. first: tag id -> how many go by it, each ad under one tag only. latest: row ids, the newest last. change: the one this
+-- was counted at; the player's own may lie behind during a demo.
+local function nothing() return { new = {}, under = {}, count = 0, tags = {}, first = {}, latest = {}, seq = 0, change = change } end
 local state = nothing()
 local hot               -- the tag of the newest new ad since the last draw
 local seeing            -- the one tag being opened, or nil
@@ -59,13 +66,16 @@ local function countedTag(row)
     return first
 end
 
-local function addTags(row, seq)
+-- One more new ad, `tag` the one it goes by.
+local function addNew(row, tag, seq)
+    state.count = state.count + 1
+    state.first[tag.id] = (state.first[tag.id] or 0) + 1
     state.under[row.id] = row.tags
     for _, id in ipairs(row.tags) do
         if Fresh.Counts(id) then
-            local tag = state.tags[id] or { n = 0, seq = 0 }
-            state.tags[id] = tag
-            tag.n, tag.seq = tag.n + 1, math.max(tag.seq, seq)
+            local under = state.tags[id] or { n = 0, seq = 0 }
+            state.tags[id] = under
+            under.n, under.seq = under.n + 1, math.max(under.seq, seq)
         end
     end
 end
@@ -73,12 +83,12 @@ end
 -- Count anew, without the rows that are gone or do not count any more.
 local function recount()
     state.change = change
-    state.count, state.tags, state.under = 0, {}, {}
+    state.count, state.tags, state.first, state.under = 0, {}, {}, {}
     for id, seq in pairs(state.new) do
         local row = Store.Get(id)
-        if row and countedTag(row) then
-            state.count = state.count + 1
-            addTags(row, seq)
+        local tag = row and countedTag(row)
+        if tag then
+            addNew(row, tag, seq)
         else
             state.new[id] = nil
         end
@@ -103,18 +113,33 @@ local function noteChange() change = change + 1 end
 -- WHAT COMES
 -- ---------------------------------------------------------------------------------------------
 
-local function draw()
+--- Draw all that shows what is new. `tag`: an ad of it just came.
+function Fresh.Draw(tag)
+    NS.Float.Paint(tag)
+    NS.Broker.Paint()
+    NS.FreshList.Repaint()
+end
+
+local function onTimer()
     timer = nil
     local tag = hot
     hot = nil
-    NS.Float.Paint(tag)
+    Fresh.Draw(tag)
+end
+
+--- Whether anything shows what is new: one of the three on the screen, or the broker, which is there whenever its library is.
+function Fresh.IsWatched()
+    return not NS.IsStoodDown() and (NS.Broker.Object() ~= nil or NS.Float.AnyShown())
 end
 
 local function drawSoon()
-    if not timer and NS.Float.AnyShown() then timer = NS.addon:ScheduleTimer(draw, Fresh.DRAW_S) end
+    if not timer and Fresh.IsWatched() then timer = NS.addon:ScheduleTimer(onTimer, Fresh.DRAW_S) end
 end
 
+-- The latest ad now, with the next number.
 local function putLast(id)
+    lastSeq = lastSeq + 1
+    state.seq = lastSeq
     local latest = state.latest
     for i, other in ipairs(latest) do
         if other == id then table.remove(latest, i) break end
@@ -140,7 +165,6 @@ end
 
 -- `isNew`: true for a row that was not there, false for one that was said again, nil when no message came.
 local function onRowsChanged(_, id, isNew)
-    if not NS.Float.AnyOn() then return end
     if not id or isNew == nil then
         noteChange()
         return drawSoon()
@@ -152,13 +176,11 @@ local function onRowsChanged(_, id, isNew)
         drawSoon()
     end
     if not tag then return end
-    state.seq = state.seq + 1
     putLast(id)
     local behind = NS.World.Demo() and not NS.World.Kind()      -- a real ad while the made-up ones are on show
     if isNew and (behind or not NS.Board.OnScreen()) then
         state.new[id] = state.seq
-        state.count = state.count + 1
-        addTags(row, state.seq)
+        addNew(row, tag, state.seq)
     end
     if behind then return end
     if isNew then hot = tag end
@@ -178,12 +200,12 @@ if Fresh.__ev then
 end
 
 -- ---------------------------------------------------------------------------------------------
--- WHAT THE THREE READ
+-- WHAT THOSE THAT SHOW IT READ
 -- ---------------------------------------------------------------------------------------------
 
 function Fresh.Count() return current().count end
 
---- A number that grows with each ad that comes, new or said again.
+--- The number of the ad that came last, new or said again; 0 before the first. No other ad has it.
 function Fresh.Seq() return state.seq end
 
 local ORDER = {
@@ -218,16 +240,43 @@ function Fresh.Latest(most)
     return out
 end
 
---- The tag of each of the latest ads, those of one tag side by side, in the tags' order.
-function Fresh.Shares()
-    local n, out = {}, {}
-    for _, id in ipairs(current().latest) do
-        local row = Store.Get(id)
-        local tag = row and countedTag(row)
-        if tag then n[tag.id] = (n[tag.id] or 0) + 1 end
+-- The share furthest from what is due to it: short of it with `sign` 1, over it with -1. One of `least` parts gives none up.
+local function furthest(shares, sign, least)
+    local best, most
+    for _, s in ipairs(shares) do
+        local off = sign * (s.due - s.n)
+        if (sign > 0 or s.n > least) and (not most or off > most) then best, most = s, off end
     end
+    return best
+end
+
+--- The tag of each part of the ring, those of one tag side by side, in the tags' order. An ad is under the first of its tags
+--- that counts. Up to PARTS new ads have a part each. Past that the parts are shared out by the largest remainder, each tag at
+--- least one while there are no more tags than parts.
+function Fresh.Shares()
+    local first, shares, count, sum = current().first, {}, 0, 0
     for _, tag in ipairs(NS.Rules.All("tags")) do
-        for _ = 1, n[tag.id] or 0 do out[#out + 1] = tag end
+        local n = first[tag.id]
+        if n then
+            shares[#shares + 1] = { tag = tag, new = n }
+            count = count + n
+        end
+    end
+    local parts = math.min(Fresh.PARTS, count)
+    local least = #shares <= parts and 1 or 0
+    for _, s in ipairs(shares) do
+        s.due = parts * s.new / count
+        s.n = math.max(math.floor(s.due), least)
+        sum = sum + s.n
+    end
+    while sum ~= parts do
+        local sign = sum < parts and 1 or -1
+        local s = furthest(shares, sign, least)
+        s.n, sum = s.n + sign, sum + sign
+    end
+    local out = {}
+    for _, s in ipairs(shares) do
+        for _ = 1, s.n do out[#out + 1] = s.tag end
     end
     return out
 end
@@ -245,7 +294,7 @@ end
 
 local words = setmetatable({}, { __mode = "k" })      -- row -> { raw, name, text }
 
---- What the ticker and the ring's list say of a row: the player's name without the realm, and the message in plain words.
+--- What the ticker, the broker and the list (modules/FreshList.lua) say of a row: the player's name without the realm, and the message in plain words.
 --- @return string, string
 function Fresh.Words(row)
     if NS.Compat.IsSecret(row.raw) then return "", "" end
@@ -274,7 +323,7 @@ function Fresh.Seen(tag)
         state.new = {}
     end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
 --- The player has seen these rows of the board: what another pick on the open board lists (modules/Board.lua).
@@ -286,7 +335,7 @@ function Fresh.SeenRows(rows)
     end
     if not any then return end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
 --- The board may have come on the screen (modules/Window.lua, modules/Tabs.lua): then everything new is seen.
@@ -311,6 +360,9 @@ end
 --- Which tags count was changed, or the profile that says so.
 Fresh.Recount = noteChange
 
+-- While the addon was off nobody heard of ads that left the board. Before Float's step and Broker's, which draw.
+NS.STAND_UP[#NS.STAND_UP + 1] = noteChange
+
 --- Take in what changed while nothing was drawn.
 function Fresh.Refresh() current() end
 
@@ -320,19 +372,15 @@ function Fresh.Pretend()
     local rows = Store.Query({})
     for i = #rows, 1, -1 do
         if countedTag(rows[i]) then
-            state.seq = state.seq + 1
             putLast(rows[i].id)
             state.new[rows[i].id] = state.seq
         end
     end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
---- Forget all of it: nothing shows it any more.
-function Fresh.Forget() state, hot = nothing(), nil end
-
---- Draw nothing any more: none of the three is on the screen. What is new stays.
+--- Draw nothing any more: nothing shows it. What is new stays.
 function Fresh.Stop()
     if timer then NS.addon:CancelTimer(timer) end
     timer, hot = nil, nil

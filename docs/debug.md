@@ -28,10 +28,13 @@ The sections, in order:
 - **board**: how many rows there are, how long they are kept and how many players are muted. Never who or what.
 - **listening**: which chat events are read, whether hiding is paused, whether the client took the filters, and how many lines an
   error left in chat.
+- **chat menu**: whether its entries are switched on, and how many of the client's menus took them.
 - **addon lines**: whether hiding them is switched on, how many windows are hooked, whether typed commands are heard, and how many lines
   were filed, taken out, too many at once, and left by an error. Never a line.
 - **learning**: whether it is on, how many messages, phrases and suggestions it holds, and its limits. Never a phrase or an example.
 - **notifications**: each kind's switch and how many are new, whether there is a minimap button, and how many toasts wait. Never what one says.
+- **floating buttons**: which are on, shown and moved, whether the ring and the ticker are joined, how many ads are new; whether the broker's object is there and
+  what its title and list show. Never what an ad says.
 - **rejected**: any event the client refused to register.
 
 The library caps the report's lines and wraps each section in a `pcall`, so a section that raises

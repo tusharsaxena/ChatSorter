@@ -143,14 +143,15 @@ Kit.skinSwitch = {
             return NS.Float.Frame("ring")
         end },
         { name = "the ring's list", build = function()
+            NS.NotifyList.Hide()      -- the ring opens no list beside it
             local ring = NS.Float.Frame("ring")
             ring:GetScript("OnEnter")(ring)
-            return ring.peek
-        end, reset = function() NS.Float.Frame("ring").peek:Hide() end },
+            return NS.FreshList.Frame()
+        end, reset = function() NS.FreshList.Close() end },
         { name = "the floating ticker", build = function()
-            NS.Float.Sync()
+            NS.SetByPath("float.join", false)      -- joined to the ring it is there with an ad only
             return NS.Float.Frame("ticker")
-        end },
+        end, reset = function() NS.SetByPath("float.join", true) end },
         { name = "the floating tag stack", build = function()
             NS.SetByPath("float.stack.on", true)
             return NS.Float.Frame("stack")
@@ -186,6 +187,7 @@ Kit.run{
         "test_perf",
         "test_probe",
         "test_clean",
+        "test_script",
         "test_regex",
         "test_rules",
         "test_side",
@@ -204,6 +206,8 @@ Kit.run{
         "test_suggest",
         "test_notify",
         "test_float",
+        "test_fresh_list",
+        "test_broker",
         "test_settings",
         "test_chat_menu",
         "test_first_run",

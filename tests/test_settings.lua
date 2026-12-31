@@ -12,7 +12,7 @@ local EVENTS = { say = "CHAT_MSG_SAY", yell = "CHAT_MSG_YELL", guild = "CHAT_MSG
 
 -- An enabled addon with one rule for the word "sampleware". `w.hidden(where, text, guid)` says a line and answers whether
 -- chat hides it, `w.reads(where)` whether an ad said there is filed.
-local function fresh()
+local function fresh(opts)
     local w = { at = 1000000, line = 0, friends = {}, guild = {}, group = {} }
     local iNS, m = T.newAddon({ mock = function(m)
         Chat.install(m)
@@ -37,6 +37,7 @@ local function fresh()
         tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" } }, lists = {},
         rules = { { id = "ware", name = "Ware rule", when = "sampleware", tags = { "ware" } } },
     }, {}, {}
+    if opts and opts.filter then S.shared.tags[2] = { id = "languages", name = "Other languages", color = "8fa3b8", order = 2, chat = "block" } end
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
@@ -114,6 +115,11 @@ local function raises(kind)
 end
 local function color(kind) return function(iNS) return (iNS.Notify.Color(kind)) end end
 
+-- Whether the language filter takes a line out of chat.
+local function filtered(text)
+    return function(_, w) return w.hidden("general", text) and "hidden" or "shown" end
+end
+
 -- How many entries the menu of a name in chat gets from us.
 local function menuEntries(iNS)
     local n = 0
@@ -125,11 +131,18 @@ end
 -- The floating buttons: what each setting of theirs changes, all for the one frame it is for.
 local function floats(key, read)
     return function(iNS, w)
+        if key == "ticker" then set(iNS, "float.join", false) end      -- joined, the ring's settings hold for it
         if not iNS.Float.Config(key).on then set(iNS, "float." .. key .. ".on", true) end
         return read(iNS.Float.Frame(key), iNS, w)
     end
 end
 local function shown(key) return function(iNS) return iNS.Float.IsShown(key) end end
+local function shownApart(key)
+    return function(iNS)
+        set(iNS, "float.join", false)
+        return iNS.Float.IsShown(key)
+    end
+end
 local function scaled(f) return f.__scaled end
 local function resting(f) return f.fader:RestingAlpha() end
 local function dragged(f)
@@ -161,9 +174,23 @@ local function manyTags(iNS, w)
     iNS.Rules.Save("rules", { name = "Sample rule", tags = ids, cond = iNS.RuleText.Parse("moongem") })
     ad(w, "moongem")
 end
+-- What the broker's title says, without its colors.
+local function title(iNS, w)
+    w.at = w.at + 1
+    w.m.__fireTimers()
+    return (iNS.Broker.Object().text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+-- How many tags and ads its list has.
+local function listed(iNS, w)
+    for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
+    iNS.Broker.Object().OnEnter(w.m.CreateFrame("Button"))
+    local list, n = iNS.FreshList.Frame(), 0
+    for _, line in ipairs(list.lines) do if line:IsShown() then n = n + 1 end end
+    return #list.chips.shown .. " " .. n
+end
 local function each(key)
     return {
-        on = { key == "stack", shown(key), key ~= "stack", key == "stack" },
+        on = { key == "stack", shownApart(key), key ~= "stack", key == "stack" },
         scale = { 1.5, floats(key, scaled), 1, 1.5 },
         opacity = { 0.5, floats(key, resting), 1, 0.5 },
         lock = { true, floats(key, dragged), true, false },
@@ -175,6 +202,11 @@ end
 
 local EFFECTS = {
     chatMenu = { false, menuEntries, 3, 0 },
+    ["languages.cyrillic"] = { false, filtered("продам ткань"), "hidden", "shown" },
+    ["languages.chinese"] = { false, filtered("出售布料"), "hidden", "shown" },
+    ["languages.korean"] = { false, filtered("옷감 팝니다"), "hidden", "shown" },
+    ["languages.japanese"] = { false, filtered("布を売ります"), "hidden", "shown" },
+    ["languages.share"] = { 1, filtered("продам ткань cheap"), "hidden", "shown" },
     paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
     ["global.keep"] = { 3600, function(iNS, w)
         w.hidden("trade", "sampleware")
@@ -216,6 +248,7 @@ local EFFECTS = {
         iNS.Notify.Sync()
         return f.dots.warning ~= nil and f.dots.warning:IsShown() == true
     end), true, false },
+    ["float.join"] = { false, shown("ticker"), false, true },      -- joined, it is there with an ad only
     ["float.skip"] = { { ware = true }, function(iNS, w) ad(w) return iNS.Fresh.Count() end, 1, 0 },
     ["float.ring.number"] = { false, floats("ring", function(f, _, w) ad(w) return f.number:IsShown() == true end), true, false },
     ["float.ring.wave"] = { false, floats("ring", function(_, _, w)
@@ -224,11 +257,11 @@ local EFFECTS = {
         ad(w)
         return n
     end), 2, 1 },      -- the ticker has one of its own
-    ["float.ring.peek"] = { 5, floats("ring", function(f, _, w)
-        for i = 1, 6 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
+    ["float.ring.peek"] = { 5, floats("ring", function(f, iNS, w)
+        for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
         f:GetScript("OnEnter")(f)
-        return #f.peek.lines
-    end), 3, 5 },
+        return #iNS.FreshList.Frame().lines
+    end), 10, 5 },
     ["float.ticker.width"] = { 200, floats("ticker", function(f) return f.__wide end), 300, 200 },
     ["float.ticker.name"] = { false, floats("ticker", function(f, _, w) ad(w) return f.name:GetText() end), "Mocka", "" },
     ["float.ticker.hold"] = { 3, floats("ticker", function(f, _, w)
@@ -249,6 +282,24 @@ local EFFECTS = {
         ad(w)
         return f.lines[1].name:GetText()
     end), "Sample 1", "Ware" },
+    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, "1 new", "Ware 1" },
+    ["broker.letters"] = { 20, function(iNS, w)
+        set(iNS, "broker.view", "latest")
+        ad(w, "sampleware " .. ("x"):rep(60))
+        return #title(iNS, w)
+    end, #"1 Mocka: " + 40 + 3, #"1 Mocka: " + 20 + 3 },
+    ["broker.tags"] = { 5, function(iNS, w)
+        set(iNS, "broker.view", "tags")
+        manyTags(iNS, w)
+        return select(2, title(iNS, w):gsub("Sample", ""))
+    end, 3, 5 },
+    ["broker.alerts"] = { false, function(iNS, w)
+        iNS.Notify.Raise("warning", { key = "sample", text = "Sample" })
+        iNS.Notify.Sync()
+        return title(iNS, w)
+    end, "0 new  1 warning", "0 new" },
+    ["broker.list"] = { "tags", function(iNS, w) return listed(iNS, w) end, "1 10", "1 0" },
+    ["broker.ads"] = { 5, function(iNS, w) return listed(iNS, w) end, "1 10", "1 5" },
     ["notify.toast"] = { false, function(iNS, w)
         iNS.Judge.SetTagAlert("ware", true)
         w.hidden("trade", "sampleware")
@@ -286,7 +337,7 @@ test("settings_every_row_applies", function()
         -- red under: a row added with no effect named here, so with nobody having looked for one
         assertTrue(e ~= nil, "no effect named for " .. row.path)
         for turned = 0, 1 do
-            local jNS, w, m = fresh()
+            local jNS, w, m = fresh({ filter = true })
             w.m = m
             if turned == 1 then set(jNS, row.path, e[1]) end
             -- red under: a row without its onChange, or one that writes where nothing reads
@@ -321,7 +372,7 @@ test("settings: each page says which of its settings go with the profile and whi
     local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]
     local want = { chat = { ["Watched chat"] = PROFILE, ["Never hidden"] = PROFILE, Learning = ACCOUNT },
                    notifications = { General = PROFILE },
-                   floating = { General = PROFILE, Ring = PROFILE, Ticker = PROFILE, ["Tag stack"] = PROFILE } }
+                   floating = { General = PROFILE, Ring = PROFILE, Ticker = PROFILE, ["Tag stack"] = PROFILE, Broker = PROFILE } }
     for page, tabs in pairs(want) do
         for tab, words_ in pairs(tabs) do
             local ctx = showPage(iNS, page, tab)
@@ -378,6 +429,53 @@ test("settings: with learning off its limits are gray", function()
 end)
 
 -- ── how long ads are kept ───────────────────────────────────────────────────────────────────
+
+test("settings: joined, what the ring decides is gray on the ticker's tab, which says so", function()
+    local iNS = fresh()
+    local led = { "Ticker scale", "Ticker opacity", "Lock the ticker", "Fade when quiet", "Hide in combat", "Hide in instances" }
+    local own = { "Show the ticker", "Ticker width (px)", "Show the player's name", "Keep an ad for" }
+    local function grays(tab, labels, gray)
+        local ctx = showPage(iNS, "floating", tab)
+        for _, label in ipairs(labels) do assertEqual(labeled(ctx, label).disabled == true, gray, tab .. ": " .. label) end
+        return ctx
+    end
+    local ctx = grays("Ticker", led, true)
+    grays("Ticker", own, false)
+    assertEqual(labeled(ctx, "Reset position"), nil)
+    assertTrue(words(ctx):find("The ticker is joined to the ring and moves with it.", 1, true) ~= nil)
+    for _, row in ipairs(iNS.PageRows.rows) do
+        if row.path == "float.ticker.scale" then
+            assertTrue(row.desc:find("Joined to the ring, the ticker goes by the ring's setting.", 1, true) ~= nil)
+        end
+    end
+    grays("Ring", { "Ring scale", "Lock the ring", "Hide in combat" }, false)
+    set(iNS, "float.join", false)
+    grays("Ticker", led, false)
+    ctx = grays("Ticker", own, false)
+    assertTrue(labeled(ctx, "Reset position") ~= nil)
+    -- the switch waits for both of them
+    grays("General", { "Join the ring and the ticker" }, false)
+    set(iNS, "float.ring.on", false)
+    iNS.Helpers.RefreshScalars()
+    grays("General", { "Join the ring and the ticker" }, true)
+end)
+
+test("settings: joined from elsewhere, the open Ticker tab trades its button for the sentence, and back", function()
+    local iNS = fresh()
+    set(iNS, "float.ring.on", false)
+    local ctx = showPage(iNS, "floating", "Ticker")
+    local function has() return labeled(ctx, "Reset position") ~= nil, words(ctx):find("moves with it.", 1, true) ~= nil end
+    local button, sentence = has()
+    assertTrue(button and not sentence)
+    iNS.Float.Switch("ring", true)
+    button, sentence = has()
+    -- red under: a button that takes away the ticker's own place and moves nothing
+    assertTrue(sentence and not button)
+    assertTrue(labeled(ctx, "Ticker scale").disabled)
+    iNS.Float.Switch("ring", false)
+    button, sentence = has()
+    assertTrue(button and not sentence)
+end)
 
 test("settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm", function()
     local iNS, w = fresh()
@@ -484,13 +582,41 @@ test("settings: Defaults on the Chat page asks first, and then puts all of it ba
     set(iNS, "watch.trade", false)
     set(iNS, "global.learn.adRepeats", 9)
     set(iNS, "neverHide.guild", false)
+    set(iNS, "languages.share", 0.9)
     ctx.panel.defaultsOnClick()
     assertEqual(channels(iNS), "room=false", "not before the answer")
     local popup = m.__popups[#m.__popups]
+    assertTrue(m.StaticPopupDialogs[popup.name].text:find("language filter", 1, true) ~= nil, "it names what is not on the page")
+    assertTrue(iNS.FEATURE_PAGES[1].tip:find("language filter", 1, true) ~= nil)
     m.StaticPopupDialogs[popup.name].OnAccept(nil, popup.data)
     assertEqual(channels(iNS), "")
     assertTrue(iNS.db.profile.watch.trade and iNS.db.profile.neverHide.guild)
     assertEqual(iNS.db.global.learn.adRepeats, 4)
+    assertEqual(iNS.db.profile.languages.share, 0.5)
+end)
+
+test("settings: Tags that count leaves out a tag that only rules for other addons give, and says so", function()
+    local iNS = fresh()
+    local id = iNS.Rules.Save("tags", { name = "Sample lines" })
+    iNS.Rules.Save("rules", { name = "Printed", source = "addon", cond = { any = {}, none = {} }, tags = { id } })
+    local ctx = showPage(iNS, "floating")
+    assertTrue(labeled(ctx, "Ware") ~= nil)
+    assertEqual(labeled(ctx, "Sample lines"), nil)
+    assertTrue(words(ctx):find("What other addons print never counts", 1, true) ~= nil)
+    -- one that the player put on an ad has its box, since that ad counts
+    local raw = "sampleware 2g"
+    local row = iNS.Store.File({ sender = "Mocka", raw = raw, channel = "trade", kind = "chat" }, iNS.Clean.Text(raw), { "ware" }, 1000000)
+    iNS.Store.SetTags(row.id, { id })
+    ctx.panel:Hide()
+    showPage(iNS, "floating")      -- looked at again, it is up to date
+    assertTrue(labeled(ctx, "Sample lines") ~= nil)
+    iNS.Store.SetTags(row.id, { "ware" })
+    iNS.Helpers.RefreshPanel(ctx, true)
+    assertEqual(labeled(ctx, "Sample lines"), nil)
+    -- one that a rule gives players' ads as well has it too
+    iNS.Rules.Save("rules", { name = "Said", cond = iNS.RuleText.Parse("mock"), tags = { id } })
+    iNS.Helpers.RefreshPanel(ctx, true)
+    assertTrue(labeled(ctx, "Sample lines") ~= nil)
 end)
 
 -- ── who is never hidden ─────────────────────────────────────────────────────────────────────
@@ -637,4 +763,35 @@ test("settings: the suggestions' footer names a channel that is read by itself",
     for _, key in ipairs({ "trade", "services", "lfg", "general", "custom", "say", "yell" }) do set(iNS, "watch." .. key, false) end
     set(iNS, "watch.channels", { sampleroom = true, otherroom = false })
     assertEqual((iNS.RulesTab.PAGES.suggest.footer()), "Learning from: sampleroom")
+end)
+
+-- ── the language filter ─────────────────────────────────────────────────────────────────────
+
+test("settings: the script of the client's own language starts off, the others on", function()
+    for locale, own in pairs({ ruRU = "cyrillic", zhCN = "chinese", zhTW = "chinese", koKR = "korean", enUS = "" }) do
+        local iNS = T.newAddon({ mock = function(m) m.GetLocale = function() return locale end end })
+        iNS.addon:OnInitialize()
+        for _, key in ipairs(iNS.Script.KEYS) do
+            assertEqual(iNS.db.profile.languages[key], key ~= own, locale .. " " .. key)
+            assertEqual(iNS.FindSchemaRow("languages." .. key).default, key ~= own, locale .. " " .. key .. " as the setting says it")
+        end
+        assertEqual(iNS.db.profile.languages.share, 0.5)
+    end
+end)
+
+test("settings: the filter's five are no controls of the Chat page, and an open window follows them", function()
+    local iNS = fresh()
+    local draws, real = 0, iNS.Window.Render
+    iNS.Window.Render = function(...)
+        draws = draws + 1
+        return real(...)
+    end
+    for i, key in ipairs({ "cyrillic", "chinese", "korean", "japanese", "share" }) do
+        local row = iNS.FindSchemaRow("languages." .. key)
+        assertTrue(row.skipRender == true, key)
+        set(iNS, row.path, key == "share" and 0.75 or false)
+        assertEqual(draws, i, key)
+    end
+    local share = iNS.FindSchemaRow("languages.share")
+    assertEqual(("%g %g %g"):format(share.min, share.max, share.step), "0.1 1 0.05")
 end)

@@ -103,7 +103,9 @@ local function floating(out)
             tostring(F.Config(key).point ~= nil))
     end
     out:list(TAG, "floating buttons", said)
-    out:add(TAG, "floating buttons: new ads=%s latest held=%s", NS.Fresh.Count(), #NS.Fresh.Latest(NS.Fresh.LATEST))
+    out:add(TAG, "floating buttons: joined=%s new ads=%s latest held=%s", tostring(F.IsJoined()), NS.Fresh.Count(), #NS.Fresh.Latest(NS.Fresh.LATEST))
+    local broker = NS.db.profile.broker
+    out:add(TAG, "broker: object=%s title=%s alerts=%s list=%s", tostring(NS.Broker.Object() ~= nil), broker.view, tostring(broker.alerts), broker.list)
 end
 
 local function rejected(out)

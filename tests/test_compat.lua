@@ -40,3 +40,12 @@ test("compat: the guard tells a secret from a plain value", function()
     assertEqual(plain, false)
     assertEqual(none, false)
 end)
+
+test("compat: the client's language, nil when it cannot be asked", function()
+    local real = M.GetLocale
+    M.GetLocale = function() return "ruRU" end
+    assertEqual(NS.Compat.Locale(), "ruRU")
+    M.GetLocale = nil
+    assertEqual(NS.Compat.Locale(), nil)
+    M.GetLocale = real
+end)
