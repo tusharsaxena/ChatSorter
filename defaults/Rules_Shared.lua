@@ -120,7 +120,9 @@ NS.SHIPPED.shared = {
             "see so many", "seeing too many", "seeing so many", "man so many", "says" } },
         -- the same at the beginning only: "so many boosts for sale", but not "patterns for sale, so many to pick from"
         { id = "talk opens", first = true, words = { "too many", "so many", "way too many", "wow so many", "wow too many", "no one", "noone", "nobody",
-            "nothing", "remember", "guess", "hate", "wish", "saw", "farmed", "looted", "earned", "dropped", "paid", "spent" } },
+            "nothing", "remember", "guess", "hate", "wish", "paid", "spent", "saw a", "saw an", "saw the",
+            "saw this", "saw that", "saw one", "saw two", "saw three", "saw 2", "saw 3", "saw 4", "saw 5", "saw some", "saw someone", "saw people",
+            "farmed all", "farmed enough", "farmed for", "looted my", "earned my", "dropped my" } },
         -- what says that a price is only talked about: {talk} is too much to leave out where an ad names its price. A word that stands in the name
         -- of a thing or in an ad as well ("elixir of might", "short sword", "just dropped") is only here with the words beside it
         { id = "price talk", words = { "why", "how", "is", "isnt", "isn t", "was", "wasnt", "wasn t", "were", "werent", "weren t", "did", "didnt", "didn t",
@@ -142,9 +144,9 @@ NS.SHIPPED.shared = {
             "noone buys", "noone will", "nobody want", "nobody wants", "nobody needs", "nobody buys", "nobody will", "not sure", "no way", "no chance",
             "too many people", "so many people", "are too many", "are so many", "people are", "people want", "people selling", "people looking",
             "from ah", "from the ah", "from the auction house", "brb", "and level",
-            "now i want", "so i want", "then i want", "and i want", "when i", "once i", "as soon as", "i farmed", "we farmed", "just farmed", "i looted", "we looted", "i just looted", "earned",
+            "now i want", "so i want", "then i want", "and i want", "when i", "once i", "as soon as", "i farmed", "we farmed", "just farmed", "i looted", "we looted", "i just looted", "i earned", "we earned", "earned my",
             "spent", "i dropped", "boss dropped", "dropped me", "i paid", "we paid", "just paid", "already paid", "got paid", "paid for", "paid too", "i lost", "we lost",
-            "just lost", "lost my", "lost all", "buy nothing", "gave me", "im at", "i m at", "to buy everything", "to buy anything", "i keep", "we keep",
+            "just lost", "lost my", "lost all", "buy nothing", "gave me", "im at", "i m at", "to buy everything", "to buy anything", "still want to buy more", "buy an epic", "i keep", "we keep",
             "people keep", "to keep", "keep it", "keep buying", "keep selling", "keep getting", "stop buying", "stop selling", "stop trying", "please stop", "recommend",
             "scammed", "finally", "at the mall" } },
     },

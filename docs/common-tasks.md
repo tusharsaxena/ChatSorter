@@ -29,7 +29,7 @@
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads
-  plain words such as `selling` or `{trade phrases}` leaves out `{talk}`. A rule with `{trade words}` or `lfm` does not.
+  plain words such as `selling` or `{trade phrases}` leaves out `{talk}` and `{talk opens}`. A rule with `{trade words}` or `lfm` does not.
 - Goods on WoW Forever leaves out the words of every service, so a service needs a rule with `{trade words}` of its own, or its `wts` ads get no tag
   (`defaults_opening_word_is_never_lost`).
 - `test_rules` checks that every rule works on its client and names a tag that client has.

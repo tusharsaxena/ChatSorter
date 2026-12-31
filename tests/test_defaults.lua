@@ -147,6 +147,8 @@ local SPOKEN_ADS = {
     { "i want to sell sample blade 20g, freshly looted", "goods" }, { "i want to sell sample blade 20g, just dropped", "goods" },
     { "i want to buy farmed sample ore 5g", "goods" }, { "want to buy sample ore 5g, no one selling at ah", "goods" }, { "sample ore for sale, 5g, too many in my bags", "goods" },
     { "enchants for sale 5g, so many to pick from", "enchanting" }, { "patterns for sale, too many to list 5g each", "goods" }, { "recipes for sale, too many to list", "goods" },
+    { "farmed sample ore for sale", "goods" }, { "farmed sample ore for sale 5g", "goods" }, { "looted sample blade for sale 20g", "goods" },
+    { "dropped sample blade for sale 20g", "goods" }, { "earned sample tokens for sale 5g", "goods" }, { "saw blade for sale 20g", "goods" },
     { "i want to sell loot from Sample Keep 20g", "goods" }, { "i want to sell sample robe 20g, last stop before the bank", "goods" },
     { "i want to sell sample robe 20g, crafted it myself", "goods" }, { "sample robe for sale, crafted it myself", "goods" }, { "sample blade for sale, have no use for it", "goods" },
     { "i want to sell sample blade 20g or best offer", "goods" }, { "i want to buy sample ore 5g each, pst if you have a stack", "goods" },

@@ -18,7 +18,8 @@ end
 
 -- Beside what learning leaves out (modules/Learn.lua): words that stand in ads of every kind.
 local WEAK = set([[pay paying taking doing offering offer offers stack stacks stock available anything everything each per only link deal deals
-    room spot spots last more less amount welcome first next today tonight open]])
+    room spot spots last more less amount welcome first next today tonight open
+    nothing hate remember wish guess noone myself yourself ourselves]])
 -- After one of these a name comes, unless it is a common word.
 local TELL = set("whisper whisp w msg tell contact pst pm dm ask")
 -- The lists whose words say how an ad begins or ends, not what it is about.
