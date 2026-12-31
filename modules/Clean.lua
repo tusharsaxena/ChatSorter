@@ -87,13 +87,15 @@ local FOLD = setmetatable({}, { __index = function(t, char)
     return to
 end })
 
--- Take the client's own codes out of a line: "|" escapes, keeping a link's name, and the raid icons.
-local function stripCodes(s)
+--- A line without the client's own codes: the "|" escapes, keeping a link's name, and the raid icons. With `nameOf`, a
+--- function, a link's name is what it answers for it.
+function Clean.Plain(s, nameOf)
     if s:find("|", 1, true) then
         s = s:gsub("||", " ")
             :gsub("|[cC]%x%x%x%x%x%x%x%x", ""):gsub("|cn[^:|]*:", ""):gsub("|[rR]", "")
             :gsub("|T.-|t", " "):gsub("|A.-|a", " "):gsub("|K.-|k", " ")
-            :gsub("|H.-|h", " "):gsub("|[hnN]", " ")
+        if nameOf then s = s:gsub("|H.-|h(.-)|h", nameOf) end
+        s = s:gsub("|H.-|h", " "):gsub("|[hnN]", " ")
     end
     if s:find("{", 1, true) then s = s:gsub("{(%w+)}", icon) end
     return s
@@ -164,7 +166,7 @@ function Clean.Text(raw, into)
     for word in pairs(c.set) do c.set[word] = nil end
 
     local s = type(raw) == "string" and raw or ""
-    s = splitGroupCall(stripCodes(s)):lower()
+    s = splitGroupCall(Clean.Plain(s)):lower()
     if s:find("[\128-\255]") then s = s:gsub("[\194-\244][\128-\191]+", FOLD) end
     s = plainNumbers(s)
     c.price = findPrice(s)

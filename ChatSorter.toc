@@ -97,6 +97,8 @@ defaults\Rules_Retail.lua
 # Modules
 # Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
 modules\Clean.lua
+# Conventional: NS.Script, which script a message is in; pure, reads modules\Clean.lua at CALL time.
+modules\Script.lua
 # Conventional: NS.Regex, the pattern engine of advanced rules; reads NS.L (locales\enUS.lua) at FILE SCOPE.
 modules\Regex.lua
 # Conventional: NS.RuleText, a rule as text and back; reads NS.L at FILE SCOPE.

@@ -33,6 +33,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; where their words come from ([data-flow.md](data-flow.md#the-shipped-rules)) |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
+| `modules/Script.lua` | `NS.Script.Of`: whether enough of a message is in Cyrillic, Chinese, Korean or Japanese, and in which; pure |
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |

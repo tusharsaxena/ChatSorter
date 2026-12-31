@@ -522,6 +522,19 @@ Choices the contract left open:
   A tag's chip has an edge and no ground, so the two are never taken for each other.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
+## The script of a message
+
+`NS.Script.Of(raw, conf)` (`modules/Script.lua`) answers `"cyrillic"`, `"chinese"`, `"korean"` or `"japanese"`, or nil. `conf` holds a switch for
+each and `share`, from 0.1 to 1. The answer is the largest script that is on, when those that are on make up at least that share of the letters.
+
+- A message with no byte from 0xD0 up is let through after one search. The rest lose the client's codes first (`NS.Clean.Plain`).
+- Numbers, punctuation, emoji, raid icons, full-width signs, marks that stand on a letter and the invisible Hangul filler are no letters.
+- A link's name counts, whole, only when it has a letter of one of the four, on or off.
+- A Chinese character, a kana or a Korean letter counts as two, also when its script is off and it only adds to the whole.
+- With fewer than three letters of the scripts that are on, counted singly, the answer is nil.
+- With any kana in the message its Chinese characters are Japanese. The dot between names (`・`) is punctuation, so it does not make a Chinese
+  message Japanese.
+
 ## Regex conditions
 
 `NS.Regex.Compile(pattern)` answers a compiled pattern, or nil and a sentence saying what is wrong and where.

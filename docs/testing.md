@@ -44,6 +44,7 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_perf` | the harness is wired and every declared bucket is reached |
 | `test_probe` | `/cs probe` and its steps: what is saved, that no text, sender or secret is, the removal, the end of the watch |
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
+| `test_script` | `modules/Script.lua`: each of the four scripts, what is a letter, the share, links, the double weight, short text, kana, a script that is off, broken bytes, no garbage |
 | `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
 | `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content |
 | `test_chatlog_tools` | the scripts in `tools/chatlog/`, over a made-up log: only public lines come out and no name, the two parts, the judges' score, the leak check over a repo of its own |
