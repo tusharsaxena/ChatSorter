@@ -27,7 +27,7 @@ None yet. They come with the first release.
 
 There's nothing to set up. The first time you log in you can pick a look, or close the picker to leave it as it is. Then a message says
 that ads now go to the board. **Open board** takes you there, and **Keep ads in chat** leaves your chat as it was.
-You can change your mind later: `/cs pause` leaves ads and addon messages in your chat until you type it again. They still go on the board.
+You can change your mind later: `/cs pause` switches between hiding ads and addon messages and leaving them in your chat. They go on the board either way.
 
 Open the window with `/cs toggle`, from the minimap button's menu, or with a key you pick under **General → Keybindings** in the settings.
 Drag it by the title bar and size it by the corner. The marks at the top right lock it, fold it down to the title bar,
@@ -65,8 +65,8 @@ Click a tag to change its name, color or place, or to remove it. **+ New tag** m
 **Other addons** lists the addons that have printed something. They all start on Hide, so what
 they print is on the board only. Pick Show for one you want in chat.
 
-To mute a player, press **Mute** beside an ad, type the name on the **Muted** tab, right-click it in chat and pick **Mute**, or type `/cs mute` and the name,
-which is for good. On the tab you choose **This session** or **Always**, and see everyone you muted and how many of their messages were stopped. **Unmute** takes one off.
+To mute a player, press **Mute** beside an ad, type the name on the **Muted** tab, or type `/cs mute` and the name,
+which is for good. You can also right-click a name in chat and pick **Mute**: that opens the tab with the name filled in, and you press **Mute** there. On the tab you choose **This session** or **Always**, and see everyone you muted and how many of their messages were stopped. **Unmute** takes one off.
 
 ### Your own rules
 
