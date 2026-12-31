@@ -1,0 +1,70 @@
+budget: windowFirstOpen frame ok ms=3.695/32 bytes=1104760/1181800 api=349/353
+budget: windowReopen transition ok ms=0.132/32 bytes=4711/4800 api=4/5
+budget: windowRender frame ok ms=0.128/32 bytes=2955/3100 api=1/2
+budget: windowApplySettings frame ok ms=0.206/32 bytes=3899/4000 api=1/2
+budget: testModeToggle transition ok ms=6.603/32 bytes=800129/911000 api=130/130
+budget: reportDiagnostics frame ok ms=1.117/32 bytes=86136/87900 api=5/6
+budget: simToggle transition ok ms=1.618/32 bytes=645303/658300 api=161/173
+budget: settingsChatOpen frame ok ms=0.806/32 bytes=596348/611400 api=7/9
+budget: settingsChatTabs transition ok ms=1.066/32 bytes=491562/500800 api=1/2
+budget: settingsFloatOpen frame ok ms=1.177/32 bytes=413556/431900 api=7/8
+budget: settingsFloatTabs transition ok ms=1.151/32 bytes=386331/394100 api=1/2
+budget: rulesRebuild200 frame ok ms=13.413/32 bytes=2147275/2383200 api=0/0
+budget: boardQuery2000 frame ok ms=2.839/32 bytes=3912/4000 api=0/0
+budget: boardPrune2000 frame ok ms=0.190/32 bytes=0/100 api=0/0
+budget: boardDraw2000 frame ok ms=8.100/32 bytes=52375/53700 api=1/2
+budget: boardScroll frame ok ms=0.638/32 bytes=17480/17900 api=0/0
+budget: rulesTabOpen frame ok ms=6.019/32 bytes=1584928/1610500 api=591/603
+budget: rulesTabType200 frame ok ms=0.791/32 bytes=71910/76000 api=4/5
+budget: rulesTabScroll frame ok ms=0.407/32 bytes=5632/5800 api=0/0
+budget: chatMenuOpen frame ok ms=2.779/32 bytes=369942/410200 api=0/0
+budget: chatMenuFilter200 transition ok ms=6.055/32 bytes=670121/705500 api=32/33
+budget: suggestOpen10 frame ok ms=12.884/32 bytes=2112934/2155800 api=854/872
+budget: suggestDraw10 frame ok ms=1.351/32 bytes=99872/101800 api=0/0
+budget: shareExport200 frame ok ms=16.778/32 bytes=1271628/1402600 api=0/0
+budget: shareImport200 frame ok ms=26.906/32 bytes=1779805/1835500 api=0/0
+budget: shareApply200 frame ok ms=20.667/32 bytes=2723033/3033900 api=0/0
+budget: tagsTabOpen frame ok ms=7.314/32 bytes=545973/558200 api=171/175
+budget: tagsTabDraw2000 frame ok ms=2.312/32 bytes=12680/13900 api=0/0
+budget: tagsTabMove2000 frame ok ms=4.715/32 bytes=171102/175800 api=16/17
+budget: mutedTabOpen frame ok ms=3.346/32 bytes=269467/275500 api=70/72
+budget: mutedTabDraw200 frame ok ms=0.526/32 bytes=49880/51100 api=0/0
+budget: windowFold transition ok ms=1.754/32 bytes=24134/24700 api=5/6
+budget: notifyOpen150 frame ok ms=2.263/32 bytes=344479/350400 api=186/190
+budget: notifyDraw150 frame ok ms=0.981/32 bytes=12057/12400 api=19/20
+budget: floatBurst40 frame ok ms=0.593/32 bytes=8734/9100 api=13/14
+budget: 35 checks, 0 over (factor 2)
+
+budget: floatFirstBuild frame ok ms=2.449/32 bytes=382260/415000 api=119/122
+budget: 1 checks, 0 over (factor 2)
+budget: learn_search_step step ok ms=1.744/10 bytes=4758675 steps=148
+budget: addon_burst_100_step step ok ms=6.745/10 bytes=328831 steps=2
+budget: 2 checks, 0 over (factor 2)
+Ka0s Chat Sorter — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+settingsRead              10000      0.00052          0.0          0.0
+windowRender               2000      0.01070          0.0        344.0
+cleanMessage              10000      0.02529          0.0        272.2
+rulesNoMatch200           10000      0.00588          0.0        187.9
+rulesMatch200             10000      0.00601          0.0        304.0
+judge_200_rules            5000      0.01666          0.0        472.0  under 0.4 ms
+judge_200_repeat           5000      0.05380          0.0       1563.3  under 0.4 ms
+judge_200_worst             500      0.36717          0.0       4855.1  under 2 ms
+judge_200_one_sender        200      0.57232          0.0       8011.1  under 2 ms
+chat_line_3_windows        5000      0.04918          1.0         92.7  under 0.4 ms
+regexNoMatch              10000      0.01975          0.0          0.2
+regexStepLimit              200      0.33635          0.0          3.2
+judge_200_regex            5000      0.06012          0.0        472.0  under 0.4 ms
+judge_200_regex_ad         5000      0.08745          0.0       1378.8  under 0.4 ms
+judge_200_regex_full        500      0.50212          0.0       4930.3  under 2 ms
+judge_200_regex_worst       500      1.08735          0.0       3321.4  under 2 ms
+learn_busy_longest          500      0.15600          1.0       5706.5  under 5900 bytes, 1 call
+learn_busy_channel         5000      0.09056          1.0       3167.5  under 0.2 ms
+addon_line_noted           2000      0.01973          0.0        705.0  under 0.2 ms
+busy_channel               5000      0.31778          0.0       3209.7  under 0.6 ms
+no_match_message           2000      0.30640          0.0       6097.8  under 0.6 ms
+rules built again with 200 rules, most of them patterns: 13.4 ms
+the search for suggestions found 10
+
+timings are for orientation only — compare scenarios within a run, never across machines
