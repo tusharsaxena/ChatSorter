@@ -1,11 +1,22 @@
 # Language filter and one floating bar: design
 
-Status: approved by the owner on 2026-12-31. Two independent parts, built in this order.
+Status: approved by the owner on 2026-12-31. Three parts. Part 3 and *Decided after the approval* came the same day, from the owner's answers to mockups.
 
 ## Why
 
 - Learning mode suggests rules for Russian phrases, one phrase at a time. The owner wants whole scripts gone, without a rule for each.
 - The floating ring and ticker repeat each other, cut the ad short, disagree on what is new, and list ads that cannot be clicked.
+
+## Decided after the approval (these win over anything below)
+
+| Question | The owner's answer |
+|---|---|
+| One line or two in the joined bar | Two: the ad on the first, name and tag under it. 42 px high beside the 56 px ring |
+| The bar with no ad to show | Only the ring stays. The line folds away and comes back with the next ad |
+| The list under the ring and the broker | One list for both: the tags with new ads on top, the latest ads below, all of it to click |
+| A second broker object, which launcher-§1 forbids | An accepted deviation, with a row in `docs/ARCHITECTURE.md` |
+
+The mockups are the deck "Chat Sorter floating buttons", slides 17 to 23.
 
 # Part 1: the language filter
 
@@ -42,6 +53,7 @@ Decided by the owner: one tag for all of them, and all four on.
 - A message that also matches a rule gets both tags. Block wins over every other setting, so it is hidden, and it is listed only under Other languages. If the player sets the tag to Hide, a more visible tag wins, as with any two tags.
 - A tagged message is filed, so learning mode does not see it. What learning already holds and has suggested is dropped where the filter now covers it, and again after a change to the filter.
 - Blocked, it does not count on the floating buttons.
+- Plain talk in those scripts is filed too, so at most 500 rows with no other tag are kept, the oldest going first, as with one addon's lines. The players' ads are never pushed off by it.
 - What other addons print is not looked at. It has its own tag.
 - Pause hiding, the 24 hour limit and mutes work as for any ad.
 - With the tag removed the check is off, and the Languages view says so, as Other addons does.
@@ -62,9 +74,9 @@ Decided by the owner: one tag for all of them, and all four on.
 | Problem | Fix |
 |---|---|
 | The ring and the ticker both show the funnel and the count | With both on they are **one bar**: the ring at the left, the line growing out of it. One funnel, one number, one place |
-| A long name leaves the ad 40% of the ticker | In the bar, the ad gets the room of the funnel and the count. In both forms a name shrinks from 90 px to as little as 50 when the ad does not fit. With a long name the ad gets about 222 px of a 364 px bar, against 118 now |
+| A long name leaves the ad 40% of the ticker | In the bar, the ad gets the room of the funnel and the count. In the bar the ad has a line of its own, about 296 px of a 364 px bar against 118 now. In the ticker by itself a name shrinks from 90 px to as little as 50 when the ad does not fit |
 | The rim shows the last 16 ads, the number only new ones | The rim shows **new ads only**. Up to 16, one part each. Past 16, each tag's share of the 16 parts, at least one for each tag while there is room. Nothing new: an empty rim |
-| The list under the ring cannot be clicked | It becomes a list of the tags with new ads: color, name, number and the latest ad. A click opens the board on that tag **with that ad picked**. It stays open while the mouse crosses to it (0.3 s) |
+| The list under the ring cannot be clicked | It becomes the shared list: a chip with its number for each tag with new ads, then the latest ads with who and how long ago. A click on a chip opens the board on that tag, on an ad at that ad. It stays open while the mouse crosses to it (0.3 s) |
 
 ## The rest of the behavior
 
@@ -74,19 +86,33 @@ Decided by the owner: one tag for all of them, and all four on.
 - **Clicks on the bar.** The ring opens or closes the board. The line opens the board on its ad. Right click and drag work anywhere on it.
 - **Near the right edge** of the screen the line grows to the left of the ring.
 - **Alert dots** stand on the ring only.
-- **The list.** Busiest tag first, as many lines as *Latest ads on hover* says (3, 5 or none), and a last line for the rest: "and 2 more". With nothing new it lists the latest ads, and a click opens the board on that one.
+- **The list.** Chips busiest first, in as many lines as they need. As many ads as *Latest ads on hover* says (3, 5 or none; none means no list, as now). With nothing new there are no chips.
+- **Folded.** Before the first ad, and once the ticker's hold time is over, only the ring is on the screen.
 - **The tag stack** stays as it is, off to start.
 - Nothing moves by itself in combat, as now.
 - No saved setting changes its meaning, so there is no migration. Places the player dragged the ticker to are kept.
 
 ## How it is built
 
-- `modules/Fresh.lua`: the rim's shares count from what is new. A new reader gives each tag's latest new ad.
+- `modules/Fresh.lua`: the rim's shares count from what is new.
 - `modules/Float.lua` keeps one frame each. Joined, the ticker is laid out against the ring and leaves dragging, fading and placing to it.
-- `modules/FloatRing.lua`: the list becomes buttons.
+- `modules/FreshList.lua` (new): the list, one frame for the ring and the broker.
 - One new setting, `profile.float.join`.
 
-# Both parts
+# Part 3: the broker
+
+A second LibDataBroker object, type `data source`, beside the launcher. It is never given to LibDBIcon. Name `ChatSorterAds`, label `Ka0s Chat Sorter: Ads`, icon the funnel.
+
+- **Title**, one of three views, picked by the player: **Count** ("14 new", to start), **Latest ad** ("14 Sampleton: WTS summon...", 20 to 80 letters, 40 to start), **Tags** ("Summons 9  Portals 3", 1 to 6 tags, 3 to start, busiest first). A switch, on to start, adds each kind of alert that has something new, in its color.
+- **Nothing new:** Count and Tags say "0 new". Latest ad keeps the ad, or says "0 new" before the first. With the addon off it says "off".
+- **Mouse on it:** the shared list, toward the middle of the screen. *What the list shows*: both, tags or ads; 3, 5 or 10 ads.
+- **Left click** opens or closes the board; in the Latest ad view it opens the board on that ad. **Shift-click** goes to the next title view. **Right click** opens a menu with the title views, the list views and Settings.
+- **Settings:** a tab *Broker* on the Floating buttons page, for each profile (`profile.broker`). *Tags that count* holds for it too. No switch for on or off, since the bar addon has one (launcher-§1).
+- What is new is counted whenever the addon is on, since the addon cannot know whether a bar shows the object. The title is written only when it changes, at most five times a second.
+- It moves nothing and draws nothing in combat but the title's text and the list the player asks for.
+- The launcher keeps its own count of notifications.
+
+# All parts
 
 **Not in this work:** languages in Latin letters, translation, a setting for each script's chat behavior, a new look for the tag stack.
 
@@ -96,7 +122,7 @@ Decided by the owner: one tag for all of them, and all four on.
 
 **Docs with the code:** data-flow, schema, settings-panel, scope, module-map, smoke tests (results blank) and the locale strings.
 
-**No deviation from the standard is expected.** The floating buttons' existing one (dragged without a handle) covers the bar.
+**Deviations.** The second broker object (launcher-§1, anti-pattern #81), ratified by the owner on 2026-12-31. The floating buttons' existing one (dragged without a handle) covers the bar.
 
 ## Approaches
 
@@ -104,8 +130,10 @@ Decided by the owner: one tag for all of them, and all four on.
 
 **Where the check lives.** A step of its own in the judge (picked: a share of letters is no word match), or a new kind of rule (it could be edited and shared, but the rule language has no way to say it and the owner asked for it to live in the addon).
 
-**Floating buttons.** A: one bar. B: a ticker of two lines, with the most room for the ad but 42 px high and still a second funnel and count. C: the ring opens into a list of tags. Picked: A and C. The owner asked for all four problems to be fixed, and B leaves the first.
+**Floating buttons.** A: one bar. B: a ticker of two lines, with the most room for the ad but 42 px high and still a second funnel and count. C: the ring opens into a list of tags. Picked: A and C, with B's two lines inside the bar, where they cost no height.
 
 ## Settled by the builder, to be checked by the owner
 
-The double weight, the three-letter floor, a client's own script starting off, Block to start, the join switch, 500 px, the name shrinking to 50 px, the list's fallback to the latest ads, and the stack staying.
+**The broker's list.** A plain tooltip (the same in every bar addon, only to read), or a list to click. Picked by the owner: a list with both views. A display that ignores `OnEnter` shows no list; that is accepted.
+
+The double weight, the three-letter floor, a client's own script starting off, Block to start, the join switch, 500 px, the name shrinking to 50 px, the list's fallback to the latest ads, and the stack staying, the 500 row cap, and all of part 3 but the list and the deviation. The list serves the ring too.
