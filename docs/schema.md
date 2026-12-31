@@ -85,7 +85,8 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove`, `Reset` a
 
 - A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
   or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`), never as a pattern.
-- A term is a word, a phrase, or the name of a list in braces. `{price}` stands for any price, unless the player has a list of that name.
+- A term is a word, a phrase, or the name of a list in braces. `{price}` stands for any price, so no list may be called `price`
+  (`NS.Rules.NameProblem`). One that an earlier build saved under that name stays until the player removes it, and nothing reads it.
 - A shipped list may have `first`: its words count only at the beginning of a message. It is not saved, and stays when the player changes the words.
 - A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
   or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per

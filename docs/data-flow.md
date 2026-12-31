@@ -152,7 +152,7 @@ tanaris* share *summon*), with `{price}` or a list for the beginning of a messag
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
-with a name that is taken is refused. A rule names a list as `{name}`, in capitals or not (`NS.RuleMenu.Names`).
+with a name that is taken, or with the name `price`, is refused. One of that name from an earlier build says *check it*, and can only be removed. A rule names a list as `{name}`, in capitals or not (`NS.RuleMenu.Names`).
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
@@ -316,6 +316,7 @@ and `Export` puts what it gives out through the same checks first. With more in 
 - A rule that is off only because its tag was removed is written as it is saved: on, and with that tag. A shipped tag that was removed on either side stays with the rule,
   which works again when the tag is put back. The player's own tag that was removed is gone for good and is not in the string.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
+- A list called `price` is left out, and the page says so: `{price}` means any price in every rule, those of the string too. The rest is taken over.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
 - A rule or a list it changes loses its draft, since saving that later would put the old one back. The page says of how many, and the list of which, before the button is pressed.
 
@@ -610,8 +611,8 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
   part of the word.
 - Two terms need a sign between them, so `dire maul` without quotes is an error, never a guess.
 - A phrase, and anything holding a sign, goes in quotes; `""` inside quotes is one quote. `{name}` is a list.
-- `{price}` is any price, as cleaning finds it: `5g`, `50 silver`, `2.5k` ([Cleaning a line](#cleaning-a-line)). A list of the player's with that name counts instead.
-  It is offered among the word lists (`NS.Rules.MeansPrice`).
+- `{price}` is any price, as cleaning finds it: `5g`, `50 silver`, `2.5k` ([Cleaning a line](#cleaning-a-line)). It always means that, so a list
+  cannot be called `price`, in capitals or not. It is offered among the word lists (`NS.Rules.MeansPrice`).
 - Words to leave out may stand anywhere, and `+ -lf` means the same as `-lf`. `a / -b` is an error.
 - `=offer` or `=wanted` asks for that side. It may stand anywhere, once, and is written at the end. Without it either side matches. A word that begins with
   `=` needs quotes.

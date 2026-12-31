@@ -350,9 +350,24 @@ local function isTooLong(item)
     return anyTooLong(cond.none) or anyTooLong(item.words) or anyTooLong({ item.name or item.id })
 end
 
+--- What {price} stands for in a rule: any price, as NS.Clean.Text finds it. So no list may have this name.
+Rules.PRICE = "price"
+
+--- Whether a term in braces, or the name in them, means a price. It always does, also beside a list that an earlier build saved under it.
+function Rules.MeansPrice(name) return listId(name) == Rules.PRICE end
+
+--- Why a list cannot go by this name, or nil. `isSaved` is for one that has it already.
+function Rules.NameProblem(name, isSaved)
+    if not Rules.MeansPrice(name) then return nil end
+    if isSaved then return L["{price} always means the price of a message, so no rule can use this list. Make a new one with another name and remove this one."] end
+    return L["{price} always means the price of a message, so a list cannot have this name. Give it another one."]
+end
+
 local function listToSave(item, now)
     local id = listId(item.id)
     if id == "" then return false, L["Give it a name first."] end
+    local problem = Rules.NameProblem(id, now("lists", id) ~= nil)
+    if problem then return false, problem end
     local base, old = shippedItem("lists", id), now("lists", id)
     if base and not (old and old.own) then return id, listDifference(base, item.words) end
     return id, { own = true, words = tidyWords(item.words) }
@@ -535,14 +550,6 @@ end
 -- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words, first } }, price, count }, and `none` and
 -- `side` stand beside the groups. A phrase with `first` counts only at the beginning of a message, as those of a list that has `first` do.
 -- ---------------------------------------------------------------------------------------------
-
---- What {price} stands for in a rule: any price, as NS.Clean.Text finds it.
-Rules.PRICE = "price"
-
---- Whether a term in braces, or the name in them, means a price. A list of the player's with that name counts instead.
-function Rules.MeansPrice(name)
-    return listId(name) == Rules.PRICE and not Rules.Get("lists", Rules.PRICE)
-end
 
 local function newGroup() return { words = {}, phrases = {}, count = 0 } end
 

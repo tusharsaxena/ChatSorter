@@ -21,9 +21,9 @@ local function doing(fn) return function() Tab.Do(fn) end end
 function Menu.Names(term, id)
     local name = NS.RuleText.ListName(term)
     if not name then return false end
+    if NS.Rules.MeansPrice(name) then return id == NS.Rules.PRICE end
     local list = NS.Rules.Get("lists", name)
-    if not list then return id == NS.Rules.PRICE and NS.Rules.MeansPrice(name) end
-    return list.id == id
+    return list ~= nil and list.id == id
 end
 
 -- The place of a list in a row of the open draft, or nil.
@@ -44,9 +44,10 @@ end
 
 -- The ready-made lists and the price, each a tick that adds it to the row or takes it out.
 local function listRows(row)
-    local out = {}
-    for i, list in ipairs(NS.Rules.All("lists")) do out[i] = listRow(row, list.id, table.concat(list.words, ", ")) end
-    if NS.Rules.MeansPrice(NS.Rules.PRICE) then out[#out + 1] = listRow(row, NS.Rules.PRICE, NS.UI.PRICE_TIP) end
+    local out = { listRow(row, NS.Rules.PRICE, NS.UI.PRICE_TIP) }
+    for _, list in ipairs(NS.Rules.All("lists")) do
+        if not NS.Rules.MeansPrice(list.id) then out[#out + 1] = listRow(row, list.id, table.concat(list.words, ", ")) end
+    end
     table.sort(out, function(a, b) return a.label < b.label end)
     return out
 end

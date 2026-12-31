@@ -189,7 +189,7 @@ local function eachNeed(rule, need)
     local function row(terms)
         for _, term in ipairs(terms) do
             local name = NS.RuleText.ListName(term)
-            if name then need("lists", name) end
+            if name and not NS.Rules.MeansPrice(name) then need("lists", name) end
         end
     end
     row(rule.cond.none or NO_WORDS)
@@ -387,6 +387,7 @@ local function listSizes(lists, reading)
     local sent, known = {}, {}
     for _, entry in ipairs(lists) do sent[key(entry.id)] = entry end
     return function(name)
+        if NS.Rules.MeansPrice(name) then return 0 end
         if not known[name] then
             local id = key(name)
             local entry, counted = sent[id] or NO_WORDS, {}
@@ -670,8 +671,9 @@ local function ownChat(data)
     return { chat = out }
 end
 
---- What taking over a string's content would change: { steps, others }. Nothing is changed. `others` counts the changed
---- shipped rules this client does not have. The chat settings are left out unless `withChat` is set.
+--- What taking over a string's content would change: { steps, others, price }. Nothing is changed. `others` counts the changed
+--- shipped rules this client does not have, and `price` is true when a list is left out because {price} is no list
+--- (NS.Rules.NameProblem). The chat settings are left out unless `withChat` is set.
 function Share.Plan(data, withChat)
     local plan, map = { steps = {}, others = 0 }, {}
     byName = {}
@@ -691,7 +693,9 @@ function Share.Plan(data, withChat)
             map["name:" .. NEW .. entry.id] = step.name
         end
     end
-    function takeOver.lists(entry) add(planList(entry)) end
+    function takeOver.lists(entry)
+        if NS.Rules.MeansPrice(entry.id) then plan.price = true else add(planList(entry)) end
+    end
     function takeOver.rules(entry)
         local own = {}
         for k, v in pairs(entry) do own[k] = v end

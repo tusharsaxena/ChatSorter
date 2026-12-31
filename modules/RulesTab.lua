@@ -79,7 +79,10 @@ Tab.NameOf = nameOf
 -- The word at a line's right end when there is something to see to, and its color.
 local function stateOf(entry)
     if entry.draft then return L["not saved"], "sem.warn" end
-    if kind == "lists" then return "", "muted" end
+    if kind == "lists" then
+        if NS.Rules.NameProblem(entry.id) then return L["check it"], "sem.statusWarn" end
+        return "", "muted"
+    end
     if NS.Rules.IsStopped(entry.id) then return L["stopped"], "sem.bad" end
     if problemOf(entry.id) then return L["check it"], "sem.statusWarn" end
     return "", "muted"

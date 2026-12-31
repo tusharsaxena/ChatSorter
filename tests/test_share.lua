@@ -410,9 +410,6 @@ test("share_price_needs_no_list", function()
     assertEqual(said(b, s), "New rule: Sample")
     take(b, s)
     assertEqual(#b.Rules.Match(b.Clean.Text("ore 5g")) .. #b.Rules.Match(b.Clean.Text("ore")), "10")
-    -- a list of the player's with that name goes along, as any other does
-    a.Rules.Save("lists", { id = "price", words = { "coin" } })
-    assertEqual(said(fresh(), a.Share.Export()), "New list: price\nNew rule: Sample")
 end)
 
 -- A string written by hand, as somebody could who does not have it checked by an export: the format is in docs/data-flow.md.
@@ -460,6 +457,26 @@ local function assertTooMuch(iNS, data, why)
     assertEqual(read, nil, why)
     assertTrue(err:find("more than Chat Sorter takes over at once") ~= nil, why)
 end
+
+-- red under: a string with a list of that name, which stopped the shipped rules with a price of whoever took it over
+test("share_a_list_called_price_is_left_out", function()
+    local b = fresh(function(S) S.shared.rules[3] = { id = "sold", name = "Sold", when = '"for sale" + {price}', tags = { "ware" } } end)
+    for _, name in ipairs({ "price", " PRICE" }) do
+        local data = assert(b.Share.Read(byHand({ tags = {}, lists = { { id = name, words = { "coin" } }, { id = "mock " .. #name, words = { "moss" } } },
+            rules = { { id = "p1", name = "Moss " .. #name, cond = { any = { { "moss" }, { "{price}" } } }, tags = { "ware" } } } })))
+        local plan = b.Share.Plan(data)
+        assertEqual(plan.price, true, "it is said")
+        assertEqual(#plan.steps, 2, "and is no change")
+        assertEqual(b.Share.Apply(data), 2, "the rest is taken")
+    end
+    assertEqual(b.Rules.Get("lists", "price"), nil)
+    local function hits(line) return #b.Rules.Match(b.Clean.Text(line)) end
+    assertEqual(hits("sample for sale 5g") .. hits("moss 5g") .. hits("moss coin"), "120")
+    assertEqual(b.Share.Plan(assert(b.Share.Read(byHand({ tags = {}, lists = {}, rules = {} })))).price, nil)
+    -- its words cost nothing, since no rule reads them
+    local words = many(1900, function(i) return "mock" .. i end)
+    assertTrue(fresh().Share.Read(byHand({ tags = {}, lists = { { id = "price", words = words } }, rules = rulesOf("Mock", 150, "{price}") })) ~= nil)
+end)
 
 -- red under: a list that counts as the words it is said to have without those put in, a phrase of 120 words that counts as one, and a
 -- list that is removed here and comes back with what it had

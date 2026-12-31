@@ -148,6 +148,7 @@ end
 -- The rules that use a list, by name.
 local function usedBy(id)
     local out = {}
+    if NS.Rules.MeansPrice(id) then return out end      -- an old list of that name, which no rule reads
     for _, rule in ipairs(NS.Rules.All("rules")) do
         local cond, uses = rule.cond, false
         for _, row in ipairs(cond.any or {}) do

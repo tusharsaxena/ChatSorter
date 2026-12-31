@@ -719,7 +719,7 @@ local function readTagWords()
         for _, group in ipairs(rule.cond.any or {}) do
             for _, term in ipairs(group) do
                 local list = NS.RuleText.ListName(term)
-                list = list and (NS.Rules.Get("lists", list) or { words = {} }).words or { term }
+                list = list and (not NS.Rules.MeansPrice(list) and NS.Rules.Get("lists", list) or { words = {} }).words or { term }
                 for _, word in ipairs(list) do
                     local text = NS.Clean.Text(word).text
                     for _, tag in ipairs(rule.tags) do

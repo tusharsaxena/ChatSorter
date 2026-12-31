@@ -342,7 +342,7 @@ end
 function Draft.Problem(d)
     if d.err then return d.err end
     if d.kind == "lists" then
-        return #d.item.words == 0 and L["This list has no words yet."] or nil
+        return NS.Rules.NameProblem(d.item.id, not d.new) or #d.item.words == 0 and L["This list has no words yet."] or nil
     end
     return NS.Rules.ProblemOf(d.item)
 end
@@ -351,8 +351,9 @@ end
 function Draft.Save(d)
     if d.err then return nil, d.err end
     if d.item.name then d.item.name = d.item.name:gsub("|", " "):match("^%s*(.-)%s*$") end      -- no code of the client's
-    if d.new and d.kind == "lists" and NS.Rules.Get("lists", d.item.id) then
-        return nil, L["There is a list with that name already."]
+    if d.new and d.kind == "lists" then
+        local problem = NS.Rules.NameProblem(d.item.id) or NS.Rules.Get("lists", d.item.id) and L["There is a list with that name already."]
+        if problem then return nil, problem end
     end
     local save = d.save or function(item) return NS.Rules.Save(d.kind, item) end
     local id, err = save(d.item)

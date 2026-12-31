@@ -328,6 +328,7 @@ will change is listed and nothing has changed yet. Take it over → it is there.
 
 **RULES-11. A price in a rule.** Client: both. New rule with one word, More, Add a row, then More, Use a word list and tick `price` for the second row → `{price}` stands in the row in the color of a list,
 and its tooltip says any price. Try the word alone in the box under the rule → not caught. Try it with `5g`, `50 silver` and `2g 50s` → caught each time. More, Edit as regex → a sentence says why it stays words.
+More, Word lists, + New list, and call it `Price` → a sentence says that a list cannot have this name, and Save does not save it.
 
 - Result (Retail):
 - Result (WoW Forever):

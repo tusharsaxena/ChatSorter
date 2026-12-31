@@ -680,6 +680,7 @@ L["The floating buttons are back where they started."] = true
 L["The font this addon's text uses, over the skin's own. Empty keeps the skin's."] = true
 L["The game did not take that."] = true
 L["The game has no color picker to open."] = true
+L["The list price is left out: {price} always means any price."] = true
 L["The list %s is empty."] = true
 L["The most tags the stack lists."] = true
 L["The pattern ends in a lone \\. To find a \\, type it twice."] = true
@@ -829,6 +830,7 @@ L["Yell"] = true
 L["You have all of this already."] = true
 L["You have more rules, tags or words than one string can hold, so nothing can be exported."] = true
 L["You have not made or changed anything yet, so there is nothing to export."] = true
+L["You have the rest of this already."] = true
 L["You have unsaved changes to %d of these, and they are lost."] = true
 L["You removed this one. It came with the addon, so it can be put back."] = true
 L["You removed this tag. It came with the addon, so it can be put back. The rules that gave it will give it again."] = true
@@ -881,6 +883,8 @@ L["unknown command '%s'"] = true
 L["until the next one"] = true
 L["v%s slash commands"] = true
 L["words"] = true
+L["{price} always means the price of a message, so a list cannot have this name. Give it another one."] = true
+L["{price} always means the price of a message, so no rule can use this list. Make a new one with another name and remove this one."] = true
 L["{selling} / cheap + {summon} -lf"] = true
 
 -- The metatable answers the key itself; `true` above only documents the key. Replace each `true`

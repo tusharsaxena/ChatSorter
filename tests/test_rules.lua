@@ -214,12 +214,35 @@ test("rules_price_is_a_term", function()
     assertEqual(match(iNS, "sample words 5g"), "b: 5g")
     assertEqual(tried, 1, "the one that asks for ore as well is found by its ore")
     iNS.Rules.Test = real
-    -- a list of the player's with that name counts instead, for as long as it is there
-    iNS.Rules.Save("lists", { id = "Price", words = { "coin" } })
-    assertEqual(match(iNS, "gem coin"), "a: gem, coin; b: coin")
-    assertEqual(match(iNS, "gem 5g"), "c: gem")
-    iNS.Rules.Remove("lists", "price")
-    assertEqual(match(iNS, "gem 5g"), "a: gem, 5g; b: 5g")
+end)
+
+-- red under: a list of that name counting in place of the price, which stopped every shipped rule that asks for one
+test("rules_price_is_no_name_for_a_list", function()
+    local iNS = only({}, { { "a", "gem + {price}" } })
+    local why = "{price} always means the price of a message, so a list cannot have this name. Give it another one."
+    for _, name in ipairs({ "price", "Price", "  PRICE ", "{ price }" }) do
+        local id, err = iNS.Rules.Save("lists", { id = name, words = { "coin" } })
+        assertEqual(id, nil, name)
+        assertEqual(err, why, name)
+    end
+    iNS.Rules.Together(function(all) assertEqual(all.Save("lists", { id = "Price", words = { "coin" } }), nil) end)
+    assertEqual(#iNS.Rules.All("lists"), 0)
+    assertEqual(iNS.Rules.Save("lists", { id = "prices", words = { "coin" } }), "prices", "another name")
+    -- one that an earlier build saved changes nothing, cannot be changed, and can be removed
+    iNS.db.global.content.lists.price = { own = true, words = { "coin" } }
+    iNS.Rules.Save("rules", { name = "Mine", cond = parse("{Price} -coin"), tags = { "sample" } })
+    assertEqual(match(iNS, "gem coin"), "")
+    assertEqual(match(iNS, "gem 5g"), "a: gem, 5g; p1: 5g")
+    assertEqual(iNS.Rules.Problem("a"), nil)
+    assertEqual(iNS.Rules.HasWord("price", "coin"), false)
+    local list = iNS.Rules.Copy("lists", "price")
+    list.words[2] = "money"
+    local id, err = iNS.Rules.Save("lists", list)
+    assertEqual(id, nil)
+    assertTrue(err:find("remove this one", 1, true) ~= nil, "it has no box for another name")
+    assertEqual(iNS.Rules.Remove("lists", "price"), true)
+    assertEqual(iNS.Rules.Get("lists", "price"), nil)
+    assertEqual(match(iNS, "gem 5g"), "a: gem, 5g; p1: 5g")
 end)
 
 test("rules_price_in_a_pattern", function()
