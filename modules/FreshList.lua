@@ -250,10 +250,9 @@ local function watch(on)
 end
 
 --- The mouse came on `on`: open the list there. `with`: { tags (whether it has the chips), ads (how many, 0 for none),
---- place ("under", in the middle, or "center", toward the middle of the screen) }. Not while the addon is off, nor beside the open notification
---- list, which the mouse may cross the ring to get to.
+--- place ("under", in the middle, or "center", toward the middle of the screen) }. Not while the addon is off.
 function List.Enter(on, with)
-    if NS.IsStoodDown() or NS.NotifyList.IsShown() then return end
+    if NS.IsStoodDown() then return end
     if anchor and anchor ~= on then List.Close() end
     stay()
     frame = frame or build()

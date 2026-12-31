@@ -101,11 +101,12 @@ end
 Float.Register("ring", {
     build = build, layout = layout, colors = colors, paint = paint, placeDots = placeDots,
     click = Float.ToggleBoard,
+    -- Not beside the open notification list, which the mouse may cross the ring to get to.
     hover = function(f, on)
         local ads = Float.Config("ring").peek
         if not on then
             NS.FreshList.Leave(f)
-        elseif ads > 0 then
+        elseif ads > 0 and not NS.NotifyList.IsShown() then
             NS.FreshList.Enter(f, { tags = true, ads = ads, place = "under" })
         end
     end,

@@ -497,7 +497,7 @@ alerts that have something new, each in its color. With nothing new it says `0 n
 - **Letters** are characters, not bytes, and are counted in the ad alone, without the name and the dots. The ad is in plain words (`NS.Fresh.Words`), so the only color codes are the addon's: the
   skin's heading color for a name, a tag's for its name and a kind's for an alert.
 - **The list** is the ring's (`NS.FreshList`), toward the middle of the screen, with the tags, the ads or both. The object has `OnEnter` and `OnLeave` and no `OnTooltipShow`, or some
-  bars would show two. A bar that ignores `OnEnter` shows no list.
+  bars would show two. A bar that ignores `OnEnter` shows no list. It opens while the notification list is open too, where the ring's does not.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen. In the view of the latest ad it opens on the ad that the title says. Shift and a left click go to
 the next view. A right click opens a menu with the views, what the list shows and Settings. While the addon is off a click does what one on the minimap button does: the settings, or its menu.

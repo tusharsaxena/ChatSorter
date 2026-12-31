@@ -20,6 +20,7 @@ family: `core/Compat.lua` and, for chat, `core/CompatChat.lua` (compat).
 | `IsSecret(value)` | whether the value is a 12.0 secret | LibKa0s-Compat-1.0, else `issecretvalue` |
 | `Locale` | the locale of the client's own language; nil when it cannot be asked | `GetLocale` |
 | `InCombatLockdown` | the combat lockdown | the client; no when the API is absent |
+| `IsShiftKeyDown` | whether a Shift key is held | the client; no when the API is absent |
 | `IsInInstance`, `IsInGroup` | where the player is, for the simulator's refusals | the client; no when absent |
 | `ImportSlashCommands` (`core/CompatChat.lua`) | has the client file every waiting slash command; whether it could | `ChatFrameUtil.ImportAllListsToHash`, the same on both clients |
 | `Resolve(name)` | a global or one member of a table, nil when absent | the client |

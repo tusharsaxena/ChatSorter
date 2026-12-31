@@ -293,6 +293,16 @@ test("broker: the list by what is set", function()
     assertEqual(iNS.FreshList.Frame().hint:GetText(), "Nothing new")
 end)
 
+test("broker: its list opens beside the notification list too", function()
+    local iNS, w = fresh()
+    iNS.NotifyList.Show()
+    assertTrue(iNS.NotifyList.IsShown())
+    -- red under: the ring's refusal, made for its alert dots, holding for every bar
+    w.enter()
+    assertTrue(iNS.FreshList.IsOpen(w.bar))
+    assertTrue(iNS.NotifyList.IsShown())
+end)
+
 test("broker: off with the addon and back", function()
     local iNS, w, m = fresh()
     w.say("sampleware 2g")
