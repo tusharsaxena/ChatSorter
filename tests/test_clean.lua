@@ -84,9 +84,17 @@ test("clean: a price with spaces, dots or a comma in it", function()
         -- two numbers, not one
         { "sword x20 200g", "200g" }, { "boost lvl 60 100g", "100g" }, { "boost 1 to 60 100g", "100g" }, { "boost 1-60 100g", "100g" },
         { "20 stacks 200g", "200g" }, { "1 60 100g", "100g" }, { "ore 20 20g", "20g" }, { "ports 1,2,3g", "3g" }, { "sword 0 500g", "500g" },
+        -- 000 is no number of its own, whatever stands in front
+        { "offers up to 20 000g", "20000g" }, { "robe down to 20 000g", "20000g" }, { "wts 5 x 20 000g", "20000g" }, { "offers up to 1 500 000g", "1500000g" },
+        { "lvl 60 100 000g", "100000g" }, { "boost 1 to 60 500 000g", "500000g" }, { "offers 10-20 000g", "20000g" }, { "robe to 2.500.000g", "2500000g" },
+        { "robe,20 000g", "20000g" }, { "robe,20 500g", "20500g" },
+        -- a key's level or a count before a price in k
+        { "wts key 10 500k", "500k" }, { "wts key 12 100k and 13 150k", "100k" }, { "wts 2 200k", "200k" }, { "wts sample 1,2,3 500g", "500g" },
+        { "wts sample 1.2.3 500g", "500g" },
     }, price)
     -- the words agree with the price, so a rule or a search finds it
     assertEqual(text("WTS sword 20 000g or 2.500.000 gold, 1,5g"), "wts sword 20000g or 2500000 gold 1.5g")
+    assertEqual(text("wts key 10 500k"), "wts key 10 500k")
     assertEqual(text("LF 2 300 raiders, version 1.234"), "lf 2 300 raiders version 1.234")
 end)
 

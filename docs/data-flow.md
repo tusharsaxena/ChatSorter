@@ -493,7 +493,8 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
 3. Lower case, for accented Latin and Cyrillic letters too. Typographic marks, symbols and emoji become
    spaces, and characters of no width vanish. Any other letter is kept as written.
 4. Numbers lose their thousands commas. In an amount of gold the spaces and dots between thousands go too, and `1,5g` becomes `1.5g`: `20 000g` and
-   `2.500.000g` are one number. Not after `lvl`, `level`, `to` or `x`, nor when another number, a `-` or a `/` stands before it, and `1.500k` keeps its dot.
+   `2.500.000g` are one number. A space stays after `lvl`, `level`, `to` or `x`, when another number, a `-` or a `/` stands before it (`1,2,3 500g`), and before a `k`
+   (`key 10 500k`). `000` is never a number of its own, so `up to 20 000g` and `20 000k` are one all the same. `1.500k` keeps its dot.
    `20 200g` for twenty things cannot be told from a price of 20,200.
 5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`, also as `2g 50s`. A `k` before a rating word such
    as `rio`, `score` or `gs` is not money.

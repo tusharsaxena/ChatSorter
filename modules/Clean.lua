@@ -104,7 +104,7 @@ local UNITS = { g = "g", gold = "g", k = "k", kg = "k", silver = "s" }
 local COUNTS = { lvl = true, level = true, lv = true, ilvl = true, to = true, x = true }
 
 -- "20 000" and "2.500.000" without what stands between the thousands, or nil when that is not what they are. One dot
--- before a k is for decimals.
+-- before a k is for decimals, and a space stands there only before "000k": "key 10 500k" is a key and its price.
 local function joined(run, sep, kind)
     local head, tail, groups = run, "", 0
     while true do
@@ -113,8 +113,17 @@ local function joined(run, sep, kind)
         head, tail, groups = rest, group .. tail, groups + 1
     end
     if groups == 0 or not head:find("^[1-9]%d?%d?$") then return nil end
-    if sep == "%." and kind == "k" and groups == 1 then return nil end
+    if kind == "k" and (sep == "%." and groups == 1 or sep == " " and not tail:find("000$")) then return nil end
     return head .. tail
+end
+
+-- A group that begins with 0, as in "20 000g", is never a number of its own, so what stands before the amount cannot part it. After a
+-- count the first number may still be the count's: "1 to 60 500 000g", but not "up to 1 500 000g".
+local function afterCount(run, kind)
+    if not run:find(" 0%d%d") then return nil end
+    local first, rest = run:match("^(%d%d+) ([1-9].*)$")
+    if first then return first .. " " .. (joined(rest, " ", kind) or rest) end
+    return joined(run, " ", kind)
 end
 
 -- The spaces or dots between the thousands of an amount of gold.
@@ -122,9 +131,12 @@ local function joinThousands(s)
     if not s:find("%d[ .]%d%d%d ?[gk]") then return s end
     return (s:gsub("()(%d[%d .]*%d)( ?)([a-z]+)", function(at, run, gap, unit)
         local kind = UNITS[unit]
-        if not kind or kind == "s" or at > 1 and s:find("^[a-z0-9.+/\128-\255-]", at - 1) then return nil end
-        if COUNTS[s:sub(1, at - 1):match("([a-z]+)[ .:]*$") or ""] then return nil end
-        local number = joined(run, " ", kind) or joined(run, "%.", kind)
+        local before = s:sub(math.max(1, at - 2), at - 1)
+        if not kind or kind == "s" or before:find("[a-z0-9\128-\255]$") then return nil end
+        -- one of several numbers in a row: "1-60 100g", "1,2,3 500g"
+        if (before:find("[+/-]$") or before:find("%d[.,]$")) and not run:find("[ .]0%d%d") then return nil end
+        local isCounted = COUNTS[s:sub(1, at - 1):match("([a-z]+)[ .:]*$") or ""]
+        local number = isCounted and afterCount(run, kind) or not isCounted and joined(run, " ", kind) or joined(run, "%.", kind)
         return number and number .. gap .. unit
     end))
 end
