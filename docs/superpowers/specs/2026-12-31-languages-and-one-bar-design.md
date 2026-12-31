@@ -18,6 +18,7 @@ Status: approved by the owner on 2026-12-31. Four parts. Parts 3 and 4 and *Deci
 | Rules for what other addons print | In one list with the players' rules, each saying whose lines it looks at |
 | What comes ready-made for them | Three rules: all of it (Hide), errors (Show), startup lines (Hide) |
 | Old settings | Not released yet, so no migration and no old default kept. The owner resets the profile |
+| Found in the review of part 1 | Words the sender typed beside a link must reach the share by themselves too. A letter counts to the three only beside another one, so a text face is left alone |
 | A second broker object, which launcher-§1 forbids | An accepted deviation, with a row in `docs/ARCHITECTURE.md` |
 
 The mockups are the deck "Chat Sorter floating buttons", slides 17 to 26.

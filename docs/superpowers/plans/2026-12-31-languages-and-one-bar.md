@@ -189,3 +189,4 @@ This run made: the branches `feat/2026-12-31-languages-one-bar`, `build/2026-12-
 | Checkpoint | When | At | Gate |
 |---|---|---|---|
 | Plan | 2026-12-31 | this commit | green |
+| M1: CS-L1 to CS-L3, CS-B1 to CS-B3, both reviewed and fixed | 2026-12-31 | the merge CS-M1 | 738 passed, 0 failed, 1 skipped on both clients; luacheck 0/0; perf 0 over |
