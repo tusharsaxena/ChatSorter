@@ -53,7 +53,7 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
 -- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
--- for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what addons print (CS-R1). A figure that has to
+-- for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what addons print (CS-R1). The Rules tab's first opening grew by *Look at* and the strip of addons (CS-R2). A figure that has to
 -- grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -132,7 +132,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1650000, api = 572 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1711500, api = 605 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)

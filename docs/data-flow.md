@@ -113,7 +113,8 @@ Choices the spec left open:
 - Ads sorted by side come as offers, wanted, neither; those with neither stay last when it is turned round.
 - The board once had a second, small size. The owner had it removed (2026-12-30). `window.layout` and `window.compact`, where a profile still has them, are not read.
 - An ad keeps at least one tag. Without one no filter could find it.
-- Tags, muting and the rest are for players. An addon's line can only have its tags changed.
+- Whisper, invite and mute are for players. An addon's line has *Test*, *Change tags* and, in its menu, *Make a rule*: a new rule for that addon with words of the line
+  (`NS.RuleFrom.Line`, [The chat menu](#the-chat-menu)).
 - An ad without a price comes last whichever way the prices are sorted.
 
 ## The Rules tab
@@ -122,12 +123,18 @@ Choices the spec left open:
 `modules/RuleMenu.lua` is what stands under *More*, and `modules/RuleDraft.lua` holds what the player is changing.
 
 **The lines at the left** have a rule's color and its name. The color is that of the first tag it gives, in a square that is also the rule's switch;
-an empty square is off. A word stands at a line's end only when the rule is `not saved`, `stopped` or has something to check. *+ New rule* is at the bottom.
+an empty square is off. A word stands at a line's end when the rule is `not saved`, `stopped` or has something to check; else a rule for addon lines has `addons` there. *+ New rule* is at the bottom.
 A line for the suggestions stands on top while there are some or their page is open. It never comes or goes while the mouse is on the list, which would move a
 switch under it.
 
-**The rule reads as a sentence**: *If it says any of*, *and any of*, *but not*, *and it is* (the side), *then tag it*, and *but only in* when it is kept to some
+**The rule reads as a sentence**: *Look at* (players or other addons), *If it says any of*, *and any of*, *but not*, *and it is* (the side), *then tag it*, and *but only in* when it is kept to some
 channels. *Save* and *Undo* are there once something changed.
+
+**A rule for other addons** reads *Look at*, *from* (any addon, or those picked), *and says any of*, *but not*, *then tag it*. Without a word it takes every line,
+and the empty first row says *Any words*. It has no side, no channels and no *Alert me*, which are about what players say; `=offer` in its text is an error.
+The menu of addons lists those that are loaded, those with lines on the board and those the rule names, installed or not.
+More than twenty are split into menus of twenty, since a menu does not scroll. Changing whose lines a rule looks at (`NS.Draft.SetSource`) takes out what the other kind
+has not. The draft keeps it, so changing back brings it back, as *Undo* does. A rule for players without a word matches nothing and is not saved.
 
 **Under More** is the rest: the rule as text or as regex, another row, a word list for one of the rows, the channels, *Alert me*, *Rename*, *Reset to
 default*, *Remove rule*; and under a line *Put back* with what came with the addon and was removed, the word lists, the suggestions, import and export. A row that cannot be used
@@ -154,15 +161,16 @@ with a name that is taken is refused.
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
 rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
 looked at; a rule kept to some channels says so. When the open rule is for addon lines, the message is taken as one that the first addon it names printed, or any addon
-when it names none; only the addon rules are asked, and the language filter is not. It files nothing and counts no slow pattern against a rule, but says when the open rule's
-pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
-prints has its tag from no rule, so there is no *Test* on it. When the language filter catches the message, that has a line of its own and counts for what chat does.
+when it names none; only the addon rules are asked, and the language filter is not. A line that came from an addon's row on the board is tried as that addon's, when the rule
+looks at it, until something else is typed. It files nothing and counts no slow pattern against a rule, but says when the open rule's
+pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad or an addon's line puts it there as it was said, links and all. The rule that is
+open stays open when it looks at such lines; else the first that matches opens. When the language filter catches the message, that has a line of its own and counts for what chat does.
 
 **What is wrong with a rule** stands on its line (`stopped`, `check it`) and under the sentence. The footer says how many rules are on, how many
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
 so the tab draws half a second later, and only while it is on the screen.
 
-**For other parts.** `NS.RulesTab.TryMessage(raw)` opens the tab with a message in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+**For other parts.** `NS.RulesTab.TryMessage(raw, addon)` opens the tab with a message, or a line of that addon's, in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
 rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it. `OpenPage(name)` and `OpenRule(id)` open a page or a rule.
 
 Choices the second round left open:
@@ -223,7 +231,8 @@ update ships. When there is no number between the two, all tags are numbered ane
 old one back.
 
 **Other addons** (the switch over the table) lists `NS.AddonLines.List()`, each addon with *Hide* or *Show*. A sentence over the list says what those do at the
-moment: that they are on the board only, that the Addons tag shows them all, or that the tag was removed.
+moment: that the rules for other addons decide and *Show* counts as one more tag set to Show, that the Addons tag is itself set to Show, or that the tag was removed.
+The rules that give the Addons tag are named beside it, as any tag's are.
 
 **Languages** (`modules/LanguagePane.lua`) has the settings of [the language filter](#judging-a-message): a slider for the share of the letters, 10% to 100% in steps
 of 5, and a switch for each script with how many ads on the board are in it (`NS.Store.ScriptCounts`). A sentence at the top names the tag, and says so when
@@ -276,6 +285,9 @@ one learning would guess when a single tag fits best. Without one the page says 
 **No player's name becomes a condition**: not the sender's, the player's own, one in a player's link, one of those who spoke lately, or the one after `whisper`, `pst` and the like. When only names are left
 there is no *Filter*. On WoW Forever each word of a two-word name counts, also alone, unless it is in a word list or part of an item's name in a link. After `whisper` a realm joined with a hyphen goes with the name, and
 on WoW Forever so does the next word, unless a comma or the like is between or only the first of the two has a capital (`pst Mocka gems`). A name of someone who has not spoken, in the middle of a sentence, cannot be told from any other word; the player sees the words before saving.
+
+**From an addon's line** on the board, *Make a rule* picks the words the same way (`NS.RuleFrom.Line`), without the addon's own name and without a side, and names the addon. It fills in no
+tag: *Everything addons print* has caught the line already, and one more rule with that tag would change nothing. A line with nothing to look for makes a rule for all the addon prints.
 
 **Mute** opens the Muted tab with the name in its box, with the realm on Retail. Nobody is muted until the button there is pressed. A muted player has *Unmute*, which works at once. A Battle.net friend's
 name is hidden from addons, so the character they are on is used; without one there are no entries.

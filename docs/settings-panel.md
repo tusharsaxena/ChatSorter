@@ -63,6 +63,8 @@ settings, and says so.
   Notifications page's does not.
 - The language filter's switches and share are set on the window's Tags tab, under *Languages*, beside the number of ads each script has. The Chat page
   does not draw them, though its Defaults resets them.
+- What chat does with other addons' lines has no page here. The rules for them are on the window's Rules tab, among those for players, and *Hide* or *Show* for one
+  addon is on the Tags tab under *Other addons*.
 - A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.
 - A channel added by name starts as the opposite of Player channels: that is what one is added for.
 - Never hidden is three switches and no list of names. Whoever is known in two ways stays in chat while either is ticked. Your own messages, and a

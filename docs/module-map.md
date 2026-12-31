@@ -51,7 +51,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Share.lua` | `NS.Share`: rules, tags and lists as one string, reading one, and what it would change |
 | `modules/RuleDraft.lua` | `NS.Draft`: the rules and lists being edited, before they are saved |
 | `modules/RulesTab.lua` | `NS.RulesTab`: the Rules tab's list, what is open, and what its buttons do |
-| `modules/RuleMenu.lua` | `NS.RuleMenu`: what is under *More* on the Rules tab, and the menus of a rule's tags and channels |
+| `modules/RuleMenu.lua` | `NS.RuleMenu`: what is under *More* on the Rules tab, and the menus of a rule's tags, channels and addons |
 | `modules/RuleEditor.lua` | the open rule as a sentence, as text or as a pattern, or the open list, and the tester under a rule |
 | `modules/Suggest.lua` | `NS.Suggest`: the suggestions page, its answers and the never list |
 | `modules/ShareView.lua` | the export and import pages |
@@ -59,7 +59,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
 | `modules/LanguagePane.lua` | the Tags tab's Languages view: the scripts the language filter looks for, and the share of the letters it asks for |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
-| `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message |
+| `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message, or from one line an addon printed |
 | `modules/ChatMenu.lua` | `NS.ChatMenu`: *Filter* and *Mute* in the menu of a player's name in chat |
 | `modules/Notify.lua` | `NS.Notify`: what the player is told about, how much of it is new, and where each line leads |
 | `modules/NotifyDots.lua` | `NS.NotifyDots`: the dots on the minimap button |

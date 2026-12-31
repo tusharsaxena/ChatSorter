@@ -465,8 +465,14 @@ function Board.OpenCard(row)
     end
 end
 
---- See on the Rules tab which rules match the row's message, and why. What an addon prints has its tag from no rule.
-function Board.Test(row) NS.RulesTab.TryMessage(row.raw) end
+--- See on the Rules tab which rules match the row's message, and why.
+function Board.Test(row) NS.RulesTab.TryMessage(row.raw, row.addon) end
+
+--- Open a new rule for lines like this one of an addon's, with the addon and the words filled in. Nothing is saved.
+function Board.MakeRule(row)
+    NS.Debug("UI", "board: a new rule from row %d", row.id)
+    NS.RulesTab.NewFromMessage(row.raw, nil, NS.RuleFrom.Line(row.raw, row.addon), row.addon)
+end
 
 --- Mute the row's player, for good or with `brief` for this session.
 function Board.Mute(row, brief)
@@ -528,7 +534,8 @@ function Board.MenuRows(row)
         add("invite", L["Invite"], function() Board.Invite(row) end)
         if Compat.HasPlayerCard() then add("betterwho", L["Better Who"], function() Board.OpenCard(row) end) end
     end
-    if isPlayer then add("test", L["Test"], function() Board.Test(row) end) end
+    add("test", L["Test"], function() Board.Test(row) end)
+    if row.addon then add("rule", L["Make a rule"], function() Board.MakeRule(row) end) end
     rows[#rows + 1] = { value = "tags", label = L["Change tags"], submenu = Board.TagRows(row.id) }
     if isPlayer then rows[#rows + 1] = { value = "mute", label = L["Mute"], submenu = Board.MuteRows(row) } end
     return rows

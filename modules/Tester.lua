@@ -31,16 +31,26 @@ local function tagsOf(matches, script)
     return tags
 end
 
+--- The addon a rule for addon lines is tried as: the one that printed the line when the rule looks at it, else the first the rule
+--- names; nil for any.
+function Tester.PrinterOf(rule, addon)
+    local named = rule.addons or {}
+    if #named == 0 then return addon end
+    for _, name in ipairs(named) do if name == addon then return addon end end
+    return named[1]
+end
+
 --- Try a message against every rule that is on, and against `edited` in place of its saved form. Answers
 --- { empty, matches = { { rule, why, edited, off } }, slow (true when that rule's pattern ran into the step limit),
 ---   partly (true when another pattern was too slow, so a rule may be missing), script (the one the language filter
 ---   catches it for, a key of NS.Script.KEYS, or nil), addon, tags, show }.
 --- `off` is a match that does not count because the rule is off or has no tag; `show` is the chat setting that wins, nil
 --- when no tag is given. A rule's own channels are not looked at. When `edited` is for addon lines, the message is one that the
---- first addon it names (`addon`) printed, or any addon when it names none, and only the rules for those are asked.
-function Tester.Explain(raw, edited)
+--- first addon it names (`addon`) printed, or any addon when it names none, and only the rules for those are asked. `from` is the addon
+--- that did print it, when that is known (PrinterOf).
+function Tester.Explain(raw, edited, from)
     local c, printed = NS.Clean.Text(raw), edited ~= nil and edited.source == "addon"
-    local out = { empty = #c.words == 0, matches = {}, tags = {}, addon = printed and edited.addons and edited.addons[1] or nil }
+    local out = { empty = #c.words == 0, matches = {}, tags = {}, addon = printed and Tester.PrinterOf(edited, from) or nil }
     if out.empty then return out end
     local ask = printed and NS.Rules.MatchAddon or NS.Rules.Match
     local hits, partly = ask(c, out.addon, true)
@@ -56,11 +66,13 @@ function Tester.Explain(raw, edited)
 end
 
 --- The names of the rules that are on and catch a message said in this channel, in the rules' order; without a channel the
---- rules' own are not looked at. Last the language filter, when it does too.
-function Tester.CaughtBy(raw, channel)
-    local out = {}
-    for i, hit in ipairs((NS.Rules.Match(NS.Clean.Text(raw), channel, true))) do out[i] = hit.rule.name end
-    if NS.Judge.ScriptOf(raw) then out[#out + 1] = L["the language filter"] end
+--- rules' own are not looked at. Last the language filter, when it does too. With `addon` the same for a line that addon printed, of
+--- the rules for those.
+function Tester.CaughtBy(raw, channel, addon)
+    local out, c = {}, NS.Clean.Text(raw)
+    local hits = addon and NS.Rules.MatchAddon(c, addon, true) or NS.Rules.Match(c, channel, true)
+    for i, hit in ipairs(hits) do out[i] = hit.rule.name end
+    if not addon and NS.Judge.ScriptOf(raw) then out[#out + 1] = L["the language filter"] end
     return out
 end
 

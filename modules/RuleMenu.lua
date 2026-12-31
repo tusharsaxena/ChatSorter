@@ -1,6 +1,6 @@
-local _, NS = ...
+local ownName, NS = ...
 -- modules/RuleMenu.lua — NS.RuleMenu, what is under More on the Rules tab: everything about a rule or a list that is rarely
--- needed, and under a line the pages and lists beside the rules. It also has the menus of the rule's tags and channels.
+-- needed, and under a line the pages and lists beside the rules. It also has the menus of the rule's tags, channels and addons.
 --
 -- LOAD ORDER. After modules/RulesTab.lua and modules/RuleDraft.lua, which it takes at FILE SCOPE.
 local Menu = {}
@@ -9,8 +9,14 @@ NS.RuleMenu = Menu
 local Tab, Draft = NS.RulesTab, NS.Draft
 local L = NS.L
 
---- What each part of the rule's sentence begins with.
-Menu.CAPTIONS = { first = L["If it says any of"], more = L["and any of"], none = L["but not"] }
+-- What each part of the rule's sentence begins with, `addon` in place of `first` after the addons it looks at.
+local CAPTIONS = { first = L["If it says any of"], addon = L["and says any of"], more = L["and any of"], none = L["but not"] }
+
+--- What a row of words begins with: `row` is its number or "none".
+function Menu.CaptionOf(d, row)
+    if row == "none" then return CAPTIONS.none end
+    return row > 1 and CAPTIONS.more or d.item.source and CAPTIONS.addon or CAPTIONS.first
+end
 
 -- A row that changes the open draft; `fn(d)` as for Tab.Do.
 local function doing(fn) return function() Tab.Do(fn) end end
@@ -44,18 +50,18 @@ end
 -- Which part of the sentence the list goes to. Two that begin alike are told apart by their first word.
 local function partRows(d)
     local out = {}
-    local function part(row, caption)
-        local word = Draft.Row(d, row)[1]
+    local function part(row)
+        local word, caption = Draft.Row(d, row)[1], Menu.CaptionOf(d, row)
         out[#out + 1] = { value = row, label = word and ("%s %s"):format(caption, word) or caption, submenu = listRows(row) }
     end
     if d.view == "builder" then
-        for i = 1, Draft.Rows(d) do part(i, i == 1 and Menu.CAPTIONS.first or Menu.CAPTIONS.more) end
+        for i = 1, Draft.Rows(d) do part(i) end
     end
-    part("none", Menu.CAPTIONS.none)
+    part("none")
     return out
 end
 
--- ── tags and channels ───────────────────────────────────────────────────────────────────────
+-- ── tags, channels and addons ───────────────────────────────────────────────────────────────
 
 --- The tags as ticks, the one that is still to be made first.
 function Menu.TagRows()
@@ -76,9 +82,10 @@ function Menu.TagRows()
     return out
 end
 
-local function countsIn(key)
+-- Whether a value stands in a list of the open rule's, its channels or its addons.
+local function holds(field, value)
     local d = Tab.Current()
-    for _, k in ipairs(d and d.item.channels or {}) do if k == key then return true end end
+    for _, v in ipairs(d and d.item[field] or {}) do if v == value then return true end end
     return false
 end
 
@@ -94,8 +101,51 @@ function Menu.ChannelRows()
         onClick = doing(function(now) Draft.FlipChannel(now, nil) return true end) } }
     for _, key in ipairs(NS.Board.ChannelKeys(d.item.channels)) do
         out[#out + 1] = { value = key, label = NS.Board.ChannelNames({ key }), keepOpen = true,
-            selected = function() return countsIn(key) end,
+            selected = function() return holds("channels", key) end,
             onClick = doing(function(now) Draft.FlipChannel(now, key) return true end) }
+    end
+    return out
+end
+
+--- The most addons one menu lists by itself; more go into menus of so many each, since a menu does not scroll.
+Menu.MOST = 20
+
+-- The folders of the addons that are loaded, of those with lines on the board and of those the rule names, by name.
+local function addonNames(d)
+    local out, has = {}, { [ownName] = true }
+    local function take(name)
+        if name and not has[name] then out[#out + 1], has[name] = name, true end
+    end
+    for _, addon in ipairs(NS.Compat.LoadedAddOns()) do take(addon.name) end
+    for name in pairs(NS.Store.Addons()) do take(name) end
+    for _, name in ipairs(d.item.addons or {}) do take(name) end
+    table.sort(out, function(a, b)
+        local x, y = a:lower(), b:lower()
+        if x ~= y then return x < y end
+        return a < b
+    end)
+    return out
+end
+
+--- The addons as ticks, any of them first.
+function Menu.AddonRows()
+    local d = Tab.Current()
+    if not d then return {} end
+    local out = { { value = "any", label = L["Any addon"], radio = true, keepOpen = true,
+        selected = function()
+            local now = Tab.Current()
+            return now ~= nil and now.item.addons == nil
+        end,
+        onClick = doing(function(now) Draft.FlipAddon(now, nil) return true end) } }
+    local names, into = addonNames(d), out
+    for i, name in ipairs(names) do
+        if #names > Menu.MOST and i % Menu.MOST == 1 then
+            into = {}
+            out[#out + 1] = { value = i, label = L["%s to %s"]:format(name, names[math.min(i + Menu.MOST - 1, #names)]), submenu = into }
+        end
+        into[#into + 1] = { value = name, label = name, keepOpen = true,
+            selected = function() return holds("addons", name) end,
+            onClick = doing(function(now) Draft.FlipAddon(now, name) return true end) }
     end
     return out
 end
@@ -128,6 +178,16 @@ local function rename()
     if p then p.name:SetFocus() end
 end
 
+-- What only a rule for players has: channels, and an alert.
+local function playerRows(out, d)
+    out[#out + 1] = { value = "where", label = L["Only in some channels"], submenu = Menu.ChannelRows(), tooltip = L["The channels this rule looks at."] }
+    local id = d.item.id
+    out[#out + 1] = { value = "alert", label = L["Alert me"], keepOpen = true, disabled = d.new ~= nil,
+        tooltip = L["Tell me about ads this rule matches. It works at once, for a rule that is saved."],
+        selected = function() return id ~= nil and NS.Judge.RuleAlert(id) == true end,
+        onClick = function() NS.Judge.SetRuleAlert(id, not NS.Judge.RuleAlert(id)) end }
+end
+
 local function ruleRows(out, d)
     for _, view in ipairs(VIEWS) do
         if view[1] ~= d.view then
@@ -142,12 +202,7 @@ local function ruleRows(out, d)
         out[#out + 1] = { value = "list", label = L["Use a word list"], submenu = partRows(d),
             tooltip = L["Add a ready-made list, with short names and misspellings in it."] }
     end
-    out[#out + 1] = { value = "where", label = L["Only in some channels"], submenu = Menu.ChannelRows(), tooltip = L["The channels this rule looks at."] }
-    local id = d.item.id
-    out[#out + 1] = { value = "alert", label = L["Alert me"], keepOpen = true, disabled = d.new ~= nil,
-        tooltip = L["Tell me about ads this rule matches. It works at once, for a rule that is saved."],
-        selected = function() return id ~= nil and NS.Judge.RuleAlert(id) == true end,
-        onClick = function() NS.Judge.SetRuleAlert(id, not NS.Judge.RuleAlert(id)) end }
+    if not d.item.source then playerRows(out, d) end
     if not (d.new or d.naming) then
         out[#out + 1] = { value = "rename", label = L["Rename"], tooltip = L["Give this rule another name."], onClick = rename }
     end
@@ -206,3 +261,4 @@ end
 function Menu.Open(button) NS.ContextMenu(button, Menu.Rows()) end
 function Menu.OpenTags(button) NS.ContextMenu(button, Menu.TagRows()) end
 function Menu.OpenChannels(button) NS.ContextMenu(button, Menu.ChannelRows()) end
+function Menu.OpenAddons(button) NS.ContextMenu(button, Menu.AddonRows()) end
