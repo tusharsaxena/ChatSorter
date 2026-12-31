@@ -296,8 +296,9 @@ like them. Each tag's chat setting goes in when ticked, and is taken over only w
 newer one is refused.
 
 **Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited: 2,000 entries, 500 of them tags, and no id twice. So is what its rules cost to build into
-the index (`MAX_WORK` in `modules/Share.lua`): 200,000 characters of patterns, where a class or a repeated character counts as twenty more, and each time a rule names a list its words count too, also for the rules
-that are here. Every field is checked, a pattern has to compile or be empty, a
+the index (`MAX_WORK` in `modules/Share.lua`): 200,000 characters of patterns, where a class or a repeated character counts as twenty more. A word or a phrase of a rule costs as many
+as it has words, and so does each one of a list whenever a rule names that list: the words of the string, those it puts in and those that are here, also when the list is removed here. Together with
+the rules that stay here it may be 300,000 (`MAX_WORK_HERE`), so that several strings cannot do what one may not. Every field is checked, a pattern has to compile or be empty, a
 color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
 
 **A string that is given out can be read.** `NS.Rules.Save` refuses a name or a word of more than 500 bytes (`NS.Rules.MAX_TEXT`), which is what a string takes,

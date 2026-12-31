@@ -386,7 +386,7 @@ test("share_too_costly_for_one_string", function()
     local words = {}
     for i = 1, 1900 do words[i] = "mock" .. i end
     local function rules(iNS)
-        saveMany(iNS, "rules", 150, function(i) return { name = "Sample " .. i, cond = iNS.RuleText.Parse("{Mock} + sample" .. i), tags = { "ware" } } end)
+        saveMany(iNS, "rules", 170, function(i) return { name = "Sample " .. i, cond = iNS.RuleText.Parse("{Mock} + sample" .. i), tags = { "ware" } } end)
     end
     a = fresh()
     a.Rules.Save("lists", { id = "mock", words = words })
@@ -401,6 +401,93 @@ test("share_too_costly_for_one_string", function()
     assertEqual(data, nil)
     assertTrue(err:find("more than Chat Sorter takes over at once") ~= nil)
     assertTrue(fresh().Share.Read(s) ~= nil, "where no rule names it that is no matter")
+end)
+
+-- A string written by hand, as somebody could who does not have it checked by an export: the format is in docs/data-flow.md.
+local function byHand(data)
+    local out = {}
+    local function write(v)
+        if type(v) == "table" then
+            out[#out + 1] = "{"
+            for k, x in pairs(v) do write(k) write(x) end
+            out[#out + 1] = "}"
+        elseif type(v) == "string" then
+            out[#out + 1] = "s" .. #v .. ":" .. v
+        else
+            out[#out + 1] = type(v) == "number" and "n" .. v .. ";" or v and "T" or "F"
+        end
+    end
+    write(data)
+    local text, a, b = table.concat(out), 1, 0
+    for i = 1, #text do a = (a + text:byte(i)) % 65521 b = (b + a) % 65521 end
+    local LETTERS, letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", {}
+    for i = 1, #text, 3 do
+        local x, y, z = text:byte(i, i + 2)
+        local n = x * 65536 + (y or 0) * 256 + (z or 0)
+        for k = 1, z and 4 or y and 3 or 2 do
+            local v = math.floor(n / 64 ^ (4 - k)) % 64 + 1
+            letters[#letters + 1] = LETTERS:sub(v, v)
+        end
+    end
+    return ("!ChatSorter:1!%04x%04x!"):format(b, a) .. table.concat(letters)
+end
+
+local function many(n, make)
+    local out = {}
+    for i = 1, n do out[i] = make(i) end
+    return out
+end
+
+-- `n` rules as a string has them, named after `who`, with these words to look for and to leave out.
+local function rulesOf(who, n, any, none)
+    return many(n, function(i) return { id = "p" .. i, name = who .. " " .. i, cond = { any = { { any } }, none = none }, tags = { "ware" } } end)
+end
+
+local function assertTooMuch(iNS, data, why)
+    local read, err = iNS.Share.Read(byHand(data))
+    assertEqual(read, nil, why)
+    assertTrue(err:find("more than Chat Sorter takes over at once") ~= nil, why)
+end
+
+-- red under: a list that counts as the words it is said to have without those put in, a phrase of 120 words that counts as one, and a
+-- list that is removed here and comes back with what it had
+test("share_counts_every_word_of_a_list", function()
+    local two = fresh().Share.Read(byHand({ tags = {}, lists = { { id = "mock", words = { "a b", "c" } } }, rules = rulesOf("Mock", 2, "{mock}") }))
+    assertEqual(#two.rules .. " " .. #two.lists[1].words, "2 2", "a string of the usual size is read")
+    local words = many(1900, function(i) return "mock" .. i end)
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "summon", shipped = true, words = { "x" }, add = words } }, rules = rulesOf("Mock", 150, "{summon}") }, "words put in")
+    local phrases = many(200, function(i) return i .. (" a b"):rep(60) end)
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "mock", words = phrases } }, rules = rulesOf("Mock", 50, "{mock}") }, "long phrases")
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "mock", words = words } }, rules = rulesOf("Mock", 150, "a", { "{mock}" }) }, "words to leave out")
+    local gone = fresh(function(S) S.shared.lists[1].words = words end)
+    gone.Rules.Remove("lists", "selling")
+    assertTooMuch(gone, { tags = {}, lists = { { id = "selling", shipped = true, words = { "x" }, add = { "y" } } }, rules = rulesOf("Mock", 150, "{selling}") }, "a removed list")
+    assertTooMuch(gone, { tags = {}, lists = {}, rules = rulesOf("Mock", 150, "{selling}") }, "one that can be put back")
+end)
+
+-- red under: what is here counted by its lists alone, or not at all for a pattern
+test("share_counts_what_is_here_already", function()
+    local iNS, words = fresh(), many(1900, function(i) return "mock" .. i end)
+    saveMany(iNS, "rules", 200, function(i) return { name = "Sample " .. i, cond = { regex = "sample" .. i, none = { "{mock}" } }, tags = { "ware" } } end)
+    assertTooMuch(iNS, { tags = {}, rules = {}, lists = { { id = "mock", words = words } } }, "a pattern with words to leave out")
+    -- one string after another, each of them within the limit
+    local b, taken = fresh(), 0
+    local function numbered(n) return byHand({ tags = {}, lists = {}, rules = rulesOf("Mock " .. n, 300, ("a b "):rep(120)) }) end
+    for n = 1, 6 do
+        local data = b.Share.Read(numbered(n))
+        if not data then break end
+        b.Share.Apply(data)
+        taken = taken + 1
+    end
+    assertEqual(taken, 4)
+    assertTrue(b.Share.Read(numbered(4)) ~= nil, "the last of them once more costs nothing more")
+    -- a rule that only names another part of a shipped one leaves its words here
+    local c = fresh(function(S)
+        S.shared.rules = many(170, function(i) return { id = "s" .. i, name = "S" .. i, when = "{summon}", tags = { "ware" } } end)
+    end)
+    local parts = many(170, function(i) return { id = "s" .. i, shipped = true, name = "New " .. i, cond = { any = { { "a" } } }, tags = { "ware" }, set = { "name" } } end)
+    assertTrue(c.Share.Read(byHand({ tags = {}, lists = {}, rules = parts })) ~= nil)
+    assertTooMuch(c, { tags = {}, lists = { { id = "summon", shipped = true, words = {}, add = words } }, rules = parts }, "its words stay")
 end)
 
 test("share_a_great_many_rules", function()

@@ -21,8 +21,10 @@ local HEAD = "!ChatSorter:"
 -- pages, so there may be fewer of those.
 local MAX_LENGTH, MAX_ITEMS, MAX_TAGS, MAX_WORDS, MAX_DEPTH = 400000, 2000, 500, 2000, 8
 -- What building the rules of one string into the index may cost, in characters of a pattern: well under half a second. A word of a
--- list costs about one each time a rule names the list, a character class or a repeated character twenty, a group five.
+-- list or of a rule costs about one each time a rule names it, a character class or a repeated character twenty, a group five.
 local MAX_WORK = 200000
+-- The same for these rules and the ones that are here together: several strings, one after another, could cost any amount.
+local MAX_WORK_HERE = 300000
 local KINDS = { "tags", "lists", "rules" }      -- in the order they are taken over: a rule needs its tags
 
 -- ---------------------------------------------------------------------------------------------
@@ -345,37 +347,66 @@ local function patternWork(pattern)
     return #pattern + 5 * groups + 20 * (classes + repeats)
 end
 
+-- How many words these words and phrases are: a phrase costs one for each of its words.
+local function countWords(terms)
+    local n = 0
+    for _, term in ipairs(terms or NO_WORDS) do n = n + #NS.Clean.Text(term).words end
+    return n
+end
+
 -- `sizeOf(name)` answers how many words the list with this name will have.
 local function workOf(rule, sizeOf)
-    local n = rule.cond.regex and patternWork(rule.cond.regex) or 0
+    local cond = rule.cond
+    local n = cond.regex and patternWork(cond.regex) or 0
+    n = n + countWords(cond.none)
+    for _, terms in ipairs(cond.any or NO_WORDS) do n = n + countWords(terms) end
     eachNeed(rule, function(kind, name) if kind == "lists" then n = n + sizeOf(name) end end)
     return n
 end
 
--- How many words each list will have: those of the string, and when it is being read those that are here, whichever are more.
-local function listSizes(lists, reading)
-    local sent, known, isSent = {}, {}, {}
-    for _, entry in ipairs(lists) do sent[key(entry.id)] = #(entry.words or {}) end
-    local function sizeOf(name)
-        if not known[name] then
-            local here, there = reading and NS.Rules.Get("lists", name), sent[key(name)]
-            known[name], isSent[name] = math.max(there or 0, here and #here.words or 0), there ~= nil
-        end
-        return known[name]
+-- Adds up the words of a list, each word or phrase of `counted` once.
+local function addWords(n, words, counted)
+    for _, word in ipairs(words or NO_WORDS) do
+        local c = NS.Clean.Text(word)
+        if not counted[c.text] then n, counted[c.text] = n + #c.words, true end
     end
-    -- for the rules that are here: only the lists that the string has
-    return sizeOf, function(name)
-        local size = sizeOf(name)
-        return isSent[name] and size or 0
+    return n
+end
+
+-- A function that answers how many words the list with a name will have at the most: those of the string, put together with those put in,
+-- and when it is being read those that are here. A shipped one that is removed here counts, since it can come back.
+local function listSizes(lists, reading)
+    local sent, known = {}, {}
+    for _, entry in ipairs(lists) do sent[key(entry.id)] = entry end
+    return function(name)
+        local id = key(name)
+        if not known[id] then
+            local entry, counted = sent[id] or NO_WORDS, {}
+            local here = reading and (NS.Rules.Get("lists", id) or NS.Rules.Shipped("lists", id)) or NO_WORDS
+            known[id] = addWords(addWords(addWords(0, here.words, counted), entry.words, counted), entry.add, counted)
+        end
+        return known[id]
     end
 end
 
--- Whether the rules that are here would cost too much once the string's lists are longer.
-local function tooMuchHere(sizeOf)
-    local work = 0
+-- Whether a rule that is here gets its words from this entry. One of a shipped rule may only name other parts of it.
+local function hasNewWords(entry)
+    if entry.needed or not entry.set then return not entry.needed end
+    for _, field in ipairs(entry.set) do if field == "cond" then return true end end
+    return entry.gone == true
+end
+
+-- Whether the rules that stay here would cost too much beside those of the string, whose cost is `work`, and with its lists.
+local function tooMuchHere(rules, work, sizeOf)
+    local replaced = {}
+    for _, entry in ipairs(rules) do
+        local id = entry.shipped and "id " .. entry.id or entry.name and "name " .. key(entry.name)
+        if id and hasNewWords(entry) then replaced[id] = (replaced[id] or 0) + 1 end
+    end
     for _, rule in ipairs(NS.Rules.All("rules")) do
-        if not rule.cond.regex then work = work + workOf(rule, sizeOf) end
-        if work > MAX_WORK then return true end
+        local id = rule.shipped and "id " .. rule.id or "name " .. key(rule.name)
+        if (replaced[id] or 0) > 0 then replaced[id] = replaced[id] - 1 else work = work + workOf(rule, sizeOf) end
+        if work > MAX_WORK_HERE then return true end
     end
     return false
 end
@@ -399,7 +430,7 @@ end
 -- that is made here.
 checkAll = function(data, reading)
     if type(data) ~= "table" then return nil end
-    local out, n, work, sizeOf, sizeHere = {}, 0, 0, nil, nil
+    local out, n, work, sizeOf = {}, 0, 0, nil
     local room = {}
     function room.tags() n = n + 1 return n <= MAX_TAGS end
     function room.lists() n = n + 1 return n <= MAX_ITEMS end
@@ -408,12 +439,12 @@ checkAll = function(data, reading)
         return n <= MAX_ITEMS and work <= MAX_WORK
     end
     for _, kind in ipairs(KINDS) do
-        if kind == "rules" then sizeOf, sizeHere = listSizes(out.lists, reading) end
+        if kind == "rules" then sizeOf = listSizes(out.lists, reading) end
         local entries, tooMuch = entriesOf(kind, data[kind], room[kind])
         if not entries then return nil, tooMuch end
         out[kind] = entries
     end
-    if reading and #out.lists > 0 and tooMuchHere(sizeHere) then return nil, true end
+    if reading and #out.lists + #out.rules > 0 and tooMuchHere(out.rules, work, sizeOf) then return nil, true end
     if data.chat ~= nil then
         out.chat = aList(data.chat, aChat)
         if not out.chat then return nil end
