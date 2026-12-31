@@ -558,6 +558,8 @@ test("defaults: the rules for addon lines know the errors NS.Notify.LooksLikeErr
         assertTrue(not iNS.Notify.LooksLikeError(line), line)
         assertEqual(inChat(line), "show", line)
     end
+    -- a part that ends without a sign, which raises no warning. red under: a line without one taken for one part
+    for _, line in ipairs({ "skipped=0 failed=3", "read:0 failed:3" }) do assertEqual(inChat(line), "show", line) end
     assertEqual(inChat("Sampleton is missing a flask"), "hide")
     assertEqual(inChat("Sample v2.1 loaded"), "hide")
     assertEqual(inChat("Sample could not be loaded"), "show", "an error although it is a startup line too")

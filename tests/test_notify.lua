@@ -343,6 +343,14 @@ test("notify: the toast goes when its player is muted, and the next one comes", 
     assertTrue(line():find("^Mockd:") ~= nil, line())
     iNS.Store.Prune(iNS.Compat.ServerTime() + 30 * 86400)
     assertEqual(line(), "none")
+    -- also one that makes room for a new ad on a full board
+    w.say("sampleware 6g", "Mocke")
+    w.tick()
+    assertTrue(line():find("^Mocke:") ~= nil, line())
+    iNS.Store.MAX_ROWS = 1
+    iNS.Store.File({ kind = "chat", channel = "trade", sender = "Mockf-Samplerealm", raw = "a plain line" }, iNS.Clean.Text("a plain line"), {},
+        iNS.Compat.ServerTime())
+    assertEqual(line(), "none")
 end)
 
 test("notify: the toast's words, buttons and sound", function()

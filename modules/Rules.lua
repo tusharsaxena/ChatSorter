@@ -577,9 +577,10 @@ local function addWords(group, term, first)
     if #c.words == 1 and not first then
         group.words[c.text] = true
     else
-        local across = group.inPart and not NS.Clean.InOnePart(term, c.text) or nil
+        -- goes by the term alone, so it is found out once and kept with it
+        if group.inPart and c.across == nil then c.across = not NS.Clean.InOnePart(term, c.text) end
         -- the same table in every rule that has the phrase: the lists of talk stand in most of them
-        group.phrases[#group.phrases + 1] = (first or across) and { text = c.text, words = c.words, first = first, across = across } or c
+        group.phrases[#group.phrases + 1] = first and { text = c.text, words = c.words, first = true, across = c.across } or c
     end
     return true
 end

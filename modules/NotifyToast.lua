@@ -121,8 +121,8 @@ local function isOver(entry) return rowOf(entry) == nil end
 
 Toast.__ev = NS.NewBusTarget()
 if Toast.__ev then
-    Toast.__ev:RegisterMessage(NS.MSG.ROWS_CHANGED, function(_, id)
-        if id ~= nil then return end      -- an ad came in, or its tags were changed
+    -- also for one row, which may be the one that made room for a new ad
+    Toast.__ev:RegisterMessage(NS.MSG.ROWS_CHANGED, function()
         local entry = Toast.instance:Current()
         if entry and NS.World.At(entry.mark, isOver, entry) then Toast.instance:Dismiss() end
     end)

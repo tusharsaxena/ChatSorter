@@ -266,16 +266,29 @@ end
 -- Whether a text holds a phrase as whole words, both cleaned.
 local function hasWords(text, phrase) return (" " .. text .. " "):find(" " .. phrase .. " ", 1, true) ~= nil end
 
---- Whether a cleaned phrase stands in one part of a line as it was written: "0 failed" does in "12 read, 0 failed" and not in
---- "skipped 0, failed 3", "[0] Failed" or "read:0 failed:3". A part ends at punctuation, at a dash that stands alone, and after the number of
---- "read:0". Builds a table, so it is asked only about a phrase that the cleaned line holds.
-function Clean.InOnePart(raw, phrase)
+-- The line that was taken apart last: its parts cleaned, and what was found out about each phrase. Many phrases of many rules ask about one line.
+local apart = { known = {} }
+
+local function takeApart(raw)
     local s = Clean.Plain(raw):gsub("([:=]%d+)%f[%s]", "%1\n"):gsub("[:;!%?%(%)%[%]{}/]", "\n"):gsub("[%.,]%f[^%.,%d]", "\n")
         :gsub("%s%-+%s", "\n"):gsub("\226\128[\147\148]", "\n")
-    for part in s:gmatch("[^\n]+") do
-        if hasWords(Clean.Text(part).text, phrase) then return true end
+    apart = { raw = raw, known = {} }
+    for part in s:gmatch("[^\n]+") do apart[#apart + 1] = Clean.Text(part).text end
+end
+
+--- Whether a cleaned phrase stands in one part of a line as it was written: "0 failed" does in "12 read, 0 failed" and not in
+--- "skipped 0, failed 3", "[0] Failed" or "read:0 failed:3". A part ends at punctuation, at a dash that stands alone, and after the number of
+--- "read:0". To be asked only about a phrase that the cleaned line holds.
+function Clean.InOnePart(raw, phrase)
+    if not raw:find("[:;=!%?%(%)%[%]{}/%.,%-|\n\226]") then return true end      -- nothing that could end a part
+    if apart.raw ~= raw then takeApart(raw) end
+    local known = apart.known[phrase]
+    if known == nil then
+        known = false
+        for _, part in ipairs(apart) do known = known or hasWords(part, phrase) end
+        apart.known[phrase] = known
     end
-    return false
+    return known
 end
 
 --- The clean form of a chat line: { text, words, set, price, raw }, `raw` as it came. `into` is an earlier answer to fill again, so

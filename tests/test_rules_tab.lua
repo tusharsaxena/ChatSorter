@@ -866,6 +866,18 @@ test("rules tab: the tester answers for an addon's line", function()
     assertEqual(t.answer:GetText(), "This rule catches it, but only in Trade.")
 end)
 
+test("rules tab: text that cannot be read outlasts a change of whose lines, in another view as well", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    local d = iNS.Draft.Open("rules", iNS.Rules.All("rules")[1].id)
+    iNS.Draft.SetView(d, "text")
+    iNS.Draft.Type(d, "foo / bar +")
+    assertTrue(d.err ~= nil)
+    iNS.Draft.SetView(d, "builder")
+    iNS.Draft.SetSource(d, "addon")
+    iNS.Draft.SetView(d, "text")
+    assertEqual(d.text, "foo / bar +")
+end)
+
 test("rules tab: an addon's line is never answered from the players' rules", function()
     -- red under: the rules asked by whose lines the open draft looks at
     local iNS = fresh({ rules = ADDON_RULES, closed = true })

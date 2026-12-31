@@ -244,8 +244,9 @@ function Draft.SetSource(d, source)
     if source == item.source then return end
     d.other = { side = item.cond.side, channels = item.channels, addons = item.addons }
     item.source, item.cond.side, item.channels, item.addons = source, back.side, back.channels, back.addons
-    local typed = d.err and d.text
+    local typed, unread = d.err and d.text, d.unread
     changed(d)
+    d.unread = unread
     if typed then Draft.Type(d, typed) end      -- what could not be read is not lost
 end
 

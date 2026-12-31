@@ -235,7 +235,7 @@ Total.
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (32)
+### test_rules.lua (33)
 
 - text_reads
 - text_round_trip
@@ -268,6 +268,7 @@ Total.
 - rules: a phrase that an addon rule leaves out stands within one part of the line
 - rules: a phrase with punctuation of its own is left out of an addon rule as it was typed
 - rules: an addon rule keeps its addons, and neither a side nor channels
+- rules: a line an addon printed is taken apart once, however many phrases are left out
 - rules: a pattern that is too slow for addon lines is switched off as well
 
 ### test_side.lua (15)
@@ -523,7 +524,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (43)
+### test_rules_tab.lua (44)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -554,6 +555,7 @@ Total.
 - rules tab: the mark in the list gives way to a state
 - rules tab: changed to players without words it says why it cannot be saved
 - rules tab: the tester answers for an addon's line
+- rules tab: text that cannot be read outlasts a change of whose lines, in another view as well
 - rules tab: an addon's line is never answered from the players' rules
 - board: make a rule from an addon's line
 - rules tab: text and regex for an addon rule
@@ -1054,7 +1056,7 @@ Total.
 | test_clean.lua | 11 |
 | test_script.lua | 12 |
 | test_regex.lua | 9 |
-| test_rules.lua | 32 |
+| test_rules.lua | 33 |
 | test_side.lua | 15 |
 | test_defaults.lua | 7 |
 | test_chatlog_tools.lua | 25 |
@@ -1064,7 +1066,7 @@ Total.
 | test_learn.lua | 48 |
 | test_addon_lines.lua | 37 |
 | test_board.lua | 20 |
-| test_rules_tab.lua | 43 |
+| test_rules_tab.lua | 44 |
 | test_tester.lua | 8 |
 | test_share.lua | 28 |
 | test_tags_tab.lua | 25 |
@@ -1092,4 +1094,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **850** |
+| **Total** | **852** |

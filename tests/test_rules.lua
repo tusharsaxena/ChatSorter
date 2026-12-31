@@ -741,6 +741,33 @@ test("rules: an addon rule keeps its addons, and neither a side nor channels", f
     assertEqual((R.Save("rules", item)), nil)
 end)
 
+test("rules: a line an addon printed is taken apart once, however many phrases are left out", function()
+    -- red under: every phrase of every rule that takes the line apart anew, so that an import within its limit stops the game
+    local iNS = both({ { "one", 'ready -"no go" -"no stop" -"go: on"', true }, { "two", 'ready -"no go" -"no stop"', true }, { "three", 'ready -"go on"', true } })
+    local lines = { iNS.Clean.Text("sample ready: no. go"), iNS.Clean.Text("sample ready: no. stop, no go"), iNS.Clean.Text("sample ready. go: on") }
+    iNS.Rules.MatchAddon(iNS.Clean.Text("nothing"), "MockTalker")      -- the index
+    local asked, real = 0, iNS.Clean.Text
+    iNS.Clean.Text = function(...)
+        asked = asked + 1
+        return real(...)
+    end
+    local function said(c)
+        local out = {}
+        for i, hit in ipairs(iNS.Rules.MatchAddon(c, "MockTalker")) do out[i] = hit.rule.id end
+        return table.concat(out, " ")
+    end
+    assertEqual(said(lines[1]), "one two three")
+    assertEqual(asked, 3, "its three parts")
+    assertEqual(said(lines[2]), "three")
+    assertEqual(asked, 7, "and the four of the next")
+    assertEqual(said(lines[3]), "two three", "a phrase with a colon goes over parts")
+    -- the index is built anew after any change
+    asked = 0
+    iNS.Rules.Save("tags", { name = "Mock tag" })
+    said(lines[3])
+    assertTrue(asked <= 6, "the words are not taken apart again: " .. asked)
+end)
+
 test("rules: a pattern that is too slow for addon lines is switched off as well", function()
     local iNS = both({ { "slow", nil, true, { regex = "(a+)+b" } } })
     local line = iNS.Clean.Text(("a"):rep(60) .. " b")
