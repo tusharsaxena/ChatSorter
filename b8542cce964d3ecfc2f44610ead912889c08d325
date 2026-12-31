@@ -1,0 +1,1 @@
+On top of c741037 (reviewed, see its note): LibKa0s v1.151.1 re-vendored from the local tag at 9c695040, two byte ceilings pinned anew, the recorded run 20261231-082702. 722 passed, 0 failed, 1 skipped on both clients; lint 0/0. No independent review of these; library bytes match the tag.
