@@ -174,6 +174,20 @@ local function manyTags(iNS, w)
     iNS.Rules.Save("rules", { name = "Sample rule", tags = ids, cond = iNS.RuleText.Parse("moongem") })
     ad(w, "moongem")
 end
+-- What the broker's title says, without its colors.
+local function title(iNS, w)
+    w.at = w.at + 1
+    w.m.__fireTimers()
+    return (iNS.Broker.Object().text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""))
+end
+-- How many tags and ads its list has.
+local function listed(iNS, w)
+    for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
+    iNS.Broker.Object().OnEnter(w.m.CreateFrame("Button"))
+    local list, n = iNS.FreshList.Frame(), 0
+    for _, line in ipairs(list.lines) do if line:IsShown() then n = n + 1 end end
+    return #list.chips.shown .. " " .. n
+end
 local function each(key)
     return {
         on = { key == "stack", shownApart(key), key ~= "stack", key == "stack" },
@@ -268,6 +282,24 @@ local EFFECTS = {
         ad(w)
         return f.lines[1].name:GetText()
     end), "Sample 1", "Ware" },
+    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, "1 new", "Ware 1" },
+    ["broker.letters"] = { 20, function(iNS, w)
+        set(iNS, "broker.view", "latest")
+        ad(w, "sampleware " .. ("x"):rep(60))
+        return #title(iNS, w)
+    end, #"1 Mocka: " + 40 + 3, #"1 Mocka: " + 20 + 3 },
+    ["broker.tags"] = { 5, function(iNS, w)
+        set(iNS, "broker.view", "tags")
+        manyTags(iNS, w)
+        return select(2, title(iNS, w):gsub("Sample", ""))
+    end, 3, 5 },
+    ["broker.alerts"] = { false, function(iNS, w)
+        iNS.Notify.Raise("warning", { key = "sample", text = "Sample" })
+        iNS.Notify.Sync()
+        return title(iNS, w)
+    end, "0 new  1 warning", "0 new" },
+    ["broker.list"] = { "tags", function(iNS, w) return listed(iNS, w) end, "1 10", "1 0" },
+    ["broker.ads"] = { 5, function(iNS, w) return listed(iNS, w) end, "1 10", "1 5" },
     ["notify.toast"] = { false, function(iNS, w)
         iNS.Judge.SetTagAlert("ware", true)
         w.hidden("trade", "sampleware")
@@ -340,7 +372,7 @@ test("settings: each page says which of its settings go with the profile and whi
     local PROFILE, ACCOUNT = iNS.L["These settings go with your profile."], iNS.L["These settings are account-wide: every profile shares them."]
     local want = { chat = { ["Watched chat"] = PROFILE, ["Never hidden"] = PROFILE, Learning = ACCOUNT },
                    notifications = { General = PROFILE },
-                   floating = { General = PROFILE, Ring = PROFILE, Ticker = PROFILE, ["Tag stack"] = PROFILE } }
+                   floating = { General = PROFILE, Ring = PROFILE, Ticker = PROFILE, ["Tag stack"] = PROFILE, Broker = PROFILE } }
     for page, tabs in pairs(want) do
         for tab, words_ in pairs(tabs) do
             local ctx = showPage(iNS, page, tab)

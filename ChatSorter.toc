@@ -162,6 +162,8 @@ modules\Float.lua
 modules\FloatRing.lua
 modules\FloatTicker.lua
 modules\FloatStack.lua
+# LOAD-BEARING: the broker; it makes its data object and adds its steps after those of Notify and Float, at FILE SCOPE.
+modules\Broker.lua
 # LOAD-BEARING: the first-run message; its event rows and stand-down step follow NotifyToast's, whose word it takes on combat.
 modules\FirstRun.lua
 # LOAD-BEARING: creates the key binding's button and publishes NS.BINDINGS at FILE SCOPE, which
@@ -188,7 +190,8 @@ settings\OptionsSetup.lua
 # LOAD-BEARING: NS.PageRows, the rows of the feature pages and of General's Ads tab, which the two files below register at
 # FILE SCOPE. It registers no page.
 settings\PageRows.lua
-# LOAD-BEARING: the rows of the Floating buttons page; they join NS.PageRows' list and read NS.Float's names at FILE SCOPE.
+# LOAD-BEARING: the rows of the Floating buttons page; they join NS.PageRows' list and read NS.Float's and NS.Broker's names
+# at FILE SCOPE.
 settings\FloatRows.lua
 # LOAD-BEARING: registers FIRST among the pages, because page order is registration order.
 settings\General.lua

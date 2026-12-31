@@ -80,6 +80,12 @@ function Compat.InCombatLockdown()
   return InCombatLockdown ~= nil and InCombatLockdown() == true
 end
 
+--- Whether a Shift key is held.
+--- @return boolean
+function Compat.IsShiftKeyDown()
+    return IsShiftKeyDown ~= nil and IsShiftKeyDown() == true
+end
+
 --- Whether the player is in an instance (a dungeon, a raid, a battleground, an arena, a scenario).
 --- @return boolean
 function Compat.IsInInstance()

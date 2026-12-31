@@ -1,5 +1,6 @@
 local _, NS = ...
--- modules/FreshList.lua — NS.FreshList, the list that opens while the mouse is on the floating ring (modules/FloatRing.lua): a chip
+-- modules/FreshList.lua — NS.FreshList, the list that opens while the mouse is on the floating ring (modules/FloatRing.lua) or on
+-- the broker (modules/Broker.lua): a chip
 -- with its number for each tag with new ads, the busiest first, and under them the latest ads with who said them and how long ago.
 -- A click on a chip opens the board on that tag, one on an ad at that ad. There is one frame, for whatever it is opened on.
 -- docs/data-flow.md, "The floating buttons".
@@ -117,7 +118,8 @@ local function newTags() return opts.tags and NS.Fresh.Tags("busy") or {} end
 local function chipWords(new) return new.tag.name .. " " .. (new.n > 99 and "99+" or new.n) end
 
 local function paintHint(any)
-    frame.hint:SetText(any and L["Click a tag or an ad to open the board on it."] or L["Waiting for ads"])
+    local none = opts.ads > 0 and L["Waiting for ads"] or L["Nothing new"]
+    frame.hint:SetText(any and L["Click a tag or an ad to open the board on it."] or none)
 end
 
 -- Each of these puts its part `y` under the top and answers where the next one goes.
@@ -231,7 +233,7 @@ local function hold()
     paintHint(any)
 end
 
---- Bring it up to date, if it is open. Float.Paint calls it with every draw of the floating buttons.
+--- Bring it up to date, if it is open. Fresh.Draw calls it with every draw.
 function List.Repaint()
     if not anchor then return end
     if frame:IsMouseOver() == true then hold() else draw() end
@@ -248,9 +250,10 @@ local function watch(on)
 end
 
 --- The mouse came on `on`: open the list there. `with`: { tags (whether it has the chips), ads (how many, 0 for none),
---- place ("under", in the middle, or "center", toward the middle of the screen) }. Not while the addon is off.
+--- place ("under", in the middle, or "center", toward the middle of the screen) }. Not while the addon is off, nor beside the open notification
+--- list, which the mouse may cross the ring to get to.
 function List.Enter(on, with)
-    if NS.IsStoodDown() then return end
+    if NS.IsStoodDown() or NS.NotifyList.IsShown() then return end
     if anchor and anchor ~= on then List.Close() end
     stay()
     frame = frame or build()

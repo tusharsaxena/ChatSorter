@@ -14,7 +14,7 @@ globals = {
 
 read_globals = {
   "_G", "LibStub",
-  "InCombatLockdown", "IsInInstance", "IsInGroup", "C_AddOns", "issecretvalue", "GetLocale",
+  "InCombatLockdown", "IsInInstance", "IsInGroup", "IsShiftKeyDown", "C_AddOns", "issecretvalue", "GetLocale",
   "CreateFrame", "UIParent", "UISpecialFrames", "tinsert", "GameTooltip",
   -- core/CompatChat.lua: the slash import, the chat windows, their lines and the channels
   "ChatFrameUtil", "DEFAULT_CHAT_FRAME", "CHAT_FRAMES", "COMBATLOG", "FCF_IsChatWindowIndexActive", "FCF_DockFrame", "hooksecurefunc",

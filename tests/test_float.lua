@@ -145,8 +145,11 @@ test("float: none is protected, and none is made from a template that is", funct
     end
 end)
 
+-- The broker is one more that shows what is new (tests/test_broker.lua), so two cases of the floating buttons alone go without it.
+local function noBroker(m) m.__libs["LibDataBroker-1.1"] = nil end
+
 test("float: off, and with the addon off, nothing is on the screen and nothing waits", function()
-    local iNS, w, m = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true iNS.db.profile.float.ticker.hold = 5 end })
+    local iNS, w, m = fresh({ mock = noBroker, before = function(iNS) iNS.db.profile.float.stack.on = true iNS.db.profile.float.ticker.hold = 5 end })
     w.say("sampleware 2g")
     w.tick()
     w.say("other sampleware 3g", "Mockb")
@@ -234,7 +237,7 @@ test("float: what is new is seen once the board opens, by any way, and not with 
 end)
 
 test("float: a burst is one draw, and with none of them on the screen there is none", function()
-    local iNS, w, m = fresh()
+    local iNS, w, m = fresh({ mock = noBroker })
     w.tick()
     local draws, paint = 0, iNS.Float.Paint
     iNS.Float.Paint = function(...) draws = draws + 1 return paint(...) end
@@ -953,6 +956,27 @@ test("float: the alert dots are the notifications', and open the list", function
     assertTrue(dot:IsShown())
     iNS.SetByPath("notify.wanted", false)
     assertFalse(dot:IsShown(), "a kind that is off has none")
+end)
+
+test("float: a click on an alert dot leaves the notification list open alone", function()
+    local iNS, w = fresh()
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local ring = iNS.Float.Frame("ring")
+    local dot = ring.dots.wanted
+    dot:GetScript("OnEnter")(dot)
+    assertTrue(iNS.FreshList.IsOpen(ring))
+    click(dot)
+    -- red under: two lists over each other beside the ring
+    assertFalse(iNS.FreshList.IsOpen(ring))
+    assertTrue(iNS.NotifyList.IsShown())
+    -- the mouse crosses the ring on its way to it
+    ring:GetScript("OnEnter")(ring)
+    assertFalse(iNS.FreshList.IsOpen(ring))
+    iNS.NotifyList.Hide()
+    ring:GetScript("OnEnter")(ring)
+    assertTrue(iNS.FreshList.IsOpen(ring))
 end)
 
 -- ── clicks, dragging, the place ─────────────────────────────────────────────────────────────

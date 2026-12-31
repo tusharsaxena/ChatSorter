@@ -6,7 +6,7 @@
 | General | Master controls, the pause, how long ads are kept and the ways to the window's tabs, the fade and the tool windows' size, the skin and the key binding |
 | Chat | Which chat is read, channels by name, who is never hidden, and learning |
 | Notifications | What the minimap button tells you about and in which color, the message on the screen and the sound |
-| Floating buttons | The ring, the ticker and the tag stack: which are on, how they look, when they show and which tags count |
+| Floating buttons | The ring, the ticker and the tag stack: which are on, how they look, when they show and which tags count; and what the broker says |
 | Profiles | AceDB profiles |
 
 ## The tree
@@ -36,6 +36,8 @@
     name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
     instances); then Reset position. All but Show wait for Show. While the ticker is joined to the ring its scale, opacity and all under
     When it shows are gray, each tooltip says why, and a line takes the place of its Reset position.
+  - *Broker*: Title (what it shows, the letters of the ad, how many tags, the alerts), List (what it shows, how many ads). The letters wait for the latest ad as the title, the
+    tags for the tags, and the ads for a list that has them. There is no switch for on or off: the bar addon has one.
 - **Profiles**: AceDBOptions.
 
 ## The launcher
@@ -70,6 +72,7 @@ settings, and says so.
 - Different players is never more than Messages. It follows when Messages is lowered, and cannot be raised past it.
 - A shorter Keep ads for asks nothing, though it takes older ads off the board at once. They would be gone within days anyway.
 - Floating buttons has a tab for each of the three, so that none has to be read past. Its Defaults leaves them where they were dragged, as Reset position is for that.
+- The broker's settings are on the Floating buttons page, since it shows the same things and *Tags that count* holds for both.
 - What an open window shows follows every one of these at once.
 
 ## Fixed by design
@@ -92,7 +95,8 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | The picture on the floating buttons | `modules/Float.lua` `MakePicture` | the funnel | The owner picked it from a gallery | The owner wants another | 2026-12-30 (the owner) |
 | Their colors | `modules/Float.lua` | the skin's: accent, window background, border, text | They have to go with every skin, and a tag's color is set on the Tags tab | A player asks | 2026-12-30 (the owner) |
 | When they count as quiet, and how far they fade | `modules/Float.lua` `QUIET_S`, `QUIET` | after 30 seconds, to 40% of their opacity | Part of how they read | A player asks | 2026-12-30 (builder's call) |
-| How wide the list on the ring is, and how long it waits for the mouse | `modules/FreshList.lua` `WIDTH`, `GRACE_S` | 380 pixels, 0.3 seconds | Enough for an ad's first words, and for the way from the ring to it | A player asks | 2026-12-31 (the owner) |
+| How wide the list on the ring and the broker is, and how long it waits for the mouse | `modules/FreshList.lua` `WIDTH`, `GRACE_S` | 380 pixels, 0.3 seconds | Enough for an ad's first words, and for the way from the ring to it | A player asks | 2026-12-31 (the owner) |
 | How high the bar's line is, and what its two lines have | `modules/FloatTicker.lua` `LINE_H` | 42 pixels: the ad, and under it the name and the tag | It stays inside the ring's 56 | A player asks | 2026-12-31 (the owner) |
 | How far a name gives way on the ticker by itself | `modules/FloatTicker.lua` `NAME_W`, `NAME_LEAST` | from 90 to 50 pixels, when the ad does not fit | The ad is what the ticker is for | A player asks | 2026-12-31 (builder's call) |
+| How often the broker's title changes | `modules/Broker.lua` `EVERY_S` | at most five times a second | Each change makes every bar draw | A player asks | 2026-12-31 (the owner's spec) |
 | The parts of the ring | `modules/Fresh.lua` `PARTS` | 16: a part for each new ad, and past sixteen each tag's share, at least one | The texture is a sixteenth of the circle | A busier picture is wanted | 2026-12-31 (the owner) |

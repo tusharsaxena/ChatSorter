@@ -95,7 +95,7 @@ local function channelsByName(ctx)
     if #names == 0 then H.TextRow(ctx, L["You are in no player channel, and have added none."], { fontObject = "GameFontDisable" }) end
 end
 
--- ── Floating buttons: which tags count, and a button on each one's tab ───────────────────────
+-- ── Floating buttons: which tags count, a button on each one's tab, and the broker ───────────────────────
 
 local function tagBox(ctx, tag)
     local box = acquire("CheckBox", tag.name)
@@ -107,7 +107,7 @@ local function tagBox(ctx, tag)
         end
         change(ctx, function() PR.SetTagCounts(tag.id, value and true or false) end)
     end)
-    H.AttachTooltip(box, tag.name, L["Counts ads with this tag, and shows them on the floating buttons."])
+    H.AttachTooltip(box, tag.name, L["Counts ads with this tag, and shows them on the floating buttons and the broker."])
     return box
 end
 
@@ -134,6 +134,9 @@ end
 local function floatPage()
     local before = { [PR.GENERAL] = says(PR.PROFILE_LINE,
         L["Three small buttons for the screen that show what comes in. A left click opens the board, a right click the menu, and you can drag them where you want."]) }
+    before[PR.BROKER] = says(PR.PROFILE_LINE,
+        L["Titan Panel, ElvUI and other bars can show what is new too. Turn it on in the bar addon, where it is called %s. Tags that count, under General, holds for it as well."]:format(
+            L["%s: Ads"]:format(NS.Constants.BRAND)))
     local after = { [PR.GENERAL] = tagsThatCount }
     for tab, key in pairs(PR.FLOAT_TABS) do
         before[tab] = says(PR.PROFILE_LINE)
@@ -196,7 +199,7 @@ NS.FEATURE_PAGES = {
           H.InlineButtonPair(ctx, PR.Link("tags"), PR.Link("rules"))
       end } },
     { key = "floating", name = L["Floating buttons"],
-      tip = L["Restore every Floating buttons setting on this profile to its default: which of them are on, how they look, when they show and which tags count. They stay where you dragged them."],
+      tip = L["Restore every Floating buttons setting on this profile to its default: which of them are on, how they look, when they show, which tags count and what the broker says. They stay where you dragged them."],
       before = floatBefore, after = floatAfter },
 }
 

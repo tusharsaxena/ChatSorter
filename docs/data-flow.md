@@ -421,8 +421,9 @@ A click on a tag of the stack leaves the other tags' ads new. They are seen once
 **What stops counting** goes out of the number, the ticker, the ring and the stack: an ad that is said again with words that block it or give it other tags, a tag that is set to
 Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile. Each only notes that something changed. The next one to read the model counts anew.
 
-**Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started if one of the three can be seen, so a burst
-is one draw. With none on the screen there is no timer and no draw, and with all three switched off nothing is counted.
+**Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started, so a burst
+is one draw of all that shows it (`NS.Fresh.Draw`): the three, [the broker](#the-broker) and the list. It counts while the addon is on, with all three switched off too, since the
+addon cannot know whether a bar shows the broker. Without LibDataBroker, and with none of the three on the screen, there is no timer and no draw.
 
 **One bar.** With `float.join` on, as it comes, and both the ring and the ticker on (`NS.Float.IsJoined`), the ticker is a line that starts under the ring's middle. The bar is 64 pixels
 and the ticker's width long. The line is 42 high: the ad on the first line, the player's name and the tag under it. The funnel, the number, the alert dots and the test strip are on the ring only.
@@ -441,13 +442,13 @@ and the ticker's width long. The line is 42 high: the ad on the first line, the 
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker by itself it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
-(`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one opens the notification list beside it.
+(`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one closes the ring's own list and opens the notification list beside it. While that is open the ring's does not open, since the mouse may cross the ring on its way there.
 
-**The list on the ring** (`NS.FreshList`) opens while the mouse is on it: a chip with its number for each tag with new ads, the busiest first, in as many lines as they
+**The list on the ring** (`NS.FreshList`), which the broker opens too, comes while the mouse is on it: a chip with its number for each tag with new ads, the busiest first, in as many lines as they
 need, then the latest ads, new or not, each with its tag's color, who said it and how long ago. `float.ring.peek` says how many, 10 to start; with none no list opens. A click on a chip
 opens the board on that tag and takes off that tag's number only. A click on an ad opens the board at it, or the board as it is when the ad is gone. The list stays while the mouse
 crosses the gap to it and closes 0.3 seconds after the mouse left both; an alert dot is part of the ring. A click on it or on the ring, a drag, the ring going away, test mode or a simulation
-that comes or goes and the stand-down close it at once. The ring does not fade while it is open. It is drawn with every draw of the buttons, so an ad that goes leaves it and one that comes
+that comes or goes and the stand-down close it at once. The ring does not fade while it is open. It is drawn with every draw, so an ad that goes leaves it and one that comes
 joins it. While the mouse is on it, it holds still as the board does: chips and ads keep their places while their numbers and ages go on, one that is gone leaves its place empty, and what came
 waits until the mouse is off the list. It is under the ring, or over it where that has more room, and never changes sides while the mouse is on it. There is one frame, and `Enter` takes what it opens on and what it shows.
 
@@ -481,6 +482,31 @@ Choices the design left open:
 - In test mode everything on the made-up board counts as new, though the window is open beside it. A simulation is the real thing, so its ads are seen as they come.
 - A real ad that comes in during a demo counts on the player's own board and moves nothing on the screen.
 - The first-run place is over the chat window at the lower left, where the ads used to be.
+
+## The broker
+
+`modules/Broker.lua` makes a second LibDataBroker object beside the launcher, a `data source` named `ChatSorterAds`, for bars such as Titan Panel and ElvUI. It is never given to
+LibDBIcon, and it has no switch, since the bar has one ([the deviation](ARCHITECTURE.md#documented-deviations)). `profile.broker` says what it shows, and it reads the same model as the
+floating buttons.
+
+**The title** has three views: the *count* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`) and the *tags* (`Summons 9  Portals 3`, the busiest first). After any of them come the
+alerts that have something new, each in its color. With nothing new it says `0 new`. The latest ad stays, without a number, once it was seen. With the addon off it says `off`.
+
+- **When it is written.** Only when it changes, and no sooner than a fifth of a second after the last time (`Broker.EVERY_S`), whoever asks: an ad, an alert, a setting or a skin. Every write
+  makes each bar draw. Going off, coming back, and test mode coming or going are at once.
+- **Letters** are characters, not bytes, and are counted in the ad alone, without the name and the dots. The ad is in plain words (`NS.Fresh.Words`), so the only color codes are the addon's: the
+  skin's heading color for a name, a tag's for its name and a kind's for an alert.
+- **The list** is the ring's (`NS.FreshList`), toward the middle of the screen, with the tags, the ads or both. The object has `OnEnter` and `OnLeave` and no `OnTooltipShow`, or some
+  bars would show two. A bar that ignores `OnEnter` shows no list.
+
+**Clicks.** A left click opens the board, or closes the window when the board is on the screen. In the view of the latest ad it opens on the ad that the title says. Shift and a left click go to
+the next view. A right click opens a menu with the views, what the list shows and Settings. While the addon is off a click does what one on the minimap button does: the settings, or its menu.
+
+Choices the design left open:
+
+- During test mode and a simulation the title starts with `TEST` or `SIM`, as the strips on the floating buttons say (preview-mode).
+- The icon is the white funnel with `iconR`, `iconG` and `iconB` set to the color it has on the ring. A bar that does not read them shows it white.
+- The number of ads has no upper limit in the title, where the ring's stops at 99+.
 
 ## The first-run message
 
@@ -818,7 +844,7 @@ Test mode and the simulator show ads that are made up, on a board where every bu
 player's own board is untouched. `core/World.lua` does this for both.
 
 **What a demo has of its own:** the rows, the mutes, the rules, tags and lists, the tags' chat settings and alerts, the addons' chat
-settings, what learning holds and suggests, the notifications, what is new on the floating buttons, and what is picked, open or half written in the window. The modules
+settings, what learning holds and suggests, the notifications, what is new on the floating buttons and the broker, and what is picked, open or half written in the window. The modules
 that keep these read their saved data through `NS.World.Db()`, which is `NS.db` or, during a demo, a table with the same parts that no
 SavedVariable knows. Their session tables they hand over with `NS.World.Hold`, and a page's with `HoldPage`, as one function that puts one
 set in and answers the other. A demo ends by putting the player's sets back; the rest is dropped.

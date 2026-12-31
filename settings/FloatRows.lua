@@ -1,13 +1,13 @@
 local _, NS = ...
--- settings/FloatRows.lua — the settings of the Floating buttons page: what the three share, and a tab for each of them. The page is
--- settings/Pages.lua's, the frames modules/Float.lua's.
+-- settings/FloatRows.lua — the settings of the Floating buttons page: what the three share, a tab for each of them, and one for
+-- the broker. The page is settings/Pages.lua's, the frames modules/Float.lua's and the broker modules/Broker.lua's.
 --
 -- LOAD-BEARING: after settings/PageRows.lua, whose list the rows join and whose words for a tooltip it uses, and before
 -- settings/Pages.lua, which registers them.
 local PR = NS.PageRows
 local L = NS.L
 local Float = NS.Float
-local P = NS.defaults.profile.float
+local P, B = NS.defaults.profile.float, NS.defaults.profile.broker
 
 local PAGE = "floating"
 
@@ -41,12 +41,13 @@ function PR.SkippedTags()
 end
 
 add({ path = "float.skip", group = PR.GENERAL, skipRender = true, type = "map", default = {}, label = L["Tags that do not count"],
-    desc = PR.Tip(L["Ads that only have these tags are not counted and not shown on the floating buttons."], L["none"]),
+    desc = PR.Tip(L["Ads that only have these tags are not counted and not shown on the floating buttons or the broker."], L["none"]),
     get = function() return PR.SkippedTags() end,
     set = function(v) NS.db.profile.float.skip = type(v) == "table" and v or {} end,
     onChange = function()
         NS.Fresh.Recount()
         Float.Sync()
+        NS.Broker.Paint()
     end })
 
 --- Let a tag count or not.
@@ -149,3 +150,43 @@ element("stack", {
         values = choices({ { "busy", L["busiest first"] }, { "newest", L["newest first"] }, { "tags", L["as on the Tags tab"] } }),
         desc = PR.Tip(L["Which tag comes first."], L["busiest first"], needs) }))
 end)
+
+-- ---------------------------------------------------------------------------------------------
+-- THE BROKER
+-- ---------------------------------------------------------------------------------------------
+
+local Broker = NS.Broker
+
+PR.BROKER = L["Broker"]
+
+local function broker(name, subgroup, row)
+    row.path, row.group, row.subgroup, row.default = "broker." .. name, PR.BROKER, subgroup, B[name]
+    row.onChange = Broker.Paint
+    add(row)
+end
+
+local function named(keys, names)
+    local list = {}
+    for i, key in ipairs(keys) do list[i] = { key, names[key] } end
+    return choices(list)
+end
+
+local function showsNo(view) return function() return NS.db.profile.broker.view ~= view end end
+local TITLE, LIST = L["Title"], L["List"]
+
+broker("view", TITLE, { type = "string", widget = "Dropdown", label = L["The title shows"], values = named(Broker.VIEWS, Broker.VIEW_NAMES),
+    desc = PR.Tip(L["How many ads are new, the latest ad, or the tags that have new ads. Shift-click the broker for the next one."],
+        Broker.VIEW_NAMES[B.view]) })
+broker("letters", TITLE, { type = "number", label = L["Letters of the ad"], min = 20, max = 80, step = 5, disabledIf = showsNo("latest"),
+    desc = PR.Tip(L["How much of the latest ad the title has."], B.letters, L["Latest ad as the title"]) })
+broker("tags", TITLE, { type = "number", label = L["Tags in the title"], min = 1, max = 6, step = 1, disabledIf = showsNo("tags"),
+    desc = PR.Tip(L["The most tags the title has, the busiest first."], B.tags, L["Tags as the title"]) })
+broker("alerts", TITLE, PR.Switch({ path = "broker.alerts", default = B.alerts, label = L["Show alerts in the title"] },
+    L["Adds how many warnings, wanted ads, addon messages and suggestions are new, each in its color. Which kinds there are is set on the Notifications page."]))
+broker("list", LIST, { type = "string", widget = "Dropdown", label = L["The list shows"], values = named(Broker.LISTS, Broker.LIST_NAMES),
+    desc = PR.Tip(L["What is listed while your mouse is on the broker: the tags that have new ads, the latest ads, or both."],
+        Broker.LIST_NAMES[B.list]) })
+broker("ads", LIST, { type = "number", widget = "Dropdown", label = L["Ads in the list"],
+    values = choices({ { 3, "3" }, { 5, "5" }, { 10, "10" }, { 15, "15" } }),
+    disabledIf = function() return NS.db.profile.broker.list == "tags" end,
+    desc = PR.Tip(L["How many of the latest ads are listed."], B.ads, L["a list with ads"]) })

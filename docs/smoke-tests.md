@@ -28,6 +28,7 @@ record each on its own `Result:` line.
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
 | FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
+| BROKER-1..3 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1 | [Diagnostics](#diagnostics) | The report |
@@ -696,7 +697,7 @@ the next. Wait half a minute with no ad → they go fainter; the mouse or an ad 
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-11. The settings.** Client: both. Open Floating buttons in the settings → tabs General, Ring, Ticker and Tag stack. Change every setting once
+**FLOAT-11. The settings.** Client: both. Open Floating buttons in the settings → tabs General, Ring, Ticker, Tag stack and Broker. Change every setting once
 → each does what it says at once. At 60% and at 160% the funnel and the words are sharp. Untick every tag but one → only its ads count. Turn all three
 off → nothing is on the screen, and Disable in the menu takes them away too.
 
@@ -715,6 +716,31 @@ first ad → a line comes out from under the ring with the ad on top and the pla
 and no gap at the ring. Drag the bar by the line to the right edge of the screen → the ring is where you left it and the line goes to its left; the same at 160% ring scale and
 after a change of the window's size. Click the line → the board opens on that ad; click the ring → the window closes. Set Keep an ad for to 3 seconds → the line goes by
 itself and comes back with the next ad, in combat too and with no flash there. Turn Join off → the ticker is back at its own place with its own scale; on again → one bar.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+## Broker
+
+These need a bar addon that shows LibDataBroker objects, such as Titan Panel or ElvUI, with **Ka0s Chat Sorter: Ads** turned on in it.
+
+**BROKER-1. The title.** Client: both. Stand in a city with the window closed → the bar shows a funnel and `0 new`, and the number goes up with each new ad. Shift-click → the latest ad, with the
+player's name in a color of its own and dots where it was cut; again → the tags with new ads, busiest first, each in its color. Set an alert on a tag and wait for such an ad → `1 wanted` follows in its
+color. Open the board → `0 new`. Change the letters, the tags and the alerts on the settings' Broker tab → each shows at once.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BROKER-2. Clicks and the list.** Client: both. Hold the mouse on it → the ring's list opens toward the middle of the screen and stays while you move onto it, with no tooltip over it. Click a tag, then an
+ad → the board opens there. Left-click the bar's entry → the board opens; again → the window closes. With the latest ad as the title → the board opens on that ad. Right-click → a menu with the title's
+views, the list's and Settings, the picked ones ticked, each doing what it says. The minimap button's menu and the launcher's own entry on the bar are as before.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**BROKER-3. Off, combat and test mode.** Client: both. Turn all three floating buttons off → the title goes on counting. Enter combat and hold the mouse on it → no error and no blocked action. Turn test mode
+on → the title starts with TEST; off → the made-up ads are gone from it. Disable the addon → it says `off`, no list opens, a left click opens the settings and a right click the minimap button's menu. Enable
+it → the number is back.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -29,7 +29,7 @@
 | `notify.toast`, `notify.sound` | `true`, `false` | whether an ad the player asked for shows a message on the screen, and plays a sound |
 | `float.dots` | `true` | whether the alert dots are on the floating buttons. The Floating buttons page sets this and the rest of `float`, with `NS.Float.Sync()` as the reaction |
 | `float.join` | `true` | whether the ring and the ticker are one bar while both are on ([data-flow.md](data-flow.md#the-floating-buttons)). The ring's place, scale, opacity, lock, fade and hiding hold for it, and the ticker's own stay saved |
-| `float.skip` | empty | `[tag id] = true` for a tag that does not count there; `NS.PageRows.SetTagCounts`, the row `float.skip` |
+| `float.skip` | empty | `[tag id] = true` for a tag that does not count there, nor on the broker; `NS.PageRows.SetTagCounts`, the row `float.skip` |
 | `float.ring.on`, `float.ticker.on`, `float.stack.on` | `true`, `true`, `false` | which of the three there are; also `/cs float` and the menu |
 | `float.<which>.scale`, `.opacity` | `1`, `1` | 0.6 to 1.6, 0.3 to 1 |
 | `float.<which>.lock`, `.fade`, `.hideCombat`, `.hideInstance` | `false`, `true`, `false`, `true` | whether it can be dragged, fades when quiet, and hides in combat and in instances |
@@ -37,6 +37,8 @@
 | `float.ring.number`, `.wave`, `.peek` | `true`, `true`, `10` | the number of new ads, the wave when one comes, and how many ads the list on hover has: `0` (no list), `3`, `5`, `10` or `15` |
 | `float.ticker.width`, `.name`, `.hold` | `300`, `true`, `0` | 180 to 500 pixels, the player's name, and how many seconds an ad stays: `3`, `5`, or `0` until the next |
 | `float.stack.rows`, `.order` | `6`, `busy` | 3 to 6 tags, and which is first: `busy`, `newest` or `tags` |
+| `broker.view`, `.letters`, `.tags`, `.alerts` | `count`, `40`, `3`, `true` | the broker's title: `count`, `latest` or `tags`, 20 to 80 letters of the ad, 1 to 6 tags, and whether the alerts follow. The *Broker* tab sets this and the rest of `broker`, with `NS.Broker.Paint()` as the reaction; Shift-click and the menu on it too ([data-flow.md](data-flow.md#the-broker)) |
+| `broker.list`, `.ads` | `both`, `10` | its list: `both`, `tags` or `ads`, and `3`, `5`, `10` or `15` ads |
 | `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
 
 ## Realm and faction

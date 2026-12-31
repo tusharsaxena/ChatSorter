@@ -143,6 +143,7 @@ Kit.skinSwitch = {
             return NS.Float.Frame("ring")
         end },
         { name = "the ring's list", build = function()
+            NS.NotifyList.Hide()      -- the ring opens no list beside it
             local ring = NS.Float.Frame("ring")
             ring:GetScript("OnEnter")(ring)
             return NS.FreshList.Frame()
@@ -206,6 +207,7 @@ Kit.run{
         "test_notify",
         "test_float",
         "test_fresh_list",
+        "test_broker",
         "test_settings",
         "test_chat_menu",
         "test_first_run",

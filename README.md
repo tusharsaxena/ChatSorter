@@ -99,6 +99,11 @@ These show what comes in while the window is closed. Click one for the board, ri
 
 Each has its own size, lock and rules for when it hides. While the ring and the ticker are joined, the ring's hold for both.
 
+### On a bar
+
+Titan Panel, ElvUI and other broker bars can show the same thing. Turn on **Ka0s Chat Sorter: Ads** in the bar addon. Its title is the number of new ads, the latest ad or the busiest
+tags; Shift-click changes which. Hold your mouse on it for the list, click it for the board, and right-click for its menu.
+
 ### The mute list
 
 Press **Mute** beside an ad, type a name on the **Muted** tab, or right-click a player's name in chat and pick **Mute**. Choose **This session** or **Always**.
@@ -124,7 +129,7 @@ If another addon uses `/cs` too, Chat Sorter takes it. That addon's other comman
 - **General** turns the addon off, pauses hiding, sets how long ads are kept, and has the window's scale, the minimap button and the skin.
 - **Chat** picks which chat is read, down to a single channel. The player channels you're in are listed there; untick one to leave it alone.
 - **Notifications** picks what the minimap button counts and in which colors, and turns the message and the sound on or off.
-- **Floating buttons** has a tab for each of the three, and picks which tags count.
+- **Floating buttons** has a tab for each of the three and one for the bar, and picks which tags count.
 
 Most settings go with your profile. How long ads are kept and the learning settings are the same for your whole account.
 

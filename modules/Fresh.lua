@@ -1,6 +1,7 @@
 local _, NS = ...
 -- modules/Fresh.lua — NS.Fresh, what is new on the board since the player last looked: the one model behind the floating ring,
--- ticker and tag stack (modules/Float.lua). It holds ids of the board's own rows and counts, never an ad.
+-- ticker and tag stack (modules/Float.lua), their list (modules/FreshList.lua) and the broker (modules/Broker.lua).
+-- It holds ids of the board's own rows and counts, never an ad.
 -- docs/data-flow.md, "The floating buttons".
 --
 -- WHAT IS NEW. An ad that went on the board as a row of its own while the board was not on the screen, until the board opens. The
@@ -8,7 +9,9 @@ local _, NS = ...
 -- muted players, blocked ads, and ads that only have tags the player left out.
 --
 -- NOTING IS LIGHT. The message comes from inside the client's chat code, many times a second: the id is noted, and a timer
--- started only when one of the three can be seen. Everything that came until it fires is one draw.
+-- started only when something shows it. Everything that came until it fires is one draw (Fresh.Draw).
+--
+-- IT COUNTS while the addon is on, with every floating button off too: the addon cannot know whether a bar shows the broker.
 --
 -- Nothing is saved: it lasts for the session.
 --
@@ -109,15 +112,27 @@ local function noteChange() change = change + 1 end
 -- WHAT COMES
 -- ---------------------------------------------------------------------------------------------
 
-local function draw()
+--- Draw all that shows what is new. `tag`: an ad of it just came.
+function Fresh.Draw(tag)
+    NS.Float.Paint(tag)
+    NS.Broker.Paint()
+    NS.FreshList.Repaint()
+end
+
+local function onTimer()
     timer = nil
     local tag = hot
     hot = nil
-    NS.Float.Paint(tag)
+    Fresh.Draw(tag)
+end
+
+--- Whether anything shows what is new: one of the three on the screen, or the broker, which is there whenever its library is.
+function Fresh.IsWatched()
+    return not NS.IsStoodDown() and (NS.Broker.Object() ~= nil or NS.Float.AnyShown())
 end
 
 local function drawSoon()
-    if not timer and NS.Float.AnyShown() then timer = NS.addon:ScheduleTimer(draw, Fresh.DRAW_S) end
+    if not timer and Fresh.IsWatched() then timer = NS.addon:ScheduleTimer(onTimer, Fresh.DRAW_S) end
 end
 
 -- The latest ad now, with the next number.
@@ -149,7 +164,6 @@ end
 
 -- `isNew`: true for a row that was not there, false for one that was said again, nil when no message came.
 local function onRowsChanged(_, id, isNew)
-    if not NS.Float.AnyOn() then return end
     if not id or isNew == nil then
         noteChange()
         return drawSoon()
@@ -185,7 +199,7 @@ if Fresh.__ev then
 end
 
 -- ---------------------------------------------------------------------------------------------
--- WHAT THE THREE READ
+-- WHAT THOSE THAT SHOW IT READ
 -- ---------------------------------------------------------------------------------------------
 
 function Fresh.Count() return current().count end
@@ -279,7 +293,7 @@ end
 
 local words = setmetatable({}, { __mode = "k" })      -- row -> { raw, name, text }
 
---- What the ticker and the list (modules/FreshList.lua) say of a row: the player's name without the realm, and the message in plain words.
+--- What the ticker, the broker and the list (modules/FreshList.lua) say of a row: the player's name without the realm, and the message in plain words.
 --- @return string, string
 function Fresh.Words(row)
     if NS.Compat.IsSecret(row.raw) then return "", "" end
@@ -308,7 +322,7 @@ function Fresh.Seen(tag)
         state.new = {}
     end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
 --- The player has seen these rows of the board: what another pick on the open board lists (modules/Board.lua).
@@ -320,7 +334,7 @@ function Fresh.SeenRows(rows)
     end
     if not any then return end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
 --- The board may have come on the screen (modules/Window.lua, modules/Tabs.lua): then everything new is seen.
@@ -359,13 +373,10 @@ function Fresh.Pretend()
         end
     end
     recount()
-    NS.Float.Paint()
+    Fresh.Draw()
 end
 
---- Forget all of it: nothing shows it any more.
-function Fresh.Forget() state, hot = nothing(), nil end
-
---- Draw nothing any more: none of the three is on the screen. What is new stays.
+--- Draw nothing any more: nothing shows it. What is new stays.
 function Fresh.Stop()
     if timer then NS.addon:CancelTimer(timer) end
     timer, hot = nil, nil

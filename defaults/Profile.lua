@@ -51,6 +51,9 @@ NS.defaults = {
             stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
                       rows = 6, order = "busy" },
         },
+        -- The broker (modules/Broker.lua): what its title says, `count`, `latest` or `tags`, how many letters of the latest ad and
+        -- how many tags, and whether the alerts follow; what its list shows, `both`, `tags` or `ads`, and how many ads.
+        broker = { view = "count", letters = 40, tags = 3, alerts = true, list = "both", ads = 10 },
         -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
         -- not saved (modules/AddonLines.lua, the one writer).
         addons = {},

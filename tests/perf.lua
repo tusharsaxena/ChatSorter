@@ -53,7 +53,7 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
 -- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
--- for each tag (CS-VFY-L). A figure that has to grow moves its row in the same commit, and the
+-- for each tag (CS-VFY-L). That page has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -87,7 +87,7 @@ end
 B:frame("settingsChatOpen", function() openPage("chat") end, { iters = 1, ceilings = { bytes = 611400, api = 9 } })
 local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
-B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 461300, api = 8 } })
+B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 485800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
 B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 394100, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
@@ -225,7 +225,7 @@ end, { iters = 20, ceilings = { bytes = 12400, api = 20 } })
 assert(#NS.NotifyList.Lines() == 15, "notifyDraw150 does not draw the lines it is there for")
 NS.NotifyList.Hide()
 NS.Notify.Clear()
--- The floating ring, ticker and tag stack: all three on the screen, and forty ads at once, which is one draw.
+-- The floating ring, ticker and tag stack: all three on the screen, and forty ads at once, which is one draw, the broker's title with it.
 NS.SetByPath("float.stack.on", true)
 local prune = NS.Store.Prune
 NS.Store.Prune = function() end      -- the timers run too, and by the machine's clock every ad here is old
@@ -237,7 +237,7 @@ end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 11500, api = 20 } })
+end, { iters = 20, ceilings = { bytes = 12300, api = 22 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)

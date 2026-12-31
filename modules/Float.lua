@@ -10,7 +10,7 @@ local addonName, NS = ...
 -- NEVER PROTECTED. Each is this addon's own plain button on UIParent. It is shown, hidden and moved in combat too, and only
 -- with the library's fader. Nothing moves by itself in combat: no wave, no flash.
 --
--- NOTHING WHILE HIDDEN. One that is off or hidden is not drawn, and with none on the screen modules/Fresh.lua starts no timer.
+-- NOTHING WHILE HIDDEN. One that is off or hidden is not drawn, and with none on the screen modules/Fresh.lua draws for the broker alone.
 --
 -- GEOMETRY (architecture-§5's named owner): `float.<which>.point` is written here alone, by a drag and by Reset position.
 --
@@ -366,11 +366,6 @@ function Float.AnyShown()
     return false
 end
 
-function Float.AnyOn()
-    for _, key in ipairs(Float.KEYS) do if Float.Config(key).on then return true end end
-    return false
-end
-
 -- A demo shows it whatever it hides for, but not one that is off (preview-mode).
 local function isWanted(key)
     local c = Float.Config(leader(key))
@@ -488,20 +483,18 @@ function Float.Paint(tag)
     if combat then tag = nil end
     if Float.IsJoined() and Float.IsShown("ring") and Float.IsShown("ticker") == isFolded("ticker") then showOrHide("ticker") end
     for _, key in ipairs(Float.KEYS) do if Float.IsShown(key) then specs[key].paint(frames[key], tag) end end
-    NS.FreshList.Repaint()
     if t0 then Perf.Note("floatDraw", debugprofilestop() - t0) end
 end
 
--- With none on the screen nothing is waited for.
+-- With none on the screen their fading waits for nothing, and with no broker either the ads do not.
 local function stop()
     if timer then NS.addon:CancelTimer(timer) end
     timer, quiet = nil, false
-    NS.Fresh.Stop()
+    if not NS.Fresh.IsWatched() then NS.Fresh.Stop() end
 end
 
 --- Go by the settings and by where the player is: show, hide, size, place and draw each of them.
 function Float.Sync()
-    if not Float.AnyOn() then NS.Fresh.Forget() end
     NS.Fresh.Refresh()
     local line = frames.ticker
     if line and line.moving and isLine("ticker") then drop(line) end      -- joined in mid-drag: let go where it is, with its own place kept
@@ -529,6 +522,7 @@ end
 if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function()
         Float.Paint()
+        NS.FreshList.Repaint()
         Float.PaintAlerts()
     end)
 end

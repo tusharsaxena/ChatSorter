@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/Notify.lua — NS.Notify, what the player is told about: warnings, things they want, addon messages and new
 -- suggestions. It holds them, counts what is new and tells what shows them: the dots on the minimap button
--- (modules/NotifyDots.lua), the list (modules/NotifyList.lua), the toast (modules/NotifyToast.lua) and the broker's text.
+-- (modules/NotifyDots.lua), the list (modules/NotifyList.lua), the toast (modules/NotifyToast.lua), the launcher's text and the broker's (modules/Broker.lua).
 -- docs/data-flow.md, "Notifications".
 --
 -- RAISING IS LIGHT. It may come from inside the client's chat code, so it only notes the line and starts a timer; everything
@@ -122,6 +122,7 @@ end
 local function paintCounts()
     NS.NotifyDots.Paint()
     NS.Float.PaintAlerts()
+    NS.Broker.Paint()
     local object = NS.Launcher:Object()
     if not object then return end
     local n = NS.IsStoodDown() and 0 or Notify.Total()

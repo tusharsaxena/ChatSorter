@@ -66,11 +66,12 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyList.lua` | `NS.NotifyList`: the notification list |
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/Fresh.lua` | `NS.Fresh`: what is new since the board was last open: the count, each tag's, the latest ads and their plain words |
-| `modules/FreshList.lua` | `NS.FreshList`: the list that opens on the ring: the tags with new ads and the latest ads, to click |
+| `modules/FreshList.lua` | `NS.FreshList`: the list that opens on the ring and the broker: the tags with new ads and the latest ads, to click |
 | `modules/Float.lua` | `NS.Float`: what the floating buttons share: the frame, place, lock, clicks, menu, dots, fading, colors, when each shows, and the bar the ring and the ticker make |
 | `modules/FloatRing.lua` | the floating ring |
 | `modules/FloatTicker.lua` | the floating ticker, by itself or as the line that comes out of the ring |
 | `modules/FloatStack.lua` | the floating tag stack |
+| `modules/Broker.lua` | `NS.Broker`: the broker for bars such as Titan Panel: what its title says, its clicks and its menu |
 | `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its size and place, the key binding |
 | `modules/Demo.lua` | `NS.Demo`: test mode's made-up ads, and the lines the simulator says |
@@ -82,7 +83,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `settings/Slash.lua` | `NS.COMMANDS` and the dispatcher |
 | `settings/OptionsSetup.lua` | LibKa0s-Options-1.0's instance and the landing page |
 | `settings/PageRows.lua` | `NS.PageRows`: the rows of the Ads tab and of the Chat and Notifications pages, and the channels by name |
-| `settings/FloatRows.lua` | the rows of the Floating buttons page, and which tags count |
+| `settings/FloatRows.lua` | the rows of the Floating buttons page, the broker's included, and which tags count |
 | `settings/General.lua` | The General page: Master controls, Ads, Window, Skin, Keybindings |
 | `settings/Pages.lua` | The Chat, Notifications and Floating buttons pages |
 | `settings/Profiles.lua` | The Profiles page (AceDBOptions) |
