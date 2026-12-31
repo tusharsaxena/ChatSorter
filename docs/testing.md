@@ -46,10 +46,10 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_clean` | `modules/Clean.lua`: codes, links, punctuation, glued opening words, prices, text outside ASCII |
 | `test_script` | `modules/Script.lua`: each of the four scripts, what is a letter, the share, links, the double weight, short text, kana, a script that is off, broken bytes, no garbage |
 | `test_regex` | `modules/Regex.lua`: a table of patterns, texts and spans, whole characters, case, errors, the step limit, no garbage |
-| `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content |
+| `test_rules` | `modules/RuleText.lua` and `modules/Rules.lua`: the text form both ways, what matches, the index, the step limit, the player's changes over an update, each client's shipped content, rules for addon lines |
 | `test_chatlog_tools` | the scripts in `tools/chatlog/`, over a made-up log: only public lines come out and no name, the two parts, the judges' score, the leak check over a repo of its own |
 | `test_store` | `modules/Store.lua`: repeats and new offers, pruning, the caps, realm and faction, the player's tags, queries, mutes |
-| `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage, the language filter |
+| `test_judge` | `modules/Judge.lua`: which setting wins, who is never hidden, mutes, show once, remembered lines, secrets, no garbage, the language filter, what other addons print |
 | `test_listen` | `modules/Listen.lua` over `tests/chat_client.lua`: one line in many windows or none, which chat is watched, custom channels, hidden values, no whisper, the pause, the stand-down, errors, pruning |
 | `test_chat_menu` | `modules/ChatMenu.lua` and `modules/RuleFrom.lua`: where the entries stand, the rule made from each of 40 messages, no names, whispers never asked for, hidden lines, muting and unmuting, drafts kept, off |
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
@@ -57,8 +57,8 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_board` | the Board tab: one tag at a time, the side, the numbers at the left, search, order, dimmed and blocked rows, the held list, a profile from when it had two sizes, what a click reaches, links, simulation, no draw while closed |
 | `test_defaults` | what ships, for both clients in one run: made-up lines each rule must match and must not, ordinary talk no rule may touch, and nothing of one client in what both share |
 | `test_rules_tab` | the Rules tab: the squares, everything under *More*, Save only after a change, the tester's one line, sentence and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, a stopped rule, the export and import pages |
-| `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns |
-| `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings |
+| `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns, rules for addon lines |
+| `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings, rules for addon lines |
 | `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, the languages, drawing by itself; the Muted tab |
 | `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |

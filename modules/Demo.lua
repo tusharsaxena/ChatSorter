@@ -55,9 +55,11 @@ local OWN = {
         { "Taking crafting orders, all plate and weapons", { "orders" }, 7 * MINUTE, "services", 6 },
     },
 }
+-- { text, its tags, seconds ago, how often }, the error last: the warning is about it
 local PRINTED = {
-    { "SampleAddon: 12 samples sorted", 4 * MINUTE, 3 },
-    { "SampleAddon: could not read the list of samples", 6 * MINUTE },
+    { "SampleAddon: 12 samples sorted", { "addons" }, 4 * MINUTE, 3 },
+    { "SampleAddon 2.1 loaded, type /sample for options", { "addons", "addon_startup" }, 30 * MINUTE },
+    { "SampleAddon: could not read the list of samples", { "addons", "addon_errors" }, 6 * MINUTE },
 }
 
 --- What the simulator says, by its steps (modules/SimScenario.lua). `unknown` are lines no rule knows, all about one thing.
@@ -138,7 +140,7 @@ function Demo.Fill(db)
     end
     muteTwo(people, now)
     local line
-    for _, said in ipairs(PRINTED) do line = file({ kind = "addon", addon = ADDON, raw = said[1] }, { "addons" }, said[2], said[3] or 1, now) end
+    for _, said in ipairs(PRINTED) do line = file({ kind = "addon", addon = ADDON, raw = said[1] }, said[2], said[3], said[4] or 1, now) end
     db.global.learned.open[1], db.global.learned.lastId = suggestion(now), 1
     showRules()
 

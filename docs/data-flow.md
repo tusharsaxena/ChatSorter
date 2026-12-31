@@ -153,7 +153,8 @@ with a name that is taken is refused.
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
 rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
-looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
+looked at; a rule kept to some channels says so. When the open rule is for addon lines, the message is taken as one that the first addon it names printed, or any addon
+when it names none; only the addon rules are asked, and the language filter is not. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
 prints has its tag from no rule, so there is no *Test* on it. When the language filter catches the message, that has a line of its own and counts for what chat does.
 
@@ -286,7 +287,7 @@ Both are about the player's own chat, so a click ends test mode or a simulation 
 `NS.Share.Export(withChat)` puts the player's rules, tags and lists in one string; `Read` checks one, `Plan` says what it would change and
 `Apply` changes it.
 
-**What is in it.** What the player made, changed or removed, a rule's side with its words. A string from before there were sides is read as asking for neither. The tags and lists their rules use go along, and are only taken where the other side has none
+**What is in it.** What the player made, changed or removed, a rule's side with its words, and whose lines it looks at with the addons it names. A string from before there were sides is read as asking for neither. The tags and lists their rules use go along, and are only taken where the other side has none
 like them. Each tag's chat setting goes in when ticked, and is taken over only when that is ticked too. Which channels are watched is never in it.
 
 **The string** is `!ChatSorter:1!`, a checksum (Adler-32), `!` and base64, so chat and web pages leave it alone. Inside, a value is `s5:words`,
@@ -336,12 +337,25 @@ ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 7. It holds a link to a player or a channel. An addon may write saved chat back into the window, with whispers in it.
 8. It is blank, or the window has been closed since it was hooked.
 
-**On the next frame** the lines that came are filed, each as a row of kind `addon` with the Addons tag, through `NS.Judge.AddonLine`. The
-rules are not asked. Then each window is gone over once, however many lines go. Filing, with the look for errors, takes about 4 ms a frame
+**On the next frame** each line that came is asked of the addon rules (`NS.Rules.MatchAddon`, [Rules](#rules)) and filed as a row of kind `addon` with their tags, through
+`NS.Judge.AddonLine`. A line no rule matches stays in chat and is not filed, as with players. Then each window is gone over once, however many lines go. Filing, with the look for errors, takes about 4 ms a frame
 (`STEP_MS`, through `NS.NewStepper`, in combat too); a longer batch goes on in the next frame and is taken out when all of it is filed. `ADDON_LINES` is sent once a batch.
 
-**A line stays in chat** when hiding is switched off or paused, when its addon is set to *Show* (`NS.AddonLines.SetChat`, saved in the
-profile), when it is longer than what is filed (below), or when the Addons tag is set to show it. An addon's *Show* wins over the tag.
+**A line stays in chat** when hiding is switched off or paused, or when it is longer than what is filed (below). Else its tags decide, as with players: *block*, *show*,
+*show once*, *hide*, in that order. An addon that is set to *Show* (`NS.AddonLines.SetChat`, saved in the profile) counts as one more tag set to Show
+(`NS.Judge.Decide`), so only a tag that blocks takes a line of it out.
+
+**The shipped rules for them** are three, in `defaults/Rules_Shared.lua`, for both clients:
+
+| Rule | Looks for | Tag, and where its chat setting starts |
+|---|---|---|
+| Everything addons print | any line of any addon | Addons, Hide |
+| Addon errors | the words of `NS.Notify.LooksLikeError`, as far as words can say them | Addon errors, Show |
+| Loaded and version lines | `loaded`, `version`, `update available`, `for options` | Addon startup, Hide |
+
+An error has two tags and stays in chat, since Show wins over Hide. The warning about it does not ask the rules: it goes by `LooksLikeError`, for each line that
+is filed. The two differ in a line that says both, such as "no errors, but could not save": a rule leaves it out whole for "no errors", so it has the
+Addons tag alone and leaves chat, and the warning is there all the same. `lua` stands for the `.lua:12` of Lua's own messages.
 
 **Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
 differs in one name or number has a row of its own.
@@ -362,7 +376,9 @@ Choices the spec left open:
 - An answer to a command is not filed either: the player has just read it.
 - A line longer than 300 bytes (`MAX_TEXT`) stays in chat, since the board has no room to show all of it. Its row is cut short, never inside a link, a color or a letter.
 - The same line printed into two windows counts once.
-- If the player removes the Addons tag, addon lines stay in chat and are not filed.
+- If the player removes the Addons tag, the rule that gives it is off, so addon lines stay in chat and are not filed, but for those another rule matches.
+- An alert on a rule or a tag is for what players say. An addon's line raises none, as before there were rules for them.
+- A click on an addon message in the notification list opens the board on what that addon printed last, on its tag when that one blocks.
 - At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
 
 ## Notifications
@@ -616,12 +632,17 @@ The cleaned text holds no punctuation but the dot in a number, so a pattern that
 holds the words that did it, one for each group. The judge calls it. A message no rule matches gets one
 shared empty table, so it costs no memory.
 
+**Two kinds of line.** A rule looks at what players say or at what other addons print, never both (`source`). `Match` asks the first kind and
+`NS.Rules.MatchAddon(cleaned, addon)` the second, in the same way, each over an index of its own. An addon rule may name addons, by folder, and then counts only for
+those; without an addon to go by, as in the tester, it counts for every one. It may do without words: then it takes every line those addons print, but for
+the words it leaves out. Learning looks at no addon rule.
+
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
 message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with
 channels counts only there, but without a channel to go by, as in the tester, it counts everywhere. A rule may ask for [a side](#offer-or-wanted) (`cond.side`);
 an ad with none then does not match. A regex may have *none of* terms and a side too; they are asked after the pattern has matched.
 
-**What never matches.** A rule with no words, only words to leave out, or a group whose terms all come to nothing (an
+**What never matches.** A rule for players with no words, only words to leave out, or a group whose terms all come to nothing (an
 empty or missing list, only punctuation). A regex that can match nothing at all is refused, since it would match every
 message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)` says which it is.
 
@@ -725,6 +746,9 @@ Choices the spec left open:
 - A mute holds for a friend, a guild member or someone in the group too, since the player chose it. It never hides the player's
   own messages.
 - A row whose tags the player changed is judged by those tags.
+
+`NS.Judge.AddonLine(msg, keep)` does the same for a line another addon printed, with the addon rules and without the language filter, mutes, known senders and
+alerts. A hidden value in it is turned away first. `keep` is for a line that has to stay in chat ([Addon lines](#addon-lines)).
 
 ## Filing a row
 
@@ -846,7 +870,7 @@ stand-down, *Reset all settings* or a second toggle ends it. Each change is sent
 while a simulation runs. The first-run skin picker turns it on as its preview.
 
 `modules/Demo.lua` fills it: an ad for every shipped tag of the client, offers, wanted ones and some that show neither, one said many times, one that is blocked, one in Russian that the language filter takes, a few older than an hour, a long one, one with an item's
-link and one with raid signs, one from a channel players made, an addon's lines, two muted players, a suggestion, and a notification of each kind.
+link and one with raid signs, one from a channel players made, an addon's lines, one for each of the three shipped tags of theirs, two muted players, a suggestion, and a notification of each kind.
 
 ## The simulator
 
@@ -854,12 +878,12 @@ link and one with raid signs, one from a channel players made, an addon's lines,
 mode, in combat, in an instance and in a group. `modules/SimScenario.lua` has the scenarios:
 
 - `chat`, *A busy trade channel*: three ads, one of them again, a group said twice, a friend's ad, a gold site, an ad with an alert, an addon's
-  two lines, a muted player, and then six messages no rule knows, from which learning suggests a rule.
+  two lines, one of which stays in chat as an error, a muted player, and then six messages no rule knows, from which learning suggests a rule.
 - `empty`, *The empty window*: the window with nothing on the board yet.
 
 A step invents the line and its sender, never what comes of it. `NS.Sim:Fire` hands it to `NS.Listen.Simulate`, which takes it in as the client's own are, by
 the event and then by the filter, and everything after that is the real thing. Each step says in the sim panel how many lines there were and how many chat would hide.
-An addon's lines go through `NS.AddonLines.Simulate`; they stand in no window, and count as taken out. `Compat.KnownSender` has a provider that knows the made-up players: one is a friend.
+An addon's lines go through `NS.AddonLines.Simulate`; they stand in no window, and one that would be hidden counts as taken out. `Compat.KnownSender` has a provider that knows the made-up players: one is a friend.
 
 Choices the plan left open:
 

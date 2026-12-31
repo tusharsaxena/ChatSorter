@@ -146,7 +146,7 @@ end
 -- GIVING AWAY
 -- ---------------------------------------------------------------------------------------------
 
-local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags = { "name", "color", "icon", "order" } }
+local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels", "source", "addons" }, tags = { "name", "color", "icon", "order" } }
 
 local function saved(kind) return NS.World.Db().global.content[kind] end
 
@@ -303,11 +303,22 @@ function checkers.lists(v)
     return { words = texts(v.words), add = v.add and texts(v.add), drop = v.drop and texts(v.drop) }
 end
 
+-- Whose lines a rule looks at: "addon" and the addons it names, if it does, or nothing for players. The first answer is false
+-- when that is not what it should be.
+local function aSource(v)
+    if v.source ~= nil and v.source ~= "addon" then return false end
+    local addons = texts(v.addons)
+    if not maybe(v.addons, addons) then return false end
+    return true, v.source, v.source and addons
+end
+
 function checkers.rules(v)
     local name = aText(v.name)
     local cond, tags, channels = aCond(v.cond), texts(v.tags), v.channels and texts(v.channels)
-    if not (name and cond and tags) or not maybe(v.channels, channels) then return nil end
-    return { name = name, enabled = v.enabled ~= false, cond = cond, tags = tags, channels = channels }
+    local ok, source, addons = aSource(v)
+    if not (name and cond and tags and ok) or not maybe(v.channels, channels) then return nil end
+    if source then channels, cond.side = nil, nil end      -- a rule for addon lines has neither
+    return { name = name, enabled = v.enabled ~= false, cond = cond, tags = tags, channels = channels, source = source, addons = addons }
 end
 
 local function anEntry(kind, v)
@@ -408,8 +419,8 @@ local function here(kind, entry)
 end
 
 local FIELD_NAMES = {
-    name = L["name"], enabled = L["on or off"], cond = L["words"], tags = L["tags"], channels = L["channels"], color = L["color"],
-    icon = L["icon"], order = L["place"],
+    name = L["name"], enabled = L["on or off"], cond = L["words"], tags = L["tags"], channels = L["channels"],
+    source = L["whose lines"], addons = L["addons"], color = L["color"], icon = L["icon"], order = L["place"],
 }
 
 local function sorted(list)
@@ -419,7 +430,7 @@ local function sorted(list)
     return out
 end
 
-local UNORDERED = { tags = true, channels = true }
+local UNORDERED = { tags = true, channels = true, addons = true }
 local function sameField(field, a, b)
     if UNORDERED[field] then a, b = sorted(a), sorted(b) end
     return NS.Rules.Same(a, b)
@@ -441,7 +452,8 @@ local function planNew(kind, entry, plan)
         return
     end
     local new = { name = entry.name, color = entry.color, icon = entry.icon, order = entry.order,
-                  enabled = entry.enabled, cond = entry.cond, tags = entry.tags, channels = entry.channels }
+                  enabled = entry.enabled, cond = entry.cond, tags = entry.tags, channels = entry.channels,
+                  source = entry.source, addons = entry.addons }
     return { kind = kind, what = "new", name = entry.name, item = new }
 end
 

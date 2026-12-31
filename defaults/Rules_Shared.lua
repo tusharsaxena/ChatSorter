@@ -23,8 +23,10 @@ NS.SHIPPED.shared = {
         { id = "junk", name = L["Junk"], color = "ff7a6b", icon = ICON .. "INV_Misc_Bone_HumanSkull_01", order = 150, chat = "block" },
         -- given by the language filter (modules/Judge.lua) and by no rule
         { id = "languages", name = L["Other languages"], color = "8fa3b8", icon = ICON .. "INV_Misc_Book_09", order = 155, chat = "block" },
-        -- filled by what other addons print, so no rule gives it
+        -- for what other addons print, by the last three rules
         { id = "addons", name = L["Addons"], color = "a9b4c2", icon = ICON .. "INV_Misc_Note_01", order = 160, chat = "hide" },
+        { id = "addon_errors", name = L["Addon errors"], color = "ff7a6b", icon = ICON .. "INV_Misc_Bomb_05", order = 170, chat = "show" },
+        { id = "addon_startup", name = L["Addon startup"], color = "8fa3b8", icon = ICON .. "INV_Misc_Gear_01", order = 180, chat = "hide" },
     },
     lists = {
         -- the opening words of the two sides of an ad, which modules/Side.lua reads; what follows "lf" it knows itself
@@ -103,5 +105,11 @@ NS.SHIPPED.shared = {
         { id = "boost_runs", name = L["Boost runs"], when = '{boost} + runs / "per run" / {calls} -{selling} -{buying} -{looking} -"carry bag" -"carry bags" -"can carry" -{talk} -are', tags = { "boosts" } },
         -- Its tag blocks, so it asks for two signs, and what is sold or wanted in the usual words is never junk: "linen, cheap, gold only"
         { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "cheapest gold" / "gold store" / "gold shop" / "wow gold" + "fast delivery" / "instant delivery" / "quick delivery" / "safe delivery" / "stock ready" / "gold here" / www / com / paypal -{trade words} -{talk}', tags = { "junk" } },
+        -- WHAT OTHER ADDONS PRINT, which no other rule is asked about. The errors are the words of NS.Notify.LooksLikeError as far as words
+        -- can say them: "lua" stands for ".lua:12", and a line that says "no errors" is left out whole
+        { id = "addon_all", name = L["Everything addons print"], source = "addon", tags = { "addons" } },
+        { id = "addon_errors", name = L["Addon errors"], source = "addon", when = 'error / errors / failed / failure / failures / exception / "could not" / "couldn\'t" / "unable to" / "attempt to" / "nil value" / lua / "stack traceback" -"no error" -"no errors" -"0 error" -"0 errors" -"without error" -"without errors" -"without any error" -"without any errors" -"0 failed" -"no failure" -"no failures" -"0 failure" -"0 failures"', tags = { "addon_errors" } },
+        -- "version" finds "new version" as well, and "for options" what comes after "type /sample"
+        { id = "addon_startup", name = L["Loaded and version lines"], source = "addon", when = 'loaded / version / "update available" / "for options"', tags = { "addon_startup" } },
     },
 }

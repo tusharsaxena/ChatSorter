@@ -407,9 +407,28 @@ function Board.OpenTag(id)
     NS.Fresh.SeeOnly(id, function(tag) open(tag, "", nil) end)
 end
 
---- Open the board on what an addon printed, the newest line looked at.
+-- The newest of `row` and what an addon printed that is listed under this tag, or under All without one. The second answer is
+-- true when that is another one.
+local function newerOf(row, name, tag)
+    for _, other in ipairs((NS.Store.Query({ tag = tag, search = name }))) do
+        if other.addon == name then
+            if row and (other.last < row.last or other.last == row.last and other.id <= row.id) then break end
+            return other, true
+        end
+    end
+    return row, false
+end
+
+--- Open the board on what an addon printed, the newest line looked at. When a tag blocks that one, it is on that tag.
 function Board.ShowAddon(name)
-    local tag = NS.Judge.TagChat("addons") == "block" and "addons" or nil
+    local newest, tag = newerOf(nil, name, nil), nil
+    for _, other in ipairs(NS.Rules.All("tags")) do
+        if NS.Judge.TagChat(other.id) == "block" then
+            local isNewer
+            newest, isNewer = newerOf(newest, name, other.id)
+            if isNewer then tag = other.id end
+        end
+    end
     open(tag, name, nil)
     if items[1] then Board.Select(items[1].id) end
 end

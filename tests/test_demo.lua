@@ -347,10 +347,10 @@ test("demo: the made-up ads have the tags the shipped rules give them, so Test o
     local n = 0
     for _, row in ipairs(iNS.Store.Query({ tag = "junk" })) do assertEqual(row.tags[1], "junk") end
     for _, row in ipairs(iNS.Store.Query()) do
-        if not row.addon then
-            n = n + 1
-            assertEqual(table.concat(row.tags, ","), table.concat(iNS.Tester.Explain(row.raw).tags, ","), row.raw)
-        end
+        n = n + 1
+        -- an addon's line is asked of the addon rules, for which a rule for them stands here
+        local forAddons = row.addon and { name = "Sample", source = "addon", addons = { row.addon }, cond = { any = { { "nothing" } }, none = {} }, tags = {} } or nil
+        assertEqual(table.concat(row.tags, ","), table.concat(iNS.Tester.Explain(row.raw, forAddons).tags, ","), row.raw)
     end
     assertTrue(n >= 10)
 end)

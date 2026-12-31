@@ -350,3 +350,83 @@ test("judge: what another addon prints is not looked at", function()
     iNS.Rules.Save("tags", { name = "Sample" })
     assertEqual(reads(iNS, function() iNS.Judge.AddonLine({ kind = "addon", addon = "SampleAddon", raw = RUSSIAN }) end), 0)
 end)
+
+-- ── what other addons print ─────────────────────────────────────────────────────────────────
+
+-- The addon with a rule for all that addons print, one for errors and one that blocks. `say` judges a line of MockTalker.
+local function freshAddons(opts)
+    local iNS = T.newAddon(opts)
+    local S = iNS.SHIPPED
+    S.shared, S.forever, S.retail = {
+        tags = { { id = "addons", name = "Addons", order = 1, chat = "hide" }, { id = "errors", name = "Errors", order = 2, chat = "show" },
+                 { id = "noise", name = "Noise", order = 3, chat = "block" } },
+        lists = {},
+        rules = { { id = "all", name = "All", source = "addon", tags = { "addons" } },
+                  { id = "errors", name = "Errors", source = "addon", when = "error / failed", tags = { "errors" } },
+                  { id = "noise", name = "Noise", source = "addon", when = "noise", tags = { "noise" } },
+                  { id = "said", name = "Said", when = "error / report", tags = { "noise" } } },
+    }, {}, {}
+    iNS.addon:OnInitialize()
+    iNS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() return 1000000 end })
+    return iNS, function(raw, keep) return iNS.Judge.AddonLine({ kind = "addon", addon = "MockTalker", raw = raw }, keep) end
+end
+
+test("judge: an error stays in chat and has both tags", function()
+    local iNS, say = freshAddons()
+    local v = say("sample error")
+    assertEqual(table.concat(v.tags, ","), "addons,errors")
+    assertEqual(v.show .. " " .. tostring(v.hidden) .. " " .. tostring(v.filed), "show false true")
+    assertEqual(iNS.Store.Get(v.row).shown, true)
+    v = say("sample report")
+    assertEqual(table.concat(v.tags, ","), "addons")
+    assertEqual(v.show .. " " .. tostring(v.hidden), "hide true")
+    assertEqual(say("sample report again", true).hidden, false, "one that is to be kept")
+end)
+
+test("judge: a line no rule matches is left alone and not filed", function()
+    local iNS, say = freshAddons()
+    iNS.Rules.Remove("rules", "all")
+    local v = say("sample report")
+    assertEqual(tostring(v.hidden) .. " " .. tostring(v.filed), "false false")
+    assertEqual(iNS.Store.Count(), 0)
+    -- the other rules go on, also without the Addons tag
+    iNS.Rules.Reset("rules", "all")
+    iNS.Rules.Remove("tags", "addons")
+    assertEqual(say("sample report").filed, false)
+    assertEqual(table.concat(say("sample error").tags, ","), "errors")
+    iNS.Rules.Reset("tags", "addons")
+    assertEqual(say("sample report").hidden, true)
+end)
+
+test("judge: a tag on block wins over an addon set to show, and show wins over hide", function()
+    local iNS, say = freshAddons()
+    iNS.AddonLines.SetChat("MockTalker", "show")
+    local v = say("sample report")
+    assertEqual(v.show .. " " .. tostring(v.hidden) .. " " .. table.concat(v.tags, ","), "show false addons")
+    v = say("sample noise")
+    assertEqual(v.show .. " " .. tostring(v.hidden), "block true")
+    iNS.Judge.SetTagChat("addons", "once")
+    assertEqual(say("sample report").hidden, false, "shown every time, not once")
+    assertEqual(say("sample noise", true).hidden, false, "unless it cannot be taken out")
+    assertEqual(iNS.Judge.AddonLine({ kind = "addon", addon = "MockOther", raw = "sample two" }).show, "once", "only that addon's lines")
+end)
+
+test("judge: a hidden value of an addon's line is never read", function()
+    local iNS = freshAddons({ mock = T.kit.installSecretValue })
+    local asked, real = 0, iNS.Rules.MatchAddon
+    iNS.Rules.MatchAddon = function(...) asked = asked + 1 return real(...) end
+    for _, field in ipairs({ "addon", "raw" }) do
+        local msg = { kind = "addon", addon = "MockTalker", raw = "sample noise" }
+        msg[field] = T.secret(msg[field])
+        assertEqual(iNS.Judge.AddonLine(msg).hidden, false, field)
+    end
+    assertEqual(asked, 0)
+    assertEqual(iNS.Store.Count(), 0)
+end)
+
+test("judge: a player's message is asked of no addon rule", function()
+    local iNS = freshAddons()
+    local function said(raw) return iNS.Judge.Message({ lineID = 0, channel = "trade", sender = "Mocka", raw = raw, kind = "chat" }) end
+    assertEqual(said("good morning, much noise").filed, false)
+    assertEqual(table.concat(said("sample report").tags, ","), "noise")
+end)

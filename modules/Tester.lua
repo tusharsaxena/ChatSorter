@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/Tester.lua — NS.Tester: what the rules make of one message, and why. No frame and no client call; the Rules
+-- modules/Tester.lua — NS.Tester: what the rules make of one message, or of one line an addon printed, and why. No frame and no client call; the Rules
 -- tab draws it (modules/RuleEditor.lua). It files nothing, and a pattern that is too slow for the message is not held
 -- against its rule.
 local Tester = {}
@@ -9,7 +9,7 @@ local L = NS.L
 
 -- The rule that is being edited, as it stands and saved or not.
 local function tryEdited(rule, c, out)
-    local works = NS.Rules.Compile(rule.cond)
+    local works = NS.Rules.Compile(rule.cond, rule.source)
     if not works then return end
     local why, stopped = NS.Rules.Test(works, c)
     if stopped then out.slow = true end
@@ -17,7 +17,7 @@ local function tryEdited(rule, c, out)
     local on = rule.enabled ~= false and (#rule.tags > 0 or rule.newTag ~= nil)
     table.insert(out.matches, 1, { rule = rule, why = why, edited = true, off = not on })
     -- the tag it gets when it is saved starts on hide, which every other setting wins over
-    if on and rule.newTag then out.show = "hide" end
+    if on and rule.newTag then out.show = out.addon and NS.AddonLines.Chat(out.addon) == "show" and "show" or "hide" end
 end
 
 local function tagsOf(matches, script)
@@ -34,22 +34,24 @@ end
 --- Try a message against every rule that is on, and against `edited` in place of its saved form. Answers
 --- { empty, matches = { { rule, why, edited, off } }, slow (true when that rule's pattern ran into the step limit),
 ---   partly (true when another pattern was too slow, so a rule may be missing), script (the one the language filter
----   catches it for, a key of NS.Script.KEYS, or nil), tags, show }.
+---   catches it for, a key of NS.Script.KEYS, or nil), addon, tags, show }.
 --- `off` is a match that does not count because the rule is off or has no tag; `show` is the chat setting that wins, nil
---- when no tag is given. A rule's own channels are not looked at.
+--- when no tag is given. A rule's own channels are not looked at. When `edited` is for addon lines, the message is one that the
+--- first addon it names (`addon`) printed, or any addon when it names none, and only the rules for those are asked.
 function Tester.Explain(raw, edited)
-    local c = NS.Clean.Text(raw)
-    local out = { empty = #c.words == 0, matches = {}, tags = {} }
+    local c, printed = NS.Clean.Text(raw), edited ~= nil and edited.source == "addon"
+    local out = { empty = #c.words == 0, matches = {}, tags = {}, addon = printed and edited.addons and edited.addons[1] or nil }
     if out.empty then return out end
-    local hits, partly = NS.Rules.Match(c, nil, true)
+    local ask = printed and NS.Rules.MatchAddon or NS.Rules.Match
+    local hits, partly = ask(c, out.addon, true)
     out.partly = partly
     for _, hit in ipairs(hits) do
         if not (edited and edited.id == hit.rule.id) then out.matches[#out.matches + 1] = { rule = hit.rule, why = hit.why } end
     end
     if edited then tryEdited(edited, c, out) end
-    out.script = NS.Judge.ScriptOf(raw)
+    if not printed then out.script = NS.Judge.ScriptOf(raw) end
     out.tags = tagsOf(out.matches, out.script)
-    out.show = #out.tags > 0 and NS.Judge.Decide(out.tags) or out.show
+    out.show = #out.tags > 0 and NS.Judge.Decide(out.tags, out.addon) or out.show
     return out
 end
 
@@ -82,18 +84,30 @@ function Tester.Verdict(found, rule)
     if NS.Rules.IsTooSlow(rule) then return L["This rule would catch it, but it was stopped for being too slow."], "sem.statusWarn" end
     local where = rule.channels
     if where and #where > 0 then return L["This rule catches it, but only in %s."]:format(NS.Board.ChannelNames(where)), "sem.good" end
+    if rule.addons and #rule.addons > 0 then return L["This rule catches it, but only from %s."]:format(table.concat(rule.addons, ", ")), "sem.good" end
     return L["This rule catches it."], "sem.good"
 end
 
-local function matchLine(match)
-    local why = {}
+-- That a rule matches, and for which words. One for addon lines may have none.
+local function reason(match)
+    local name, why = match.rule.name ~= "" and match.rule.name or L["This rule"], {}
     for i, word in ipairs(match.why) do why[i] = L["\226\128\156%s\226\128\157"]:format(word) end
-    local text = L["%s matches because of %s"]:format(match.rule.name ~= "" and match.rule.name or L["This rule"],
-        table.concat(why, L[" and "]))
+    if #why == 0 then return L["%s matches every line"]:format(name) end
+    return L["%s matches because of %s"]:format(name, table.concat(why, L[" and "]))
+end
+
+-- Where a rule counts, when that is not everywhere: " (only in Trade)".
+local function limit(rule)
+    if rule.channels and #rule.channels > 0 then return " " .. L["(only in %s)"]:format(NS.Board.ChannelNames(rule.channels)) end
+    if rule.addons and #rule.addons > 0 then return " " .. L["(only from %s)"]:format(table.concat(rule.addons, ", ")) end
+    return ""
+end
+
+local function matchLine(match)
+    local text = reason(match)
     local side = NS.Side.ALL[match.rule.cond.side]
     if side then text = text .. " (" .. side.only .. ")" end
-    local where = match.rule.channels
-    if where and #where > 0 then text = text .. " " .. L["(only in %s)"]:format(NS.Board.ChannelNames(where)) end
+    text = text .. limit(match.rule)
     if match.off then text = text .. " " .. (match.rule.enabled == false and L["(the rule is off)"] or L["(the rule has no tag)"]) end
     return { text = text, color = match.off and "muted" or "sem.good", tags = match.rule.tags }
 end

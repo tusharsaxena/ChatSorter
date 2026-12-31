@@ -26,6 +26,7 @@
 - Edit `defaults/Rules_Shared.lua`, or the client's own `Rules_Forever.lua` or `Rules_Retail.lua`. Write a rule as text in
   `when`, or as `regex`.
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
+- A rule with `source = "addon"` looks at what other addons print, and may name them in `addons`. It needs no `when`.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads
   plain words such as `selling` leaves out `{talk}`. A rule with `{trade words}` or `lfm` does not.

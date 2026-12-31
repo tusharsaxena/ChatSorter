@@ -37,7 +37,7 @@
 | `float.ring.number`, `.wave`, `.peek` | `true`, `true`, `10` | the number of new ads, the wave when one comes, and how many ads the list on hover has: `0` (no list), `3`, `5`, `10` or `15` |
 | `float.ticker.width`, `.name`, `.hold` | `300`, `true`, `0` | 180 to 500 pixels, the player's name, and how many seconds an ad stays: `3`, `5`, or `0` until the next |
 | `float.stack.rows`, `.order` | `6`, `busy` | 3 to 6 tags, and which is first: `busy`, `newest` or `tags` |
-| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
+| `addons` | empty | `modules/AddonLines.lua`: `[folder] = "show"` for an addon whose lines stay in chat unless a tag blocks them; the start, `hide`, is not saved. The Tags tab sets it, under *Other addons* |
 
 ## Realm and faction
 
@@ -86,8 +86,11 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `{ deleted = true }` | a shipped item the player removed; Reset puts it back |
 | `{ own = true, ... }` | the player's own item, whole. Rules and tags are numbered `p1`, `p2`; a list goes by its name |
 
-- A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`. Its `cond` is `{ any = { { term } }, none = { term } }`
+- A rule is `name`, `enabled`, `cond`, `tags` and optionally `channels`, `source` and `addons`. Its `cond` is `{ any = { { term } }, none = { term } }`
   or `{ regex = pattern }`, which may have a `none` too. Either may have a `side`, `offer` or `want`; without one it asks for neither. A shipped rule is written as text (`when`) or as `regex`.
+- `source` is whose lines a rule looks at: `"addon"` for what other addons print, nothing for what players say. `addons` lists the folders of the
+  addons it looks at, nothing for any; one that is not installed stays. An addon rule may have no words. It has no `side` and no `channels`, and a rule for players no
+  `addons`: `Save` leaves them out.
 - A tag is `name`, `color` (hex), `icon` (a texture) and `order`. `chat` is where its chat setting starts, `show`, `once`, `hide`
   or `block`. It comes from the shipped tag, `hide` for one the player made, and is never saved here: the setting itself is per
   profile (`tags`, above) and `NS.Judge.TagChat` answers it.

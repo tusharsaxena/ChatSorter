@@ -11,10 +11,11 @@ local function shippedFor(client)
     return iNS
 end
 
--- The rules and the tags a line gets, each as " a b ".
-local function judged(iNS, line)
+-- The rules and the tags a line gets, each as " a b ": what a player says, or with `printed` what an addon prints.
+local function judged(iNS, line, printed)
+    local ask = printed and iNS.Rules.MatchAddon or iNS.Rules.Match
     local rules, tags = {}, {}
-    for _, hit in ipairs(iNS.Rules.Match(iNS.Clean.Text(line))) do
+    for _, hit in ipairs(ask(iNS.Clean.Text(line))) do
         rules[#rules + 1] = hit.rule.id
         for _, tag in ipairs(hit.rule.tags) do tags[tag] = true end
     end
@@ -25,10 +26,10 @@ end
 local function checkRules(iNS, rows)
     for _, rule in ipairs(iNS.Rules.All("rules")) do
         local row = rows[rule.id]
-        assertTrue(row ~= nil and #row[1] > 0 and #row[2] > 0, rule.id .. " has no line to match, or none to leave alone")
+        assertTrue(row ~= nil and #row[1] > 0 and (#row[2] > 0 or rule.id == "addon_all"), rule.id .. " has no line to match, or none to leave alone")
         for i, lines in ipairs(row) do
             for _, line in ipairs(lines) do
-                local got = judged(iNS, line)
+                local got = judged(iNS, line, rule.source == "addon")
                 assertEqual(got:find(" " .. rule.id .. " ", 1, true) ~= nil, i == 1, rule.id .. ": " .. line .. " ->" .. got)
             end
         end
@@ -53,8 +54,19 @@ local TALK = {
     "any cheap gold tips", "that gold shop in the city is a fun name", "people who buy wow gold get banned", "arrows are cheap, gold is not",
 }
 
+-- What addons print: an error, and what only sounds like one.
+local ERRORS = { "Sample: 3 errors", "failed to read the samples", "Sample failure", "exception in the sample", "could not find it", "couldn't open the list",
+    "unable to load samples", "core.lua:12: attempt to index a nil value", "stack traceback: sample", "samples.lua:4: bad thing" }
+local FINE = { "scan done, no errors found", "scan done: 0 errors", "finished without errors", "finished without any errors", "12 read, 0 failed", "no failures" }
+
 -- The rules both clients share, by id.
 local SHARED = {
+    addon_all = { { "Sample: 12 samples sorted", "-----", ERRORS[1] }, {} },
+    addon_errors = { ERRORS, FINE },
+    addon_startup = {
+        { "Sample v2.1 loaded", "Sample version 2.1", "Sample: a new version is out", "Sample: update available", "Type /sample for options" },
+        { "Sample: 12 samples sorted", "downloading samples", "three options left" },
+    },
     enchanting = {
         { "Enchanter LFW, all the good ones", "LF enchanter, my mats", "Enchanting, your mats, tips welcome", "any enchanter in the city?",
           "Enchanting Crusader, Fiery and all neck enchants", "LF enchangter for a cloak, my mats", "selling ench +5 agi to cloak", "LF boots ench",
@@ -307,4 +319,25 @@ test("defaults_no_cross_client_content", function()
         end
     end
     for _, word in ipairs({ "summon", "portal", "water", "lockbox", "tanaris", "brd", "hyjal", "barrow", "wsg", "key", "keystone", "delve" }) do hold(word) end
+end)
+
+test("defaults: the rules for addon lines know the errors NS.Notify.LooksLikeError knows, and say what chat does", function()
+    local iNS = shippedFor("retail")
+    local function inChat(line)
+        local tags = {}
+        for tag in pairs(select(2, judged(iNS, line, true))) do tags[#tags + 1] = tag end
+        return iNS.Judge.Decide(tags)
+    end
+    for _, line in ipairs(ERRORS) do
+        assertTrue(iNS.Notify.LooksLikeError(line), line)
+        assertEqual(inChat(line), "show", line)
+    end
+    for _, line in ipairs(FINE) do
+        assertTrue(not iNS.Notify.LooksLikeError(line), line)
+        assertEqual(inChat(line), "hide", line)
+    end
+    assertEqual(inChat("Sample v2.1 loaded"), "hide")
+    assertEqual(inChat("Sample could not be loaded"), "show", "an error although it is a startup line too")
+    -- plain talk that a rule for addons would take is nobody's
+    for _, line in ipairs({ "my addon failed, any error?", "new version of the addon is out" }) do assertEqual((judged(iNS, line)), "  ", line) end
 end)
