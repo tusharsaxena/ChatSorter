@@ -117,10 +117,15 @@ local function newTags() return opts.tags and NS.Fresh.Tags("busy") or {} end
 
 local function chipWords(new) return new.tag.name .. " " .. (new.n > 99 and "99+" or new.n) end
 
-local function paintHint(any)
-    local none = opts.ads > 0 and L["Waiting for ads"] or L["Nothing new"]
-    frame.hint:SetText(any and L["Click a tag or an ad to open the board on it."] or none)
+-- Whether there are tags on it, and ads.
+local function hintOf(tags, ads)
+    if tags and ads then return L["Click a tag or an ad to open the board on it."] end
+    if tags then return L["Click a tag to open the board on it."] end
+    if ads then return L["Click an ad to open the board on it."] end
+    return opts.ads > 0 and L["Waiting for ads"] or L["Nothing new"]
 end
+
+local function paintHint(tags, ads) frame.hint:SetText(hintOf(tags, ads)) end
 
 -- Each of these puts its part `y` under the top and answers where the next one goes.
 
@@ -176,21 +181,32 @@ local function known(v)
     return v
 end
 
+-- What turns the anchor's units into the screen's.
+local function anchorScale()
+    local own, all = known(anchor:GetEffectiveScale()), known(UIParent:GetEffectiveScale())
+    return own and all and own / all or 1
+end
+
+-- Whether the list goes over the anchor.
+local function goesOver(scale, center)
+    local bottom, top, height = known(anchor:GetBottom()), known(anchor:GetTop()), known(UIParent:GetHeight())
+    if not (bottom and top and height) then return false end
+    local below, above = bottom * scale, height - top * scale
+    return above > below and (center or below < frame:GetHeight() + GAP)
+end
+
+-- The side of the anchor that the list lines up with, for the middle of the screen: "LEFT", "RIGHT", or "" when it is not known.
+local function sideOf(scale)
+    local left, right, width = known(anchor:GetLeft()), known(anchor:GetRight()), known(UIParent:GetWidth())
+    if not (left and right and width) then return "" end
+    return (left + right) * scale > width and "RIGHT" or "LEFT"
+end
+
 -- Under what it is open on, or over it where that has more room; with "center" on the side toward the middle of the screen, up or
 -- down and left or right.
 local function place()
-    local center = opts.place == "center"
-    local own, all = known(anchor:GetEffectiveScale()), known(UIParent:GetEffectiveScale())
-    local scale = own and all and own / all or 1
-    local left, right = known(anchor:GetLeft()), known(anchor:GetRight())
-    local bottom, top = known(anchor:GetBottom()), known(anchor:GetTop())
-    local width, height = known(UIParent:GetWidth()), known(UIParent:GetHeight())
-    local over, side = false, ""
-    if bottom and top and height then
-        local below, above = bottom * scale, height - top * scale
-        over = above > below and (center or below < frame:GetHeight() + GAP)
-    end
-    if center and left and right and width then side = (left + right) * scale > width and "RIGHT" or "LEFT" end
+    local center, scale = opts.place == "center", anchorScale()
+    local over, side = goesOver(scale, center), center and sideOf(scale) or ""
     frame:ClearAllPoints()
     frame:SetPoint((over and "BOTTOM" or "TOP") .. side, anchor, (over and "TOP" or "BOTTOM") .. side, 0, over and GAP or -GAP)
 end
@@ -202,7 +218,7 @@ local function draw()
     y = paintRule(y, tags and #rows > 0)
     for i, row in ipairs(rows) do y = paintAd(frame.lines[i] or makeLine(i), row, y) end
     for i = #rows + 1, #frame.lines do frame.lines[i]:Hide() end
-    paintHint(tags or #rows > 0)
+    paintHint(tags, #rows > 0)
     frame:SetHeight(y + LINE_H + PAD)
     NS.UI.SizeEdges(frame.edges, frame)
     place()
@@ -211,26 +227,26 @@ end
 -- The mouse is on the list, and a click must not land on something that just came in under it. So each chip and each ad stays
 -- where it is, with its number and its age as they are now. One that is gone leaves its place empty.
 local function hold()
-    local any, now = false, {}
+    local tags, ads, now = false, false, {}
     for _, new in ipairs(newTags()) do now[new.tag.id] = new end
     for _, chip in ipairs(frame.chips.shown) do
         local new = now[chip.tag.id]
         chip:SetShown(new ~= nil)
         if new then
             chip.text:SetText(chipWords(new))
-            any = true
+            tags = true
         end
     end
     for _, line in ipairs(frame.lines) do
         local row = line:IsShown() and NS.Store.Get(line.id)
         if row and NS.Fresh.TagOf(row) then
             sayAd(line, row)
-            any = true
+            ads = true
         else
             line:Hide()
         end
     end
-    paintHint(any)
+    paintHint(tags, ads)
 end
 
 --- Bring it up to date, if it is open. Fresh.Draw calls it with every draw.

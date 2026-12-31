@@ -582,13 +582,31 @@ test("settings: Defaults on the Chat page asks first, and then puts all of it ba
     set(iNS, "watch.trade", false)
     set(iNS, "global.learn.adRepeats", 9)
     set(iNS, "neverHide.guild", false)
+    set(iNS, "languages.share", 0.9)
     ctx.panel.defaultsOnClick()
     assertEqual(channels(iNS), "room=false", "not before the answer")
     local popup = m.__popups[#m.__popups]
+    assertTrue(m.StaticPopupDialogs[popup.name].text:find("language filter", 1, true) ~= nil, "it names what is not on the page")
+    assertTrue(iNS.FEATURE_PAGES[1].tip:find("language filter", 1, true) ~= nil)
     m.StaticPopupDialogs[popup.name].OnAccept(nil, popup.data)
     assertEqual(channels(iNS), "")
     assertTrue(iNS.db.profile.watch.trade and iNS.db.profile.neverHide.guild)
     assertEqual(iNS.db.global.learn.adRepeats, 4)
+    assertEqual(iNS.db.profile.languages.share, 0.5)
+end)
+
+test("settings: Tags that count leaves out a tag that only rules for other addons give, and says so", function()
+    local iNS = fresh()
+    local id = iNS.Rules.Save("tags", { name = "Sample lines" })
+    iNS.Rules.Save("rules", { name = "Printed", source = "addon", cond = { any = {}, none = {} }, tags = { id } })
+    local ctx = showPage(iNS, "floating")
+    assertTrue(labeled(ctx, "Ware") ~= nil)
+    assertEqual(labeled(ctx, "Sample lines"), nil)
+    assertTrue(words(ctx):find("What other addons print never counts", 1, true) ~= nil)
+    -- one that players' ads get as well has its box
+    iNS.Rules.Save("rules", { name = "Said", cond = iNS.RuleText.Parse("mock"), tags = { id } })
+    iNS.Helpers.RefreshPanel(ctx, true)
+    assertTrue(labeled(ctx, "Sample lines") ~= nil)
 end)
 
 -- ── who is never hidden ─────────────────────────────────────────────────────────────────────

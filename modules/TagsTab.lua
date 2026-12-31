@@ -93,10 +93,15 @@ local function lay(row, cells)
     end
 end
 
+local function alertTip(b)
+    if not b:IsEnabled() then return L["Rules for other addons give this tag, and what other addons print raises no alert."] end
+    return L["Tell me about ads with this tag: a gold dot on the minimap button and a message on the screen."]
+end
+
 local function createTag(row)
     row.ids = {}
-    row.alert = UI.Button(row, ALERT_W, "", function() Tab.FlipAlert(row.id) end,
-        { tip = L["Tell me about ads with this tag: a gold dot on the minimap button and a message on the screen."] })
+    row.alert = UI.Button(row, ALERT_W, "", function() Tab.FlipAlert(row.id) end, { tip = alertTip })
+    row.alert:SetMotionScriptsWhileDisabled(true)      -- grayed out, it says why
     row.chat = UI.Choice(row, TAG_CHAT, CHAT_W, function(chat) Tab.SetChat(row.id, chat) end)
     lay(row, { row.alert, row.chat })
     row.chips = UI.Chips(row)
@@ -124,9 +129,11 @@ local function bindTag(row, index)
         row.ids[1] = tag.id
         row.chips:SetTags(row.ids, CHIPS_W)
         row.chat:Set(NS.Judge.TagChat(tag.id))
-        local alert = NS.Judge.TagAlert(tag.id)
+        local can = not NS.Judge.OnlyAddons(tag.id)
+        local alert = can and NS.Judge.TagAlert(tag.id)
         row.alert.text:SetText(alert and L["On"] or L["Off"])
         UI.SetOn(row.alert, alert)
+        UI.Able(row.alert, can)
         row.ads:SetText(tostring(counts[tag.id] or 0))
     elseif row.removed ~= tag.name then
         row.removed = tag.name

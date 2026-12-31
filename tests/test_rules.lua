@@ -483,14 +483,14 @@ test("rules_client_content", function()
     }
     local mine, other = want.retail, want.forever
     if T.forever then mine, other = other, mine end
+    local starts = { Groups = "once", ["Mythic+"] = "once", ["Raids & delves"] = "once", Junk = "block", ["Other languages"] = "block",
+        ["Addon errors"] = "show" }
     local byName, order = {}, 0
     for _, tag in ipairs(R.All("tags")) do
         byName[tag.name] = tag
         assertTrue(tag.color:match("^%x%x%x%x%x%x$") and tag.icon ~= nil, tag.name .. " has a color and an icon")
         assertTrue(tag.order > order, tag.name .. " has a place of its own")
-        local group = tag.name == "Groups" or tag.name == "Mythic+" or tag.name == "Raids & delves"
-        local blocks = tag.name == "Junk" or tag.name == "Other languages"
-        assertEqual(tag.chat, group and "once" or blocks and "block" or tag.name == "Addon errors" and "show" or "hide", tag.name)
+        assertEqual(tag.chat, starts[tag.name] or "hide", tag.name)
         order = tag.order
     end
     assertEqual(#R.All("tags"), #want.shared + #mine)

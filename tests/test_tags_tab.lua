@@ -293,6 +293,41 @@ test("tags: the Addons tag names the rules that give it, like any other", functi
     assertEqual(p.edit.used:GetText(), "Given by: Sample lines")
 end)
 
+test("tags: a tag that only rules for other addons give has a gray alert, which says why", function()
+    local iNS, m = fresh()
+    local function alert() return rows(pane(iNS).tags)[4].alert end
+    local function tip()
+        local said
+        rawset(m.GameTooltip, "SetText", function(_, text) said = text end)
+        rawset(m.GameTooltip, "AddLine", function(_, text) said = text end)
+        alert():GetScript("OnEnter")(alert())
+        return said or ""
+    end
+    click(alert())
+    assertTrue(alert():IsEnabled() ~= false and alert().on, "no rule gives it: nothing is known yet")
+    local id = iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "addons" } })
+    iNS.TagsTab.Repaint()
+    assertTrue(iNS.Judge.OnlyAddons("addons"))
+    assertFalse(alert():IsEnabled())
+    assertFalse(alert().on, "nothing comes of it")
+    assertTrue(tip():find("other addons", 1, true) ~= nil, tip())
+    -- a rule for players that gives it too brings the switch back as it was
+    iNS.Rules.Save("rules", { name = "Said", cond = iNS.RuleText.Parse("mock"), tags = { "addons" } })
+    iNS.TagsTab.Repaint()
+    assertFalse(iNS.Judge.OnlyAddons("addons"))
+    assertTrue(alert():IsEnabled() and alert().on)
+    assertTrue(tip():find("gold dot", 1, true) ~= nil, tip())
+    iNS.Rules.Remove("rules", id)
+    assertFalse(iNS.Judge.OnlyAddons("ware"))
+    assertFalse(iNS.Judge.OnlyAddons("nobody"))
+end)
+
+test("tags: the filter gives its tag to players, whatever rules there are for it", function()
+    local iNS = fresh("tags", true)
+    iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "languages" } })
+    assertFalse(iNS.Judge.OnlyAddons("languages"))
+end)
+
 -- ── the languages ───────────────────────────────────────────────────────────────────────────
 
 local function languages()
@@ -417,6 +452,23 @@ test("tags: the tag's pane says what gives it", function()
     assertTrue(pane(iNS).edit.used:GetText():find("by itself", 1, true) ~= nil)
     iNS.TagsTab.Open("spam")
     assertTrue(pane(iNS).edit.used:GetText():find("No rule", 1, true) ~= nil)
+end)
+
+test("tags: removing the filter's tag says that the filter goes with it, before and after", function()
+    local iNS, _, asked = fresh("tags", true)
+    local edit = pane(iNS).edit
+    iNS.TagsTab.Open("languages")
+    click(edit.remove)
+    assertTrue(asked[1].text:find("language filter", 1, true) ~= nil, asked[1].text)
+    asked[1].go()
+    assertTrue(edit.gone:GetText():find("language filter", 1, true) ~= nil, edit.gone:GetText())
+    assertTrue(edit.gone:GetText():find("rules", 1, true) == nil, "no rule gives it")
+    -- another tag's pane goes on speaking of rules
+    iNS.TagsTab.Open("spam")
+    click(edit.remove)
+    assertTrue(asked[2].text:find("language", 1, true) == nil)
+    asked[2].go()
+    assertTrue(edit.gone:GetText():find("rules", 1, true) ~= nil)
 end)
 
 test("tags: in test mode the languages view shows and changes the made-up world's settings only", function()

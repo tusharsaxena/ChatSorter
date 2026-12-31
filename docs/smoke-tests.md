@@ -53,7 +53,7 @@ picker opens, with the window behind it. Close it and `/reload` → it does not 
 - Result (WoW Forever):
 
 **INSTALL-3. The first message.** Client: both. After closing the skin picker of INSTALL-2 → a message a little above the middle of the screen says
-ads now go to the board, and what your other addons print with them, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
+ads now go to the board, and with them messages in another script and what your other addons print, nothing cut off, with **Open board** and **Keep ads in chat**. `/reload` without answering → it comes again. Press **Open
 board** → it goes and the board opens. `/reload` → it does not come again, on another character either.
 
 - Result (Retail):
@@ -396,7 +396,8 @@ the rule is in the list and the card is gone.
 ## Tags and Muted tabs
 
 **TAGS-1. The table.** Client: both. Open the Tags tab, also with the window as small as it goes → each tag with its color, four settings, its alert and its number, nothing over anything
-else. Set Goods to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there.
+else. Set Goods to Show → the next new ad stays in chat and is on the board. Set it to Block → its ads leave the board until you click that tag there. The Alert of Addons, Addon errors and
+Addon startup is gray, and the mouse on it says why.
 
 - Result (Retail):
 - Result (WoW Forever):

@@ -569,7 +569,7 @@ Total.
 - share: a rule for addons and one for players may have the same name
 - share: a source or addons that are none are refused
 
-### test_tags_tab.lua (17)
+### test_tags_tab.lua (20)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
@@ -578,10 +578,13 @@ Total.
 - tags_new_and_changed
 - addons_list_toggle
 - tags: the Addons tag names the rules that give it, like any other
+- tags: a tag that only rules for other addons give has a gray alert, which says why
+- tags: the filter gives its tag to players, whatever rules there are for it
 - tags: the third view lists four scripts with a switch and a number
 - tags: a switch and the share are saved for the profile and work on the next message
 - tags: with the tag removed the view says the check is off
 - tags: the tag's pane says what gives it
+- tags: removing the filter's tag says that the filter goes with it, before and after
 - tags: in test mode the languages view shows and changes the made-up world's settings only
 - tags_tab_draws_by_itself
 - mute_session_and_always
@@ -687,7 +690,7 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_fresh_list.lua (16)
+### test_fresh_list.lua (17)
 
 - list: chips busiest first, then the latest ads with who and when
 - list: a chip opens the board on its tag and clears that number only
@@ -700,6 +703,7 @@ Total.
 - list: an ad that went while it is open is dropped, and a click on it raises nothing
 - list: ten ads to start, and as many as are set
 - list: nothing new, no chips
+- list: the line under it names only what can be clicked
 - list: closed by the stand-down, and no timer is left
 - list: with peek at none the ring opens none
 - list: a click on the ring or a drag of it closes the list
@@ -725,7 +729,7 @@ Total.
 - broker: test mode's ads and none of them after
 - broker: another profile has a title of its own, and a change of skin colors it
 
-### test_settings.lua (27)
+### test_settings.lua (28)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -741,6 +745,7 @@ Total.
 - settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
+- settings: Tags that count leaves out a tag that only rules for other addons give, and says so
 - settings: someone known in two ways stays in chat while either is ticked, and you always do
 - settings: what is said in guild chat follows the guild's tick
 - profile_switch_keeps_rules
@@ -1006,13 +1011,13 @@ Total.
 | test_rules_tab.lua | 30 |
 | test_tester.lua | 7 |
 | test_share.lua | 16 |
-| test_tags_tab.lua | 17 |
+| test_tags_tab.lua | 20 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 51 |
-| test_fresh_list.lua | 16 |
+| test_fresh_list.lua | 17 |
 | test_broker.lua | 16 |
-| test_settings.lua | 27 |
+| test_settings.lua | 28 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 25 |
@@ -1031,4 +1036,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **789** |
+| **Total** | **794** |

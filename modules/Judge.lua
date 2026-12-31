@@ -142,6 +142,22 @@ local function filterNow()
     end
 end
 
+--- Whether only rules for other addons give a tag, so that what goes by players' ads, as alerts and the floating buttons do, says
+--- nothing about it. False for a tag nothing gives.
+function Judge.OnlyAddons(id)
+    if id == Judge.LANGUAGE_TAG then return false end
+    local any = false
+    for _, rule in ipairs(NS.Rules.All("rules")) do
+        for _, tag in ipairs(rule.tags) do
+            if tag == id then
+                if rule.source ~= "addon" then return false end
+                any = true
+            end
+        end
+    end
+    return any
+end
+
 --- The script the filter finds a message in, one of NS.Script.KEYS, or nil. The caller has turned a secret value away.
 function Judge.ScriptOf(raw)
     local conf = filterNow()

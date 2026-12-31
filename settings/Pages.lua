@@ -115,8 +115,11 @@ local function tagsThatCount(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     H.Section(ctx, L["Tags that count"])
-    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does."], { gapBelow = true })
-    local tags = NS.Rules.All("tags")
+    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does. What other addons print never counts, so a tag that only rules for them give is not listed."], { gapBelow = true })
+    local tags = {}
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if not NS.Judge.OnlyAddons(tag.id) then tags[#tags + 1] = tag end
+    end
     for i = 1, #tags, 2 do
         scroll:AddChild(tags[i + 1] and line(tagBox(ctx, tags[i]), tagBox(ctx, tags[i + 1])) or line(tagBox(ctx, tags[i])))
     end
@@ -162,7 +165,7 @@ local function defaultsRefused()
 end
 
 StaticPopupDialogs.CHATSORTER_CHAT_DEFAULTS = {
-    text         = L["Restore every Chat setting to its default? Your channels by name are removed, and the learning settings change for every profile."],
+    text         = L["Restore every Chat setting to its default? Your channels by name are removed, the language filter on the window's Tags tab goes back to how it came, and the learning settings change for every profile."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -183,7 +186,7 @@ end
 --- and what its tabs draw besides their rows.
 NS.FEATURE_PAGES = {
     { key = "chat", name = L["Chat"],
-      tip = L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, and the learning settings, which every profile shares."],
+      tip = L["Restore every Chat setting to its default, after a confirmation: the watched chat and the channels by name (removed), who is never hidden, the language filter on the window's Tags tab, and the learning settings, which every profile shares."],
       defaults = confirmChatDefaults,
       before = {
           [PR.WATCHED]  = says(PR.PROFILE_LINE, L["Whispers are never read."]),

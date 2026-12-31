@@ -31,7 +31,8 @@
   - *General*: for each of the four kinds a switch and its color; Show a message on the screen and Play a sound, for an ad you want; Open tags and
     Open rules, where alerts are set.
 - **Floating buttons** (its rows in `settings/FloatRows.lua`)
-  - *General*: Show the alert dots; Join the ring and the ticker, which waits for both of them; Tags that count, a switch for each tag.
+  - *General*: Show the alert dots; Join the ring and the ticker, which waits for both of them; Tags that count, a switch for each tag but those that only
+    rules for other addons give, since what addons print never counts.
   - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width), What it shows (the ring's number, wave and list; the ticker's
     name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
     instances); then Reset position. All but Show wait for Show. While the ticker is joined to the ring its scale, opacity and all under
@@ -64,7 +65,7 @@ settings, and says so.
 - Defaults on the Chat page asks first, because it empties the list of channels and because its learning settings are every profile's. The
   Notifications page's does not.
 - The language filter's switches and share are set on the window's Tags tab, under *Languages*, beside the number of ads each script has. The Chat page
-  does not draw them, though its Defaults resets them.
+  does not draw them, though its Defaults resets them, which its tooltip and its question say.
 - What chat does with other addons' lines has no page here. The rules for them are on the window's Rules tab, among those for players, and *Hide* or *Show* for one
   addon is on the Tags tab under *Other addons*.
 - A player channel you are in is listed by itself and goes by Player channels, which is on, until its box is clicked.

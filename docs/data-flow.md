@@ -393,7 +393,8 @@ Choices the spec left open:
 - A line longer than 300 bytes (`MAX_TEXT`) stays in chat, since the board has no room to show all of it. Its row is cut short, never inside a link, a color or a letter.
 - The same line printed into two windows counts once.
 - If the player removes the Addons tag, the rule that gives it is off, so addon lines stay in chat and are not filed, but for those another rule matches.
-- An alert on a rule or a tag is for what players say. An addon's line raises none, as before there were rules for them.
+- An alert on a rule or a tag is for what players say. An addon's line raises none, as before there were rules for them. So the alert of a tag that only
+  rules for addons give (`NS.Judge.OnlyAddons`) is gray on the Tags tab, and its tooltip says why. A rule for players that gives the tag too brings it back.
 - A click on an addon message in the notification list opens the board on what that addon printed last, on its tag when that one blocks.
 - At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
 
@@ -542,7 +543,7 @@ Choices the design left open:
 
 ## The first-run message
 
-`modules/FirstRun.lua` shows one message, once for the account: ads, and what other addons print, now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
+`modules/FirstRun.lua` shows one message, once for the account: ads, messages in another script and what other addons print now go to the board, with **Open board** and **Keep ads in chat**, which pauses hiding.
 It is a LibKa0s toast that stays until it is answered.
 
 - It waits for the skin picker, which opens at the same login, and while the player is in combat or an instance. Combat or the stand-down takes it down
