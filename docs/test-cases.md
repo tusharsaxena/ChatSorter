@@ -471,7 +471,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (30)
+### test_rules_tab.lua (32)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -497,6 +497,8 @@ Total.
 - rules_tab_says_a_rule_was_stopped
 - rules_tab_shares
 - rules_line_square_switches
+- rules_square_of_a_draft_whose_tag_was_removed
+- rules_square_of_a_draft_whose_tag_came_back
 - rules_more_reaches_everything
 - rules_save_only_when_changed
 - rules_try_answers_for_this_rule
@@ -919,7 +921,7 @@ Total.
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 33 |
 | test_board.lua | 20 |
-| test_rules_tab.lua | 30 |
+| test_rules_tab.lua | 32 |
 | test_tester.lua | 5 |
 | test_share.lua | 24 |
 | test_tags_tab.lua | 15 |
@@ -945,4 +947,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **715** |
+| **Total** | **717** |

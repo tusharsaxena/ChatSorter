@@ -181,8 +181,11 @@ local function bindRow(row, index)
         row.stateColor = color
         NS.Skin.Text(row.state, color)
     end
-    local on = entry.item.enabled ~= false
-    if kind == "rules" then row.square:Set(on, colorOf(entry.item)) end
+    local on = true
+    if kind == "rules" then
+        if entry.draft then on = Draft.IsOn(entry.draft) else on = entry.item.enabled ~= false end
+        row.square:Set(on, colorOf(entry.item))
+    end
     row.name:SetAlpha(on and 1 or NS.Board.OLD_ALPHA)
     paintRow(row)
 end
@@ -279,7 +282,7 @@ function Tab.OpenEntry(entry) show("edit", { id = entry.id, key = entry.key }) e
 function Tab.Switch(entry)
     local d = draftOf(entry)
     if not d then return end
-    local ok, err = Draft.SetEnabled(d, d.item.enabled == false)
+    local ok, err = Draft.SetEnabled(d, not Draft.IsOn(d))
     if ok then
         NS.Debug("UI", "rules: %s switched %s", entry.id or "a new one", d.item.enabled and "on" or "off")
         return Tab.Repaint()

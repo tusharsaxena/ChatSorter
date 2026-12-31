@@ -123,7 +123,7 @@ Choices the spec left open:
 `modules/RuleMenu.lua` is what stands under *More*, and `modules/RuleDraft.lua` holds what the player is changing.
 
 **The lines at the left** have a rule's color and its name. The color is that of the first tag it gives, in a square that is also the rule's switch;
-an empty square is off. A word stands at a line's end only when the rule is `not saved`, `stopped` or has something to check. *+ New rule* is at the bottom.
+an empty square is off. It shows the saved rule, also while a draft of it is changed (`NS.Draft.IsOn`). A word stands at a line's end only when the rule is `not saved`, `stopped` or has something to check. *+ New rule* is at the bottom.
 A line for the suggestions stands on top while there are some or their page is open. It never comes or goes while the mouse is on the list, which would move a
 switch under it.
 
@@ -224,6 +224,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 
 - Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
   and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
+  Its square on the Rules tab cannot switch it on before that: a press opens the rule, which says why.
 - Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
 - A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
 

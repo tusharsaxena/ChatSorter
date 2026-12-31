@@ -420,7 +420,8 @@ tag follows. Press Cancel there → the old color. Move it up and down → the b
 - Result (WoW Forever):
 
 **TAGS-4. Removing.** Client: both. Remove a tag that one rule gives alone → a question that says one rule is switched off. Yes → the tag is gone from the board and its ads, and the rule is dimmed on the Rules
-tab. Put it back → the rule works again. Remove one of your own → it is gone.
+tab. Put it back → the rule works again. Do it once more with a word added to that rule and not saved → its square is empty too, and a press on it opens the rule and says that its tag was removed.
+Remove one of your own → it is gone.
 
 - Result (Retail):
 - Result (WoW Forever):
