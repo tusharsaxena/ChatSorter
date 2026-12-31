@@ -14,6 +14,7 @@ Status: approved by the owner on 2026-12-31. Three parts. Part 3 and *Decided af
 | One line or two in the joined bar | Two: the ad on the first, name and tag under it. 42 px high beside the 56 px ring |
 | The bar with no ad to show | Only the ring stays. The line folds away and comes back with the next ad |
 | The list under the ring and the broker | One list for both: the tags with new ads on top, the latest ads below, all of it to click |
+| How many ads that list has | The last 10 to start, for the ring and the broker, and the player can change it |
 | A second broker object, which launcher-§1 forbids | An accepted deviation, with a row in `docs/ARCHITECTURE.md` |
 
 The mockups are the deck "Chat Sorter floating buttons", slides 17 to 23.
@@ -86,7 +87,7 @@ Decided by the owner: one tag for all of them, and all four on.
 - **Clicks on the bar.** The ring opens or closes the board. The line opens the board on its ad. Right click and drag work anywhere on it.
 - **Near the right edge** of the screen the line grows to the left of the ring.
 - **Alert dots** stand on the ring only.
-- **The list.** Chips busiest first, in as many lines as they need. As many ads as *Latest ads on hover* says (3, 5 or none; none means no list, as now). With nothing new there are no chips.
+- **The list.** Chips busiest first, in as many lines as they need. As many ads as *Latest ads on hover* says (none, 3, 5, 10 or 15; 10 to start in place of 3; none means no list, as now). With nothing new there are no chips.
 - **Folded.** Before the first ad, and once the ticker's hold time is over, only the ring is on the screen.
 - **The tag stack** stays as it is, off to start.
 - Nothing moves by itself in combat, as now.
@@ -105,7 +106,7 @@ A second LibDataBroker object, type `data source`, beside the launcher. It is ne
 
 - **Title**, one of three views, picked by the player: **Count** ("14 new", to start), **Latest ad** ("14 Sampleton: WTS summon...", 20 to 80 letters, 40 to start), **Tags** ("Summons 9  Portals 3", 1 to 6 tags, 3 to start, busiest first). A switch, on to start, adds each kind of alert that has something new, in its color.
 - **Nothing new:** Count and Tags say "0 new". Latest ad keeps the ad, or says "0 new" before the first. With the addon off it says "off".
-- **Mouse on it:** the shared list, toward the middle of the screen. *What the list shows*: both, tags or ads; 3, 5 or 10 ads.
+- **Mouse on it:** the shared list, toward the middle of the screen. *What the list shows*: both, tags or ads; 3, 5, 10 or 15 ads, 10 to start.
 - **Left click** opens or closes the board; in the Latest ad view it opens the board on that ad. **Shift-click** goes to the next title view. **Right click** opens a menu with the title views, the list views and Settings.
 - **Settings:** a tab *Broker* on the Floating buttons page, for each profile (`profile.broker`). *Tags that count* holds for it too. No switch for on or off, since the bar addon has one (launcher-§1).
 - What is new is counted whenever the addon is on, since the addon cannot know whether a bar shows the object. The title is written only when it changes, at most five times a second.

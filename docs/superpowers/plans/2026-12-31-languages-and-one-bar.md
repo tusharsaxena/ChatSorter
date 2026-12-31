@@ -103,7 +103,7 @@ Produces: `Fresh.Shares() -> { tag, ... }` of at most 16, from new ads only, an 
 
 ### CS-B2: the list to click
 
-Create `modules/FreshList.lua`, `tests/test_fresh_list.lua`; modify `modules/FloatRing.lua` (its own list goes), `modules/Board.lua` if needed; docs as above.
+Create `modules/FreshList.lua`, `tests/test_fresh_list.lua`; modify `modules/FloatRing.lua` (its own list goes), `defaults/Profile.lua` (`float.ring.peek = 10`), `settings/FloatRows.lua` (none, 3, 5, 10, 15), `modules/Board.lua` if needed; docs as above.
 
 Produces:
 - `NS.FreshList.Enter(anchor, opts)` and `NS.FreshList.Leave(anchor)`; `opts = { tags = bool, ads = number, place = "under"|"center" }`. It closes 0.3 s after the mouse left both.
@@ -111,7 +111,7 @@ Produces:
 
 A chip: `Board.OpenTag(id)`, so that only its number clears. An ad: `Board.Reveal(id)`. Age from `row.last`, short words. Never wider than 380 px, on the screen, over or under its anchor by the room there is. It closes on a click, on the anchor's hiding and on the stand-down. The ring stays lit while it is open. Look: deck slide 22.
 
-- [ ] Tests first: `list: chips busiest first, then the latest ads with who and when`; `list: a chip opens the board on its tag and clears that number only`; `list: an ad opens the board at that ad`; `list: it stays while the mouse crosses, and closes 0.3 s after`; `list: an ad that went while it is open is dropped, and a click on it raises nothing`; `list: nothing new, no chips`; `list: closed by the stand-down, and no timer is left`; `list: with peek at none the ring opens none`.
+- [ ] Tests first: `list: chips busiest first, then the latest ads with who and when`; `list: a chip opens the board on its tag and clears that number only`; `list: an ad opens the board at that ad`; `list: it stays while the mouse crosses, and closes 0.3 s after`; `list: an ad that went while it is open is dropped, and a click on it raises nothing`; `list: ten ads to start, and as many as are set`; `list: nothing new, no chips`; `list: closed by the stand-down, and no timer is left`; `list: with peek at none the ring opens none`.
 - [ ] Implement, gate, commit.
 
 ### CS-B3: one bar
@@ -125,7 +125,7 @@ Produces: `Float.IsJoined() -> bool` (the switch, and both on). Joined: bar widt
 
 ### CS-K1: the broker
 
-Create `modules/Broker.lua`, `tests/test_broker.lua`; modify `modules/Fresh.lua` (counts while the addon is on; one draw for all), `defaults/Profile.lua` (`broker = { view = "count", letters = 40, tags = 3, alerts = true, list = "both", ads = 3 }`), `settings/FloatRows.lua` and `Pages.lua` (tab *Broker*), `core/PerfSetup.lua` (bucket `brokerDraw`), `docs/ARCHITECTURE.md` (the deviation row: launcher-§1 and anti-pattern #81, the owner, 2026-12-31, re-check when the standard allows a data source); docs.
+Create `modules/Broker.lua`, `tests/test_broker.lua`; modify `modules/Fresh.lua` (counts while the addon is on; one draw for all), `defaults/Profile.lua` (`broker = { view = "count", letters = 40, tags = 3, alerts = true, list = "both", ads = 10 }`), `settings/FloatRows.lua` and `Pages.lua` (tab *Broker*), `core/PerfSetup.lua` (bucket `brokerDraw`), `docs/ARCHITECTURE.md` (the deviation row: launcher-§1 and anti-pattern #81, the owner, 2026-12-31, re-check when the standard allows a data source); docs.
 
 Produces: `NS.Broker.Object()`, `NS.Broker.Paint()`, `NS.Broker.NextView()`. `OnEnter` and `OnLeave` only, no `OnTooltipShow`, or some displays would show two. A color code in an ad never reaches the title but as the addon's own. Cut by characters, not bytes. While the addon is off a click does what slash-commands-§7 lets a launcher do. Look: deck slides 21 to 23.
 
