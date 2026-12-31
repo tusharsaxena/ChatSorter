@@ -117,13 +117,40 @@ local function joined(run, sep, kind)
     return head .. tail
 end
 
--- A group that begins with 0, as in "20 000g", is never a number of its own, so what stands before the amount cannot part it. After a
--- count the first number may still be the count's: "1 to 60 500 000g", but not "up to 1 500 000g".
-local function afterCount(run, kind)
-    if not run:find(" 0%d%d") then return nil end
-    local first, rest = run:match("^(%d%d+) ([1-9].*)$")
-    if first then return first .. " " .. (joined(rest, " ", kind) or rest) end
-    return joined(run, " ", kind)
+-- "20 000" at the end of a run of numbers, with what stands in front as it is: "60 20 000" is "60 20000". As many of them as make
+-- one number are the amount. nil when none do.
+local function lastAmount(run, kind)
+    local front = ""
+    while true do
+        local number = joined(run, " ", kind)
+        if number then return front .. number end
+        local first, rest = run:match("^([^ ]+ +)([1-9].*)$")
+        if not first then return nil end
+        front, run = front .. first, rest
+    end
+end
+
+-- Whether the number behind `before` is a count, a level or one of several in a row, so that the price begins after it: "any" when it is
+-- one however short, "long" when only two digits are, since "up to 1 500 000g" is one amount.
+local function countAt(before)
+    if before:find("[a-z0-9\128-\255]$") or before:find("%+$") or before:find("%d[.,] ?%d+[.,] ?$") then return "any" end
+    local sign = before:match("%d ?([/-]) ?$")
+    -- "500 000-1 500 000g" is a range of prices
+    if sign and not before:find("%d%d%d ?[/-] ?$") then return sign == "/" and "any" or "long" end
+    return COUNTS[before:match("([a-z]+)[ .:]*$") or ""] and "long" or nil
+end
+
+-- A group that begins with 0, as in "20 000g", is never a number of its own, so what stands before the amount cannot part it.
+local function withZeros(run, kind, count)
+    local first, rest = nil, nil
+    if count then first, rest = run:match(count == "any" and "^(%d+ )([1-9].*)$" or "^(%d%d+ )([1-9].*)$") end
+    if not first then return lastAmount(run, kind) end
+    return first .. (lastAmount(rest, kind) or rest)
+end
+
+-- Whether a number begins right after a sign or a letter, or is one of several in a row: "1-60 100g", "1,2,3 500g", "x20 200g".
+local function isPartOfMore(before)
+    return before:find("[a-z0-9+/\128-\255-]$") or before:find("%d[.,]$") or before:find("%d[.,] ?%d+[.,] $")
 end
 
 -- The spaces or dots between the thousands of an amount of gold.
@@ -131,12 +158,16 @@ local function joinThousands(s)
     if not s:find("%d[ .]%d%d%d ?[gk]") then return s end
     return (s:gsub("()(%d[%d .]*%d)( ?)([a-z]+)", function(at, run, gap, unit)
         local kind = UNITS[unit]
-        local before = s:sub(math.max(1, at - 2), at - 1)
-        if not kind or kind == "s" or before:find("[a-z0-9\128-\255]$") then return nil end
-        -- one of several numbers in a row: "1-60 100g", "1,2,3 500g"
-        if (before:find("[+/-]$") or before:find("%d[.,]$")) and not run:find("[ .]0%d%d") then return nil end
-        local isCounted = COUNTS[s:sub(1, at - 1):match("([a-z]+)[ .:]*$") or ""]
-        local number = isCounted and afterCount(run, kind) or not isCounted and joined(run, " ", kind) or joined(run, "%.", kind)
+        if not kind or kind == "s" then return nil end
+        local before = s:sub(math.max(1, at - 16), at - 1)
+        local count, isGlued, number = countAt(before), before:find("[a-z0-9\128-\255]$"), nil
+        if run:find(" 0%d%d") then
+            number = withZeros(run, kind, count)
+            -- "x20 000g": the amount is a word of its own
+            if number and isGlued and not number:find(" ", 1, true) then number = " " .. number end
+        elseif not isPartOfMore(before) or run:find("%.0%d%d") and not isGlued then
+            number = not count and joined(run, " ", kind) or joined(run, "%.", kind)
+        end
         return number and number .. gap .. unit
     end))
 end
