@@ -144,7 +144,9 @@ NS.SHIPPED.shared = {
             "from ah", "from the ah", "from the auction house", "brb", "and level",
             "now i want", "so i want", "then i want", "and i want", "when i", "once i", "as soon as", "i farmed", "we farmed", "just farmed", "i looted", "we looted", "i just looted", "earned",
             "spent", "i dropped", "boss dropped", "dropped me", "i paid", "we paid", "just paid", "already paid", "got paid", "paid for", "paid too", "i lost", "we lost",
-            "just lost", "lost my", "lost all", "buy nothing", "gave me", "im at", "i m at", "to buy everything", "to buy anything" } },
+            "just lost", "lost my", "lost all", "buy nothing", "gave me", "im at", "i m at", "to buy everything", "to buy anything", "i keep", "we keep",
+            "people keep", "to keep", "keep it", "keep buying", "keep selling", "keep getting", "stop buying", "stop selling", "stop trying", "please stop", "recommend",
+            "scammed", "finally", "at the mall" } },
     },
     rules = {
         { id = "enchanting", name = L["Enchanting offered or wanted"], when = '{enchanting} + selling / buying / {trade phrases} / {looking} / lfw / {mats} / {craft calls} / {enchants} / "any enchanter" / "any enchanters" -formula -formulas -recipe -recipes -"enchanting mats" -"enchant mats" -"enchanting materials" -"enchanting rod" -{talk} -{talk opens}', tags = { "enchanting" } },

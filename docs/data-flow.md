@@ -659,7 +659,7 @@ Choices behind them:
   Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
   `anyone` at most (`{opens with}`, a list that counts only there), and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
 - **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
-  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `i saw`, `need`, `not sure`). Each service has a rule of the same kind: a word of the
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `i saw`, `need`, `keep buying`, `not sure`). Each service has a rule of the same kind: a word of the
   service, one of the phrases and a `{price}`, in any order. So have goods with a craft's or a service's word in their name (`goods_craft_priced`, `goods_service_priced`), where
   `selling` and `buying` count too.
 - **A word of talk may be part of a name or of an ad.** "Elixir of might", "short sword", "just dropped" and "crafted it myself" are no talk, so such a word is only left out with

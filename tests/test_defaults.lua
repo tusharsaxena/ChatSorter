@@ -101,6 +101,10 @@ local TALK = {
     "no one looking to buy ore today", "i hate looking to buy ore", "wish ore was for sale", "nothing but boosts for sale here", "remember looking to buy ore for hours",
     "guess im looking to buy ore then", "the auction house is full of ore for sale", "saw 3 capes for sale for 50g", "i want to buy a cape or a hat for 5g, cannot pick",
     "i want to buy a cape after i save 50g", "i want to buy a cape one day for 50g if i can", "i want to buy level 40 mount 90g", "i want to buy a cape, 5g short of it",
+    -- a price beside a thing of real life, and talk about trading
+    "i keep buying recipes for 5g", "people keep selling patterns for 5g", "stop buying recipes for 20g on the ah", "do not recommend buying recipes for 5g",
+    "finally hit 100g i want to buy a boost", "finally farmed 50g and want to buy a cape", "i got scammed for 50g by a boost for sale guy", "4k tv for sale at the mall",
+    "5g phone for sale at the mall",
     -- with an apostrophe or without one. red under: only one of the two forms in the lists
     "i didn't want to buy a boost", "my mate doesn't want to buy a boost", "my mate doesnt want to buy a boost", "people aren't looking to buy boosts", "that enchant wasn't for sale",
     "i won't want to buy a boost", "i wont want to buy a boost", "you'd want to buy an enchant for that", "youd want to buy an enchant for that", "that enchant isn't for sale",
@@ -143,6 +147,7 @@ local SPOKEN_ADS = {
     { "i want to sell sample blade 20g, freshly looted", "goods" }, { "i want to sell sample blade 20g, just dropped", "goods" },
     { "i want to buy farmed sample ore 5g", "goods" }, { "want to buy sample ore 5g, no one selling at ah", "goods" }, { "sample ore for sale, 5g, too many in my bags", "goods" },
     { "enchants for sale 5g, so many to pick from", "enchanting" }, { "patterns for sale, too many to list 5g each", "goods" }, { "recipes for sale, too many to list", "goods" },
+    { "i want to sell loot from Sample Keep 20g", "goods" }, { "i want to sell sample robe 20g, last stop before the bank", "goods" },
     { "i want to sell sample robe 20g, crafted it myself", "goods" }, { "sample robe for sale, crafted it myself", "goods" }, { "sample blade for sale, have no use for it", "goods" },
     { "i want to sell sample blade 20g or best offer", "goods" }, { "i want to buy sample ore 5g each, pst if you have a stack", "goods" },
     { "i want to sell sample blade 20g, up until 10pm", "goods" }, { "i want to sell a boost, 40 in one day, 50g", "boosts" }, { "i want to sell sample whistle, a rare mount, 90g", "goods" },
