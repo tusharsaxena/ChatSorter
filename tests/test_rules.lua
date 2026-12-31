@@ -477,7 +477,7 @@ end)
 test("rules_client_content", function()
     local R = NS.Rules
     local want = {
-        shared = { "Goods", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Other languages", "Addons" },
+        shared = { "Goods", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Other languages", "Addons", "Addon errors", "Addon startup" },
         forever = { "Summons", "Portals", "Food & water", "Lockboxes" },
         retail = { "Mythic+", "Raids & delves", "Crafting orders" },
     }
@@ -490,7 +490,7 @@ test("rules_client_content", function()
         assertTrue(tag.order > order, tag.name .. " has a place of its own")
         local group = tag.name == "Groups" or tag.name == "Mythic+" or tag.name == "Raids & delves"
         local blocks = tag.name == "Junk" or tag.name == "Other languages"
-        assertEqual(tag.chat, group and "once" or blocks and "block" or "hide", tag.name)
+        assertEqual(tag.chat, group and "once" or blocks and "block" or tag.name == "Addon errors" and "show" or "hide", tag.name)
         order = tag.order
     end
     assertEqual(#R.All("tags"), #want.shared + #mine)
@@ -501,7 +501,7 @@ test("rules_client_content", function()
 end)
 
 test("rules_shipped_rules_work", function()
-    -- every shipped rule can match here, and every tag has one but the two the addon gives by itself
+    -- every shipped rule can match here, and every tag has one but the language filter's, which the addon gives by itself
     local R = NS.Rules
     local used = {}
     for _, rule in ipairs(R.All("rules")) do
@@ -509,7 +509,7 @@ test("rules_shipped_rules_work", function()
         assertTrue(rule.enabled and rule.shipped, rule.id)
         for _, id in ipairs(rule.tags) do used[id] = true end
     end
-    for _, tag in ipairs(R.All("tags")) do assertEqual(used[tag.id] == true, tag.id ~= "addons" and tag.id ~= "languages", tag.name) end
+    for _, tag in ipairs(R.All("tags")) do assertEqual(used[tag.id] == true, tag.id ~= "languages", tag.name) end
     for _, id in ipairs({ "selling", "buying", "offers", "wanted", "dungeon", "class", "profession", "city" }) do
         assertTrue(#R.Get("lists", id).words > 0, "{" .. id .. "}")
     end
@@ -532,4 +532,112 @@ test("rules_shipped_ids_and_tags", function()
             end
         end
     end
+end)
+
+-- ── rules for what other addons print ───────────────────────────────────────────────────────
+
+-- One with rules for both sides: { id, text, addon rule or not, more }.
+local function both(rules)
+    return fresh(nil, function(S)
+        S.shared, S.forever, S.retail = { tags = { { id = "sample", name = "Sample", order = 1 } }, lists = {}, rules = {} }, {}, {}
+        for i, r in ipairs(rules) do
+            local more = r[4] or {}
+            S.shared.rules[i] = { id = r[1], name = r[1], when = r[2], regex = more.regex, tags = { "sample" }, source = r[3] and "addon" or nil,
+                addons = more.addons, channels = more.channels }
+        end
+    end)
+end
+
+-- What an addon's line matches, by the rules' ids.
+local function matchAddon(iNS, line, addon)
+    local out = {}
+    for i, hit in ipairs(iNS.Rules.MatchAddon(iNS.Clean.Text(line), addon)) do out[i] = hit.rule.id end
+    return table.concat(out, " ")
+end
+
+test("rules: an addon rule is not asked about players, nor a player rule about addons", function()
+    local iNS = both({ { "said", "ready" }, { "printed", "ready", true }, { "all", nil, true },
+        { "said_pattern", nil, false, { regex = "ready" } }, { "printed_pattern", nil, true, { regex = "read[a-z]" } } })
+    assertEqual(match(iNS, "sample ready"), "said: ready; said_pattern: ready")
+    assertEqual(matchAddon(iNS, "sample ready", "MockTalker"), "printed all printed_pattern")
+    assertEqual(match(iNS, "nothing here"), "")
+    -- nothing matches: the same empty table as for a player's message
+    iNS.Rules.Remove("rules", "all")
+    assertTrue(iNS.Rules.MatchAddon(iNS.Clean.Text("nothing"), "MockTalker") == iNS.Rules.Match(iNS.Clean.Text("nothing")))
+end)
+
+test("rules: without words it takes every line, from the addons it names or from all", function()
+    local iNS = both({ { "all", nil, true }, { "two", nil, true, { addons = { "MockTalker", "MockOther" } } },
+        { "but", "-ready", true }, { "worded", '"done ready" / alarm', true, { addons = { "MockTalker" } } }, { "nobody", nil } })
+    assertEqual(matchAddon(iNS, "sample ready", "MockTalker"), "all two")
+    assertEqual(matchAddon(iNS, "sample", "MockOther"), "all two but")
+    assertEqual(matchAddon(iNS, "all done ready", "MockTalker"), "all two worded")
+    assertEqual(matchAddon(iNS, "all done ready", "MockThird"), "all")
+    assertEqual(matchAddon(iNS, "-----", "MockThird"), "all but", "a line without a word is a line")
+    assertEqual(matchAddon(iNS, "an alarm", nil), "all two but worded", "with no addon to go by, as in the tester")
+    assertEqual(#iNS.Rules.MatchAddon(iNS.Clean.Text("sample"), "MockThird")[1].why, 0)
+    -- one for players still needs words
+    local R = iNS.Rules
+    assertEqual(R.Problem("all"), nil)
+    assertEqual(R.Problem("nobody"), "This rule has no words to look for, so it matches nothing.")
+    assertEqual(match(iNS, "sample"), "")
+end)
+
+test("rules: a phrase that an addon rule leaves out stands within one part of the line", function()
+    local iNS = both({ { "printed", 'sample -"no crate" -"1.5 k" -alarm', true }, { "pattern", nil, true, { regex = "sample" } }, { "said", 'sample -"no crate"' } })
+    local item = iNS.Rules.Copy("rules", "pattern")
+    item.cond.none = { "no crate" }
+    iNS.Rules.Save("rules", item)
+    for line, want in pairs({
+        ["sample: no crate"] = "", ["sample, No  |cffff0000Crate|r."] = "", ["sample no-crate"] = "",
+        ["sample: no, crate 3"] = "printed pattern", ["sample no. Crate"] = "printed pattern", ["sample [no] crate"] = "printed pattern",
+        ["sample no - crate"] = "printed pattern", ["sample no, crate, no crate"] = "",
+        ["sample 1.5 k"] = "pattern", ["sample 1, alarm"] = "pattern",
+    }) do assertEqual(matchAddon(iNS, line, "MockTalker"), want, line) end
+    -- for players punctuation says nothing, as before
+    assertEqual(match(iNS, "sample: no, crate 3"), "")
+end)
+
+test("rules: an addon rule keeps its addons, and neither a side nor channels", function()
+    local iNS = both({ { "said", "sample =offer", false, { channels = { "trade" } } }, { "printed", nil, true, { addons = { "MockTalker" } } } })
+    local R = iNS.Rules
+    local id = R.Save("rules", { name = "Mock", source = "addon", addons = { "MockTalker", "MockTalker", " ", "MockOther" }, channels = { "trade" },
+        cond = iNS.RuleText.Parse("sample =offer"), tags = { "sample" } })
+    assertEqual(show(R.Get("rules", id).addons), '{1="MockTalker",2="MockOther"}')
+    assertEqual(R.Get("rules", id).source, "addon")
+    assertEqual(R.Get("rules", id).channels, nil)
+    assertEqual(R.Get("rules", id).cond.side, nil)
+    assertEqual(matchAddon(iNS, "wts sample", "MockOther"), id)
+    -- one for players names no addon, and a source that is none is one for players
+    id = R.Save("rules", { name = "Mock two", source = "other", addons = { "MockTalker" }, cond = iNS.RuleText.Parse("sample"), tags = { "sample" } })
+    assertEqual(tostring(R.Get("rules", id).source) .. tostring(R.Get("rules", id).addons), "nilnil")
+    -- a shipped one changed from one side to the other and put back
+    local item = R.Copy("rules", "said")
+    item.source = "addon"
+    R.Save("rules", item)
+    assertEqual(show(iNS.db.global.content.rules.said), '{channels=false,cond={any={1={1="sample"}},none={}},source="addon"}')
+    assertEqual(matchAddon(iNS, "sample", "MockThird"), "said")
+    assertEqual(match(iNS, "wts sample", "trade"), id .. ": sample")
+    item = R.Copy("rules", "printed")
+    item.source, item.cond = nil, iNS.RuleText.Parse("crate")
+    R.Save("rules", item)
+    assertEqual(match(iNS, "a crate"), "printed: crate")
+    for _, back in ipairs({ "said", "printed" }) do assertTrue(R.Reset("rules", back)) end
+    assertEqual(show(R.Get("rules", "printed").addons), '{1="MockTalker"}')
+    assertEqual(matchAddon(iNS, "a crate", "MockTalker"), "printed")
+    -- the order of the addons is no change, and a name may not be too long
+    item = R.Copy("rules", "printed")
+    R.Save("rules", item)
+    assertEqual(iNS.db.global.content.rules.printed == nil or next(iNS.db.global.content.rules.printed) == nil, true)
+    item.addons = { ("x"):rep(R.MAX_TEXT + 1) }
+    assertEqual((R.Save("rules", item)), nil)
+end)
+
+test("rules: a pattern that is too slow for addon lines is switched off as well", function()
+    local iNS = both({ { "slow", nil, true, { regex = "(a+)+b" } } })
+    local line = iNS.Clean.Text(("a"):rep(60) .. " b")
+    for _ = 1, iNS.Rules.MAX_STOPS do iNS.Rules.MatchAddon(line, "MockTalker", true) end
+    assertTrue(not iNS.Rules.IsStopped("slow"))
+    for _ = 1, iNS.Rules.MAX_STOPS do assertEqual(select(2, iNS.Rules.MatchAddon(line, "MockTalker")), true) end
+    assertTrue(iNS.Rules.IsStopped("slow"))
 end)

@@ -811,3 +811,15 @@ test("learn: after a login a suggestion the filter covers goes by its examples",
     assertEqual(#jNS.Learn.Suggestions(), 1)
     assertEqual(#v.look(), 0)
 end)
+
+test("learn: an addon rule covers no player's message", function()
+    local iNS, w = fresh()
+    iNS.Rules.Save("rules", { name = "All", source = "addon", cond = { any = {}, none = {} }, tags = { "ride" } })
+    iNS.Rules.Save("rules", { name = "Gems", source = "addon", cond = iNS.RuleText.Parse("moongem"), tags = { "ride" } })
+    w.round(GEMS)
+    local s = w.look()[1]
+    -- red under: messages dropped as if a rule had them, or a tag guessed from words that are not about players
+    assertEqual(terms(s), "moongem")
+    assertEqual(s.tag, nil)
+    assertEqual(#iNS.Store.Query(), 0)
+end)

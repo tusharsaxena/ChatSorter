@@ -53,8 +53,9 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
 -- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
--- for each tag (CS-VFY-L). That page has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). A figure that has to grow moves its row in the same commit, and the
--- commit says why.
+-- for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what addons print (CS-R1). That page
+-- also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The Rules tab's first opening
+-- grew by *Look at* and the strip of addons (CS-R2). A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
@@ -87,9 +88,9 @@ end
 B:frame("settingsChatOpen", function() openPage("chat") end, { iters = 1, ceilings = { bytes = 611400, api = 9 } })
 local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
-B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 485800, api = 8 } })
+B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 514800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
-B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 394100, api = 2 } })
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 424700, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -132,7 +133,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1650000, api = 572 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1711500, api = 605 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -194,7 +195,7 @@ B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceili
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
-B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 14600, api = 0 } })
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 16500, api = 0 } })
 B:frame("tagsTabMove2000", function()
     turn = turn + 1
     NS.Rules.Move("junk", turn % 2 * 2 - 1)
@@ -358,8 +359,8 @@ mocks.debugprofilestop = function() return os.clock() * 1000 end
 local SB = PB.new{}
 SB:stepped("learn_search_step", function() return NS.Learn.Step(NS.Learn.STEP_MS) end)
 
--- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones filed and taken out at once, in steps of
--- STEP_MS. Each step may run past that by one line and the last one also empties the window.
+-- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones, then a thousand, asked of the rules, filed and taken
+-- out at once, in steps of STEP_MS. Each step may run past that by one line and the last one also empties the window.
 local LineChat = dofile("tests/chat_client.lua")
 local am, aNS = buildMocks(), {}
 LineChat.install(am)
@@ -381,11 +382,14 @@ end
 aNS.AddonLines.MAX_WAITING = 5000
 local noted = judged("addon_line_noted", 2000, 0.1, printLine)
 repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
-for _ = 1, 100 do printLine() end
-SB:stepped("addon_burst_100_step", function()
+local function takenOut()
     am.__fireTimers()
     return #am.DEFAULT_CHAT_FRAME.store == 0
-end)
+end
+for _ = 1, 100 do printLine() end
+SB:stepped("addon_burst_100_step", takenOut)
+for _ = 1, 1000 do printLine() end
+SB:stepped("addon_burst_1000_step", takenOut)
 budgetsOver = budgetsOver + SB:finish(true)
 rows[#rows + 1] = noted
 

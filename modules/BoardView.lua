@@ -234,7 +234,7 @@ local function placeButtons(view, detail, isPlayer)
         local x = PAD
         for _, key in ipairs(keys) do
             local b = view.buttons[key]
-            local shown = key == "tags" or isPlayer and (key ~= "betterwho" or NS.Compat.HasPlayerCard())
+            local shown = key == "tags" or key == "test" or isPlayer and (key ~= "betterwho" or NS.Compat.HasPlayerCard())
             b:SetShown(shown)
             if shown then
                 b:ClearAllPoints()

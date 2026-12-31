@@ -3,8 +3,8 @@ local _, NS = ...
 -- right the one that is open (modules/RuleEditor.lua), the suggestions (modules/Suggest.lua), or the export and import page
 -- (modules/ShareView.lua).
 --
--- WHAT A LINE SHOWS is the rule's color, which is its switch too, and its name. A word stands at its end only when something
--- is wrong with the rule or not saved. All that is rarely needed is under More (modules/RuleMenu.lua).
+-- WHAT A LINE SHOWS is the rule's color, which is its switch too, and its name. A word stands at its end when something
+-- is wrong with the rule or not saved, else "addons" for a rule that looks at what other addons print. All that is rarely needed is under More (modules/RuleMenu.lua).
 --
 -- WHAT IS OPEN is a draft (modules/RuleDraft.lua), a shipped item the player removed, or one of the pages. It lasts
 -- for the session. The order of the rules has no meaning, so there is nothing to move.
@@ -33,6 +33,7 @@ local kind = "rules"
 local page = "edit"
 local open = {}              -- kind -> { key, id } of what is open, or { removed = id }
 local message = ""           -- what stands in the tester
+local printer                -- the addon that printed it, when it came from an addon's row on the board
 local showAll = false        -- whether it says what the other rules make of it too
 local note                   -- why the last press did nothing, for the editor
 local pages = {}
@@ -40,9 +41,9 @@ local rows = {}
 local pane, timer
 
 NS.World.HoldPage(function(to)
-    local was = { kind = kind, page = page, open = open, message = message, showAll = showAll, note = note }
+    local was = { kind = kind, page = page, open = open, message = message, printer = printer, showAll = showAll, note = note }
     to = to or { kind = "rules", page = "edit", open = {}, message = "", showAll = false }
-    kind, page, open, message, showAll, note = to.kind, to.page, to.open, to.message, to.showAll, to.note
+    kind, page, open, message, printer, showAll, note = to.kind, to.page, to.open, to.message, to.printer, to.showAll, to.note
     return was
 end)
 
@@ -76,13 +77,13 @@ local function nameOf(item)
 end
 Tab.NameOf = nameOf
 
--- The word at a line's right end when there is something to see to, and its color.
+-- The word at a line's right end, and its color: what there is to see to, else whose lines the rule looks at.
 local function stateOf(entry)
     if entry.draft then return L["not saved"], "sem.warn" end
     if kind == "lists" then return "", "muted" end
     if NS.Rules.IsStopped(entry.id) then return L["stopped"], "sem.bad" end
     if problemOf(entry.id) then return L["check it"], "sem.statusWarn" end
-    return "", "muted"
+    return entry.item.source and L["addons"] or "", "muted"
 end
 
 -- The color of the first tag it gives.
@@ -119,7 +120,8 @@ function Tab.Items() return rows end
 function Tab.Page(name) return pages[name] end
 --- Why the last press did nothing, in words, or nil.
 function Tab.Note() return note end
-function Tab.Message() return message end
+--- What stands in the tester, and the addon that printed it when that is known.
+function Tab.Message() return message, printer end
 
 local function isOpen(entry)
     local at = open[kind]
@@ -348,13 +350,13 @@ end
 
 --- Try this message in the tester.
 function Tab.SetMessage(raw)
-    message = raw
+    message, printer = raw, nil
     Tab.Repaint()
 end
 
 --- What the tab begins with in test mode, without drawing it: a rule's id, or nil, and a message to try.
 function Tab.Preset(id, raw)
-    open.rules, message = id and { id = id } or nil, raw
+    open.rules, message, printer = id and { id = id } or nil, raw, nil
 end
 
 --- Whether the tester says what every rule makes of the message, not the open one alone.
@@ -367,13 +369,32 @@ end
 -- Bring the tab on the screen.
 local function bring() NS.Tabs.Open("rules") end
 
---- Open the tab with a message in the tester and what every rule makes of it. What is open stays open; else it is the first
---- rule that matches.
-function Tab.TryMessage(raw)
-    kind, page, note, message, showAll = "rules", "edit", nil, raw, true
-    if not (Tab.Current() or Tab.Removed()) then
-        local match = NS.Tester.Explain(raw).matches[1]
-        if match then open.rules = { id = match.rule.id } end
+-- Whether a rule looks at such a line: what this addon printed, or with nil what a player said.
+local function looksAt(rule, addon)
+    if not addon then return rule.source == nil end
+    return rule.source == "addon" and NS.Tester.PrinterOf(rule, addon) == addon
+end
+
+-- A saved rule as it opens, with the changes that are not saved.
+local function asOpened(rule)
+    return Draft.IsChanged("rules", rule.id) and Draft.Open("rules", rule.id).item or rule
+end
+
+-- The first rule that matches the line, else the first that looks at such lines. One that was changed to look at others is passed over.
+local function ruleFor(raw, addon)
+    local ask = addon and NS.Rules.MatchAddon or NS.Rules.Match
+    for _, hit in ipairs((ask(NS.Clean.Text(raw), addon, true))) do if looksAt(asOpened(hit.rule), addon) then return hit.rule end end
+    for _, rule in ipairs(NS.Rules.All("rules")) do if looksAt(asOpened(rule), addon) then return rule end end
+end
+
+--- Open the tab with a message in the tester and what every rule makes of it, or with `addon` a line that addon printed. What is
+--- open stays open when it looks at such lines; else it is the first rule that matches.
+function Tab.TryMessage(raw, addon)
+    kind, page, note, message, printer, showAll = "rules", "edit", nil, raw, addon, true
+    local d = Tab.Current()
+    if not (Tab.Removed() or d and looksAt(d.item, addon)) then
+        local rule = ruleFor(raw, addon)
+        if rule then open.rules = { id = rule.id } end
     end
     bring()
     Tab.Repaint()
@@ -408,13 +429,14 @@ end
 --- @param raw string
 --- @param channel string|nil the key of where it was said, when that is known
 --- @param item table
-function Tab.NewFromMessage(raw, channel, item)
-    local d = Draft.MadeFrom(raw)
+--- @param addon string|nil the addon that printed it, when it is no player's
+function Tab.NewFromMessage(raw, channel, item, addon)
+    local d = Draft.MadeFrom(raw, addon)
     if not d then
         d = Draft.New("rules", item)
-        d.from = { raw = raw, channel = channel }
+        d.from = { raw = raw, channel = channel, addon = addon }
     end
-    message, showAll = raw, false
+    message, printer, showAll = raw, addon, false
     Tab.OpenDraft(d.key)
     bring()
     Tab.Repaint()

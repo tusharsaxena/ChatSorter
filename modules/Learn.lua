@@ -720,7 +720,7 @@ local function readTagWords()
     if tagRevision == NS.Rules.Revision() then return end
     local revision, out = NS.Rules.Revision(), {}
     for _, rule in ipairs(NS.Rules.All("rules")) do
-        for _, group in ipairs(rule.cond.any or {}) do
+        for _, group in ipairs(not rule.source and rule.cond.any or {}) do      -- one for addon lines says nothing about an ad
             for _, term in ipairs(group) do
                 local list = NS.RuleText.ListName(term)
                 list = list and (NS.Rules.Get("lists", list) or { words = {} }).words or { term }
@@ -1104,6 +1104,7 @@ function Learn.Accept(id, item)
     local tags, made = tagsFor(item)
     local ruleId, err = NS.Rules.Save("rules", {
         name = item.name, enabled = item.enabled, cond = item.cond, tags = tags, channels = item.channels,
+        source = item.source, addons = item.addons,
     })
     if not ruleId then
         if made then NS.Rules.Remove("tags", made) end

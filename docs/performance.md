@@ -35,7 +35,7 @@ The four scenarios the plan asked for, and the rows that are them:
 - `busy_channel`: `busy_channel`, and `learn_busy_channel` for learning alone.
 - `no_match_message`: `no_match_message`, and `judge_200_rules` with 200 rules.
 - `board_2000_rows`: `boardDraw2000`, `boardScroll`, `boardQuery2000`, `boardPrune2000`, `tagsTabDraw2000` and `tagsTabMove2000`.
-- `addon_burst`: `addon_burst_100_step` and `addon_line_noted`.
+- `addon_burst`: `addon_burst_100_step`, `addon_burst_1000_step` and `addon_line_noted`.
 
 ### What can take a frame
 
@@ -114,10 +114,11 @@ together. Learning's time holds 0.02 to 0.03 ms for cleaning the line, which the
 | Row | What it is | Limit, ms | The longest, ms |
 |---|---|---|---|
 | `learn_search_step` | One step of a whole search for suggestions | 10 | 2.3 |
-| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 10 | 6.8 |
+| `addon_burst_100_step` | One step of filing a hundred different addon lines that came at once, and taking them out of chat | 10 | 7.9 |
+| `addon_burst_1000_step` | The same for a thousand, the most that may wait | 10 | 4.7 |
 
 A step ends at the next place it can stop, so it runs a little past the time it aims for (`NS.Learn.STEP_MS`, `NS.AddonLines.STEP_MS`). The limit is the kit's for one step, 5 ms, times the machine
-factor. A search takes about 130 steps, the hundred lines two.
+factor. A search takes about 130 steps, the hundred lines two or three, and the thousand about 20.
 
 ### For comparison only
 

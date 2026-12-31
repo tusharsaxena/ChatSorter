@@ -158,7 +158,22 @@ function Clean.Likeness(a, na, b, nb)
     return shared / most
 end
 
---- The clean form of a chat line: { text, words, set, price }. `into` is an earlier answer to fill again, so
+-- Whether a text holds a phrase as whole words, both cleaned.
+local function hasWords(text, phrase) return (" " .. text .. " "):find(" " .. phrase .. " ", 1, true) ~= nil end
+
+--- Whether a cleaned phrase stands in one part of a line as it was written: "0 failed" does in "12 read, 0 failed" and not in
+--- "skipped 0, failed 3", "[0] Failed" or "read:0 failed:3". A part ends at punctuation, at a dash that stands alone, and after the number of
+--- "read:0". Builds a table, so it is asked only about a phrase that the cleaned line holds.
+function Clean.InOnePart(raw, phrase)
+    local s = Clean.Plain(raw):gsub("([:=]%d+)%f[%s]", "%1\n"):gsub("[:;!%?%(%)%[%]{}/]", "\n"):gsub("[%.,]%f[^%.,%d]", "\n")
+        :gsub("%s%-+%s", "\n"):gsub("\226\128[\147\148]", "\n")
+    for part in s:gmatch("[^\n]+") do
+        if hasWords(Clean.Text(part).text, phrase) then return true end
+    end
+    return false
+end
+
+--- The clean form of a chat line: { text, words, set, price, raw }, `raw` as it came. `into` is an earlier answer to fill again, so
 --- judging a busy channel builds no new tables; without it the answer is a new one.
 function Clean.Text(raw, into)
     local c = into or { words = {}, set = {} }
@@ -182,6 +197,6 @@ function Clean.Text(raw, into)
         n = add(c, n, word)
     end
     for i = #words, n + 1, -1 do words[i] = nil end
-    c.text = table.concat(words, " ")
+    c.text, c.raw = table.concat(words, " "), raw
     return c
 end

@@ -11,7 +11,7 @@ The Rules tab changes the rules and their word lists, tries them on a message, a
 each other addon, and the Muted tab holds the players you want to hear nothing of.
 
 This version reads the public channels, say and yell, hides what its rules match and lists it on a board: searched, filtered by
-tag, side, channel and time, and sorted. It does the same with what other addons print, in every chat window. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
+tag, side, channel and time, and sorted. It does the same with what other addons print, in every chat window, by rules of their own: errors stay in chat, and the rest leaves it. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
 A message that is mostly in Cyrillic, Chinese, Korean or Japanese letters gets the tag Other languages without a rule, and starts out of chat. It is told by its
 letters, not its language, so Ukrainian counts with Russian and Spanish is never tagged. The script of the client's own language starts off.
 The first login shows one message: where the ads went, and a button to keep them in chat.

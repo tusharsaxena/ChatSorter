@@ -96,18 +96,31 @@ end
 
 local tidy = {}
 
+-- The folders a rule for addon lines names, each once; nil for any addon.
+local function tidyAddons(folders)
+    local out, has = {}, {}
+    for _, folder in ipairs(folders or {}) do
+        if folder:find("%S") and not has[folder] then out[#out + 1], has[folder] = folder, true end
+    end
+    return #out > 0 and out or nil
+end
+
+-- A rule looks at what players say, or, with `source` "addon", at what other addons print, which has no side and no channel.
 function tidy.rules(item)
-    return {
-        name = item.name, enabled = item.held or item.enabled ~= false, cond = tidyCond(item.cond), tags = allTags(item),
-        channels = item.channels and #item.channels > 0 and copy(item.channels) or nil,
-    }
+    local out = { name = item.name, enabled = item.held or item.enabled ~= false, cond = tidyCond(item.cond), tags = allTags(item) }
+    if item.source == "addon" then
+        out.source, out.addons, out.cond.side = "addon", tidyAddons(item.addons), nil
+    elseif item.channels and #item.channels > 0 then
+        out.channels = copy(item.channels)
+    end
+    return out
 end
 
 function tidy.tags(item)
     return { name = item.name, color = item.color or NS.SHIPPED.newTag.color, icon = item.icon, order = item.order or orderAfterLast() }
 end
 
-local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels" }, tags = { "name", "color", "icon", "order" } }
+local FIELDS = { rules = { "name", "enabled", "cond", "tags", "channels", "source", "addons" }, tags = { "name", "color", "icon", "order" } }
 
 -- ---------------------------------------------------------------------------------------------
 -- WHAT IS SHIPPED for this client, read once: each kind as a list in the files' order and by id. A rule is
@@ -118,7 +131,8 @@ local shipped
 
 local function shippedRule(item)
     local cond = item.regex and { regex = item.regex } or NS.RuleText.Parse(item.when or "")
-    local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = cond, tags = item.tags, channels = item.channels })
+    local out = tidy.rules({ name = item.name, enabled = item.enabled, cond = cond, tags = item.tags, channels = item.channels,
+                             source = item.source, addons = item.addons })
     out.id = item.id
     return out
 end
@@ -152,7 +166,7 @@ end
 
 local function saved(kind) return NS.World.Db().global.content[kind] end
 
--- Tags count as the same in any order.
+-- Tags and addons count as the same in any order.
 local function asSet(ids)
     local set = {}
     for _, id in ipairs(ids) do set[id] = true end
@@ -160,7 +174,7 @@ local function asSet(ids)
 end
 
 local function sameField(field, a, b)
-    if field == "tags" then return same(asSet(a), asSet(b)) end
+    if field == "tags" or field == "addons" and a and b then return same(asSet(a), asSet(b)) end
     return same(a, b)
 end
 
@@ -338,7 +352,7 @@ end
 local function isTooLong(item)
     local cond = item.cond or {}
     for _, row in ipairs(cond.any or {}) do if anyTooLong(row) then return true end end
-    return anyTooLong(cond.none) or anyTooLong(item.words) or anyTooLong({ item.name or item.id })
+    return anyTooLong(cond.none) or anyTooLong(item.words) or anyTooLong(item.addons) or anyTooLong({ item.name or item.id })
 end
 
 local function saveList(item)
@@ -448,7 +462,8 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }, and `none` and
--- `side` stand beside the groups.
+-- `side` stand beside the groups. `inPart` in the `none` of a rule for addon lines: its phrases count only within one part of the
+-- line (NS.Clean.InOnePart), since such lines are lists of short parts, and "skipped 0, failed 3" does not say "0 failed".
 -- ---------------------------------------------------------------------------------------------
 
 local function newGroup() return { words = {}, phrases = {}, count = 0 } end
@@ -478,20 +493,22 @@ local function addTerm(group, term)
 end
 
 -- A pattern may have words to leave out and a side beside it, because it cannot say either by itself.
-local function compileRegex(cond)
+local function compileRegex(cond, source)
     if cond.regex == "" then return nil, L["This rule has no pattern yet."] end
     local prog, err = NS.Regex.Compile(cond.regex)
     if not prog then return nil, err end
     if NS.Regex.Find(prog, "") then return nil, L["This pattern can match nothing at all, so it would match every message."] end
     local none, problem = newGroup(), nil
     for _, term in ipairs(cond.none or {}) do problem = addTerm(none, term) or problem end
+    none.inPart = source == "addon"
     return { regex = prog, none = none, side = cond.side }, problem
 end
 
 --- Compile a condition for Test. Answers it, or nil when it can never match; the second answer says what is
---- wrong, and may come with a condition that still works (one word of several is not there).
-function Rules.Compile(cond)
-    if cond.regex then return compileRegex(cond) end
+--- wrong, and may come with a condition that still works (one word of several is not there). `source` is the rule's: one for
+--- addon lines may have no words, and then takes them all.
+function Rules.Compile(cond, source)
+    if cond.regex then return compileRegex(cond, source) end
     local out, problem, never = { none = newGroup(), side = cond.side }, nil, false
     for _, terms in ipairs(cond.any or {}) do
         local group = newGroup()
@@ -499,8 +516,9 @@ function Rules.Compile(cond)
         if group.count > 0 then out[#out + 1] = group elseif #terms > 0 then never = true end
     end
     for _, term in ipairs(cond.none or {}) do problem = addTerm(out.none, term) or problem end
+    out.none.inPart = source == "addon"
     if never then return nil, problem end
-    if #out == 0 then return nil, L["This rule has no words to look for, so it matches nothing."] end
+    if #out == 0 and source ~= "addon" then return nil, L["This rule has no words to look for, so it matches nothing."] end
     return out, problem
 end
 
@@ -523,7 +541,9 @@ local function findIn(group, c)
         end
     end
     for _, phrase in ipairs(group.phrases) do
-        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) then return phrase.text end
+        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) and (not group.inPart or NS.Clean.InOnePart(c.raw, phrase.text)) then
+            return phrase.text
+        end
     end
 end
 
@@ -570,10 +590,15 @@ end
 
 -- ---------------------------------------------------------------------------------------------
 -- THE INDEX: every rule that is on, filed under the words of one of its groups, so that a message only meets the
--- rules one of whose words it holds. The group is the one whose words the fewest rules share.
+-- rules one of whose words it holds. The group is the one whose words the fewest rules share. There are two of them, for what
+-- players say and for what addons print, so that no rule is asked about the other's lines.
 -- ---------------------------------------------------------------------------------------------
 
-local index, unindexed, place = {}, {}, {}
+-- `patterns` are the rules with a pattern, and `every` those for addon lines without words.
+local function newIndex() return { words = {}, patterns = {}, every = {} } end
+local function newIndexes() return { chat = newIndex(), addon = newIndex() } end
+
+local index, place = newIndexes(), {}
 local tick = 0
 
 local function count(usage, word) usage[word] = (usage[word] or 0) + 1 end
@@ -595,15 +620,15 @@ local function keysOf(usage, group)
     return keys, most
 end
 
-local function file(usage, entry)
+local function file(words, usage, entry)
     local best, least
     for _, group in ipairs(entry.test) do
         local keys, most = keysOf(usage, group)
         if not least or most < least then best, least = keys, most end
     end
     for word in pairs(best) do
-        index[word] = index[word] or {}
-        table.insert(index[word], entry)
+        words[word] = words[word] or {}
+        table.insert(words[word], entry)
     end
 end
 
@@ -616,23 +641,29 @@ local function countWords(usage, compiled)
     end
 end
 
+-- Where a rule counts, its channels or its addons, as a set; nil for everywhere.
+local function limitOf(rule)
+    local list
+    if rule.source then list = rule.addons else list = rule.channels end
+    return list and asSet(list)
+end
+
 local function build()
-    index, unindexed, place, dirty = {}, {}, {}, false
-    local entries, usage = {}, {}
+    index, place, dirty = newIndexes(), {}, false
+    local entries, usage = { chat = {}, addon = {} }, { chat = {}, addon = {} }
     for i, rule in ipairs(Rules.All("rules")) do
         place[rule] = i
-        local compiled = rule.enabled and #rule.tags > 0 and not Rules.IsStopped(rule.id) and Rules.Compile(rule.cond)
+        local compiled = rule.enabled and #rule.tags > 0 and not Rules.IsStopped(rule.id) and Rules.Compile(rule.cond, rule.source)
         if compiled then
-            local entry = { rule = rule, test = compiled, channels = rule.channels and asSet(rule.channels), seen = 0 }
-            if compiled.regex then
-                unindexed[#unindexed + 1] = entry
-            else
-                entries[#entries + 1] = entry
-                countWords(usage, compiled)
-            end
+            local entry, to = { rule = rule, test = compiled, only = limitOf(rule), seen = 0 }, rule.source or "chat"
+            local into = compiled.regex and index[to].patterns or #compiled == 0 and index[to].every or entries[to]
+            into[#into + 1] = entry
+            if into == entries[to] then countWords(usage[to], compiled) end
         end
     end
-    for _, entry in ipairs(entries) do file(usage, entry) end
+    for to, list in pairs(entries) do
+        for _, entry in ipairs(list) do file(index[to].words, usage[to], entry) end
+    end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -674,8 +705,9 @@ local NONE = {}     -- what a message no rule matches answers, so that it costs 
 
 local function byPlace(a, b) return place[a.rule] < place[b.rule] end
 
-local function counts(entry, channel)
-    return not entry.channels or channel == nil or entry.channels[channel]
+-- `from` is the channel or the addon.
+local function counts(entry, from)
+    return not entry.only or from == nil or entry.only[from]
 end
 
 -- Adds a rule that matched to `hits`, made when the first one does.
@@ -699,10 +731,10 @@ end
 -- Tries the rules with a pattern, in the rules' order, until the message has cost its steps. Only a pattern that had
 -- all of its own steps to use is to blame for running out of them, and only the first time a message is looked at.
 -- The second answer is true when a pattern was given up on or left out.
-local function tryPatterns(c, channel, hits, again)
+local function tryPatterns(patterns, c, from, hits, again)
     local left, own, partly = Rules.PATTERN_STEPS, NS.Regex.MAX_STEPS, false
-    for _, entry in ipairs(unindexed) do
-        if counts(entry, channel) and NS.Regex.MayMatch(entry.test.regex, c.text) then
+    for _, entry in ipairs(patterns) do
+        if counts(entry, from) and NS.Regex.MayMatch(entry.test.regex, c.text) then
             if left <= 0 then
                 if not again then noteCrowded() end
                 return hits, true
@@ -723,39 +755,49 @@ end
 
 -- What belongs to the player's own rules or to a demo's (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { inUse = inUse, listed = listed, dirty = dirty, revision = revision, index = index, unindexed = unindexed, place = place,
-                  stops = stops, crowded = crowded }
+    local was = { inUse = inUse, listed = listed, dirty = dirty, revision = revision, index = index, place = place, stops = stops, crowded = crowded }
     if to then
         inUse, listed, dirty, revision, index = to.inUse, to.listed, to.dirty, to.revision, to.index
-        unindexed, place, stops, crowded = to.unindexed, to.place, to.stops, to.crowded
+        place, stops, crowded = to.place, to.stops, to.crowded
     else
-        inUse, listed, dirty, index, unindexed, place, stops, crowded = {}, {}, true, {}, {}, {}, {}, 0
+        inUse, listed, dirty, index, place, stops, crowded = {}, {}, true, newIndexes(), {}, {}, 0
         revise()
     end
     return was
 end)
 
---- Every rule that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
+-- Asks the rules of one index, "chat" or "addon", about a line.
+local function ask(which, c, from, again)
+    if dirty then build() end
+    tick = tick + 1
+    local ix, hits = index[which], nil
+    for _, word in ipairs(c.words) do
+        for _, entry in ipairs(ix.words[word] or NONE) do
+            if entry.seen ~= tick then
+                entry.seen = tick
+                if counts(entry, from) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
+            end
+        end
+    end
+    for _, entry in ipairs(ix.every) do
+        if counts(entry, from) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
+    end
+    local partly
+    hits, partly = tryPatterns(ix.patterns, c, from, hits, again)
+    if hits and #hits > 1 then table.sort(hits, byPlace) end
+    return hits or NONE, partly
+end
+
+--- Every rule for what players say that a cleaned message matches, as { { rule, why } } in the rules' order; `why` holds the words that
 --- did it. `channel` is where it was said; without one the rules' own channels are not looked at. READ ONLY: a
 --- message no rule matches is always answered with the same empty table. `again` is for a message that was matched
 --- before: a pattern that is too slow for it is not counted against its rule once more. The second answer is true when a
 --- pattern was too slow for this message, so that a rule may be missing.
-function Rules.Match(c, channel, again)
-    if dirty then build() end
-    tick = tick + 1
-    local hits, partly
-    for _, word in ipairs(c.words) do
-        for _, entry in ipairs(index[word] or NONE) do
-            if entry.seen ~= tick then
-                entry.seen = tick
-                if counts(entry, channel) then hits = hit(hits, entry, (Rules.Test(entry.test, c))) end
-            end
-        end
-    end
-    hits, partly = tryPatterns(c, channel, hits, again)
-    if hits and #hits > 1 then table.sort(hits, byPlace) end
-    return hits or NONE, partly
-end
+function Rules.Match(c, channel, again) return ask("chat", c, channel, again) end
+
+--- The same for a line that an addon printed, asked of the rules for those alone. `addon` is its folder; without one the
+--- addons a rule names are not looked at. For a rule without words `why` is empty.
+function Rules.MatchAddon(c, addon, again) return ask("addon", c, addon, again) end
 
 --- Why a rule finds nothing, or less than it says; nil when all is well. Whether it is switched on is not a problem.
 function Rules.Problem(id)
@@ -769,5 +811,5 @@ function Rules.ProblemOf(rule)
         return L["This pattern was too slow %d times, so the rule is off until your next login."]:format(Rules.MAX_STOPS)
     end
     if #rule.tags == 0 and not rule.newTag then return L["This rule has no tag, so what it finds would go nowhere."] end
-    return (select(2, Rules.Compile(rule.cond)))
+    return (select(2, Rules.Compile(rule.cond, rule.source)))
 end

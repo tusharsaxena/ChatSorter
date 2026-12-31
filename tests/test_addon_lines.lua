@@ -258,6 +258,7 @@ test("addons: the Addons tag's own setting counts too, and without the tag nothi
     h.say("MockTalker", "sample two")
     h.frame()
     assertEqual(h.texts(), "sample one,sample two", "shown the first time only")
+    -- without the tag its rule is off, and the line is left alone
     ns.Rules.Remove("tags", "addons")
     h.say("MockTalker", "sample three")
     h.frame()
@@ -507,4 +508,82 @@ test("addons: a row looks like an error when what it shows does", function()
     h.say("MockTalker", "sample scan of all the items done: 4 errors")
     h.frame()
     assertEqual(ns.Notify.Count("warning"), 2)
+end)
+
+test("judge: an answer to a command is asked of no rule", function()
+    local ns, h, m = fresh()
+    local asked, real = 0, ns.Rules.MatchAddon
+    ns.Rules.MatchAddon = function(...) asked = asked + 1 return real(...) end
+    h.command()
+    h.say("MockTalker", "sample answer")
+    h.frame()
+    assertEqual(asked, 0)
+    assertEqual(h.texts(), "sample answer")
+    assertEqual(ns.Store.Count(), 0)
+    m.__clock = m.__clock + ns.AddonLines.REPLY + 1
+    h.say("MockTalker", "sample chatter")
+    h.frame()
+    assertEqual(asked, 1)
+    assertEqual(h.texts(), "sample answer")
+end)
+
+test("addons: an error stays in chat, is filed and still warns", function()
+    local ns, h = fresh()
+    h.say("MockTalker", "could not read the samples")
+    h.say("MockTalker", "samples loaded")
+    h.frame()
+    assertEqual(h.texts(), "could not read the samples")
+    assertEqual(ns.Notify.Count("warning"), 1)
+    assertEqual(ns.Notify.Count("addon"), 1)
+    assertEqual(#ns.Store.Query({ tag = "addon_errors" }) .. " " .. #ns.Store.Query({ tag = "addon_startup" }) .. " " .. #ns.Store.Query({ tag = "addons" }), "1 1 2")
+end)
+
+test("addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing", function()
+    local ns, h, m = fresh()
+    ns.AddonLines.SetChat("MockTalker", "show")
+    local tag = ns.Rules.Save("tags", { name = "Sample noise" })
+    ns.Judge.SetTagChat(tag, "block")
+    ns.Rules.Save("rules", { name = "Sample noise", source = "addon", addons = { "MockTalker" }, cond = ns.RuleText.Parse("noise"), tags = { tag } })
+    for _, word in ipairs({ "noise", "report" }) do
+        for _, folder in ipairs({ "MockTalker", "MockOther" }) do h.say(folder, "sample " .. word .. " of " .. folder) end
+    end
+    h.frame()
+    assertEqual(h.texts(), "sample report of MockTalker")
+    -- what the blue dot is about can be found on the board, whichever tag blocks it
+    ns.Board.ShowAddon("MockTalker")
+    assertEqual(ns.Board.Items()[1].raw, "sample report of MockTalker", "the newest line is under All")
+    m.__clock = m.__clock + 1
+    h.say("MockTalker", "sample noise of MockTalker")
+    h.frame()
+    ns.Board.ShowAddon("MockTalker")
+    assertEqual(ns.Board.Items()[1].raw, "sample noise of MockTalker")
+    ns.Board.ShowAddon("MockOther")
+    assertEqual(#ns.Board.Items(), 2)
+    ns.Rules.Remove("rules", "addon_all")
+    local n = ns.Store.Count()
+    h.say("MockOther", "sample two")
+    h.frame()
+    assertEqual(h.texts(), "sample report of MockTalker,sample two")
+    assertEqual(ns.Store.Count(), n)
+end)
+
+test("addons: a thousand lines at once stay within a step's time a frame", function()
+    local ms = 0
+    local ns, h = fresh({ mock = function(m) m.debugprofilestop = function() return ms end end })
+    local asked, real = 0, ns.Rules.MatchAddon
+    ns.Rules.MatchAddon = function(...)
+        asked, ms = asked + 1, ms + 0.5
+        return real(...)
+    end
+    for i = 1, 1000 do h.say("MockTalker", ("sample%d ready%d"):format(i, i)) end
+    local frames, most = 0, 0
+    while #h.main.store > 0 and frames < 1000 do
+        local before = asked
+        h.frame()
+        frames, most = frames + 1, math.max(most, asked - before)
+    end
+    assertEqual(asked, 1000)
+    assertEqual(most, ns.AddonLines.STEP_MS / 0.5, "as many lines as fit into a step, and no more")
+    assertEqual(frames, 1000 / most)
+    assertEqual(h.main.passes, 1)
 end)

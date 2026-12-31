@@ -247,6 +247,20 @@ test("context_no_names: all of the name after whisper and the like", function()
     assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message("pst Zedbert tank", named("Mocka")).cond), "tank", "nor is a word of the lists a surname")
 end)
 
+test("context_no_names: all of the name in a line an addon printed", function()
+    -- red under: whether names have two words read from the addon's folder
+    local iNS = fresh()
+    local function cond(raw, addon) return iNS.RuleText.Format(iNS.RuleFrom.Line(raw, addon).cond) end
+    for _, addon in ipairs({ "SampleAddon", "Sample-Addon" }) do
+        if T.forever then
+            assertEqual(cond("Invite sent. whisper Mocka Sampleton", addon), "sent")
+            assertEqual(cond("tell Mocka Sampleton", addon), "tell")
+        else
+            assertEqual(cond("whisper Mocka moongem", addon), "moongem", "a name is one word there")
+        end
+    end
+end)
+
 test("context_no_names: a first name or a surname alone", function()
     -- red under: a name of two words found only when both stand together
     local iNS, w = fresh()

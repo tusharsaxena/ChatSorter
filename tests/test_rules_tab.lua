@@ -416,10 +416,313 @@ test("tester_from_board_row", function()
     assertEqual(p.tester.answer:GetText(), "This rule catches it.")
     assertEqual(p.tester.lines[1]:GetText(), "Chat hides it, and the board lists it.")
     assertEqual(p.tester.lines[2]:GetText(), "Gems matches because of “gem”")
-    -- an addon's line has its tag from no rule
-    for _, r in ipairs(iNS.Board.MenuRows({ id = 5, addon = "Sample", sender = "Sample", count = 1, raw = "x", text = "x", tags = {}, last = 0 })) do
-        assertTrue(r.value ~= "test")
+end)
+
+-- ── rules for what other addons print ───────────────────────────────────────────────────────
+
+local ADDON_RULES = {
+    { id = "summons", name = "Summons", when = "{selling} / cheap + {summon} -lf =offer", tags = { "ware" }, channels = { "trade" } },
+    { id = "all", name = "All lines", source = "addon", tags = { "gem" } },
+    { id = "reports", name = "Reports", when = "damage / dps -error", source = "addon", addons = { "MockTalker", "MockGone" }, tags = { "ware" } },
+}
+
+local function captions(p)
+    local out = {}
+    for _, fs in ipairs({ p.lookLabel, p.fromLabel, p.areaLabel, p.sideLabel, p.whereLabel }) do
+        if fs:IsShown() then out[#out + 1] = fs:GetText() end
     end
+    for _, row in ipairs({ 1, 2, "none" }) do
+        local r = p.rows[row]
+        if r and r:IsShown() then out[#out + 1] = r.caption:GetText() end
+    end
+    return table.concat(out, "; ")
+end
+
+-- The addons on show in the sentence, and what the button after them says.
+local function from(p)
+    local out = {}
+    for i = 1, p.from.shown do out[i] = p.from.pool[i].text:GetText() end
+    out[#out + 1] = "[" .. p.from.add.text:GetText() .. "]"
+    return table.concat(out, ", ")
+end
+
+-- A line an addon printed, on the board.
+local function printed(iNS, addon, raw)
+    return iNS.Store.File({ kind = "addon", addon = addon, raw = raw }, iNS.Clean.Text(raw), { "gem" }, iNS.Compat.ServerTime())
+end
+
+local function boardRow(iNS, row, value)
+    for _, r in ipairs(iNS.Board.MenuRows(row)) do if r.value == value then return r end end
+end
+
+test("rules tab: look at says whose lines, and changes the sentence", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    local p = editor(iNS)
+    assertEqual(captions(p), "Look at; and it is; but only in; If it says any of; and any of; but not")
+    assertTrue(p.look.buttons.players.on and not p.look.buttons.addon.on)
+    assertFalse(p.from:IsShown())
+    open(iNS, 2)
+    assertEqual(captions(p), "Look at; from; and says any of; but not")
+    assertTrue(p.look.buttons.addon.on and not p.look.buttons.players.on)
+    assertEqual(from(p), "[Any addon]")
+    assertEqual(p.rows[1].words.add.hint:GetText(), "Any words", "without a word it takes every line")
+    assertEqual(p.tester.box.hint:GetText(), "Paste a line to try this rule")
+    assertFalse(p.problem:IsShown(), "which is no fault")
+    addWord(p, 1, "sample")
+    assertEqual(p.rows[1].words.add.hint:GetText(), "+ word")
+    open(iNS, 3)
+    assertEqual(from(p), "MockTalker, MockGone, [+ addon]")
+    -- channels and alerts are for what players say
+    assertEqual(under(iNS, "where"), nil)
+    assertEqual(under(iNS, "alert"), nil)
+    assertTrue(under(iNS, "list", 1) ~= nil and under(iNS, "list", 1).label:find("and says any of", 1, true) ~= nil)
+    -- a new rule is for players to begin with
+    click(pane(iNS).new)
+    assertTrue(p.look.buttons.players.on)
+    assertEqual(p.tester.box.hint:GetText(), "Paste a message to try this rule")
+end)
+
+test("rules tab: changed to addons the side and channels go, and undo brings them back", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    iNS.Rules.Save("lists", { id = "offers", words = { "wts" } })      -- what tells the side
+    local p, tab = editor(iNS), iNS.RulesTab
+    click(p.look.buttons.players)
+    assertFalse(p.save:IsShown(), "it was so already")
+    click(p.look.buttons.addon)
+    assertEqual(captions(p), "Look at; from; and says any of; and any of; but not")
+    local item = tab.Current().item
+    assertEqual(item.cond.side, nil)
+    assertEqual(item.channels, nil)
+    assertEqual(#iNS.Rules.Match(iNS.Clean.Text("wts summon"), "trade"), 1, "nothing before it is saved")
+    click(p.undo)
+    assertEqual(p.where.text:GetText(), "Trade")
+    assertTrue(p.side.buttons.offer.on and p.look.buttons.players.on)
+    -- a press on the wrong button is taken back by the other
+    click(p.look.buttons.addon)
+    menuRow(iNS, p.from.add, "any").onClick()
+    iNS.Draft.FlipAddon(tab.Current(), "MockTalker")
+    click(p.look.buttons.players)
+    assertEqual(tab.Current().item.cond.side .. " " .. tab.Current().item.channels[1] .. " " .. tostring(tab.Current().item.addons), "offer trade nil")
+    click(p.look.buttons.addon)
+    assertEqual(from(p), "MockTalker, [+ addon]")
+    click(p.save)
+    local rule = iNS.Rules.Get("rules", "summons")
+    assertEqual(rule.source .. " " .. rule.addons[1] .. " " .. tostring(rule.channels) .. " " .. tostring(rule.cond.side), "addon MockTalker nil nil")
+    assertEqual(#iNS.Rules.Match(iNS.Clean.Text("wts summon"), "trade"), 0)
+    assertEqual(#iNS.Rules.MatchAddon(iNS.Clean.Text("wts summon"), "MockTalker"), 2)
+end)
+
+test("rules tab: addons are picked, taken off, and one not installed stays", function()
+    local iNS, m = fresh({ rules = ADDON_RULES })
+    local loaded = { "ChatSorter", "mockTools", "MockTalker", "MockOff" }
+    m.C_AddOns.GetNumAddOns = function() return #loaded end
+    m.C_AddOns.GetAddOnInfo = function(i) return loaded[i] end
+    m.C_AddOns.IsAddOnLoaded = function(i) return loaded[i] ~= "MockOff" end
+    printed(iNS, "MockPrinter", "a sample")
+    open(iNS, 3)
+    local p, tab = editor(iNS), iNS.RulesTab
+    local function names()
+        local rows, real = nil, iNS.ContextMenu
+        iNS.ContextMenu = function(_, got) rows = got end
+        click(p.from.add)
+        iNS.ContextMenu = real
+        local out = {}
+        for i, row in ipairs(rows) do out[i] = row.label .. (row.selected and row.selected() and "*" or "") end
+        return table.concat(out, ", "), rows
+    end
+    assertEqual((names()), "Any addon, MockGone*, MockPrinter, MockTalker*, mockTools", "loaded, on the board or picked, and not this one")
+    menuRow(iNS, p.from.add, "mockTools").onClick()
+    assertEqual(from(p), "MockTalker, MockGone, mockTools, [+ addon]")
+    click(p.from.pool[1].close)
+    assertEqual(from(p), "MockGone, mockTools, [+ addon]")
+    click(p.save)
+    assertEqual(table.concat(iNS.Rules.Get("rules", "reports").addons, " "), "MockGone mockTools")
+    menuRow(iNS, p.from.add, "any").onClick()
+    assertEqual(from(p), "[Any addon]")
+    assertEqual(tab.Current().item.addons, nil)
+    click(p.undo)
+    click(p.from.pool[2].close)
+    click(p.from.pool[1].close)
+    assertEqual(from(p), "[Any addon]", "the last one taken out means any")
+    -- a menu does not scroll, so many are in menus of their own
+    for i = 1, 45 do loaded[i] = ("Mock%02d"):format(i) end
+    local said, rows = names()
+    assertEqual(said, "Any addon*, Mock01 to Mock20, Mock21 to Mock40, Mock41 to MockPrinter")
+    assertEqual(#rows[2].submenu .. " " .. #rows[4].submenu, "20 6")
+end)
+
+test("rules tab: the mark in the list gives way to a state", function()
+    local iNS = fresh({ rules = { ADDON_RULES[1], ADDON_RULES[2], { id = "slow", name = "Slow", regex = "(a+)+b", source = "addon", tags = { "ware" } } } })
+    local rows, p = drawnRows(iNS), editor(iNS)
+    assertEqual(rows[1].state:GetText() .. "|" .. rows[2].state:GetText() .. "|" .. rows[3].state:GetText(), "|addons|addons")
+    assertEqual(rows[2].stateColor, "muted")
+    open(iNS, 2)
+    addWord(p, 1, "sample")
+    assertEqual(rows[2].state:GetText(), "not saved")
+    click(p.undo)
+    assertEqual(rows[2].state:GetText(), "addons")
+    for _ = 1, iNS.Rules.MAX_STOPS do iNS.Rules.MatchAddon(iNS.Clean.Text(("a"):rep(60) .. " b")) end
+    iNS.RulesTab.Repaint()
+    assertEqual(rows[3].state:GetText(), "stopped")
+    iNS.Rules.Remove("tags", "gem")
+    iNS.RulesTab.Repaint()
+    assertEqual(rows[2].state:GetText(), "check it")
+end)
+
+test("rules tab: changed to players without words it says why it cannot be saved", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    local p = editor(iNS)
+    open(iNS, 2)
+    click(p.look.buttons.players)
+    assertTrue(p.problem:GetText():find("no words to look for", 1, true) ~= nil)
+    assertEqual(p.rows[1].words.add.hint:GetText(), "+ word")
+    click(p.save)
+    assertTrue(p.problem:GetText():find("needs a word to look for", 1, true) ~= nil)
+    assertEqual(iNS.Rules.Get("rules", "all").source, "addon", "it is not saved")
+    assertTrue(p.save:IsShown())
+    addWord(p, 1, "sample")
+    click(p.save)
+    assertEqual(iNS.Rules.Get("rules", "all").source, nil)
+    assertEqual(#iNS.Rules.Match(iNS.Clean.Text("a sample")), 1)
+end)
+
+test("rules tab: the tester answers for an addon's line", function()
+    local iNS = fresh({ rules = ADDON_RULES, closed = true })
+    iNS.Rules.Save("lists", { id = "offers", words = { "wts" } })
+    local row = printed(iNS, "MockGone", "MockGone: 12 dps")
+    iNS.Window.Show()
+    iNS.Tabs.Select("rules")
+    local p, t = editor(iNS), editor(iNS).tester
+    -- Test on the board: a rule for players has nothing to say about it, so the first that matches opens
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "All lines")
+    assertEqual(t.answer:GetText(), "This rule catches it.")
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line")
+    assertEqual(t.lines[3]:GetText(), "Reports matches because of “dps” (only from MockTalker, MockGone)")
+    -- it is tried as what the addon that printed it says, though the rule names another first
+    iNS.AddonLines.SetChat("MockGone", "show")
+    open(iNS, 3)
+    assertEqual(t.answer:GetText(), "This rule catches it, but only from MockTalker, MockGone.")
+    assertEqual(t.lines[1]:GetText(), "Chat shows it, and the board lists it.")
+    -- a pasted one as the first it names
+    typeIn(t.box, "9 dps")
+    assertEqual(t.lines[1]:GetText(), "Chat hides it, and the board lists it.")
+    assertEqual(t.answer:GetText(), "This rule catches it, but only from MockTalker, MockGone.")
+    typeIn(t.box, "wts summon")
+    assertEqual(t.answer:GetText(), "This rule does not catch it.")
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line", "and no player's rule is asked")
+    -- what is open stays open when it looks at that addon, and not when it does not
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "Reports")
+    boardRow(iNS, printed(iNS, "MockOther", "12 dps"), "test").onClick()
+    assertEqual(p.title:GetText(), "All lines")
+    iNS.RulesTab.TryMessage("wts summon")
+    assertEqual(p.title:GetText(), "Summons", "a player's message with an addon's rule open")
+    assertEqual(t.answer:GetText(), "This rule catches it, but only in Trade.")
+end)
+
+test("rules tab: an addon's line is never answered from the players' rules", function()
+    -- red under: the rules asked by whose lines the open draft looks at
+    local iNS = fresh({ rules = ADDON_RULES, closed = true })
+    iNS.Rules.Save("rules", { name = "Samples", cond = iNS.RuleText.Parse("sample"), tags = { "ware" } })
+    local row = printed(iNS, "MockOther", "a sample line")
+    iNS.Window.Show()
+    iNS.Tabs.Select("rules")
+    local p, t = editor(iNS), editor(iNS).tester
+    -- the one rule that has the line is open for players and not saved: the saved one still counts
+    open(iNS, 2)
+    click(p.look.buttons.players)
+    open(iNS, 4)
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "Samples")
+    assertEqual(t.answer:GetText(), "This rule looks at what players say, and an addon printed this line.")
+    assertEqual(t.lines[1]:GetText(), "Chat hides it, and the board lists it.")
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line")
+    assertFalse(t.lines[3]:IsShown() and t.lines[3]:GetText() ~= "")
+    -- also with that draft itself open
+    open(iNS, 2)
+    assertEqual(t.lines[2]:GetText(), "All lines matches every line")
+    click(p.undo)
+    -- with no rule left that looks at the addon
+    iNS.Rules.Remove("rules", "all")
+    iNS.RulesTab.OpenRule("p1")
+    boardRow(iNS, row, "test").onClick()
+    assertEqual(p.title:GetText(), "Samples")
+    assertEqual(t.lines[1]:GetText(), "No rule matches, so this message stays in chat.")
+    -- what is typed is a player's again
+    typeIn(t.box, "a sample")
+    assertEqual(t.answer:GetText(), "This rule catches it.")
+end)
+
+test("board: make a rule from an addon's line", function()
+    local iNS = fresh({ rules = ADDON_RULES, closed = true })
+    local raw = "|cff00ff00MockTalker|r: top damage 1.2k by Mocka"
+    local row = printed(iNS, "MockTalker", raw)
+    iNS.Window.Show()
+    boardRow(iNS, row, "rule").onClick()
+    local p, tab = editor(iNS), iNS.RulesTab
+    assertEqual(iNS.Tabs.Active(), "rules")
+    assertEqual(from(p) .. " " .. words(p, 1), "MockTalker, [+ addon] top damage")
+    assertEqual(p.name.value, "Top damage")
+    assertEqual(p.tester.answer:GetText(), "This rule would catch it, but it has no tag.")
+    assertEqual(p.caught:GetText(), "This message is already caught by: All lines, Reports.")
+    assertEqual(#iNS.Rules.All("rules"), 3, "nothing is saved")
+    -- the same line once more brings it back; the same words of another addon's are another
+    local key = tab.Current().key
+    open(iNS, 1)
+    boardRow(iNS, row, "rule").onClick()
+    assertEqual(tab.Current().key, key)
+    boardRow(iNS, printed(iNS, "MockOther", raw), "rule").onClick()
+    assertTrue(tab.Current().key ~= key)
+    assertEqual(from(p), "MockOther, [+ addon]")
+    -- for players the line says nothing about who else catches it
+    click(p.look.buttons.players)
+    assertFalse(p.caught:IsShown())
+    -- with nothing in it but the addon's name it is a rule for all it prints
+    boardRow(iNS, printed(iNS, "MockTalker", "MockTalker!"), "rule").onClick()
+    assertEqual(p.name.value .. " " .. from(p) .. " " .. p.rows[1].words.add.hint:GetText(), "MockTalker MockTalker, [+ addon] Any words")
+    menuRow(iNS, p.tagButton, "gem").onClick()
+    click(p.save)
+    assertEqual(#iNS.Rules.MatchAddon(iNS.Clean.Text("anything"), "MockTalker"), 2)
+    -- a player's row has no such entry
+    local msg = { sender = "Mocka", raw = "wts one", channel = "trade", kind = "chat" }
+    assertEqual(boardRow(iNS, iNS.Store.File(msg, iNS.Clean.Text("wts one"), { "gem" }, iNS.Compat.ServerTime()), "rule"), nil)
+end)
+
+test("rules tab: text and regex for an addon rule", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    local p, tab = editor(iNS), iNS.RulesTab
+    open(iNS, 3)
+    more(iNS, "text")
+    assertEqual(captions(p), "Look at; from; and says")
+    assertEqual(p.textArea.box:GetText(), "damage / dps -error")
+    typeIn(p.textArea.box, "damage =offer")
+    assertTrue(p.problem:GetText():find("neither an offer", 1, true) ~= nil, "it has no side")
+    assertFalse(p.save:IsEnabled())
+    -- for players the same text can be read
+    click(p.look.buttons.players)
+    assertEqual(p.textArea.box:GetText(), "damage =offer")
+    assertEqual(tab.Current().item.cond.side, "offer")
+    click(p.look.buttons.addon)
+    assertEqual(p.textArea.box:GetText(), "damage")
+    typeIn(p.textArea.box, "")
+    assertFalse(p.problem:IsShown(), "no words is every line")
+    typeIn(p.textArea.box, "damage -error")
+    more(iNS, "regex")
+    assertEqual(captions(p), "Look at; from; and matches; but not")
+    assertEqual(p.regexArea.box:GetText(), "\\bdamage\\b")
+    -- an addon changed beside a pattern stays when the words come back
+    click(p.save)
+    open(iNS, 2)
+    addWord(p, 1, "ready")
+    click(p.save)
+    more(iNS, "regex")
+    iNS.Draft.FlipAddon(tab.Current(), "MockTalker")
+    more(iNS, "builder")
+    assertTrue(tab.Current().dirty)
+    assertEqual(from(p), "MockTalker, [+ addon]")
+    click(p.save)
+    assertEqual(#iNS.Rules.MatchAddon(iNS.Clean.Text("some damage"), "MockTalker") .. " " .. #iNS.Rules.MatchAddon(iNS.Clean.Text("ready"), "MockOther"), "1 0")
 end)
 
 test("rules_tab_says_a_rule_was_stopped", function()
@@ -690,7 +993,7 @@ test("rules_sentence_takes_the_height_it_needs", function()
     local iNS = fresh()
     local p = editor(iNS)
     local tall
-    rawset(p.frame, "GetHeight", function() return 320 end)
+    rawset(p.frame, "GetHeight", function() return 360 end)
     rawset(p.scroll, "SetHeight", function(_, h) tall = h end)
     iNS.RulesTab.Repaint()
     assertEqual(tall, p.need, "a short one is not stretched")
@@ -699,7 +1002,7 @@ test("rules_sentence_takes_the_height_it_needs", function()
     addWord(p, 1, table.concat(many, ","))
     local long = tall
     assertTrue(p.need > long, "a long one scrolls")
-    assertTrue(long + p.tryH < 320, "over the tester")
+    assertTrue(long + p.tryH < 360, "over the tester")
     typeIn(p.tester.box, "wts summon")
     click(p.tester.all)
     assertTrue(tall < long, "which can take more room")

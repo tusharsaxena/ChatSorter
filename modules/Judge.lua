@@ -114,9 +114,10 @@ function Judge.ForgetRule(id)
     end
 end
 
---- The setting that wins among these tags; "show" when there is none.
-function Judge.Decide(tags)
-    local best
+--- The setting that wins among these tags; "show" when there is none. For a line an addon printed `addon` is its folder: one
+--- the player set to Show (modules/AddonLines.lua) counts as one more tag set to Show.
+function Judge.Decide(tags, addon)
+    local best = addon and NS.AddonLines.Chat(addon) == "show" and "show" or nil
     for _, id in ipairs(tags) do
         local chat = Judge.TagChat(id)
         if chat and (not best or RANK[chat] > RANK[best]) then best = chat end
@@ -199,7 +200,7 @@ end
 
 -- Judged by the row's own tags, which the player may have changed.
 local function verdictOf(row, known, quiet)
-    local show = Judge.Decide(row.tags)
+    local show = Judge.Decide(row.tags, row.addon)
     return {
         tags = row.tags, show = show, hidden = hides(row, show, known, quiet), filed = true, row = row.id,
         muted = false, known = known,
@@ -245,15 +246,15 @@ local function judge(msg)
     return verdict, cleaned
 end
 
--- The tag of what other addons print; the lines have no rules, so nothing else gives it.
-local ADDON_TAG = "addons"
-
---- Judge a line another addon printed: { kind = "addon", addon, raw }. It is always filed, under the Addons tag, as long as
---- there is that tag. With `keep` chat shows it whatever the tag says. Answers a verdict, as Judge.Message does.
+--- Judge a line another addon printed: { kind = "addon", addon, raw }. The rules for addon lines give its tags; one that none
+--- of them matches passes and is not filed. With `keep` chat shows it whatever its tags say. Answers a verdict, as
+--- Judge.Message does, without an alert.
 function Judge.AddonLine(msg, keep)
-    if not seam or hasSecret(msg) or not NS.Rules.Get("tags", ADDON_TAG) then return PASS end
+    if not seam or hasSecret(msg) then return PASS end
     cleaned = NS.Clean.Text(msg.raw, cleaned)
-    local row, _, quiet = NS.Store.File(msg, cleaned, { ADDON_TAG }, seam.now())
+    local hits = NS.Rules.MatchAddon(cleaned, msg.addon)
+    if #hits == 0 then return PASS end
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), seam.now())
     return verdictOf(row, keep and "kept" or nil, quiet)
 end
 

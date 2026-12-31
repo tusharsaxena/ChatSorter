@@ -107,3 +107,39 @@ test("tester: it says when the filter catches a message", function()
     assertEqual(iNS.Tester.Explain(RUSSIAN).script, nil)
     assertEqual(say(iNS, RUSSIAN), "No rule matches, so this message stays in chat.")
 end)
+
+-- An addon rule with this text, as it is being edited.
+local function addonRule(iNS, text, addons, more)
+    local rule = { name = "Mock", enabled = true, source = "addon", addons = addons, cond = iNS.RuleText.Parse(text), tags = { "ware" } }
+    for k, v in pairs(more or {}) do rule[k] = v end
+    return rule
+end
+
+test("tester: an addon rule is tried with the addon rules, as the first addon it names", function()
+    local iNS = fresh(nil, true)
+    iNS.Rules.Save("rules", { name = "Gem reports", source = "addon", addons = { "MockTalker" }, cond = iNS.RuleText.Parse("gems"), tags = { "gem" } })
+    iNS.Rules.Save("rules", { name = "Others", source = "addon", addons = { "MockOther" }, cond = iNS.RuleText.Parse(""), tags = { "gem" } })
+    local rule = addonRule(iNS, "ready", { "MockTalker", "MockThird" })
+    assertEqual(say(iNS, "gems ready", rule), "Chat shows it, and the board lists it. | Mock matches because of “ready” (only from MockTalker, MockThird)"
+        .. " | Gem reports matches because of “gems” (only from MockTalker)")
+    assertEqual(iNS.Tester.Verdict(iNS.Tester.Explain("gems ready", rule), rule), "This rule catches it, but only from MockTalker, MockThird.")
+    -- for any addon the rules for some count too, as a rule's channels do for players
+    rule = addonRule(iNS, "")
+    assertEqual(say(iNS, "sample", rule), "Chat shows it, and the board lists it. | Mock matches every line | Others matches every line (only from MockOther)")
+    assertEqual(iNS.Tester.Verdict(iNS.Tester.Explain("sample", rule), rule), "This rule catches it.")
+    -- the language filter does not look at these lines, and a player's rule is not asked about them
+    assertEqual(iNS.Tester.Explain("продам ткань дешево", rule).script, nil)
+    assertEqual(#iNS.Tester.Explain("wts summon and gems").matches, 2)
+end)
+
+test("tester: an addon set to show counts as one more tag set to show", function()
+    local iNS = fresh()
+    iNS.AddonLines.SetChat("MockTalker", "show")
+    assertEqual(iNS.Tester.Explain("ready", addonRule(iNS, "ready", { "MockTalker" })).show, "show")
+    assertEqual(iNS.Tester.Explain("ready", addonRule(iNS, "ready", { "MockOther" })).show, "hide")
+    assertEqual(iNS.Tester.Explain("ready", addonRule(iNS, "ready", { "MockTalker" }, { tags = {}, newTag = "Sample" })).show, "show")
+    assertEqual(iNS.Tester.Explain("ready", addonRule(iNS, "ready", nil, { tags = {}, newTag = "Sample" })).show, "hide")
+    iNS.Judge.SetTagChat("ware", "block")
+    assertEqual(iNS.Tester.Explain("ready", addonRule(iNS, "ready", { "MockTalker" })).show, "block")
+    assertEqual(iNS.Tester.Explain("nothing", addonRule(iNS, "ready", { "MockTalker" })).show, nil)
+end)

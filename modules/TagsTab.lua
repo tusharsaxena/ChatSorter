@@ -44,8 +44,8 @@ local TAG_CHAT = {
     { "block", L["Block"], L["Out of chat whatever its other tags say. On the board only when you click this tag."] },
 }
 local ADDON_CHAT = {
-    { "show", L["Show"], L["What this addon prints stays in chat."] },
-    { "hide", L["Hide"], L["What this addon prints goes to the board only. Answers to a command you typed always stay in chat."] },
+    { "show", L["Show"], L["What this addon prints stays in chat, unless a tag on Block has it."] },
+    { "hide", L["Hide"], L["Its lines go by their tags, so most are on the board only. Answers to a command you typed always stay in chat."] },
 }
 
 -- ── what is listed and open ─────────────────────────────────────────────────────────────────
@@ -158,12 +158,12 @@ end
 local function aboutAddons()
     local chat = NS.Judge.TagChat("addons")
     if not chat then
-        return L["The Addons tag was removed, so what other addons print stays in chat and is not listed. Put the tag back to change that."], true
+        return L["The Addons tag was removed. What other addons print stays in chat and is not listed, unless a rule gives it another tag. Put the tag back to change that."], true
     end
     if chat == "show" then
-        return L["The Addons tag is set to Show, so all of this stays in chat. Set the tag to Hide to choose for each addon."], true
+        return L["The Addons tag is set to Show, so these lines stay in chat unless a tag on Block has them. Set it to Hide to choose for each addon."], true
     end
-    return L["What an addon set to Hide prints is on the board only. Answers to a command you typed always stay in chat."], false
+    return L["The rules for other addons decide what stays in chat. An addon set to Show keeps its lines there, unless a tag on Block has them."], false
 end
 
 -- Write the sentence over a list, `p.about`, in the color of a warning or not.

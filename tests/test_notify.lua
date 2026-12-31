@@ -46,7 +46,8 @@ local function fresh(opts)
         lists = {},
         rules = { { id = "ware", name = "Ware rule", when = "sampleware", tags = { "ware" } },
                   { id = "gem", name = "Gem rule", when = "moongem", tags = { "gem" } },
-                  { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } } },
+                  { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } },
+                  { id = "printed", name = "Addon rule", source = "addon", tags = { "addons" } } },
     }, {}, {}
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
