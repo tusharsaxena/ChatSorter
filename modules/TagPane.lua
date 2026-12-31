@@ -187,6 +187,7 @@ end
 -- The rules that give the tag, by name.
 local function usedBy(id)
     if id == "addons" then return L["What other addons print gets this tag by itself."] end
+    if id == NS.Judge.LANGUAGE_TAG then return L["A message in another script gets this tag by itself. Languages, above the table, says which scripts count."] end
     local names, more = {}, 0
     for _, rule in ipairs(NS.Rules.All("rules")) do
         for _, tag in ipairs(rule.tags) do

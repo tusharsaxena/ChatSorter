@@ -12,7 +12,7 @@ local EVENTS = { say = "CHAT_MSG_SAY", yell = "CHAT_MSG_YELL", guild = "CHAT_MSG
 
 -- An enabled addon with one rule for the word "sampleware". `w.hidden(where, text, guid)` says a line and answers whether
 -- chat hides it, `w.reads(where)` whether an ad said there is filed.
-local function fresh()
+local function fresh(opts)
     local w = { at = 1000000, line = 0, friends = {}, guild = {}, group = {} }
     local iNS, m = T.newAddon({ mock = function(m)
         Chat.install(m)
@@ -37,6 +37,7 @@ local function fresh()
         tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" } }, lists = {},
         rules = { { id = "ware", name = "Ware rule", when = "sampleware", tags = { "ware" } } },
     }, {}, {}
+    if opts and opts.filter then S.shared.tags[2] = { id = "languages", name = "Other languages", color = "8fa3b8", order = 2, chat = "block" } end
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
@@ -114,6 +115,11 @@ local function raises(kind)
 end
 local function color(kind) return function(iNS) return (iNS.Notify.Color(kind)) end end
 
+-- Whether the language filter takes a line out of chat.
+local function filtered(text)
+    return function(_, w) return w.hidden("general", text) and "hidden" or "shown" end
+end
+
 -- How many entries the menu of a name in chat gets from us.
 local function menuEntries(iNS)
     local n = 0
@@ -182,6 +188,11 @@ end
 
 local EFFECTS = {
     chatMenu = { false, menuEntries, 3, 0 },
+    ["languages.cyrillic"] = { false, filtered("продам ткань"), "hidden", "shown" },
+    ["languages.chinese"] = { false, filtered("出售布料"), "hidden", "shown" },
+    ["languages.korean"] = { false, filtered("옷감 팝니다"), "hidden", "shown" },
+    ["languages.japanese"] = { false, filtered("布を売ります"), "hidden", "shown" },
+    ["languages.share"] = { 1, filtered("продам ткань cheap"), "hidden", "shown" },
     paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
     ["global.keep"] = { 3600, function(iNS, w)
         w.hidden("trade", "sampleware")
@@ -294,7 +305,7 @@ test("settings_every_row_applies", function()
         -- red under: a row added with no effect named here, so with nobody having looked for one
         assertTrue(e ~= nil, "no effect named for " .. row.path)
         for turned = 0, 1 do
-            local jNS, w, m = fresh()
+            local jNS, w, m = fresh({ filter = true })
             w.m = m
             if turned == 1 then set(jNS, row.path, e[1]) end
             -- red under: a row without its onChange, or one that writes where nothing reads
@@ -692,4 +703,35 @@ test("settings: the suggestions' footer names a channel that is read by itself",
     for _, key in ipairs({ "trade", "services", "lfg", "general", "custom", "say", "yell" }) do set(iNS, "watch." .. key, false) end
     set(iNS, "watch.channels", { sampleroom = true, otherroom = false })
     assertEqual((iNS.RulesTab.PAGES.suggest.footer()), "Learning from: sampleroom")
+end)
+
+-- ── the language filter ─────────────────────────────────────────────────────────────────────
+
+test("settings: the script of the client's own language starts off, the others on", function()
+    for locale, own in pairs({ ruRU = "cyrillic", zhCN = "chinese", zhTW = "chinese", koKR = "korean", enUS = "" }) do
+        local iNS = T.newAddon({ mock = function(m) m.GetLocale = function() return locale end end })
+        iNS.addon:OnInitialize()
+        for _, key in ipairs(iNS.Script.KEYS) do
+            assertEqual(iNS.db.profile.languages[key], key ~= own, locale .. " " .. key)
+            assertEqual(iNS.FindSchemaRow("languages." .. key).default, key ~= own, locale .. " " .. key .. " as the setting says it")
+        end
+        assertEqual(iNS.db.profile.languages.share, 0.5)
+    end
+end)
+
+test("settings: the filter's five are no controls of the Chat page, and an open window follows them", function()
+    local iNS = fresh()
+    local draws, real = 0, iNS.Window.Render
+    iNS.Window.Render = function(...)
+        draws = draws + 1
+        return real(...)
+    end
+    for i, key in ipairs({ "cyrillic", "chinese", "korean", "japanese", "share" }) do
+        local row = iNS.FindSchemaRow("languages." .. key)
+        assertTrue(row.skipRender == true, key)
+        set(iNS, row.path, key == "share" and 0.75 or false)
+        assertEqual(draws, i, key)
+    end
+    local share = iNS.FindSchemaRow("languages.share")
+    assertEqual(("%g %g %g"):format(share.min, share.max, share.step), "0.1 1 0.05")
 end)

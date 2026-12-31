@@ -33,6 +33,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `defaults/Profile.lua` | The defaults tree, the only place a default is written |
 | `defaults/Rules_Shared.lua`, `Rules_Forever.lua`, `Rules_Retail.lua` | `NS.SHIPPED`: the shipped tags, lists and rules, for both clients and for each one; where their words come from ([data-flow.md](data-flow.md#the-shipped-rules)) |
 | `modules/Clean.lua` | `NS.Clean.Text`: a chat line as lower-case text, words and a price; pure |
+| `modules/Script.lua` | `NS.Script.Of`: whether enough of a message is in Cyrillic, Chinese, Korean or Japanese, and in which; pure |
 | `modules/Regex.lua` | `NS.Regex.Compile` and `NS.Regex.Find`: the pattern engine of advanced rules, with its step limit; pure |
 | `modules/RuleText.lua` | `NS.RuleText.Parse` and `Format`: a rule as one line of text, and back; pure |
 | `modules/Rules.lua` | `NS.Rules`: the shipped tags, lists and rules with the player's changes, and which rules a cleaned message matches |
@@ -54,8 +55,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/RuleEditor.lua` | the open rule as a sentence, as text or as a pattern, or the open list, and the tester under a rule |
 | `modules/Suggest.lua` | `NS.Suggest`: the suggestions page, its answers and the never list |
 | `modules/ShareView.lua` | the export and import pages |
-| `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, and its list of other addons |
+| `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, its list of other addons, and which of its three views is open |
 | `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
+| `modules/LanguagePane.lua` | the Tags tab's Languages view: the scripts the language filter looks for, and the share of the letters it asks for |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
 | `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message |
 | `modules/ChatMenu.lua` | `NS.ChatMenu`: *Filter* and *Mute* in the menu of a player's name in chat |

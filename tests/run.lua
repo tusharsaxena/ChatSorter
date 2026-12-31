@@ -186,6 +186,7 @@ Kit.run{
         "test_perf",
         "test_probe",
         "test_clean",
+        "test_script",
         "test_regex",
         "test_rules",
         "test_side",

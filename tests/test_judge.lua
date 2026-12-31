@@ -14,6 +14,7 @@ local function fresh(opts)
         S.shared.tags[i] = { id = id, name = id, order = i, chat = TAGS[id] }
         S.shared.rules[i] = { id = id, name = id, when = id, tags = { id } }
     end
+    if opts and opts.languages then S.shared.tags[5] = { id = "languages", name = "Other languages", order = 5, chat = "block" } end
     iNS.addon:OnInitialize()
     local seam = { at = 1000000, who = {}, off = {} }
     seam.watched = function(msg) return not seam.off[msg.channel] end
@@ -211,7 +212,7 @@ test("judge_uses_the_players_tags_for_a_row", function()
 end)
 
 test("judge_no_match_no_garbage", function()
-    local iNS = fresh()
+    local iNS = fresh({ languages = true })
     local msg = { lineID = 0, channel = "trade", sender = "Mocka", raw = "good morning all of you", kind = "chat" }
     local cleaned = iNS.Clean.Text("")
     local function grown(fn)
@@ -234,4 +235,118 @@ test("judge_no_match_no_garbage", function()
     -- red under: a table for each message. The cleaning's own strings are the only cost
     local own = grown(function() iNS.Judge.Message(msg) end) - grown(function() iNS.Clean.Text(msg.raw, cleaned) end)
     assertTrue(own < 1, ("500 messages left %.1f KB behind"):format(own))
+end)
+
+-- ── the language filter ─────────────────────────────────────────────────────────────────────
+
+local RUSSIAN, CHINESE = "продам ткань дешево", "出售布料便宜"
+
+-- How often the script of a message was looked for while `fn` ran.
+local function reads(iNS, fn)
+    local n, real = 0, iNS.Script.Of
+    iNS.Script.Of = function(...)
+        n = n + 1
+        return real(...)
+    end
+    fn()
+    iNS.Script.Of = real
+    return n
+end
+
+test("judge: a message in another script gets the tag and is blocked", function()
+    local iNS, say = fresh({ languages = true })
+    local v, cleaned = say(RUSSIAN)
+    assertEqual(table.concat(v.tags, ","), iNS.Judge.LANGUAGE_TAG)
+    assertEqual(v.show, "block")
+    assertEqual(v.hidden, true)
+    assertEqual(v.filed, true)
+    assertTrue(cleaned ~= nil)
+    assertEqual(iNS.Store.Get(v.row).script, "cyrillic")
+    assertEqual(iNS.Store.Get(say(CHINESE, "Mockb").row).script, "chinese")
+    -- English stays in chat and off the board, with a link of a Chinese client in it too
+    assertEqual(say("good morning all").filed, false)
+    assertEqual(say("WTS |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r cheap, whisper me").filed, false)
+    assertEqual(iNS.Store.Count(), 2)
+    -- red under: an ad in English that its link takes out of chat
+    local v2 = say("shown |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r pst", "Mockd")
+    assertEqual(table.concat(v2.tags, ","), "shown")
+    assertEqual(v2.hidden, false)
+    -- a change works on the next message
+    iNS.db.profile.languages.cyrillic = false
+    assertEqual(say("куплю руду и камни", "Mockc").filed, false)
+    iNS.db.profile.languages.cyrillic, iNS.db.profile.languages.share = true, 1
+    assertEqual(say("куплю руду cheap", "Mockc").filed, false)
+    iNS.db.profile.languages.share = 0.5
+    assertEqual(say("куплю руду cheap", "Mockc").filed, true)
+end)
+
+test("judge: with a rule's tag as well it has both, and block wins", function()
+    local iNS, say = fresh({ languages = true })
+    local v = say("shown " .. RUSSIAN)
+    assertEqual(table.concat(v.tags, ","), "shown,languages")
+    assertEqual(v.show, "block")
+    assertEqual(v.hidden, true)
+    assertEqual(#iNS.Store.Query({ tag = "shown" }), 0, "listed only under the tag that blocks")
+    assertEqual(#iNS.Store.Query({ tag = "languages" }), 1)
+    -- on hide the more visible tag wins, as with any two
+    iNS.Judge.SetTagChat("languages", "hide")
+    v = say("shown " .. RUSSIAN)
+    assertEqual(v.show, "show")
+    assertEqual(v.hidden, false)
+end)
+
+test("judge: a friend's, a guild member's and the player's own stay in chat", function()
+    -- red under: a friend who writes Russian vanishing from chat
+    local iNS, say, seam = fresh({ languages = true })
+    for _, kind in ipairs({ "friend", "guild", "group", "self", "unsure" }) do
+        seam.who["Mock" .. kind] = kind
+        local v = say(RUSSIAN, "Mock" .. kind, { channel = "general" })
+        assertEqual(v.hidden, false, kind)
+        assertEqual(v.filed, true, kind)
+    end
+    assertEqual(#iNS.Store.Query({ tag = "languages" }), 5)
+    -- chat that is not watched is not looked at
+    seam.off.guild = true
+    assertEqual(reads(iNS, function() assertEqual(say(RUSSIAN, nil, { channel = "guild" }).filed, false) end), 0)
+end)
+
+test("judge: a muted player is muted first", function()
+    local iNS, say = fresh({ languages = true })
+    iNS.Store.Mute("Mocka")
+    local v
+    assertEqual(reads(iNS, function() v = say(RUSSIAN) end), 0)
+    assertEqual(v.muted, true)
+    assertEqual(v.filed, false)
+    assertEqual(iNS.Store.Count(), 0)
+end)
+
+test("judge: with the tag removed or every script off nothing is read", function()
+    local iNS, say = fresh({ languages = true })
+    local conf = iNS.db.profile.languages
+    assertEqual(reads(iNS, function() say(RUSSIAN) end), 1)
+    for _, key in ipairs(iNS.Script.KEYS) do conf[key] = false end
+    assertEqual(reads(iNS, function() assertEqual(say(RUSSIAN).filed, false) end), 0, "every script off")
+    conf.korean = true
+    assertEqual(reads(iNS, function() say(RUSSIAN) end), 1, "one is on")
+    conf.cyrillic = true
+    iNS.Rules.Remove("tags", "languages")
+    assertEqual(reads(iNS, function() assertEqual(say(RUSSIAN).filed, false) end), 0, "the tag removed")
+    iNS.Rules.Reset("tags", "languages")
+    assertEqual(say(RUSSIAN).filed, true, "and put back")
+end)
+
+test("judge: a hidden value is never read", function()
+    local iNS = fresh({ languages = true, mock = T.kit.installSecretValue })
+    for _, field in ipairs({ "lineID", "channel", "sender", "guid", "raw" }) do
+        local msg = { lineID = 1, channel = "trade", sender = "Mocka", guid = "Player-1", raw = RUSSIAN, kind = "chat" }
+        msg[field] = T.secret(msg[field])
+        assertEqual(reads(iNS, function() assertEqual(iNS.Judge.Message(msg).hidden, false, field) end), 0, field)
+    end
+    assertEqual(iNS.Store.Count(), 0)
+end)
+
+test("judge: what another addon prints is not looked at", function()
+    local iNS = fresh({ languages = true })
+    iNS.Rules.Save("tags", { name = "Sample" })
+    assertEqual(reads(iNS, function() iNS.Judge.AddonLine({ kind = "addon", addon = "SampleAddon", raw = RUSSIAN }) end), 0)
 end)

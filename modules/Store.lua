@@ -6,6 +6,7 @@ local _, NS = ...
 local Store = {}
 NS.Store = Store
 
+--- The most rows, those of MAX_LANGUAGE_ROWS aside.
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
@@ -16,6 +17,9 @@ Store.SAME_LONG, Store.LONG = 0.7, 15
 Store.LOOK_BACK = 50
 --- The most rows of one addon. One that prints a new line every second would push the players' ads off the board.
 Store.MAX_ADDON_ROWS = 500
+--- The most rows that only the language filter took, which are plain talk too. They have room of their own, so no ad goes
+--- for them.
+Store.MAX_LANGUAGE_ROWS = 500
 
 -- ---------------------------------------------------------------------------------------------
 -- WHO: a sender in one form, "name-realm", lower case, so that "Mocka" and "Mocka-Samplerealm" are one player.
@@ -52,6 +56,23 @@ local rows                         -- one of the two, once opened
 local bySender, count = {}, 0      -- a sender's key -> its rows, the last seen at the end; how many rows
 local wordsOf = setmetatable({}, { __mode = "k" })      -- row -> { set, n }: its different words
 
+-- The rows that only the language filter took, which have room of their own: a set, and how many.
+local alone, aloneCount = {}, 0
+
+-- With the filter's tag and no other. One that lost it when the tag was removed is known by its script and stays among them,
+-- or as many ads would go for it.
+local function isAlone(tags, script)
+    if tags[1] == nil then return script ~= nil end
+    return tags[1] == NS.Judge.LANGUAGE_TAG and tags[2] == nil
+end
+
+-- Called when a row came or got other tags.
+local function noteAlone(row)
+    local is = isAlone(row.tags, row.script) or nil
+    if alone[row] == is then return end
+    alone[row], aloneCount = is, aloneCount + (is and 1 or -1)
+end
+
 local function link(row)
     local list = bySender[row.key]
     if not list then
@@ -60,6 +81,7 @@ local function link(row)
     end
     list[#list + 1] = row
     count = count + 1
+    noteAlone(row)
 end
 
 local function drop(row)
@@ -70,6 +92,7 @@ local function drop(row)
     if #list == 0 then bySender[row.key] = nil end
     rows[row.id] = nil
     count = count - 1
+    if alone[row] then alone[row], aloneCount = nil, aloneCount - 1 end
 end
 
 -- Asked before every use, because the setting, a new session or a wiped store can change which table it is.
@@ -78,7 +101,7 @@ local function open()
     local home, other = brief and session or saved, brief and saved or session
     if rows == home then return end
     for id, row in pairs(other) do home[id], other[id] = row, nil end
-    rows, bySender, count = home, {}, 0
+    rows, bySender, count, alone, aloneCount = home, {}, 0, {}, 0
     local byTime = {}
     for _, row in pairs(rows) do byTime[#byTime + 1] = row end
     table.sort(byTime, function(a, b)
@@ -182,23 +205,43 @@ local function findRepeat(key, msg, c, tags, now)
     return row
 end
 
+-- What the board shows changed: one row, or with no id more than one. `isNew` only for a message that was filed.
+local function changed(id, isNew) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id, isNew) end
+
+local function isOlder(a, b) return not b or a.last < b.last or (a.last == b.last and a.id < b.id) end
+
+-- The oldest ad goes; a row that only the filter took is not looked at.
 local function dropOldest()
     local oldest
     for _, row in pairs(rows) do
-        if not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id) then oldest = row end
+        if (not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id)) and not alone[row] then oldest = row end
     end
     drop(oldest)
-    return oldest.id
+    changed(oldest.id)
 end
 
--- The second answer is the id of a row that had to go for it.
-local function newRow(key, msg, now)
-    local own, went = msg.kind == "addon" and bySender[key], nil
-    if own and #own >= Store.MAX_ADDON_ROWS then
-        went = own[1].id
-        drop(own[1])
+-- The same for the rows that only the filter took, when there are more than there may be. `but`, the one just filed, stays.
+local function trimAlone(but)
+    while aloneCount > Store.MAX_LANGUAGE_ROWS do
+        local oldest
+        for row in pairs(alone) do
+            if row ~= but and isOlder(row, oldest) then oldest = row end
+        end
+        if not oldest then return end
+        drop(oldest)
+        changed(oldest.id)
     end
-    while count >= Store.MAX_ROWS do went = dropOldest() end
+end
+
+-- Each row that has to go for it is told of.
+local function newRow(key, msg, now, tags, script)
+    local own = msg.kind == "addon" and bySender[key]
+    if own and #own >= Store.MAX_ADDON_ROWS then
+        local oldest = own[1]
+        drop(oldest)
+        changed(oldest.id)
+    end
+    while not isAlone(tags, script) and count - aloneCount >= Store.MAX_ROWS do dropOldest() end
     local home = NS.World.Db().factionrealm
     home.lastRow = home.lastRow + 1
     local row = {
@@ -206,30 +249,28 @@ local function newRow(key, msg, now)
         count = 0, channels = {}, first = now, last = now,
     }
     rows[row.id] = row
-    return row, went
+    return row
 end
-
--- What the board shows changed: one row, or with no id more than one. `isNew` only for a message that was filed.
-local function changed(id, isNew) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id, isNew) end
 
 --- File a message under its tags: as a repeat of a row its sender has, or as a new row. The row then says what was
 --- said last. Answers the row, whether it is new, and for a repeat the seconds since the one before. `cleaned` may be
---- used again by the caller; `tags` is kept, so it must not be changed later.
-function Store.File(msg, cleaned, tags, now)
+--- used again by the caller; `tags` is kept, so it must not be changed later. `script` is what the language filter found.
+function Store.File(msg, cleaned, tags, now, script)
     open()
     -- a character's name holds no colon, so an addon is never taken for a player
     local key = msg.kind == "addon" and "addon:" .. tostring(msg.addon) or personKey(msg.sender)
     local row = findRepeat(key, msg, cleaned, tags, now)
-    local isNew, quiet, went = row == nil, row and now - row.last, nil
-    if isNew then row, went = newRow(key, msg, now) end
+    local isNew, quiet = row == nil, row and now - row.last
+    if isNew then row = newRow(key, msg, now, tags, script) end
     if row.text ~= cleaned.text then row.text, wordsOf[row] = cleaned.text, nil end
     row.raw, row.price, row.guid = msg.raw, cleaned.price, msg.guid or row.guid
     row.side = msg.kind ~= "addon" and NS.Side.Of(cleaned) or nil      -- an addon neither offers nor wants
+    if row.script ~= script then row.script = script end      -- naming a field a row has not makes room for it, also with nil
     if not row.tagged then row.tags = tags end
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
-    if isNew then link(row) end
-    if went then changed(went) end
+    if isNew then link(row) else noteAlone(row) end
+    trimAlone(row)
     changed(row.id, isNew)
     return row, isNew, quiet
 end
@@ -240,6 +281,7 @@ function Store.SetTags(id, tags)
     if not row then return false end
     row.tags, row.tagged = {}, true
     for i, tag in ipairs(tags) do row.tags[i] = tag end
+    noteAlone(row)
     changed(id)
     return true
 end
@@ -266,7 +308,10 @@ function Store.DropTag(id)
     for _, home in pairs(NS.World.Db().sv.factionrealm or {}) do
         if home.rows and home.rows ~= rows then dropTagFrom(home.rows, id) end
     end
-    if dropTagFrom(rows, id) then changed() end
+    if dropTagFrom(rows, id) then
+        for _, row in pairs(rows) do noteAlone(row) end
+        changed()
+    end
 end
 
 --- Note whether chat has shown a row since it was last quiet. Whether there is such a row.
@@ -328,9 +373,10 @@ local muted = {}        -- this session's mutes, below
 
 -- What belongs to the player's own board or to a demo's (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { session = session, rows = rows, bySender = bySender, count = count, muted = muted }
-    to = to or { session = {}, bySender = {}, count = 0, muted = {} }
+    local was = { session = session, rows = rows, bySender = bySender, count = count, alone = alone, aloneCount = aloneCount, muted = muted }
+    to = to or { session = {}, bySender = {}, count = 0, alone = {}, aloneCount = 0, muted = {} }
     session, rows, bySender, count, muted = to.session, to.rows, to.bySender, to.count, to.muted
+    alone, aloneCount = to.alone, to.aloneCount
     return was
 end)
 
@@ -433,6 +479,15 @@ end
 function Store.TagCounts()
     local blocked, counts = blockedTags(), {}
     eachPassing({}, blocked, function(row, free) countTags(row, free, blocked, counts) end)
+    return counts
+end
+
+--- How many ads on the board are in each script, by the keys of NS.Script.KEYS, the muted players' left out.
+function Store.ScriptCounts()
+    local counts = {}
+    eachPassing({}, {}, function(row)
+        if row.script then counts[row.script] = (counts[row.script] or 0) + 1 end
+    end)
     return counts
 end
 

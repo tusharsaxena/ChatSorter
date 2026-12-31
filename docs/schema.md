@@ -17,6 +17,8 @@
 | `general.toolScale` | `1` | the Window tab's tool-window size |
 | `skin.*` | the library's per-client default | the Skin tab and the first-run picker |
 | `watch.*` | the public chat on; `guild`, `party`, `raid`, `system` off | which chat is read ([data-flow.md](data-flow.md#listening)); the Chat page sets it. `["#name"]` sets one channel by itself: `modules/Listen.lua` (`Listen.SetChannels`), the row `watch.channels` |
+| `languages.cyrillic`, `.chinese`, `.korean`, `.japanese` | `true`; the one of the client's own language `false` | which scripts the language filter looks for ([data-flow.md](data-flow.md#the-script-of-a-message)). The Tags tab sets them, under *Languages* (`modules/LanguagePane.lua`). Five rows of the Chat page that it does not draw; its Defaults button resets them |
+| `languages.share` | `0.5` | the share of a message's letters that have to be in them, 0.1 to 1 |
 | `neverHide.friend`, `.guild`, `.group` | `true` | whose ads stay in chat; the Chat page |
 | `paused` | `false` | `modules/Listen.lua`: hiding is paused, filing goes on. Pause hiding, `/cs pause` and *Keep ads in chat* set it |
 | `chatMenu` | `true` | whether the menu of a player's name in chat has *Filter* and *Mute* ([data-flow.md](data-flow.md#the-chat-menu)); the Chat page |
@@ -107,6 +109,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove` and `Reset
 | `sender`, `guid`, `kind`, `addon` | who said it, as the client named them; `kind` is `chat` or `addon`. An addon's row has only `addon`, its folder |
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
 | `side` | `offer` or `want` as it was said last; nothing when its words show neither or both, on an addon's row, and on a row saved before there were sides |
+| `script` | the script the language filter found it in as it came last, a key of `NS.Script.KEYS`; nothing for any other message |
 | `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty when the only one was removed |
 | `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |

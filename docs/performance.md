@@ -90,6 +90,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | Row | What it is | Limit, ms | About, ms |
 |---|---|---|---|
 | `busy_channel` | New lines, ads of every kind and a third of them talk, all the way: the event, the filter of three windows, judging, a full board, learning | 0.3 | 0.2 |
+| `foreign_talk` | The same way for new lines in Russian that the language filter takes, with all the rows of its own there may be. Measured on a busy machine, where `busy_channel` took 0.3 | 0.3 | 0.35 |
 | `no_match_message` | The same way for a long line of talk that has many of the rules' words and matches none | 0.3 | 0.2 |
 | `chat_line_3_windows` | A line that was said before, the same way, with 200 rules | 0.2 | 0.04 |
 | `judge_200_rules` | Judging alone, 200 rules on, no rule matches | 0.2 | 0.01 |
@@ -105,7 +106,7 @@ name and nothing else; with three readings and a look in every list, `chatMenuOp
 | `addon_line_noted` | A line another addon prints, in the hook. The client's own call stack is not in it, which only an in-game capture can tell | 0.1 | 0.01 |
 
 Each limit is taken times the kit's machine factor, which is 2. The limits for judging are the owner's (spec §4): with 200 rules on, 0.2 ms for a typical message and
-1 ms for the worst. `busy_channel` and `no_match_message` have the shipped rules alone, as a new player does, and 0.3 ms, for judging and learning
+1 ms for the worst. `busy_channel`, `no_match_message` and `foreign_talk` have the shipped rules alone, as a new player does, and 0.3 ms, for judging and learning
 together. Learning's time holds 0.02 to 0.03 ms for cleaning the line, which the judge has done by then.
 
 ### Work done in steps

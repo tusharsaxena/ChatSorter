@@ -155,7 +155,7 @@ chat does with the message, then each rule that matches with its words and tags.
 rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
 looked at; a rule kept to some channels says so. It files nothing and counts no slow pattern against a rule, but says when the open rule's
 pattern was stopped, or when another was, so that a rule may be missing. *Test* on an ad puts it there as it was said, links and all. What another addon
-prints has its tag from no rule, so there is no *Test* on it.
+prints has its tag from no rule, so there is no *Test* on it. When the language filter catches the message, that has a line of its own and counts for what chat does.
 
 **What is wrong with a rule** stands on its line (`stopped`, `check it`) and under the sentence. The footer says how many rules are on, how many
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
@@ -215,6 +215,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 - Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
   and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
 - Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
+  What only the language filter took keeps to the room it had ([Filing a row](#filing-a-row)), so the players' ads lose no place to it.
 - A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
 
 **The color** comes from the client's own picker (`NS.Compat.PickColor`). What is tried is saved after a fifth of a second, and Cancel brings the
@@ -222,6 +223,14 @@ old one back.
 
 **Other addons** (the switch over the table) lists `NS.AddonLines.List()`, each addon with *Hide* or *Show*. A sentence over the list says what those do at the
 moment: that they are on the board only, that the Addons tag shows them all, or that the tag was removed.
+
+**Languages** (`modules/LanguagePane.lua`) has the settings of [the language filter](#judging-a-message): a slider for the share of the letters, 10% to 100% in steps
+of 5, and a switch for each script with how many ads on the board are in it (`NS.Store.ScriptCounts`). A sentence at the top names the tag, and says so when
+the check is off because the tag was removed or every script is off. The settings stay there to be changed either way.
+
+- A press, and each step of the slider, is saved at once through `NS.SetByPath`, for the profile. The next message is judged by it.
+- In test mode and the simulator the change goes to the made-up world's copy of the settings and is not kept.
+- Its page is made when it is first looked at, so the tab opens as fast as before.
 
 ## The Muted tab
 
@@ -550,6 +559,24 @@ Choices the contract left open:
   A tag's chip has an edge and no ground, so the two are never taken for each other.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
+## The script of a message
+
+`NS.Script.Of(raw, conf)` (`modules/Script.lua`) answers `"cyrillic"`, `"chinese"`, `"korean"` or `"japanese"`, or nil. `conf` holds a switch for
+each and `share`, from 0.1 to 1. The answer is the largest script that is on, when those that are on make up at least that share of the letters.
+
+`NS.Judge` asks it about each message that is watched ([Judging a message](#judging-a-message)), with the profile's `languages`.
+
+- A message with no byte from 0xD0 up is let through after one search. The rest lose the client's codes first (`NS.Clean.Plain`).
+- Numbers, punctuation, emoji, raid icons, full-width signs, marks that stand on a letter and the invisible Hangul filler are no letters.
+- A link's name counts, whole, only when it has a letter of one of the four, on or off.
+- Beside links, what the sender wrote has to reach the share by itself as well. So `WTS [link in Russian] 5k` is left alone, however long the
+  link, and a message of nothing but such links is not.
+- A Chinese character, a kana or a Korean letter counts as two, also when its script is off and it only adds to the whole.
+- With fewer than three letters of the scripts that are on, counted singly, the answer is nil. A letter with none of the four right beside it is
+  left out here, though it has its part in the share: faces such as `(ﾉ◕ヮ◕)ﾉ` are drawn with single ones. `彡`, a stroke in faces, is no letter.
+- With any kana in the message its Chinese characters are Japanese. The dot between names (`・`) is punctuation, so it does not make a Chinese
+  message Japanese.
+
 ## Regex conditions
 
 `NS.Regex.Compile(pattern)` answers a compiled pattern, or nil and a sentence saying what is wrong and where.
@@ -673,7 +700,9 @@ won, and `hidden` says whether chat hides the message this time. `modules/Listen
    is the client's "no line" and is never remembered.
 3. Chat that is not watched passes.
 4. A muted sender's message is hidden, counted on the mute and not filed.
-5. The text is cleaned and matched against the rules. With no match it passes and is not filed.
+5. The text is cleaned and matched against the rules, and the language filter looks at the raw text (`NS.Judge.ScriptOf`,
+   [The script of a message](#the-script-of-a-message)). It gives the tag Other languages, `NS.Judge.LANGUAGE_TAG`, beside those of the rules. With
+   neither a rule nor the filter the message passes and is not filed.
 6. It is filed (*Filing a row* below).
 7. The row's tags decide: any *block* hides, else *show*, *show once*, *hide*, in that order. *Show once* shows a row that
    chat has not shown yet, and again after 30 minutes without it (`NS.Judge.QUIET`), counted from the last time it was said. A
@@ -683,10 +712,13 @@ won, and `hidden` says whether chat hides the message this time. `modules/Listen
 **The seam.** The judge asks the client nothing. `NS.Judge.SetSeam{ watched, known, now }` hands it three functions: whether a
 message's chat is watched, whether its sender is `"self"`, `"friend"`, `"guild"`, `"group"` or `"unsure"`, and the time. `now` has to go on
 counting between sessions, because rows are saved with it. Without a seam every message passes. `known` is asked only for a
-message that matched a rule or came from a muted player.
+message that matched a rule, that the filter took, or that came from a muted player.
 
-**The clean text** is a second answer, there only when the message was read now and good until the next one. A message no rule
-matched comes with it, which is what learning reads.
+**The clean text** is a second answer, there only when the message was read now and good until the next one. A message that got no
+tag comes with it, which is what learning reads.
+
+**The language filter** reads nothing while its tag is removed or every script is off. Its tag starts on *block*, so a message that a rule
+matched too is hidden, and listed under Other languages alone. What other addons print is not looked at.
 
 Choices the spec left open:
 
@@ -707,10 +739,14 @@ show once would have hidden it. "tank" and "tanks" are the same. A row older tha
 the board could be read nowhere. An addon has at most 500 rows (`MAX_ADDON_ROWS`), and its oldest makes room, so that one which prints a new line every
 second does not push the players' ads off the board.
 
+**What only the language filter took** is plain talk as often as it is an ad. At most 500 rows have its tag and no other (`MAX_LANGUAGE_ROWS`), the oldest
+going first. A row with a script and no tag at all, as removing the tag leaves it, is one of them. They have that room beside the 2,000 of the rest, so neither takes a place from the other. A row keeps the script it was found in as `script`,
+and `NS.Store.ScriptCounts()` counts the board's rows by it.
+
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
 give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
 
-At most 2,000 rows are held; the one not seen for longest makes room, which is announced as well. `NS.Store.Prune(now)` takes out what is older than
+At most 2,000 rows are held, those 500 aside; the one not seen for longest makes room. Each row that does is announced. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it some seconds after the login and every five minutes out of combat, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.PruneOthers(now)` does the same for
 the saved boards of other realms and factions, after the login and when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for. Beside the rows it answers how many each tag would list, and how many there would be without one.
@@ -718,7 +754,7 @@ rows, which return when the mute is lifted, and blocked rows unless a tag that b
 ## Learning
 
 `modules/Learn.lua` looks for messages that keep coming and that no rule matches, and suggests a rule. It never adds one, hides a line or
-changes a tag by itself. The listener hands it each message no rule matched (`NS.Learn.See`), once.
+changes a tag by itself. The listener hands it each message that got no tag (`NS.Learn.See`), once, so none that the language filter takes.
 
 **What it reads.** The game's channels, players' own channels, say and yell, while they are watched. Guild, party, raid and system lines
 are left out even when they are watched. So is everyone `NS.Compat.KnownSender` names, and a sender the client does not identify.
@@ -733,8 +769,8 @@ holds no number, price or name of its sender. A single word counts after an open
 `wts 5 moongem`. A phrase is counted from the second time it turns up within 250 to 500 messages, so that the many said once
 do not push out the rest.
 
-**Looking for suggestions** (`NS.Learn.Step`) starts once a minute, out of combat, when something came or a rule or limit changed, and does about 1 ms a frame until
-it is done (`NS.NewStepper`). A fight makes it wait. It drops what a new rule matches, clears old and rare phrases, and then collects:
+**Looking for suggestions** (`NS.Learn.Step`) starts once a minute, out of combat, when something came or a rule, a limit or the language filter changed, and does about 1 ms a frame until
+it is done (`NS.NewStepper`). A fight makes it wait. It drops what a new rule matches or the filter takes now, with the suggestions about it, clears old and rare phrases, and then collects:
 
 - **The same ad:** a sender's entry said often enough within the window. The rule asks for up to three words that were there every time,
   the ones rarest among the messages held.
@@ -809,7 +845,7 @@ the window under the test strip, and closes it again at the end if it was the on
 stand-down, *Reset all settings* or a second toggle ends it. Each change is sent as `TEST_MODE_CHANGED`. It cannot start in combat or
 while a simulation runs. The first-run skin picker turns it on as its preview.
 
-`modules/Demo.lua` fills it: an ad for every shipped tag of the client, offers, wanted ones and some that show neither, one said many times, one that is blocked, a few older than an hour, a long one, one with an item's
+`modules/Demo.lua` fills it: an ad for every shipped tag of the client, offers, wanted ones and some that show neither, one said many times, one that is blocked, one in Russian that the language filter takes, a few older than an hour, a long one, one with an item's
 link and one with raid signs, one from a channel players made, an addon's lines, two muted players, a suggestion, and a notification of each kind.
 
 ## The simulator

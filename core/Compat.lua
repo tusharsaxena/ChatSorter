@@ -66,6 +66,12 @@ Compat.ClientKey = CompatLib and CompatLib.ClientKey or clientKeyStub
 --- includes this client; nil means both (clients-§4). An unknown token raises on any client.
 Compat.ForClient = CompatLib and CompatLib.ForClient or forClientStub
 
+--- The locale of the client's own language, such as "enUS"; nil when it cannot be asked.
+--- @return string|nil
+function Compat.Locale()
+    return GetLocale and GetLocale() or nil
+end
+
 -- ── The world ────────────────────────────────────────────────────────────────────────────────
 
 --- Whether the player's combat lockdown is on. False where the API is absent.

@@ -27,6 +27,10 @@ C.LOGO_ICON_PATH = ("Interface\\AddOns\\%s\\media\\logos\\%s.logo.128.tga")
 -- LibDBIcon's own `global.minimap.hide`; the row's get/set invert onto it.
 C.MINIMAP_PATH = "global.minimap.shown"
 
+-- The script a game client is itself in, by its locale: a key of NS.Script.KEYS (modules/Script.lua). The language filter
+-- starts with that one off (defaults/Profile.lua).
+C.OWN_SCRIPT = { ruRU = "cyrillic", zhCN = "chinese", zhTW = "chinese", koKR = "korean" }
+
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the Chat Sorter window (modules/Window.lua), toplevel, clamped;

@@ -87,7 +87,7 @@ core\LauncherSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
 # LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua; reads NS.DEFAULT_SKIN
-# (core\SkinSetup.lua) at FILE SCOPE.
+# (core\SkinSetup.lua), NS.Constants and NS.Compat at FILE SCOPE.
 defaults\Profile.lua
 # LOAD-BEARING: NS.SHIPPED, the tags, lists and rules that ship; each reads NS.L (locales\enUS.lua) at FILE SCOPE.
 defaults\Rules_Shared.lua
@@ -97,6 +97,9 @@ defaults\Rules_Retail.lua
 # Modules
 # Conventional: NS.Clean, the text of a chat line made comparable; pure, reached at CALL time.
 modules\Clean.lua
+# LOAD-BEARING: NS.Script, which script a message is in; settings\PageRows.lua reads its names at FILE SCOPE. Pure, reads
+# modules\Clean.lua at CALL time.
+modules\Script.lua
 # Conventional: NS.Regex, the pattern engine of advanced rules; reads NS.L (locales\enUS.lua) at FILE SCOPE.
 modules\Regex.lua
 # Conventional: NS.RuleText, a rule as text and back; reads NS.L at FILE SCOPE.
@@ -135,9 +138,11 @@ modules\RuleMenu.lua
 modules\RuleEditor.lua
 modules\Suggest.lua
 modules\ShareView.lua
-# LOAD-BEARING: both register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side into the Tags tab.
+# LOAD-BEARING: both tabs register into modules\Tabs.lua at FILE SCOPE, and the Tags tab's right side and its Languages
+# view into the Tags tab.
 modules\TagsTab.lua
 modules\TagPane.lua
+modules\LanguagePane.lua
 modules\MutedTab.lua
 # Conventional: NS.RuleFrom, a rule made from one chat message; reached at CALL time.
 modules\RuleFrom.lua

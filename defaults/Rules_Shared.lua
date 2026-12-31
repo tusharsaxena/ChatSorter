@@ -21,6 +21,8 @@ NS.SHIPPED.shared = {
         { id = "recruiting", name = L["Recruiting"], color = "5fc98f", icon = ICON .. "INV_Letter_15", order = 130, chat = "hide" },
         { id = "boosts", name = L["Boosts"], color = "ff9a62", icon = ICON .. "Spell_Nature_Bloodlust", order = 140, chat = "hide" },
         { id = "junk", name = L["Junk"], color = "ff7a6b", icon = ICON .. "INV_Misc_Bone_HumanSkull_01", order = 150, chat = "block" },
+        -- given by the language filter (modules/Judge.lua) and by no rule
+        { id = "languages", name = L["Other languages"], color = "8fa3b8", icon = ICON .. "INV_Misc_Book_09", order = 155, chat = "block" },
         -- filled by what other addons print, so no rule gives it
         { id = "addons", name = L["Addons"], color = "a9b4c2", icon = ICON .. "INV_Misc_Note_01", order = 160, chat = "hide" },
     },

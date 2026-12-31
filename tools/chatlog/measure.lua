@@ -139,9 +139,9 @@ end
 
 local function writeTags(NS, folder)
     local rows = {}
-    -- what other addons print is no chat, so no rule may give that tag
+    -- the addon gives these two by itself, so no rule may
     for _, tag in ipairs(NS.Rules.All("tags")) do
-        if tag.id ~= "addons" then rows[#rows + 1] = { tag.id, tag.name } end
+        if tag.id ~= "addons" and tag.id ~= "languages" then rows[#rows + 1] = { tag.id, tag.name } end
     end
     Lib.Write(folder, "tags", rows)
 end

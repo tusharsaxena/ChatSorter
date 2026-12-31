@@ -507,28 +507,32 @@ local function covers(cond, ads)
     return n * 2 >= #ads
 end
 
--- 3. A rule may have come since a message was held.
+-- 3. A rule may have come since a message was held, or the language filter may take it now.
 
-local checked      -- the rules' revision that what is held was checked against
+local checked      -- the rules' revision and the filter's settings that what is held was checked against
 
--- Whether rules catch all that a suggestion is about: every ad of it still held, or, as after a login, every example.
+local function isCaught(c, channel, raw)
+    return #NS.Rules.Match(c, channel, true) > 0 or NS.Judge.ScriptOf(raw) ~= nil
+end
+
+-- Whether rules or the filter catch all that a suggestion is about: every ad of it still held, or, as after a login, every example.
 local function isCovered(s, entries, matched, limits)
     local ads = weigh(s.cond, entries, limits).ads
     local all = #ads > 0
     for _, entry in ipairs(ads) do all = all and matched[entry] == true end
     if all or #s.examples == 0 then return all end
     for _, raw in ipairs(s.examples) do
-        if #NS.Rules.Match(NS.Clean.Text(raw), nil, true) == 0 then return false end
+        if not isCaught(NS.Clean.Text(raw), nil, raw) then return false end
     end
     return true
 end
 
 local function dropMatched(limits)
-    local revision = NS.Rules.Revision()
+    local revision = NS.Rules.Revision() .. " " .. NS.Judge.FilterMark()
     if checked == revision then return end
     local entries, matched, gone = snapshot(held), {}, false
     for _, entry in ipairs(entries) do
-        matched[entry] = #NS.Rules.Match(entry, entry.channel, true) > 0
+        matched[entry] = isCaught(entry, entry.channel, entry.raw)
         pause()
     end
     for _, s in ipairs(snapshot(openList())) do
@@ -1013,7 +1017,7 @@ local function look()
 end
 
 local job
-local lookedAt, lookedWith      -- what the last search began with: the newest message's number, the rules and the limits
+local lookedAt, lookedWith      -- what the last search began with: the newest message's number, the rules, the limits and the filter
 
 -- What a search found so far no longer holds; the next minute starts a new one, whether something was said or not.
 local function startOver() job, lookedAt = nil, nil end
@@ -1168,10 +1172,11 @@ function Learn.Status()
     return { on = Learn.IsOn(), held = #held, phrases = phraseCount, open = #openList(), later = #home.later, never = #home.never }
 end
 
--- The rules and limits in force, as one text to compare.
+-- The rules, limits and language filter in force, as one text to compare.
 local function lookingWith()
     local l = Learn.Limits()
-    return ("%d %d %d %d %d %d"):format(NS.Rules.Revision(), l.adRepeats, l.adWithin, l.phraseMessages, l.phrasePlayers, l.phraseWithin)
+    return ("%d %d %d %d %d %d %s"):format(NS.Rules.Revision(), l.adRepeats, l.adWithin, l.phraseMessages, l.phrasePlayers, l.phraseWithin,
+        NS.Judge.FilterMark())
 end
 
 -- One step a frame, and none in combat.
@@ -1182,7 +1187,7 @@ local stepper = NS.NewStepper("learning", Learn.STEP_MS, function(budget)
     return done
 end)
 
--- Once a minute: suggestions too old go, and the search starts when something came or a rule or limit changed. One that
+-- Once a minute: suggestions too old go, and the search starts when something came or a rule, a limit or the filter changed. One that
 -- was cut short goes on, and what changed since it began is for the next.
 local function tick()
     if not Learn.IsOn() then return end

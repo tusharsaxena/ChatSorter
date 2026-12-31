@@ -125,6 +125,40 @@ function Judge.Decide(tags)
 end
 
 -- ---------------------------------------------------------------------------------------------
+-- THE LANGUAGE FILTER: a tag for messages that are mostly in another script (modules/Script.lua). No rule gives it. It is
+-- off while the tag is removed or no script is on.
+-- ---------------------------------------------------------------------------------------------
+
+--- The tag it gives.
+Judge.LANGUAGE_TAG = "languages"
+
+-- Its settings, or nil while it is off.
+local function filterNow()
+    if not NS.Rules.Get("tags", Judge.LANGUAGE_TAG) then return nil end
+    local conf = NS.World.Db().profile.languages
+    for _, key in ipairs(NS.Script.KEYS) do
+        if conf[key] then return conf end
+    end
+end
+
+--- The script the filter finds a message in, one of NS.Script.KEYS, or nil. The caller has turned a secret value away.
+function Judge.ScriptOf(raw)
+    local conf = filterNow()
+    return conf and NS.Script.Of(raw, conf)
+end
+
+--- What the filter goes by now as one number, another one for every setting of it, to tell a change; 0 while it is off.
+function Judge.FilterMark()
+    local conf = filterNow()
+    if not conf then return 0 end
+    local mark = conf.share      -- at most 1, so each script has a power of 2 to itself
+    for i, key in ipairs(NS.Script.KEYS) do
+        if conf[key] then mark = mark + 2 ^ i end
+    end
+    return mark
+end
+
+-- ---------------------------------------------------------------------------------------------
 -- JUDGING
 -- ---------------------------------------------------------------------------------------------
 
@@ -140,10 +174,11 @@ local function hasSecret(msg)
     return false
 end
 
--- The tags of every rule that matched, in the board's order.
+-- The tags of every rule that matched, and the filter's for a message in a `script` of its, in the board's order.
 local found = {}
-local function tagsOf(hits)
+local function tagsOf(hits, script)
     for id in pairs(found) do found[id] = nil end
+    if script then found[Judge.LANGUAGE_TAG] = true end
     for _, hit in ipairs(hits) do
         for _, id in ipairs(hit.rule.tags) do found[id] = true end
     end
@@ -200,10 +235,11 @@ local function judge(msg)
     end
     cleaned = NS.Clean.Text(msg.raw, cleaned)
     local hits = NS.Rules.Match(cleaned, msg.channel)
-    if #hits == 0 then return PASS, cleaned end
+    local script = Judge.ScriptOf(msg.raw)
+    if #hits == 0 and not script then return PASS, cleaned end
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
-    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits), now)
+    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits, script), now, script)
     local verdict = verdictOf(row, known, quiet)
     if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end
     return verdict, cleaned
