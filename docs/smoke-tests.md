@@ -149,7 +149,7 @@ is hidden. Your own ad always shows.
 - Result (Retail):
 - Result (WoW Forever):
 
-**PANEL-8. Keeping ads.** Client: both. General → Ads: set Keep ads for to 1 hour → ads older than that leave the board at once and its footer says so. Set This
+**PANEL-8. Keeping ads.** Client: both. General → Ads: Keep ads for is 1 hour, and the board's footer says so. Set it to 1 day, wait until an ad is over an hour old, set 1 hour again → ads older than that leave the board at once. Set This
 session only, `/reload` → the board is empty.
 
 - Result (Retail):

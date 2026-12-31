@@ -323,7 +323,7 @@ Total.
 - store: an addon's line repeats only what is written the same, however far back
 - store: an addon that never says the same twice pushes out its own oldest lines, not the players' ads
 - store_lines_without_a_word
-- store_prunes_one_day
+- store_prunes_one_hour
 - store_this_session_only
 - store_cap_2000_oldest_first
 - store_per_realm_and_faction
@@ -396,7 +396,7 @@ Total.
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
 - listen: a message no rule matches makes no garbage
 
-### test_learn.lua (47)
+### test_learn.lua (48)
 
 - learn_same_ad_four_times
 - learn: the same ad counts only within its hour, and only from one sender
@@ -429,6 +429,7 @@ Total.
 - learn: a name inside a longer word takes the whole word out, and a rule for that word still ends the suggestion
 - learn: phrase counts and suggestions outlast the session, the people do not
 - learn: old suggestions go with the ads, at login and once a minute
+- learn: what is too old to be kept is not suggested anew, until it is said again
 - learn: with ads kept for this session only, suggestions are not saved
 - learn: a changed time to keep ads holds for the open suggestions at once
 - learn: during a demo the time to keep ads is about the player's own suggestions
@@ -1006,7 +1007,7 @@ Total.
 | test_store.lua | 25 |
 | test_judge.lua | 24 |
 | test_listen.lua | 24 |
-| test_learn.lua | 47 |
+| test_learn.lua | 48 |
 | test_addon_lines.lua | 36 |
 | test_board.lua | 19 |
 | test_rules_tab.lua | 30 |
@@ -1037,4 +1038,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **795** |
+| **Total** | **796** |

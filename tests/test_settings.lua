@@ -208,12 +208,12 @@ local EFFECTS = {
     ["languages.japanese"] = { false, filtered("布を売ります"), "hidden", "shown" },
     ["languages.share"] = { 1, filtered("продам ткань cheap"), "hidden", "shown" },
     paused = { true, function(_, w) return w.hidden("trade", "sampleware") and "hidden" or "shown" end, "hidden", "shown" },
-    ["global.keep"] = { 3600, function(iNS, w)
+    ["global.keep"] = { 10800, function(iNS, w)
         w.hidden("trade", "sampleware")
         w.at = w.at + 7200
         iNS.Store.Prune(w.at)
         return #iNS.Store.Query()
-    end, 1, 0 },
+    end, 0, 1 },
     ["watch.trade"] = { false, reads("trade"), "read", "not read" },
     ["watch.services"] = { false, reads("services"), "read", "not read" },
     ["watch.lfg"] = { false, reads("lfg"), "read", "not read" },
@@ -404,7 +404,7 @@ test("settings: the limits of learning stay in their ranges, on /cs set too", fu
     assertEqual(iNS.db.global.learn.adRepeats, 20)
     m.__resetPrinted()
     iNS.Slash:OnSlash("set global.keep 5")
-    assertEqual(iNS.db.global.keep, 86400, "no such choice")
+    assertEqual(iNS.db.global.keep, 3600, "no such choice")
 end)
 
 test("settings: there are never more players than messages, whichever is changed", function()
@@ -479,6 +479,7 @@ end)
 
 test("settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm", function()
     local iNS, w = fresh()
+    set(iNS, "global.keep", 86400)
     w.hidden("trade", "sampleware one")
     w.at = w.at + 4 * 3600
     w.hidden("trade", "other sampleware entirely different", "Player-1-0000000B", "Mockb-Samplerealm")
@@ -652,7 +653,7 @@ test("profile_switch_keeps_rules", function()
     local id = ownRule(iNS)
     assertTrue(id ~= nil)
     iNS.Store.Mute("Mockc-Samplerealm")
-    set(iNS, "global.keep", 3600)
+    set(iNS, "global.keep", 10800)
     set(iNS, "global.learn.adRepeats", 9)
     set(iNS, "watch.trade", false)
     set(iNS, "paused", true)
@@ -660,7 +661,7 @@ test("profile_switch_keeps_rules", function()
     iNS.HideSkinPicker()
     assertEqual(iNS.Rules.Get("rules", id).name, "Mine")
     assertEqual(#iNS.Store.Mutes(), 1)
-    assertEqual(iNS.db.global.keep, 3600)
+    assertEqual(iNS.db.global.keep, 10800)
     assertEqual(iNS.db.global.learn.adRepeats, 9)
     assertTrue(iNS.db.profile.watch.trade, "which chat is watched is the profile's")
     assertTrue(w.hidden("trade", "moongem"), "and so is the pause")
@@ -669,7 +670,7 @@ end)
 test("profile_reset_keeps_rules", function()
     local iNS, w = fresh()
     local id = ownRule(iNS)
-    set(iNS, "global.keep", 3600)
+    set(iNS, "global.keep", 10800)
     iNS.Learn.SetOn(false)
     set(iNS, "neverHide.guild", false)
     iNS.Judge.SetTagChat("ware", "show")
@@ -677,7 +678,7 @@ test("profile_reset_keeps_rules", function()
     iNS.Helpers.RestoreAllDefaults()
     iNS.HideSkinPicker()
     assertEqual(iNS.Rules.Get("rules", id).name, "Mine")
-    assertEqual(iNS.db.global.keep, 3600)
+    assertEqual(iNS.db.global.keep, 10800)
     assertFalse(iNS.Learn.IsOn())
     assertTrue(iNS.db.profile.neverHide.guild)
     assertEqual(iNS.Judge.TagChat("ware"), "hide")
@@ -711,7 +712,7 @@ test("settings: the board's footer says so while hiding is paused", function()
     set(iNS, "paused", true)
     assertEqual(right, "Hiding is paused")
     set(iNS, "paused", false)
-    assertEqual(right, "Kept 1 day")
+    assertEqual(right, "Kept 1 hour")
 end)
 
 test("settings: /cs learn turns learning off and clears it, and on again", function()

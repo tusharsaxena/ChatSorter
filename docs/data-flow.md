@@ -871,7 +871,7 @@ half. Without a word in common a new tag is proposed, with the suggestion's name
   times they were said. `Accept(id, item)` does it with the rule as the player edited it.
 - `NS.Learn.Dismiss(id)` is *Not now*: it comes back once it has been said again as often as the limits ask, counted from the answer.
 - `NS.Learn.Dismiss(id, true)` is *Never*. `NS.Learn.Never()` lists them and `NS.Learn.Allow(id)` takes one off.
-- Open suggestions go when their last ad is older than ads are kept. With ads kept for this session only they are not saved.
+- Open suggestions go when their last ad is older than ads are kept, and what is that old is not offered until it is said again. With ads kept for this session only they are not saved.
   A change of that setting holds for them at once (`NS.Learn.ApplyKeep`, which `NS.Store.ApplyKeep` calls).
 
 **The limits** are the five settings in `global.learn`, read at every search, so a change holds for what was already counted.

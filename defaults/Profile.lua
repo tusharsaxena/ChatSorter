@@ -83,7 +83,7 @@ NS.defaults = {
         -- What the player changed in the shipped rules, tags and lists, and their own (modules/Rules.lua, the one
         -- writer). `lastId` numbers the player's own rules and tags.
         content = { rules = {}, tags = {}, lists = {}, lastId = 0 },
-        keep = 86400,                  -- how long an ad stays after it was last seen, in seconds; 0 = this session only
+        keep = 3600,                   -- how long an ad stays after it was last seen, in seconds; 0 = this session only
         welcomed = false,              -- the first-run message was answered (modules/FirstRun.lua, the one writer)
         -- Learning mode (modules/Learn.lua): the switch and its limits, times in seconds. What each may be is
         -- Learn.LIMITS.

@@ -330,6 +330,7 @@ end)
 
 test("broker: ads that left the board while the addon was off are not counted once it is back", function()
     local iNS, w = fresh()
+    iNS.SetByPath("global.keep", 86400)
     w.say("sampleware 2g")
     w.say("a moongem", "Mockb")
     w.tick()

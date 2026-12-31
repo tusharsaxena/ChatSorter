@@ -135,20 +135,21 @@ test("store_lines_without_a_word", function()
     assertEqual(#iNS.Store.Query(), 4)
 end)
 
-test("store_prunes_one_day", function()
+test("store_prunes_one_hour", function()
     local iNS, file = fresh()
     file("Mocka", "wts old gem")
-    file("Mockb", "wts new gem", NOW + HOUR)
+    file("Mockb", "wts new gem", NOW + 600)
     file("Mockc", "wts seen again gem")
-    file("Mockc", "wts seen again gem", NOW + HOUR)
-    assertEqual(iNS.Store.Prune(NOW + DAY), 0)
-    assertEqual(iNS.Store.Prune(NOW + DAY + 1), 1)
+    file("Mockc", "wts seen again gem", NOW + 600)
+    assertEqual(iNS.Store.Prune(NOW + HOUR), 0)
+    assertEqual(iNS.Store.Prune(NOW + HOUR + 1), 1)
     assertEqual(shown(iNS), "wts seen again gem; wts new gem")
     -- a pruned ad that comes back is new
-    assertTrue(select(2, file("Mocka", "wts old gem", NOW + DAY + 2)))
+    assertTrue(select(2, file("Mocka", "wts old gem", NOW + HOUR + 2)))
     -- the player's own time
-    iNS.db.global.keep = HOUR
-    assertEqual(iNS.Store.Prune(NOW + DAY + 3), 2)
+    iNS.db.global.keep = DAY
+    assertEqual(iNS.Store.Prune(NOW + DAY + 600), 0)
+    assertEqual(iNS.Store.Prune(NOW + DAY + 601), 2)
     assertEqual(shown(iNS), "wts old gem")
 end)
 
