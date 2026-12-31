@@ -55,8 +55,9 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The floating buttons are built in the
 -- frame after the login since CSR-FIX CS-B03, which has a row. CS-B12 times the window's opening, a tab and the fold for the debug
 -- console, a table and three reads of the clock and the heap each time, which moved windowReopen, windowFold, mutedTabOpen and, by its
--- new section, reportDiagnostics. A figure that has to grow moves its row in the same commit, and the
--- commit says why.
+-- new section, reportDiagnostics. CS-B02 moved four when the fixes of that day were joined: tagsTabOpen and tagsTabDraw2000 for the save box a tag's
+-- name has since CSB-02, with its edge, button and mark, and shareApply200 and floatFirstBuild for the larger set of shipped rules (G-001), which the one
+-- builds into the index and the other is the first to read. A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
@@ -196,14 +197,14 @@ B:frame("shareApply200", function()
         for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
     end)
     NS.Rules.Match(quiet)
-end, { iters = 5, ceilings = { bytes = 2898000, api = 0 } })
+end, { iters = 5, ceilings = { bytes = 3553600, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
-B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 505700, api = 150 } })
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 558200, api = 175 } })
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
-B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 13600, api = 0 } })
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 13900, api = 0 } })
 B:frame("tagsTabMove2000", function()
     turn = turn + 1
     NS.Rules.Move("junk", turn % 2 * 2 - 1)
@@ -274,7 +275,7 @@ local fm = buildMocks()
 local fNS = login(fm, function(ns) ns.db.profile.float.stack.on = true end)
 assert(fNS.Float.Frame("ring") == nil, "the login's own frame builds the floating buttons")
 local FB = PB.new{ counters = { api = PB.countCalls(fm).count } }
-FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 371000, api = 122 } })
+FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 403500, api = 122 } })
 for _, key in ipairs(fNS.Float.KEYS) do assert(fNS.Float.IsShown(key), "floatFirstBuild does not build the " .. key) end
 budgetsOver = budgetsOver + FB:finish(true)
 
