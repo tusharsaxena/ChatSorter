@@ -30,28 +30,28 @@ NS.SHIPPED.retail = {
     },
     rules = {
         { id = "goods", name = L["Things for sale or wanted"], when = '{trade words} -{boost} -{runs} -{raid runs} -"saved heroic"', tags = { "goods" } },
-        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk}', tags = { "goods" } },
-        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], when = '{opens with} / "looking to buy" / "looking to sell" / "for sale" -{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk}', tags = { "goods" } },
+        { id = "goods_spoken", name = L["Things for sale, in plain words"], when = 'selling / buying -{boost} -{runs} -{raid runs} -"saved heroic" -"are you" -"done selling" -"done buying" -{talk} -{talk opens}', tags = { "goods" } },
+        { id = "goods_phrases", name = L["Things you want to buy or sell, in plain words"], when = '{opens with} / "looking to buy" / "looking to sell" / "for sale" -{boost} -{runs} -{raid runs} -"saved heroic" -"to buy a" -"to buy an" -"to sell a" -"to sell an" -"to sell the" -{talk} -{talk opens}', tags = { "goods" } },
         -- "I want to buy sample ore, 5g each": a price makes an ad of what is talk without one.
-        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], when = '{trade phrases} + {price} -{boost} -{runs} -{raid runs} -"saved heroic" -{price talk}', tags = { "goods" } },
+        { id = "goods_priced", name = L["Things for sale, in plain words with a price"], when = '{trade phrases} + {price} -{boost} -{runs} -{raid runs} -"saved heroic" -{price talk} -{talk opens}', tags = { "goods" } },
         -- "lf" and "lfm" are an ad whatever else is said; "looking for" is plain talk as well
         { id = "groups", name = L["Dungeon groups"], when = "{dungeon} + lf / {group calls} -{selling}", tags = { "groups" } },
-        { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} / {class} -{selling} -{talk}', tags = { "groups" } },
-        { id = "orders", name = L["Crafting orders wanted or taken"], when = '"crafting order" / "crafting orders" / "work order" / "work orders" -{talk}', tags = { "orders" } },
+        { id = "groups_spoken", name = L["Dungeon groups, in plain words"], when = '{dungeon} + "looking for" + {company} / {class} -{selling} -{talk} -{talk opens}', tags = { "groups" } },
+        { id = "orders", name = L["Crafting orders wanted or taken"], when = '"crafting order" / "crafting orders" / "work order" / "work orders" -{talk} -{talk opens}', tags = { "orders" } },
         { id = "mythic", name = L["Mythic+ groups"], when = '{keystone} + lf / {group calls} -{selling} -{recruit} -guild -guilds -raiders -"raid team"', tags = { "mythic" } },
-        { id = "mythic_spoken", name = L["Mythic+ groups, in plain words"], when = '{keystone} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk}', tags = { "mythic" } },
+        { id = "mythic_spoken", name = L["Mythic+ groups, in plain words"], when = '{keystone} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk} -{talk opens}', tags = { "mythic" } },
         { id = "raids", name = L["Raid and delve groups"], when = '{raid} + lf / {group calls} -{selling} -{recruit} -guild -guilds -raiders -"raid team"', tags = { "raids" } },
-        { id = "raids_spoken", name = L["Raid and delve groups, in plain words"], when = '{raid} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk}', tags = { "raids" } },
+        { id = "raids_spoken", name = L["Raid and delve groups, in plain words"], when = '{raid} + "looking for" + {company} / {class} -{selling} -{recruit} -guild -guilds -raiders -"raid team" -{talk} -{talk opens}', tags = { "raids" } },
         -- Neither takes a guild that recruits for its raids: that is Recruiting, which is hidden.
         -- A run that is sold is a boost alone. Groups show once and boosts are hidden, and of a row's tags the one that shows more wins.
-        { id = "raid_sales", name = L["Raid runs for sale"], when = '{raid sales} + selling / buying / {trade phrases} / offers / "gold only" -{group calls} -{talk}', tags = { "boosts" } },
-        { id = "raid_runs", name = L["Raid runs for sale, in plain words"], when = "{raid runs} + selling / buying / {trade phrases} -{group calls} -{talk}", tags = { "boosts" } },
+        { id = "raid_sales", name = L["Raid runs for sale"], when = '{raid sales} + selling / buying / {trade phrases} / offers / "gold only" -{group calls} -{talk} -{talk opens}', tags = { "boosts" } },
+        { id = "raid_runs", name = L["Raid runs for sale, in plain words"], when = "{raid runs} + selling / buying / {trade phrases} -{group calls} -{talk} -{talk opens}", tags = { "boosts" } },
         { id = "raid_sales_wts", name = L["Raid runs, with WTS or WTB"], when = "{raid sales} / {raid runs} + {trade words}", tags = { "boosts" } },
         -- goods leave these out, so both the plain words and the opening words have a rule
-        { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying / {trade phrases} -{talk}", tags = { "boosts" } },
+        { id = "runs", name = L["Mythic+ and leveling runs"], when = "{runs} + selling / buying / {trade phrases} -{talk} -{talk opens}", tags = { "boosts" } },
         { id = "runs_wts", name = L["Mythic+ and leveling runs, with WTS or WTB"], when = "{runs} + {trade words}", tags = { "boosts" } },
-        { id = "runs_priced", name = L["Runs for sale, in plain words with a price"], when = "{runs} / {raid runs} / {raid sales} + {trade phrases} + {price} -{group calls} -{price talk}", tags = { "boosts" } },
-        { id = "crafting_lfc", name = L["LFC, a crafter wanted"], when = 'lfc / lfrc -won -win -wins -lost -match -game -watching -fan -fans -{talk}', tags = { "crafting" } },
-        { id = "crafting_recraft", name = L["Something made anew"], when = 'recraft / "re craft" + {looking} / "can help" / "someone recraft" / "anyone recraft" / "someone re craft" / "anyone re craft" -{talk}', tags = { "crafting" } },
+        { id = "runs_priced", name = L["Runs for sale, in plain words with a price"], when = "{runs} / {raid runs} / {raid sales} + {trade phrases} + {price} -{group calls} -{price talk} -{talk opens}", tags = { "boosts" } },
+        { id = "crafting_lfc", name = L["LFC, a crafter wanted"], when = 'lfc / lfrc -won -win -wins -lost -match -game -watching -fan -fans -{talk} -{talk opens}', tags = { "crafting" } },
+        { id = "crafting_recraft", name = L["Something made anew"], when = 'recraft / "re craft" + {looking} / "can help" / "someone recraft" / "anyone recraft" / "someone re craft" / "anyone re craft" -{talk} -{talk opens}', tags = { "crafting" } },
     },
 }
