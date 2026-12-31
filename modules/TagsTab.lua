@@ -3,7 +3,7 @@ local _, NS = ...
 -- are, and at the right the one that is open (modules/TagPane.lua). Under switches of their own the other addons that have
 -- printed something, each with Hide or Show, and the languages (modules/LanguagePane.lua).
 --
--- NOTHING IS A DRAFT here: a press or a name that is entered works at once. A tag by itself hides nothing.
+-- NOTHING IS A DRAFT here but a name that is not stored yet (modules/TagPane.lua): a press works at once. A tag by itself hides nothing.
 --
 -- WHEN IT DRAWS. When the player does something, and every few seconds while it is on the screen (modules/Tabs.lua), for
 -- the numbers.
@@ -236,21 +236,15 @@ function Tab.Say(text)
     Tab.Repaint()
 end
 
--- Something else is looked at: what was typed is taken first.
-local function leave()
-    NS.CloseMenu()
-    if pane then Tab.PANE.commit(pane.edit) end
-end
-
 --- "tags", "addons" for what other addons print, or "languages" for the language filter.
 function Tab.SetKind(to)
-    leave()
+    NS.CloseMenu()
     kind = to
     Tab.Say(nil)
 end
 
 function Tab.Open(id)
-    leave()
+    NS.CloseMenu()
     open = id
     Tab.Say(nil)
 end
@@ -280,7 +274,7 @@ end
 
 --- Make a tag and open it, ready to be named.
 function Tab.New()
-    leave()
+    NS.CloseMenu()
     local name, n = L["New tag"], 1
     while Tab.IsTaken(name) do
         n = n + 1
@@ -290,8 +284,10 @@ function Tab.New()
     Tab.Say(nil)
     if not Tab.Current() then return end
     if pane.tags then pane.tags:ScrollTo(#NS.Rules.All("tags")) end
-    pane.edit.name:SetFocus()
-    pane.edit.name:HighlightText()
+    local box = pane.edit.name
+    if not box then return end
+    box:SetFocus()
+    box:HighlightText()
 end
 
 -- ── the tab ─────────────────────────────────────────────────────────────────────────────────

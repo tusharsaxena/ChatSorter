@@ -553,9 +553,14 @@ end
 -- THE CALLS
 -- ---------------------------------------------------------------------------------------------
 
+-- What was compiled, kept until memory is wanted: a change to one rule compiles them all again. Nothing writes to one.
+local progs = setmetatable({}, { __mode = "v" })
+
 --- Compile a pattern. Answers the compiled pattern, or nil and a sentence saying what is wrong with it.
 function Regex.Compile(pattern)
     if type(pattern) ~= "string" or pattern == "" then return nil, L["The pattern is empty."] end
+    local prog = progs[pattern]
+    if prog then return prog end
     local p = { src = pattern, codes = {}, at = {}, i = 1 }
     p.n = decode(pattern, p.codes, p.at)
     if p.n > Regex.MAX_LENGTH then
@@ -569,7 +574,9 @@ function Regex.Compile(pattern)
     local needs = {}
     addNeeds.alt(tree, needs)
     table.sort(needs, rarer)
-    return { match = build.alt(tree, finish), first = first, lineStart = fromLineStart(tree), needs = needs }
+    prog = { match = build.alt(tree, finish), first = first, lineStart = fromLineStart(tree), needs = needs }
+    progs[pattern] = prog
+    return prog
 end
 
 --- Whether a text could hold a match at all: false when plain text the pattern needs is not in it. Far cheaper than

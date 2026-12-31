@@ -3,7 +3,7 @@
 local T = _G.CS_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
--- An enabled addon that ships two tags, one list and these rules: { id, text or { regex = pattern }, tag, more }.
+-- An enabled addon that ships two tags, one list and these rules, { name, text, tag, more }; one with { regex = pattern } is the player's.
 local function fresh(rules, filter)
     local iNS, m = T.newAddon()
     local S = iNS.SHIPPED
@@ -15,13 +15,16 @@ local function fresh(rules, filter)
         lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
         rules = {},
     }, {}, {}
-    for i, r in ipairs(rules or { { "Summons", "{selling} + {summon}", "ware" }, { "Gems", "gem / gems", "gem" } }) do
-        local more = r[4] or {}
-        S.shared.rules[i] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels,
-            enabled = more.enabled, when = type(r[2]) == "string" and r[2] or nil, regex = type(r[2]) == "table" and r[2].regex or nil }
+    local own = {}
+    for _, r in ipairs(rules or { { "Summons", "{selling} + {summon}", "ware" }, { "Gems", "gem / gems", "gem" } }) do
+        local more, isText = r[4] or {}, type(r[2]) == "string"
+        local to = isText and S.shared.rules or own
+        to[#to + 1] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels, enabled = more.enabled,
+            when = isText and r[2] or nil, cond = not isText and r[2] or nil }
     end
     if filter then S.shared.tags[3] = { id = "languages", name = "Other languages", color = "8fa3b8", order = 3, chat = "block" } end
     iNS.addon:OnInitialize()
+    for _, rule in ipairs(own) do T.ownRule(iNS, rule) end
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
     return iNS, m
@@ -61,6 +64,26 @@ test("tester_uses_the_edited_rule", function()
     -- a new rule has no name yet
     rule.id, rule.name, rule.tags = nil, "", { "ware" }
     assertEqual(say(iNS, "sample portal", rule), "Chat hides it, and the board lists it. | This rule matches because of “portal”")
+end)
+
+-- red under: the ids a draft names being counted, whether there is such a tag or not
+test("tester_draft_whose_tag_was_removed", function()
+    local iNS = fresh()
+    local d = iNS.Draft.Open("rules", "gems")
+    iNS.Draft.AddWord(d, 1, "sample")
+    local function verdict() return (iNS.Tester.Verdict(iNS.Tester.Explain("sample gem", d.item), d.item)) end
+    assertEqual(verdict(), "This rule catches it.")
+    assertEqual(iNS.Draft.Problem(d), nil)
+    iNS.Rules.Remove("tags", "gem")
+    assertEqual(verdict(), "This rule would catch it, but it has no tag.")
+    assertTrue(iNS.Draft.Problem(d):find("has no tag") ~= nil, "the editor says so before it is saved")
+    -- one that is only made with the rule counts, and so does one of two that is left
+    d.item.newTag = "Sample tag"
+    assertEqual(verdict(), "This rule catches it.")
+    d.item.newTag = nil
+    iNS.Draft.FlipTag(d, "ware")
+    assertEqual(verdict(), "This rule catches it.")
+    assertEqual(iNS.Draft.Problem(d), nil)
 end)
 
 test("tester_says_where_a_rule_counts", function()

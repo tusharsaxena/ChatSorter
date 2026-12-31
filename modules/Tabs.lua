@@ -124,8 +124,10 @@ function Tabs.Select(key)
     active = key
     NS.CloseMenu()
     NS.Debug("UI", "tab %s", key)
+    local clock = Tabs.OnScreen(key) and NS.DebugLog:OpenTimer("tab " .. key, "transition")
     NS.Window.Render()
     NS.Fresh.OnBoard()
+    if clock then clock:Done() end
 end
 
 --- Bring a tab on the screen from anywhere: the window opened and unfolded.

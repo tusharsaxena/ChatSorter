@@ -14,11 +14,12 @@ local function setAndEcho(path, value)
     echo(path)
 end
 
+local ON = { on = true, off = false }
+
 -- A verb that switches something on or off, or, without a word, over.
 local function switch(path, rest)
-    local word = (rest or ""):lower():match("^%s*(%S*)")
-    local on = word == "on"
-    if word ~= "on" and word ~= "off" then on = not NS.GetSetting(path) end
+    local on = ON[(rest or ""):lower():match("^%s*(%S*)")]
+    if on == nil then on = not NS.GetSetting(path) end
     NS.SetByPath(path, on)
     NS.Helpers.RefreshScalars()
     return on
@@ -37,12 +38,12 @@ local function runLearn(rest)
 end
 
 local function runFloat(rest)
-    local word = (rest or ""):lower():match("^%s*(%S*)")
+    local word, state = (rest or ""):lower():match("^%s*(%S*)%s*(%S*)")
     if word == "reset" then
         NS.Float.ResetPosition()
         return NS.Print(L["The floating buttons are back where they started."])
     end
-    if NS.Float.NAMES[word] then return NS.Float.Switch(word) end
+    if NS.Float.NAMES[word] then return NS.Float.Switch(word, ON[state]) end
     local said = {}
     for i, key in ipairs(NS.Float.KEYS) do
         said[i] = ("%s: %s"):format(NS.Float.NAMES[key], NS.Float.Config(key).on and L["on"] or L["off"])
@@ -55,7 +56,7 @@ local function runMute(name)
     name = (name or ""):match("^%s*(.-)%s*$")
     if name == "" then
         NS.Print(L["Type a player's name after it: `/cs mute <name>`"])
-    elseif NS.MutedTab.Mute(name) then
+    elseif NS.MutedTab.Mute(name) then      -- for good, whatever is picked on the tab
         NS.Print((NS.World.Demo() and L["%s is muted until test mode or the simulation ends."] or L["%s is muted."])
             :format((name:gsub("|", " "))))
     else

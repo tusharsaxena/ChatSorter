@@ -7,7 +7,8 @@
   (`/cs`, `/chatsorter`) and the settings category.
 - **`OnEnable` (PLAYER_LOGIN).** The `/cs` claim ([slash-dispatch.md](slash-dispatch.md)), whether the addon is
   on or off; the launcher; then the latch: the `disabled` hold follows the stored
-  `enabled`. When it is on, old rows are taken out, the rules' index is built and only then chat is listened to. A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
+  `enabled`. When it is on, chat is listened to at once. The floating buttons come in the next frame ([The floating buttons](#the-floating-buttons)); old rows are taken out and the rules' index is
+  built some seconds later, out of combat (`NS.WhenIdle`). A profile that has not closed the first-run skin picker gets it here, and after it comes [the first-run message](#the-first-run-message).
 
 ## Event subscriptions
 
@@ -16,7 +17,7 @@
 | `PLAYER_REGEN_DISABLED` | `addon:OnEnterCombat` | Combat ends test mode and a running simulation |
 | `PLAYER_REGEN_DISABLED`, `PLAYER_REGEN_ENABLED`, `PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA` | `addon:OnNotifyPlace` | Whether toasts wait ([Notifications](#notifications)) |
 | the same four | `addon:OnFirstRunPlace` | Whether the first-run message shows or waits |
-| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels ([The floating buttons](#the-floating-buttons)) |
+| the same four, `UI_SCALE_CHANGED`, `DISPLAY_SIZE_CHANGED` | `addon:OnFloatPlace` | When the floating buttons show, and that they stand on whole pixels. What has to hide does at once, the rest comes a frame later ([The floating buttons](#the-floating-buttons)) |
 | `UPDATE_CHAT_WINDOWS`, `UPDATE_FLOATING_CHAT_WINDOWS` | `addon:OnChatWindows` | Hooks a chat window that came after the login ([Addon lines](#addon-lines)) |
 | `GLOBAL_MOUSE_DOWN` | the notification list's frame | Only while the list is open: a press outside closes it |
 | `CHAT_MSG_CHANNEL`, `_SAY`, `_YELL`, `_GUILD`, `_PARTY`, `_PARTY_LEADER`, `_RAID`, `_RAID_LEADER`, `_RAID_WARNING`, `_SYSTEM` | the listener's own target | A chat line, while its kind is watched ([Listening](#listening)) |
@@ -67,7 +68,7 @@ first-run message's *Keep ads in chat* call it through `NS.SetByPath`. The board
 display, the rest are counted in the diagnostics report.
 
 **Rows changed.** `NS.Store` sends `ROWS_CHANGED` when what the board shows changed. It can come from inside the client's chat code,
-so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out at login and every five minutes.
+so a subscriber notes it and draws on a later frame, as [the board](#the-board) does. **Old rows** are taken out some seconds after the login and every five minutes.
 
 Choices the spec left open:
 
@@ -123,7 +124,7 @@ Choices the spec left open:
 `modules/RuleMenu.lua` is what stands under *More*, and `modules/RuleDraft.lua` holds what the player is changing.
 
 **The lines at the left** have a rule's color and its name. The color is that of the first tag it gives, in a square that is also the rule's switch;
-an empty square is off. A word stands at a line's end when the rule is `not saved`, `stopped` or has something to check; else a rule for addon lines has `addons` there. *+ New rule* is at the bottom.
+an empty square is off. It shows the saved rule, also while a draft of it is changed (`NS.Draft.IsOn`). A word stands at a line's end when the rule is `not saved`, `stopped` or has something to check; else a rule for addon lines has `addons` there. *+ New rule* is at the bottom.
 A line for the suggestions stands on top while there are some or their page is open. It never comes or goes while the mouse is on the list, which would move a
 switch under it.
 
@@ -141,25 +142,28 @@ default*, *Remove rule*; and under a line *Put back* with what came with the add
 is left out or gray.
 
 **Nothing counts before Save.** A rule or list is edited as a draft, so one that is half written never hides anything. A draft with changes
-stays for the session, is marked in the list, and goes with *Undo*. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
-kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset.
+stays for the session, is marked in the list, and goes with *Undo*, which for a new one says *Throw away*, or with [an import](#import-and-export) that changes the same rule. A word in *+ word* that was not added
+is no change: it goes when another rule or list is opened. Two things work at once and save nothing else: a saved rule's switch, and its *Alert me*, which is
+kept per profile (`NS.Judge.SetRuleAlert`). Only the player's own work is asked about before it is removed or reset, and *Yes* is about
+what was open when the question came, wherever the player went since.
 
 **Text and regex.** The sentence and the text have the same words, and every rule of words opens as a sentence. A text or a pattern that cannot be read says why, the draft
 keeps the last condition that could be read, and Save waits. The text is there again when the player comes back to it, unless something else
 changed.
 
 **Words into a pattern.** *Edit as regex* turns a rule of words into one (`NS.Rules.ToRegex`): lists opened, whole words, and the rows in every
-order they can come in, since a pattern reads from left to right. That is done for up to three rows. It says why it cannot with
+order they can come in, since a pattern reads from left to right. Words stand between `\b`; when one begins or ends with a digit the pattern names the spaces around
+them instead, `(^| )5k( |$)`, because `\b` would find `5k` in `1.5k`. That is done for up to three rows. It says why it cannot with
 more rows, with words that two rows share (a message that says them once has both rows met, and a pattern would want them twice; *wts summon* and *summon
-tanaris* share *summon*), or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
+tanaris* share *summon*), with `{price}` or a list for the beginning of a message among the words to look for, or past 500 characters. The *but not* row and the side stay beside the pattern, which has no way to say either, and are asked after the pattern. Until it is saved the
 player can go back to the words; after that there is no way back.
 
 **Word lists** are the ready-made lists, under *More*; they take the place of the rules at the left until *Back to the rules*. A list goes by its name, so only a new one can be given a name, and one
-with a name that is taken is refused.
+with a name that is taken, or with the name `price`, is refused. One of that name from an earlier build says *check it*, and can only be removed. A rule names a list as `{name}`, in capitals or not (`NS.RuleMenu.Names`).
 
 **The tester** (`modules/Tester.lua`) is one box, and answers in one line for the rule that is open (`Tester.Verdict`). *What all rules say* opens the rest under it: what
 chat does with the message, then each rule that matches with its words and tags. That asks the saved
-rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing. No channel is
+rules that are on, with the open draft in place of its saved form. A draft that is off or has no tag is named and gives nothing; a tag that was removed while the draft was open does not count. No channel is
 looked at; a rule kept to some channels says so. When the open rule is for addon lines, the message is taken as one that the first addon it names printed, or any addon
 when it names none; only the addon rules are asked, and the language filter is not. A line that came from an addon's row on the board is tried as that addon's, when the rule
 looks at it, until something else is typed. With a rule for players open it says so, and still asks the saved addon rules alone. It files nothing and counts no slow pattern against a rule, but says when the open rule's
@@ -170,7 +174,9 @@ open stays open when it looks at such lines; else the first that matches opens, 
 were stopped, and for how many messages some patterns were skipped (`NS.Rules.Crowded`). `RULE_STOPPED` comes from inside the judging of a message,
 so the tab draws half a second later, and only while it is on the screen.
 
-**For other parts.** `NS.RulesTab.TryMessage(raw, addon)` opens the tab with a message, or a line of that addon's, in the tester and what all rules say. `NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
+**For other parts.** `NS.RulesTab.TryMessage(raw, addon)` opens the tab with a message, or a line of that addon's, in the tester and what all rules say. A rule that is open
+stays when it looks at such lines; else, and after the page of a removed rule, which has no tester, it is the first rule that matches, then the first that looks at such lines.
+`NS.RulesTab.EditNew(kind, item, save)` opens an unsaved
 rule or list; `save(item)` takes the place of saving it as a new one. *Edit first* on a suggestion uses it. `OpenPage(name)` and `OpenRule(id)` open a page or a rule.
 
 Choices the second round left open:
@@ -210,8 +216,13 @@ Choices the spec left open:
 
 ## The Tags tab
 
-`modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. There are no drafts: a tag hides
-nothing by itself, so a press or a name that is entered works at once.
+`modules/TagsTab.lua` draws the table of tags, `modules/TagPane.lua` the tag that is open at its right. A tag hides
+nothing by itself, so a press works at once and there is no page to save.
+
+**The name** is a save box (`UI.SaveBox`, LibKa0s-Widgets-1.0's `SaveBox`): Enter or its Save button stores it, and nothing else does. Until then it is
+kept, unsaved, by tag and by world, so it is there again when the tag, the tab or the window is opened again, and it never shows on another tag. An empty name
+and one that another tag has are refused: the text stays, and the pane says why. Escape puts the stored name back. Removing the tag, *Reset to default*, a logout and a
+`/reload` drop it. Without LibKa0s the name can only be read.
 
 **The table** has a row for each tag in the board's order: what chat does with it (`NS.Judge.SetTagChat`), its alert (`SetTagAlert`), and how many ads of the whole
 board it lists. The first two are saved per profile, the tag itself for the whole account. What an alert does: [Notifications](#notifications).
@@ -223,6 +234,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 
 - Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
   and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
+  Its square on the Rules tab cannot switch it on before that: a press opens the rule, which says why.
 - Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
   What only the language filter took keeps to the room it had ([Filing a row](#filing-a-row)), so the players' ads lose no place to it.
 - A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
@@ -248,7 +260,8 @@ the check is off because the tag was removed or every script is off. The setting
 in a row changes how long a mute lasts and keeps its count. Both go by the mute's key, since the list is the same on every realm
 and a bare name would mean someone of this one. A player of another realm is shown with it. *Unmute* works at once and brings the player's ads back to the board, since they were
 only left out. A name that is typed is muted for as long as the switch beside the box says, for good at first. *Mute* in [the chat menu](#the-chat-menu) fills the box and
-no more (`NS.MutedTab.Prefill`).
+no more (`NS.MutedTab.Prefill`). `/cs mute` mutes for good, whatever the switch says. What the tab says beside the box goes when somebody is muted or unmuted
+afterwards, there or elsewhere, and when the tab is left.
 
 **When the two tabs draw.** At once when the player does something, and every two seconds while the tab is on the screen (`every` in
 `NS.Tabs.Register`). A message that is stopped sends nothing, and polling needs no answer to `ROWS_CHANGED` from inside the chat code. A closed or folded window draws nothing.
@@ -306,7 +319,10 @@ like them. Each tag's chat setting goes in when ticked, and is taken over only w
 `n12;`, `T`, `F` or `{key value ...}` with the keys in order, so the same content is the same string. The number is the format's version: a
 newer one is refused.
 
-**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited, every field is checked, a pattern has to compile or be empty, a
+**Nothing in a string is trusted.** It is read and never run. Its length, depth and number of entries are limited: 2,000 entries, 500 of them tags, and no id twice. So is what its rules cost to build into
+the index (`MAX_WORK` in `modules/Share.lua`): 200,000 characters of patterns, where a class or a repeated character counts as twenty more. A word or a phrase of a rule costs as many
+as it has words, and so does each one of a list whenever a rule names that list: the words of the string, those it puts in and those that are here, also when the list is removed here. Together with
+the rules that stay here it may be 300,000 (`MAX_WORK_HERE`), so that several strings cannot do what one may not. Every field is checked, a pattern has to compile or be empty, a
 color has to be one, an icon has to be the game's or an addon's file, and `|` is taken out of every name and word. If anything is not right, nothing is taken over.
 
 **A string that is given out can be read.** `NS.Rules.Save` refuses a name or a word of more than 500 bytes (`NS.Rules.MAX_TEXT`), which is what a string takes,
@@ -314,12 +330,18 @@ and `Export` puts what it gives out through the same checks first. With more in 
 
 **How it is taken over.**
 
+- All at once (`NS.Rules.Together`): every change is worked out first, and only then is any of them saved, with one index to build after it. An error on the way leaves everything as it was.
 - A shipped rule or tag is found by its id, and only the parts the other player changed are taken. The rest stays as shipped here.
 - A list gets the words put in and loses the words taken out; words of one's own stay.
 - The player's own rules and tags are found by their names, because their ids mean nothing elsewhere. A rule for addon lines and one for players are two rules, also under one name. The same string twice changes nothing the second time.
+  An own rule is only looked for among the player's own, so a shipped one with its name is not in the way.
 - An own tag with the name of a shipped one becomes that tag and keeps its look here.
+- A rule that is off only because its tag was removed is written as it is saved: on, and with that tag. A shipped tag that was removed on either side stays with the rule,
+  which works again when the tag is put back. The player's own tag that was removed is gone for good and is not in the string.
 - A change to a shipped rule this client does not have is left out, and the page says how many.
+- A list called `price` is left out, and the page says so: `{price}` means any price in every rule, those of the string too. The rest is taken over.
 - Removed ones are removed, and changed ones that were removed here are put back. All of it is listed before the button is pressed.
+- A rule or a list it changes loses its draft, since saving that later would put the old one back. The page says of how many, and the list of which, before the button is pressed.
 
 ## Addon lines
 
@@ -374,7 +396,8 @@ Addons tag alone and leaves chat, and the warning is there all the same. "skippe
 stay in chat ([Rules](#rules)).
 
 **Nothing leaves chat unread.** Lines of an addon share a row only when they are written the same ([Filing a row](#filing-a-row)). A line that
-differs in one name or number has a row of its own.
+differs in one name or number has a row of its own. When more lines come at once than an addon has room for on the board (`MAX_ADDON_ROWS`), those
+whose rows are gone again by the end of the batch stay in chat.
 
 **Finding it again.** A line is looked for as the window stored it, also behind a time that was put in front later, as EllesmereUI's
 chat does. Only the newest with that text goes, and none that carries a chat event. A line that is not in the window as it was
@@ -428,7 +451,8 @@ filters taken off; an addon to its lines there; a rule to the Rules tab; a sugge
 clears the green dot too.
 
 **The toast** (`modules/NotifyToast.lua`) shows for an ad the player asked for, and never for the other kinds. In combat and in an instance it waits, the latest
-five at most, and one whose ad is gone by then is passed over. The dot does not wait.
+five at most, and one whose ad is gone by then is passed over.
+The one on the screen goes at once when its player is muted or its ad is taken out. The dot does not wait.
 
 Choices the spec left open:
 
@@ -467,12 +491,20 @@ and the ticker's width long. The line is 42 high: the ad on the first line, the 
 - **Folded.** Without an ad, before the first and once `hold` is over, only the ring is there. The line is hidden at once, with no fading out, so it never takes a click meant for the
   game. While the player drags the bar by the line it stays until it is let go. In test mode it stays for as long as that is on.
 - **Joined in mid-drag.** A ticker that is dragged by itself when the two are joined is let go where it is, and that is the place it has when they are apart again.
-- **Which side.** It goes to the right, and to the left where the screen ends before it and there is more room on that side (`NS.Float.Beside`). With too little room on both it is as
+- **Which side.** It goes to the side in `float.side`, the right as it comes, and to the other where the screen ends before it and there is more room there (`NS.Float.Beside`). With too little room on both it is as
   long as the better side allows. That is worked out when the bar is placed: at a drop, a new scale, a new screen size, and when the line comes back.
 - **In combat** the line still comes and goes with the ads, at once and without a fade or a flash.
 - A click on the line opens the board on its ad, also when the board is open. Closing it is the ring's.
 
 **By itself** the ticker is one line with a funnel and a count of its own. A name takes up to 90 pixels there, and when the ad does not fit it gives way down to 50.
+
+**The ticker's ad** (`NS.AdCard`) opens beside the ticker while the mouse is on it, in the look of the ring's list: who said it, how long ago, the whole ad, its tags, and under a line what a
+click does. It takes no mouse, follows the ticker to the next ad, and goes with the mouse, a click, a drag and the ticker.
+
+**Growing up.** With `float.stack.grow` at `up` the tags stand over the head, the first beside it. The saved place is the head's top left corner either way, so a change of direction, or one tag more, leaves the head where it is.
+
+**What moves.** Each has an animation of the player's choice for an ad that is new (`Float.ANIMS`, `Float.Play`): the ring a wave, a pulse of the funnel or a blink of the rim, the ticker and a line of the stack a flash, a
+sweep or a blink, or none. Picking one plays it once. Never in combat.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker by itself it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
@@ -491,6 +523,10 @@ drops it, and `Words` asks again. A whisper is never read, so none can show.
 
 **When they show.** Not in an instance as they come, and not in combat if the player asks for that. They fade when no ad came for 30 seconds, until the next or until the mouse is on them.
 In combat nothing moves by itself: no wave and no flash. In test mode they show whatever they hide for, but not one that is off.
+
+**Never in a busy frame.** Every addon works in the frames of the login, of a loading screen and of the end of combat, so nothing is built, placed or drawn in them (performance-§13). An
+event hides what has to go and asks for one `Float.Sync` in the next frame, however many events come. The stand-up asks for it the same way, and the first login's made-up ads, which the skin
+picker shows, wait for it too. A changed setting and the menu's switches are the player's own and work at once. The stand-down cancels the one that waits.
 
 **Where they stand.** Dragged, unless locked. The place is saved for each profile as the distance from the nearest corner of the screen, so a change of scale or of the screen's
 size leaves them there, and the client keeps them on the screen.
@@ -523,8 +559,9 @@ Choices the design left open:
 LibDBIcon, and it has no switch, since the bar has one ([the deviation](ARCHITECTURE.md#documented-deviations)). `profile.broker` says what it shows, and it reads the same model as the
 floating buttons.
 
-**The title** has three views: the *count* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`) and the *tags* (`Summons 9  Portals 3`, the busiest first). After any of them come the
-alerts that have something new, each in its color. With nothing new it says `0 new`. The latest ad stays, without a number, once it was seen. With the addon off it says `off`.
+**The title** has three views: the *number of new ads* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`, the name if the player wants it) and the *new ads by tag* (`Summons 9  Portals 3`, the
+busiest first unless `broker.order` says otherwise). After any of them come the alerts that have something new, of the kinds in `broker.alerts`, each in its color. With nothing new it says `0 new`, and by tag `no new tags`. The latest ad
+stays, without a number, once it was seen. With the addon off it says `off`. A space comes before all of it, since a bar puts the title right against the picture.
 
 - **When it is written.** Only when it changes, and no sooner than a fifth of a second after the last time (`Broker.EVERY_S`), whoever asks: an ad, an alert, a setting or a skin. Every write
   makes each bar draw. Going off, coming back, and test mode coming or going are at once.
@@ -534,7 +571,7 @@ alerts that have something new, each in its color. With nothing new it says `0 n
   bars would show two. A bar that ignores `OnEnter` shows no list. It opens while the notification list is open too, where the ring's does not.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen. In the view of the latest ad it opens on the ad that the title says. Shift and a left click go to
-the next view. A right click opens a menu with the views, what the list shows and Settings. While the addon is off a click does what one on the minimap button does: the settings, or its menu.
+the next view. A right click opens a menu with every setting of the title and the list, and Settings. It stays open at a pick, so that the change can be seen on the bar, and what the picked view does not use is gray. While the addon is off a click does what one on the minimap button does: the settings, or its menu.
 
 Choices the design left open:
 
@@ -565,9 +602,14 @@ clean their own words with it, and the judge cleans the messages. The steps, in 
 2. `LFTank` becomes `lf tank`. This one reads the capitals: `LFGuild` is `lf guild`, and `lfguild` stays whole.
 3. Lower case, for accented Latin and Cyrillic letters too. Typographic marks, symbols and emoji become
    spaces, and characters of no width vanish. Any other letter is kept as written.
-4. Numbers lose their thousands commas, and `1,5k` becomes `1.5k`.
-5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`. A `k` before a rating word such
-   as `rio` or `score` is not money.
+4. Numbers lose their thousands commas. In an amount of gold the spaces and dots between thousands go too, and `1,5g` becomes `1.5g`: `20 000g` and
+   `2.500.000g` are one number. A space stays after `lvl`, `level`, `to` or `x`, when another number, a `-` or a `/` stands before it (`1,2,3 500g`, also with spaces after
+   the commas), and before a `k` (`key 10 500k`). `000` is never a number of its own, so `up to 20 000g` and `20 000k` are one all the same. What such an amount has in
+   front of it is cut off when it is the end of a level range, a key's level or one of a row: `1-60 20 000g`, `+15 100 000g` and `3v3 100 000g` cost 20,000, 100,000 and
+   100,000. `up to 1 500 000g` and `500 000-1 500 000g` keep their 1. `1.500k` keeps its dot.
+   `20 200g` for twenty things cannot be told from a price of 20,200.
+5. The price is the first amount in `g`, `gold`, `k`, `kg`, `silver` or `2g50s`, also as `2g 50s`. A `k` before a rating word such
+   as `rio`, `score` or `gs` is not money. A bare `50s` is silver only in a line that sells or buys, and not beside a word of time or level (`in 30s`, `45s cooldown`, `lvl 50s`).
 6. All other punctuation becomes a space, except a dot between two digits. So `m+` is `m` and `don't` is `don t`,
    for a rule as much as for a message.
 7. `wts`, `wtb` or `wtt` glued to the next word is split off, but `wtsell`, `wtbuy`, `wttrade` and their
@@ -616,7 +658,7 @@ Choices the contract left open:
 - A class after `lf` alone is wanted, as for a mage with water.
 - What another addon prints has no side.
 - The board shows the side in a column and in the pane at its right, as a filled chip: light words on dark green for an offer, on dark blue for a wanted ad.
-  A tag's chip has an edge and no ground, so the two are never taken for each other.
+  A tag's chip has an edge and no ground, so the two are never taken for each other. A tag name with no room ends in dots inside its chip.
 - The shipped rules now take both sides of their kind (somebody who wants a summon is under Summons too). None asks for a side.
 
 ## The script of a message
@@ -667,6 +709,9 @@ that starts with `.*` is tried once a line, so ordinary patterns stay well below
 **What a match needs.** Compiling also notes the plain text a pattern cannot match without: `\b(wts|selling)\b.*\bport` needs
 `port`, and `wts` or `selling`. `NS.Regex.MayMatch(prog, text)` answers false when some of it is missing, at a small part of the
 cost of `Find`. It never turns away a text that has a match. The text has to be in lower case, as the cleaner leaves it.
+Of a choice only one need of each way is kept, the longest, so `(want to buy|want to sell)` turns away more than `want to (buy|sell)`.
+
+**Compiled once.** `Compile` keeps what it made until memory is wanted, so a change to one rule does not compile every pattern again.
 
 The cleaned text holds no punctuation but the dot in a number, so a pattern that asks for a comma or a `+` never matches.
 
@@ -698,6 +743,8 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
   part of the word.
 - Two terms need a sign between them, so `dire maul` without quotes is an error, never a guess.
 - A phrase, and anything holding a sign, goes in quotes; `""` inside quotes is one quote. `{name}` is a list.
+- `{price}` is any price, as cleaning finds it: `5g`, `50 silver`, `2.5k` ([Cleaning a line](#cleaning-a-line)). It always means that, so a list
+  cannot be called `price`, in capitals or not. It is offered among the word lists (`NS.Rules.MeansPrice`).
 - Words to leave out may stand anywhere, and `+ -lf` means the same as `-lf`. `a / -b` is an error.
 - `=offer` or `=wanted` asks for that side. It may stand anywhere, once, and is written at the end. Without it either side matches. A word that begins with
   `=` needs quotes.
@@ -706,7 +753,7 @@ message. A missing list beside other terms only drops out. `NS.Rules.Problem(id)
 
 **The index.** Each rule that is on is filed under the words of one of its groups, the group whose words the fewest rules
 share. So fifty rules that all begin with `{selling}` are not tried on every `wts`. Regex rules have no words to file, so each is
-asked about every message, but only run when the text it needs is there. The index is built again on the first message after a change.
+asked about every message, but only run when the text it needs is there. A rule that asks for nothing but a `{price}` is tried on the messages that have one. The index is built again on the first message after a change.
 
 **The step limit.** A regex that runs into it three times in a session switches its rule off until the next login:
 `RULE_STOPPED` is sent and `NS.Rules.IsStopped(id)` holds. Nothing is saved, and changing the pattern starts afresh. Only
@@ -716,7 +763,7 @@ it, do not. The second answer of `Match` is true when a pattern was given up on 
 **Steps for one message.** All patterns together may cost 8,000 steps on one message (`NS.Rules.PATTERN_STEPS`), so that many of
 them cannot slow a busy channel. They are tried in the rules' order, and past that the rest count as no match for this message. A
 pattern cut short by this is not at fault and is not counted against its rule. The diagnostics report says how many messages it
-happened to. Word rules are never affected.
+happened to. Word rules are never affected. No shipped rule is a pattern, so nothing that is said in chat can switch one off.
 
 ## The shipped rules
 
@@ -737,9 +784,19 @@ Choices behind them:
 - **An ad missed is better than talk hidden.** Outside `wts`, `wtb` and their kind a rule needs two signs, such as `{summon}` with `{selling}`, `{calls}` (`pst`,
   `inv`, `tips`) or `{place}`, and leaves out `{talk}`: words such as `where`, `he`, `lol`, `trainer` or `i got`, which people use when they talk about a thing. Few of the
   log's lines were talk, so `tests/test_defaults.lua` holds made-up talk as well.
-- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `for sale` and the like) or `lfm` an ad is one, whatever else it says, so those
+- **An opening word is enough.** With one of the `{trade words}` (`wts`, `wtb`, `wtt`, `whisper me if you want to buy` and the like) or `lfm` an ad is one, whatever else it says, so those
   rules do not leave out `{talk}`. Goods leaves out every service, so each service has a rule for its opening words beside the one for plain words. `selling`,
   `lf` and `lfg` stand in plain talk too and count as plain words.
+- **So do `for sale`, `want to buy`, `want to sell`, `looking to buy` and `looking to sell`** (`{trade phrases}`): "do you want to buy a boost or run it ourselves".
+  Beside a word of a service they count as `selling` does, without `{talk}`. For anything else (`goods_phrases`) `want to` has to begin the message, after `hey` or
+  `anyone` at most (`{opens with}`, a list that counts only there), and no `a` or `the` may follow: "want to buy sample ore" is an ad, "looking to buy a new chair" cannot be told from talk and stays in chat.
+- **A price makes an ad of them.** "I want to buy sample ore, 5g each" and "Sample Blade for sale 20g, dont be shy" are goods although they hold words of talk
+  (`goods_priced`), unless they say that the price is only talked about (`{price talk}`: `but`, `why`, `i saw`, `need`, `keep buying`, `not sure`). Each service has a rule of the same kind: a word of the
+  service, one of the phrases and a `{price}`, in any order. So have goods with a craft's or a service's word in their name (`goods_craft_priced`, `goods_service_priced`), where
+  `selling` and `buying` count too.
+- **A word of talk may be part of a name or of an ad.** "Elixir of might", "short sword", "just dropped" and "crafted it myself" are no talk, so such a word is only left out with
+  the words beside it: `you might`, `im short`, `i dropped`, `do it myself`. At the beginning it is enough by itself (`{talk opens}`, a list that counts only there): "so many capes for sale" is talk,
+  "patterns for sale, too many to list" is an ad. A word with an apostrophe stands in these lists both ways, `didnt` and `didn t`. Every rule that leaves out `{talk}` or `{price talk}` leaves out this one too. Where a line can be read either way, it stays in chat.
 - **People ask questions about a craft.** For enchanting and crafting `tips`, `fast` and `free` alone are no sign of an ad; `tips welcome` and `pst` are.
 - **Junk blocks, so it is the most careful.** It asks for a gold phrase and for a sign of a seller (`fast delivery`, `www`), and never takes an ad with a trade
   word: punctuation is gone by then, so `linen, cheap, gold only` holds the words `cheap gold`. No such ad was in the log, and some will be missed.
@@ -747,7 +804,7 @@ Choices behind them:
 - **An ad needs no opening word.** `Ratchet summon, 5g, inv me` and `any summons to Kargath` are found by their signs.
 - **One kind is one tag.** On WoW Forever a summon, a portal, water, an enchant, a craft or a boost for sale is not under Goods as well, or Goods would
   be mostly summons. A pattern, a carry bag or a rune of portals is Goods, though it has a craft's or a service's word
-  (`{craft goods}`, `{service goods}`).
+  (`{craft goods}`, `{service goods}`). They too have a rule for the opening words and one for plain words.
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
   only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
 - **`looking for` is talk as well** ("looking for the raid entrance"). On Retail a group in those words needs somebody it asks for (`{company}`), while `lf`, `lfm` and
@@ -905,8 +962,8 @@ during the demo too.
 **Settings are settings.** What is on the settings pages, how the window stands, and `/cs` commands that change a setting are kept, during a demo as well. Turning
 learning off clears the player's own learning, not the demo's. `/cs mute` during a demo mutes in the demo, and says that it does not last.
 
-Before one world gives way to the other, what was just typed (a tag's name, a color, the search) is taken in where it belongs, and menus and open
-questions are closed (`BEFORE_TURN`). After it everything on the screen is drawn again (`AFTER_TURN`). The diagnostics report is always about the player's own.
+Before one world gives way to the other, what was just tried or typed (a tag's color, the search) is taken in where it belongs, and menus and open
+questions are closed (`BEFORE_TURN`). A tag's name that is not saved yet stays with the world it was typed in: the player's is there again after the demo, a demo's is forgotten. After it everything on the screen is drawn again (`AFTER_TURN`). The diagnostics report is always about the player's own.
 
 ## Test mode
 

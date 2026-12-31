@@ -12,7 +12,7 @@ Chat Sorter ships on Retail and WoW Forever, so **both profiles are the commit g
 each run must end with 0 failed. Long runs go through the bounded runner,
 `~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua`.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.149.0; never edited: a
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.152.0; never edited: a
 kit problem is fixed upstream and re-vendored). `tests/run.lua` loads `libs/LibKa0s/LibKa0s.xml`'s
 files and the TOC's files into one shared mocked environment (over `tests/wow_mock.lua`, a thin
 extender of the kit's base mock), runs `OnInitialize`, and declares every suite: the addon's own under
@@ -56,17 +56,18 @@ through `T.newAddon`, `T.bootAddon` or `T.enableAddon`, each over a fresh mock.
 | `test_learn` | `modules/Learn.lua`: what is counted and what is not, both kinds of suggestion, spellings, ordinary chat, the tag, the answers, the caps, the limits, no name saved, small steps |
 | `test_addon_lines` | `modules/AddonLines.lua` over `tests/chat_client.lua`, hiding on and off: which lines are never claimed, the owner, command replies, equal and stamped lines, a window opened later or again, a burst, each addon's setting, errors, the stand-down |
 | `test_board` | the Board tab: one tag at a time, the side, the numbers at the left, search, order, dimmed and blocked rows, the held list, a profile from when it had two sizes, what a click reaches, links, simulation, no draw while closed |
+| `test_side` | `modules/Side.lua` and what goes by it: offer or wanted from the opening words and phrases, a rule that asks for one side, the board's switch, sharing, lists that change |
 | `test_defaults` | what ships, for both clients in one run: made-up lines each rule must match and must not, ordinary talk no rule may touch, and nothing of one client in what both share |
 | `test_rules_tab` | the Rules tab: the squares, everything under *More*, Save only after a change, the tester's one line, sentence and text as one rule, text that cannot be read, words into a pattern, new, removed and reset rules, a lost tag, word lists, *Test* on an ad, rules for other addons (the sentence, the addons, the tester, one made from a line), a stopped rule, the export and import pages |
 | `test_tester` | `modules/Tester.lua`: which rules match and why, the rule being edited, channels, slow patterns, rules for addon lines |
 | `test_share` | `modules/Share.lua`: the round trip, what is found again, what is shown first, strings that are broken or hold something else, the chat settings, rules for addon lines |
-| `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names and colors, other addons, the languages, drawing by itself; the Muted tab |
+| `test_tags_tab` | the Tags tab: settings per profile, removing a tag that rules and ads use, order, names (saved, refused and not saved yet) and colors, other addons, the languages, drawing by itself; the Muted tab |
 | `test_suggest` | the suggestions page: its line on the Rules tab, a card, its four answers, *Edit first* saving nothing, a new tag, the never list, the empty page, holding still under the mouse |
 | `test_notify` | the notifications: each kind's count, seen, switched off, the half hour, what looks like an error, rule alerts, the dots, the list and where its lines lead, the toast's wait, the broker, off and on, no library |
-| `test_float` | the floating buttons: which show and when, what counts as new and when it is seen, one draw for a burst, no timer and no frame while off, the ring, the ticker and the stack, the dots and the list a click on one opens, the menu, dragging and the saved place, whole pixels, contrast in every skin, test mode |
+| `test_float` | the floating buttons: which show and when, nothing in the login's own frame, what counts as new and when it is seen, one draw for a burst, no timer and no frame while off, the ring, the ticker and the stack, the dots and the list a click on one opens, the menu, dragging and the saved place, whole pixels, contrast in every skin, test mode |
 | `test_fresh_list` | the list on the ring: its chips and ads, what a click on each opens, the way of the mouse to it and when it closes, an ad that goes while it is open, how many ads, where it opens, the stand-down |
-| `test_broker` | the broker: its object beside the launcher, each view of the title, letters and codes, the alerts, when it is written, its clicks, menu and list, off and on, no library, test mode, a profile and a skin |
-| `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
+| `test_broker` | the broker: its object beside the launcher, each view of the title, its gap, letters and codes, the alerts, when it is written, its clicks, menu and list, off and on, no library, test mode, a profile and a skin |
+| `test_settings` | the settings of the feature pages and the Ads tab: each one changes something, whose it is, the limits, the channels by name and the plain box that adds one, who is never hidden, Defaults, a profile switch and reset, and `/cs pause`, `learn`, `mute` and `try` |
 | `test_first_run` | the first-run message: once, its two buttons, closing it, its waits, no library |
 | `test_demo` | test mode and the simulator beside the player's own board: nothing saved, real chat goes on, nobody made up is acted on, the scenario through the real path |
 | `test_surface_parity` | every degradation stub against the live surface (testing-§8) |

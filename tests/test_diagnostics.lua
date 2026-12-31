@@ -33,6 +33,38 @@ test("diagnostics: the report carries this addon's sections and raises in none",
     assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)
 end)
 
+test("diagnostics: docs/debug.md lists every section, in the report's order", function()
+    -- red under: a section added to modules/Diagnostics.lua and not to the page, as chat menu and floating buttons were
+    local f = assert(io.open("docs/debug.md", "rb"))
+    local page = f:read("*a"):match("The sections, in order:(.-)\n[^%- \r\n]")
+    f:close()
+    local said, written = {}, {}
+    for name in page:gmatch("\n%- %*%*([^*]+)%*%*") do said[#said + 1] = name end
+    for i, section in ipairs(NS.Diagnostics.Sections()) do written[i] = section[1] end
+    assertEqual(table.concat(said, ", "), table.concat(written, ", "))
+end)
+
+test("diagnostics: the window's opening, a tab and the fold are timed, and the report says how long they took", function()
+    -- red under: an open or a switch with no timer, a timer that is never done, or one for a tab nobody sees
+    local iNS = T.enableAddon()
+    local function timed()
+        local out = {}
+        for i, one in ipairs(iNS.DebugLog:Timings()) do out[i] = one.label .. "=" .. one.count end
+        return table.concat(out, " ")
+    end
+    iNS.Tabs.Select("rules")
+    assertEqual(timed(), "", "the window is closed")
+    iNS.Window.Show()
+    iNS.Window.Show()
+    iNS.Tabs.Select("tags")
+    iNS.Window.ToggleFold()
+    iNS.Tabs.Select("board")
+    iNS.Window.ToggleFold()
+    assertEqual(timed(), "fold=2 tab tags=1 window=1")
+    local text = flat(iNS.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("TIMING window: 1x", 1, true) ~= nil, text)
+end)
+
 test("diagnostics: stood down, the state section says so and reads nothing else", function()
     NS.SetByPath("enabled", false)
     local text = flat(NS.DebugLog:BuildDiagnostics())

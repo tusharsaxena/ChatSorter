@@ -145,10 +145,12 @@ NS.World.Hold(function(to)
     return was
 end)
 
-local batch                      -- the lines at hand: { lines, next, times, verdicts, wants, rows, seen, errors, taken, out }
+-- The lines at hand: { lines, next, times, verdicts, hides, rows, seen, errors, out }. `hides` is what is to be taken out, a list of
+-- { line, row }, and `out` how many hidden lines each row had.
+local batch
 
 local function newBatch(lines)
-    return { lines = lines, next = 1, times = {}, verdicts = {}, wants = {}, rows = {}, seen = {}, errors = {}, taken = 0, out = {} }
+    return { lines = lines, next = 1, times = {}, verdicts = {}, hides = {}, rows = {}, seen = {}, errors = {}, out = {} }
 end
 
 local function addVerdict(b, verdict)
@@ -159,10 +161,7 @@ local function addVerdict(b, verdict)
         b.rows[#b.rows + 1] = verdict.row
     end
     b.errors[verdict.row] = NS.Notify.LooksLikeError(msg.raw) or nil     -- the row shows this line now
-    if verdict.hidden then
-        b.taken = b.taken + 1
-        b.out[verdict.row] = (b.out[verdict.row] or 0) + 1
-    end
+    if verdict.hidden then b.out[verdict.row] = (b.out[verdict.row] or 0) + 1 end
 end
 
 -- The same line in several windows is one line: the second time it comes in one window is another.
@@ -178,15 +177,39 @@ local function settle(b, line)
         if b.verdicts[key] then addVerdict(b, b.verdicts[key]) end
     end
     if not (b.verdicts[key] and b.verdicts[key].hidden and line.stored) then return end
-    local wants = b.wants[line.frame] or {}
-    b.wants[line.frame] = wants
-    wants[line.stored] = (wants[line.stored] or 0) + 1
+    b.hides[#b.hides + 1] = { line = line, row = b.verdicts[key].row }
+end
+
+-- A long burst pushes its own first rows off the board (NS.Store.MAX_ADDON_ROWS). Their lines stay in chat, or they could be
+-- read nowhere, and nobody is told of the rows.
+local function forgetLostRows(b)
+    local rows = {}
+    for _, id in ipairs(b.rows) do
+        if NS.Store.Get(id) then rows[#rows + 1] = id else b.out[id], b.errors[id] = nil, nil end
+    end
+    b.rows = rows
+end
+
+-- What goes from each window: window -> the line as it is stored -> how many of it.
+local function wantsOf(b)
+    local all = {}
+    for _, hide in ipairs(b.hides) do
+        if b.out[hide.row] then
+            local wants = all[hide.line.frame] or {}
+            all[hide.line.frame] = wants
+            wants[hide.line.stored] = (wants[hide.line.stored] or 0) + 1
+        end
+    end
+    return all
 end
 
 local function finish(b)
-    for frame, wants in pairs(b.wants) do guarded(Compat.RemoveNewestLines, frame, wants) end
-    counts.taken = counts.taken + b.taken
-    if #b.rows > 0 then NS.bus:SendMessage(NS.MSG.ADDON_LINES, { taken = b.taken, rows = b.rows, lines = b.out, errors = b.errors }) end
+    forgetLostRows(b)
+    for frame, wants in pairs(wantsOf(b)) do guarded(Compat.RemoveNewestLines, frame, wants) end
+    local taken = 0
+    for _, n in pairs(b.out) do taken = taken + n end
+    counts.taken = counts.taken + taken
+    if #b.rows > 0 then NS.bus:SendMessage(NS.MSG.ADDON_LINES, { taken = taken, rows = b.rows, lines = b.out, errors = b.errors }) end
 end
 
 local function clock() return debugprofilestop and debugprofilestop() or 0 end

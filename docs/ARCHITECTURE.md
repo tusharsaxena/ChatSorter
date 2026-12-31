@@ -14,10 +14,10 @@ them on its Board tab, one tag at a time or all of them, offers apart from wante
 rule. What other addons print has rules of its own, and its errors stay in chat. The Rules tab changes the rules and the word lists, tries them on a message, and
 gives them away or takes them over as a string. The Tags tab says what chat does with each tag's ads and with each other addon, and the
 Muted tab holds the players who are muted. A right-click on a name in chat has *Filter*, which starts a rule from the message, and *Mute*. Up to four dots on the minimap button say what is new, and a floating bar and a broker
-say which ads are, with one list to click. An in-game check, `/cs probe`, measures how each client treats
-chat before the code that depends on it is written.
+say which ads are, with one list to click. An in-game check, `/cs probe`, showed how each client treats
+chat before the code that depends on it was switched on, and can be run again.
 
-It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.149.0, vendored
+It is an Ace3 addon (AceAddon, AceDB, AceConsole, AceEvent, AceTimer) on LibKa0s v1.152.0, vendored
 into `libs/LibKa0s/`, each major reached through a `core/*Setup.lua` descriptor with a degradation stub
 (library-stack-§7). One codebase and one TOC serve both clients (`## Interface: 120107, 16001`); every
 client difference goes through the compat family (clients-§3, [compat-layer.md](compat-layer.md)).
@@ -44,12 +44,12 @@ State that one module writes (architecture-§5). A settings row over one of thes
 
 | Path | Owner | Written by |
 |---|---|---|
-| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize), `W.ResetPosition` |
+| `window.point` | `modules/Window.lua` | `savePoint` (a title-bar drag, a resize, also one the window is hidden in the middle of), `W.ResetPosition` |
 | `window.size` | `modules/Window.lua` | `saveSize` (a resize) |
 | `window.minimized` | `modules/Window.lua` | the fold (the title bar's minimize mark) |
 | `float.ring.point`, `float.ticker.point`, `float.stack.point` | `modules/Float.lua` | `save` (a drag), `Float.ResetPosition` (the Reset position button on each one's tab, `/cs float reset`) |
 | `global.probe` | `modules/Probe.lua` | `/cs probe` and its steps; no reset touches it |
-| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`; no profile reset touches it |
+| `global.content` | `modules/Rules.lua` | `Rules.Save`, `Rules.Move`, `Rules.Remove`, `Rules.Reset`, and `Rules.Together` for an import; no profile reset touches it |
 | `profile.paused` | `modules/Listen.lua` | `Listen.SetPaused` (the Pause hiding row, `/cs pause`, the first-run message) |
 | `profile.watch["#name"]` | `modules/Listen.lua` | `Listen.SetChannels` (the `watch.channels` row) |
 | `global.welcomed` | `modules/FirstRun.lua` | an answer to the first-run message; no reset touches it |
@@ -71,10 +71,10 @@ Six messages. `NS.MSG` is strict, so a misspelled constant raises.
   off. The Rules tab subscribes and draws later, and the notifications raise a warning.
 - `NS.MSG.ROWS_CHANGED` = `Ka0s_ChatSorter_RowsChanged`, sent by `modules/Store.lua` with a row's id, or nil for more than one, when
   what the board shows changed. After a message a second value says whether its row is new (`true`) or was there (`false`). It may come many times a second and from inside chat code, so a subscriber draws later. The
-  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player. `modules/Fresh.lua` counts what is new by it
+  board subscribes ([data-flow.md](data-flow.md#the-board)), and the notifications, which look at nil only, to drop the ads of a muted player and to take the message on the screen down. `modules/Fresh.lua` counts what is new by it
   ([data-flow.md](data-flow.md#the-floating-buttons)).
 - `NS.MSG.TAGS_CHANGED` = `Ka0s_ChatSorter_TagsChanged`, sent with a tag's id by `modules/Rules.lua` when the tag was made, saved, removed or put back, and by
-  `modules/Judge.lua` when it got another chat setting. An import sends one for each, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
+  `modules/Judge.lua` when it got another chat setting. An import sends one without an id for all its tags, and one for each chat setting, so a subscriber draws later. `modules/Fresh.lua` subscribes, to count and draw anew.
 - `NS.MSG.SUGGESTIONS_CHANGED` = `Ka0s_ChatSorter_SuggestionsChanged`, sent by `modules/Learn.lua` with a new suggestion's id, or nil for any other
   change to the open ones. The Rules tab subscribes and draws later. The notifications raise one for an id, and for nil drop those that are answered.
 - `NS.MSG.ADDON_LINES` = `Ka0s_ChatSorter_AddonLines`, sent by `modules/AddonLines.lua` once for each batch of lines other addons printed, with
@@ -90,7 +90,7 @@ works: [slash-dispatch.md](slash-dispatch.md).
 ## Event Subscriptions
 
 `PLAYER_REGEN_DISABLED`, through `NS.FEATURE_EVENTS`: combat ends test mode and a running simulation. The same list has `PLAYER_REGEN_ENABLED`,
-`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels. `GLOBAL_MOUSE_DOWN` is heard only while the
+`PLAYER_ENTERING_WORLD` and `ZONE_CHANGED_NEW_AREA`, which with it say whether toasts and the first-run message wait and when the floating buttons show; these also hear `UI_SCALE_CHANGED` and `DISPLAY_SIZE_CHANGED`, to stand on whole pixels, and show or draw in the frame after the event. `GLOBAL_MOUSE_DOWN` is heard only while the
 notification list is open. The `CHAT_MSG_` events of the
 chat that is watched, each with its filter, through `NS.Listen.Sync`: by default `CHAT_MSG_CHANNEL`, `CHAT_MSG_SAY` and `CHAT_MSG_YELL`
 ([data-flow.md](data-flow.md#listening)). The stand-down drops them all
@@ -245,7 +245,7 @@ and the plan of the first build are kept outside the repo, in the collection's p
 | standalone-windows (a display is moved in the addon's unlocked state, with its handle and strip) | The floating ring, ticker and tag stack are dragged as they are, each with a lock of its own (`float.<which>.lock`), and General's Lock frame is about the window alone (`modules/Float.lua`) | The approved design has them picked up like the minimap button and a lock for each. A handle on a 56 pixel button would cover it | 2026-12-30 (builder's call; the owner has the design and has used the buttons) | A player drags one by mistake, or the owner wants one lock for everything |
 | options-ui-§15 (General visibility among the Master controls) | The row is left out (`settings/General.lua`) | The window opens only when the player asks. The floating ring, ticker and tag stack, which show by themselves, each have an On switch and *Hide in combat* and *Hide in an instance* of their own, and one choice for all three would say the same thing twice | 2026-12-31 (builder's call) | A second display that shows by itself |
 | savedvariables-§6 (history kept 90 days) | An ad stays one hour after it was last seen, and the player may choose up to seven days, or this session only (`global.keep`) | The owner's ruling of 2026-12-31: 1 hour by default, before that 1 day. An ad is out of date within hours | 2026-12-31 | Players ask to look further back |
-| performance-§9 (offline times are printed, never judged) | Fourteen rows of `tests/perf.lua` that time one message fail the run when they are over ([performance.md](performance.md#what-one-message-costs)) | Judging runs for every line of a busy channel, and the time it may take is in the approved spec (§4). The file is outside the green gate, and each limit is taken times the kit's machine factor | 2026-12-31 (builder's call) | A row is over on a machine that is only slow |
+| performance-§9 (offline times are printed, never judged) | Fourteen rows of `tests/perf.lua` that time one message fail the run when they are over ([performance.md](performance.md#what-one-message-costs)) | Judging runs for every line of a busy channel, and the time it may take is in the approved spec (§4). The file is outside the green gate, and each limit is taken times the kit's machine factor. The trigger came true for `learn_busy_longest` on 2026-12-31, which is now held to its bytes and calls, with its time printed | 2026-12-31 (builder's call) | A row is over on a machine that is only slow |
 
 ### Files over the 1500-line cap
 

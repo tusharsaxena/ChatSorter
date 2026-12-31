@@ -100,24 +100,35 @@ local function takeOver(p)
     Tab.Repaint()
 end
 
+local function unsavedIn(list)
+    local n = 0
+    for _, step in ipairs(list) do if step.unsaved then n = n + 1 end end
+    return n
+end
+
+-- What the plan comes to, with what it leaves out.
+local function planWords(plan)
+    local text = #steps > 0 and L["This will change:"] or plan.price and L["You have the rest of this already."] or L["You have all of this already."]
+    if plan.price then text = text .. " " .. L["The list price is left out: {price} always means any price."] end
+    if plan.others > 0 then text = text .. " " .. L["Left out, because this client does not have them: %d rules."]:format(plan.others) end
+    return text
+end
+
 -- What stands over the list of changes, and its color.
-local function headline(others)
+local function headline(plan)
     if done then return done, "sem.good" end
     if problem then return problem, "sem.bad" end
-    if not data then return "", "muted" end
-    local text = #steps == 0 and L["You have all of this already."] or L["This will change:"]
-    if others > 0 then text = text .. " " .. L["Left out, because this client does not have them: %d rules."]:format(others) end
-    return text, "body"
+    if not plan then return "", "muted" end
+    local text = planWords(plan)
+    local unsaved = unsavedIn(steps)
+    if unsaved == 0 then return text, "body" end
+    return text .. " " .. L["You have unsaved changes to %d of these, and they are lost."]:format(unsaved), "sem.warn"
 end
 
 local function paintImport(p)
-    local others = 0
-    steps = {}
-    if data then
-        local plan = NS.Share.Plan(data, takeChat)
-        steps, others = plan.steps, plan.others
-    end
-    local text, color = headline(others)
+    local plan = data and NS.Share.Plan(data, takeChat) or nil
+    steps = plan and plan.steps or {}
+    local text, color = headline(plan)
     p.head:SetText(text)
     NS.Skin.Text(p.head, color)
     p.chat:SetShown(data ~= nil and data.chat ~= nil)

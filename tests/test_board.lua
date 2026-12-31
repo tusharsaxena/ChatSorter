@@ -183,6 +183,24 @@ test("board_side_filter_and_counts", function()
     assertEqual(on() .. " " .. rail(view), "both [All 4], Ware 3, Gem 1, Spam 1")
 end)
 
+test("board: a tag's chip is never wider than its place", function()
+    local iNS, file = fresh()
+    file("Mocka", "wts sword", 40)
+    local view = open(iNS)
+    local strip = view.list.rows[1].tags
+    local chip, wide, text = strip.shown[1], nil, nil
+    rawset(chip, "SetWidth", function(_, w) wide = w end)
+    rawset(chip, "GetWidth", function() return wide end)
+    rawset(chip.text, "SetWidth", function(_, w) text = w end)
+    rawset(chip.text, "GetUnboundedStringWidth", function() return 60 end)
+    strip:SetTags({ "ware" }, 172)
+    assertEqual(wide .. " " .. tostring(text), "72 0", "as wide as its name")
+    rawset(chip.text, "GetUnboundedStringWidth", function() return 180 end)
+    -- red under: the first tag shown whole however long its name is
+    strip:SetTags({ "ware" }, 172)
+    assertEqual(wide .. " " .. text, "172 160", "and the name ends in dots inside it")
+end)
+
 test("board_count_column_plain", function()
     local iNS, file = fresh()
     for i = 3, 1, -1 do file("Mocka", "wts one", i) end
@@ -413,6 +431,33 @@ test("board_change_tags_sticks_to_repeats", function()
     assertEqual(view.detail.chips.shown[1].text:GetText(), "Gem")
     -- the tags of a row are the board's own: no rule was touched
     assertEqual(next(iNS.db.global.content.rules), nil)
+end)
+
+test("board: the message box is as high as its text from the first look on", function()
+    local iNS, file = fresh()
+    local row = file("Mocka", "wts sample " .. ("sword "):rep(30), 5)
+    local view = open(iNS)
+    local d, known, high = view.detail, false, 0
+    rawset(d.message, "SetWidth", function() known = true end)
+    -- as the client has it: one line while the width is not known, and the pane's height later than its text
+    rawset(d.message, "GetStringHeight", function(self) return self.__wide and 84 or 12 end)
+    rawset(d.message, "SetHeight", function(_, h) d.__text = h end)
+    rawset(d.box, "SetHeight", function(_, h) high = h end)
+    rawset(d, "GetHeight", function() return 0 end)
+    assertFalse(known, "the width is set once, when it is built")
+    d.message.__wide = d.message:GetWidth() > 0
+    iNS.Board.Select(row.id)
+    assertEqual(high, 84 + 16, "all of it while the pane's own height is not known")
+    -- red under: a font that comes a frame late
+    rawset(d.message, "GetStringHeight", function() return 98 end)
+    local again = d.box:GetScript("OnUpdate")
+    assertTrue(again ~= nil)
+    again(d.box)
+    assertEqual(high, 98 + 16)
+    assertEqual(d.box:GetScript("OnUpdate"), nil, "once")
+    rawset(d, "GetHeight", function() return 290 end)
+    d:GetScript("OnSizeChanged")(d)
+    assertEqual(high, 82, "no more than there is room for")
 end)
 
 test("board: a link in the message shows its tooltip and does what it does in chat", function()

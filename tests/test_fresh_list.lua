@@ -33,6 +33,7 @@ local function fresh()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
     iNS.addon:OnEnable()
+    iNS.Float.Sync()      -- what the frame after the login does
     function w.say(text, sender)
         w.line = w.line + 1
         m.__fire("CHAT_MSG_CHANNEL", text, (sender or "Mocka") .. "-Samplerealm", "", "2. Trade - Sampletown", "", "", 2, 2,
@@ -345,6 +346,7 @@ test("list: closed by the stand-down, and no timer is left", function()
     assertFalse(iNS.FreshList.IsOpen(w.ring))
     -- and with what it hangs on
     iNS.SetByPath("enabled", true)
+    w.tick()
     enter(w.ring)
     assertTrue(iNS.FreshList.IsOpen(w.ring))
     set(iNS, "ring.on", false)

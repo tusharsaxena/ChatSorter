@@ -391,18 +391,29 @@ test("demo: the tab that was open is back, and a tag's name that is half typed s
     iNS.Tabs.Open("tags")
     iNS.TagsTab.Open("goods")
     local edit = iNS.Window.Frame().panes.tags.edit
-    edit.name.value = "Mine"                  -- typed, and not entered yet
+    local W = m.LibStub("LibKa0s-Widgets-1.0")
+    local held = "Goods"                      -- the kit's edit box holds no text
+    rawset(edit.name, "GetText", function() return held end)
+    rawset(edit.name, "SetText", function(_, text) held = text end)
+    local function typeIn(text)
+        edit.name:SetText(text)
+        edit.name:GetScript("OnTextChanged")(edit.name, true)
+    end
+    typeIn("Mine")                            -- and not saved yet
     iNS.ToggleTestMode()
     assertEqual(iNS.Tabs.Active(), "board")
-    assertEqual(iNS.db.global.content.tags.goods.name, "Mine", "taken for the tag it was typed for")
+    assertEqual(iNS.db.global.content.tags.goods, nil, "nobody saved it")
     iNS.Tabs.Select("tags")
     iNS.TagsTab.Open("goods")
+    -- red under: an unsaved name kept by the tag's id alone
+    assertEqual(edit.name:GetText(), "Goods")
     edit.color:GetScript("OnClick")(edit.color)
-    edit.name.value = "Not mine"
+    typeIn("Not mine")
     iNS.ToggleTestMode()
     assertEqual(iNS.Tabs.Active(), "tags")
     assertEqual(iNS.TagsTab.OpenId(), "goods")
-    assertEqual(edit.name.value, "Mine")
+    assertEqual(edit.name:GetText() .. " " .. W.SaveBoxState(edit.name), "Mine unsaved")
+    edit.name:GetScript("OnEnterPressed")(edit.name)
     picked.swatchFunc()      -- the picker is still open
     m.__fireTimers()
     assertEqual(dump(iNS.db.global.content.tags.goods), "{name=Mine}")

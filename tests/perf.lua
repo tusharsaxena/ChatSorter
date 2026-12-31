@@ -28,6 +28,7 @@ mocks.ChatFrameUtil = { AddMessageEventFilter = function(_, fn) chatFilter = fn 
 NS.addon:OnInitialize()
 NS.db.profile.skin.pickerSeen = true
 NS.addon:OnEnable()
+NS.Float.Sync()      -- the frame after the login, which is floatFirstBuild below
 -- the quiet moment some seconds after the login has come: the rules' index is built (modules/Listen.lua)
 local idle = mocks.LibStub("LibKa0s-Stepper-1.0")
 idle.__idleFrame:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
@@ -51,21 +52,33 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- measured every row again and brought down the ones that had room left over. The floating ring and ticker (CS-FLOAT) are on as they
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
--- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
--- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
--- for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what addons print (CS-R1). That page
--- also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The Rules tab's first opening
--- grew by *Look at* and the strip of addons (CS-R2). A figure that has to grow moves its row in the same commit, and the commit says why.
+-- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The floating buttons are built in the
+-- frame after the login since CSR-FIX CS-B03, which has a row. CS-B12 times the window's opening, a tab and the fold for the debug
+-- console, a table and three reads of the clock and the heap each time, which moved windowReopen, windowFold, mutedTabOpen and, by its
+-- new section, reportDiagnostics. CS-B02 moved four when the fixes of that day were joined: tagsTabOpen and tagsTabDraw2000 for the save box a tag's
+-- name has since CSB-02, with its edge, button and mark, and shareApply200 and floatFirstBuild for the larger set of shipped rules (G-001), which the one
+-- builds into the index and the other is the first to read. CSR-VFY wrote those of them that were patterns in words, which name whole lists, and added two rules, a list and
+-- words of talk: testModeToggle, rulesRebuild200, chatMenuFilter200, shareApply200 and floatFirstBuild. Its second
+-- round made a phrase one table for all rules that have it, and brought six rows down: testModeToggle, rulesRebuild200, rulesTabOpen, chatMenuOpen,
+-- chatMenuFilter200 and shareApply200. rulesTabOpen asks the client for a little more, since the rule it opens leaves out one list more.
+-- The merge with the languages, the joined bar, the broker and the addon rules adds what those rows had grown by there: the Tags tab opens with a
+-- third button for its Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the
+-- Floating buttons page, which has a box for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what
+-- addons print (CS-R1). That page also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The
+-- Rules tab's first opening grew by *Look at* and the strip of addons (CS-R2).
+-- CS-T1 gave the page's tabs their new settings: an animation for each button, the growth direction, the ticker's side, and on the broker's the name, a
+-- switch for each kind of alert, the width and the order. settingsFloatTabs draws them.
+-- A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
-B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 3500, api = 2 } })
+B:transition("windowReopen", function() NS.Window.Hide() NS.Window.Show() end, { iters = 50, ceilings = { bytes = 4800, api = 5 } })
 B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilings = { bytes = 3100, api = 2 } })
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 943000, api = 131 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 85300, api = 6 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 949500, api = 137 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
 -- Floating buttons with a box for each tag. Each page's first opening, then a click on each of its tabs.
@@ -90,7 +103,7 @@ local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
 B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 514800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
-B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 424700, api = 2 } })
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 447100, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.
@@ -104,7 +117,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 2265000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2383200, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -133,7 +146,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1711500, api = 605 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1726700, api = 637 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -166,12 +179,12 @@ end
 local menuRoot = { CreateDivider = function() end, CreateTitle = function() end,
     CreateButton = function(_, text, press) if text == NS.L["Filter"] then pressFilter = press end end }
 local menuContext = { chatTarget = "Mockab" .. surname, chatType = "CHANNEL", lineID = tostring(heardLast) }
-B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 456500, api = 0 } })
+B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 410200, api = 0 } })
 assert(pressFilter, "chatMenuOpen has no Filter")
 B:transition("chatMenuFilter200", function()
     pressFilter()
     NS.RulesTab.Undo()
-end, { iters = 20, ceilings = { bytes = 763200, api = 33 } })
+end, { iters = 20, ceilings = { bytes = 705500, api = 33 } })
 -- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
 local tenFound, realFound = {}, NS.Learn.Suggestions
 for i = 1, NS.Learn.MAX_OPEN do
@@ -188,14 +201,21 @@ NS.Learn.Suggestions = realFound
 NS.RulesTab.SetPage("suggest")
 local shared
 B:frame("shareExport200", function() shared = NS.Share.Export(true) end, { iters = 5, ceilings = { bytes = 1402600, api = 0 } })
-B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1741000, api = 0 } })
+B:frame("shareImport200", function() NS.Share.Plan(NS.Share.Read(shared), true) end, { iters = 5, ceilings = { bytes = 1835500, api = 0 } })
+-- What taking such a string over comes to: 200 rules saved as one change, and the index built after it.
+B:frame("shareApply200", function()
+    NS.Rules.Together(function(all)
+        for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
+    end)
+    NS.Rules.Match(quiet)
+end, { iters = 5, ceilings = { bytes = 3033900, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
-B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 534900, api = 160 } })
+B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 588200, api = 184 } })
 local tagList = NS.Window.Frame().panes.tags.tags
 tagList.frame:__setGeom(640, 450)
 tagList:Resize()
-B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 16500, api = 0 } })
+B:frame("tagsTabDraw2000", function() NS.TagsTab.Repaint() end, { iters = 20, ceilings = { bytes = 16800, api = 0 } })
 B:frame("tagsTabMove2000", function()
     turn = turn + 1
     NS.Rules.Move("junk", turn % 2 * 2 - 1)
@@ -203,13 +223,13 @@ B:frame("tagsTabMove2000", function()
 end, { iters = 20, ceilings = { bytes = 175800, api = 17 } })
 assert(tagList:Stats().built > 8, "tagsTabDraw2000 does not draw the rows it is there for")
 for i = 1, 200 do NS.Store.Mute("Mocknoise" .. i) end
-B:frame("mutedTabOpen", function() NS.Tabs.Select("muted") end, { iters = 1, ceilings = { bytes = 273700, api = 69 } })
+B:frame("mutedTabOpen", function() NS.Tabs.Select("muted") end, { iters = 1, ceilings = { bytes = 275500, api = 72 } })
 local muteList = NS.Window.Frame().panes.muted.list
 muteList.frame:__setGeom(640, 450)
 muteList:Resize()
 B:frame("mutedTabDraw200", function() NS.MutedTab.Repaint() end, { iters = 20, ceilings = { bytes = 51100, api = 0 } })
 for i = 1, 200 do NS.Store.Unmute("Mocknoise" .. i) end
-B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 23300, api = 3 } })
+B:transition("windowFold", function() NS.Window.ToggleFold() end, { iters = 50, ceilings = { bytes = 24700, api = 6 } })
 NS.Window.Hide()
 -- The notification list with as many of three kinds as are held: its first opening, and what one more costs while it is open.
 for i, row in ipairs(NS.Store.Query()) do
@@ -230,6 +250,7 @@ NS.Notify.Clear()
 NS.SetByPath("float.stack.on", true)
 local prune = NS.Store.Prune
 NS.Store.Prune = function() end      -- the timers run too, and by the machine's clock every ad here is old
+for _ = 1, 40 do mocks.__fireTimers() end      -- the library's fonts, which load in steps after the login, are done
 local burst = {}
 for i, row in ipairs(NS.Store.Query()) do
     if i > 40 then break end
@@ -238,7 +259,7 @@ end
 B:frame("floatBurst40", function()
     for i = 1, #burst do NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, burst[i], true) end
     mocks.__fireTimers()
-end, { iters = 20, ceilings = { bytes = 12300, api = 22 } })
+end, { iters = 20, ceilings = { bytes = 9900, api = 17 } })
 assert(NS.Fresh.Count() >= 40 and NS.Float.Frame("stack").lines[1]:IsShown(), "floatBurst40 does not draw what it is there for")
 NS.Store.Prune = prune
 NS.SetByPath("float.stack.on", false)
@@ -246,14 +267,39 @@ NS.Fresh.Seen()
 local budgetsOver = B:finish(true)
 print("")
 
+-- An addon of its own in client `m`, logged in. `before(ns)` runs between the two callbacks.
+local function login(m, before)
+    local ns = {}
+    _G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
+    Loader.loadAll(Loader.libKa0sFiles(), ns, m)
+    Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), ns, m)
+    ns.addon:OnInitialize()
+    ns.db.profile.skin.pickerSeen = true
+    if before then before(ns) end
+    ns.addon:OnEnable()
+    return ns
+end
+
+-- What the frame after the login does (modules/Float.lua): the ring, the ticker and the tag stack built and drawn. The login's own
+-- frame, a loading screen's and the end of combat's do none of it.
+local fm = buildMocks()
+local fNS = login(fm, function(ns) ns.db.profile.float.stack.on, ns.db.profile.float.join = true, false end)      -- joined, the ticker waits for an ad
+assert(fNS.Float.Frame("ring") == nil, "the login's own frame builds the floating buttons")
+local FB = PB.new{ counters = { api = PB.countCalls(fm).count } }
+FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 415000, api = 122 } })
+for _, key in ipairs(fNS.Float.KEYS) do assert(fNS.Float.IsShown(key), "floatFirstBuild does not build the " .. key) end
+budgetsOver = budgetsOver + FB:finish(true)
+
 -- api/iter: calls of the client's global functions (and C_* members) per iteration, through the
 -- budget checks' own counter (PB.countCalls, still wrapping the mock). Frame methods are not counted.
-local function measure(name, iters, fn)
+local function measure(name, iters, fn, steady)
     collectgarbage("collect")
+    if steady then collectgarbage("stop") end      -- the collector's pace is not in the bytes
     local kb0, t0, c0 = collectgarbage("count"), os.clock(), api.count()
     for _ = 1, iters do fn() end
     local ms = (os.clock() - t0) * 1000 / iters
     local bytes = math.max(0, (collectgarbage("count") - kb0) * 1024 / iters)
+    if steady then collectgarbage("restart") end
     return { name = name, iters = iters, ms = ms, api = (api.count() - c0) / iters, bytes = bytes }
 end
 
@@ -269,6 +315,12 @@ for i = 1, 200 do MIX[i] = (("wts herb%d gem%d city%d "):rep(12)):gsub("%%d", fu
 local function judged(name, iters, limit, fn)
     local row = measure(name, iters, fn)
     row.limit = limit * PB.FACTOR
+    return row
+end
+-- Held to what it allocates and how often it calls the client, which are the same on every machine. Its time is printed alone.
+local function counted(name, iters, ceilings, fn)
+    local row = measure(name, iters, fn, true)
+    row.ceilings = ceilings
     return row
 end
 local RUNAWAY, REPEATED = NS.Regex.Compile("(a+)+b"), ("a"):rep(40)
@@ -323,7 +375,9 @@ rows[#rows + 1] = judged("judge_200_regex_worst", 500, 1, function() say("Mockne
 assert(NS.Rules.Crowded() > 0, "judge_200_regex_worst does not reach the limit it is there for")
 
 -- LEARNING, held to its own budget: 0.1 ms to count a message, with as many messages and phrases held as there may be. The
--- traffic is a busy channel's: 60 different ads of 37 players, a third of the lines ordinary talk, all with new words.
+-- traffic is a busy channel's: 60 different ads of 37 players, a third of the lines ordinary talk, all with new words. The longest line
+-- there may be, from a new sender each time, takes about that long by itself, so a busy machine alone put it over (CS-B08): it is held to its
+-- counts, 5706.5 bytes and one call on both clients, plus about 2% for the bytes.
 local words = {}
 for i = 1, 3000 do words[i] = ("%s%s%s"):format(string.char(97 + i % 26, 97 + math.floor(i / 26) % 26), string.char(97 + math.floor(i / 676)), i % 3 == 0 and "er" or "o") end
 local dice = 1
@@ -347,7 +401,7 @@ local status = NS.Learn.Status()
 assert(#NS.Rules.Match(NS.Clean.Text(learnMsg.raw)) == 0, "learn_busy_channel has ads a rule matches")
 assert(status.held == NS.Learn.MAX_HELD and status.phrases == NS.Learn.MAX_PHRASES, ("learn_busy_channel is not full: %d %d"):format(status.held, status.phrases))
 local seen = 20000
-rows[#rows + 1] = judged("learn_busy_longest", 500, 0.1, function()
+rows[#rows + 1] = counted("learn_busy_longest", 500, { bytes = 5900, api = 1 }, function()
     seen = seen + 1
     learnMsg.sender, learnMsg.guid, learnMsg.raw = "Mocknew" .. seen, "Player-1-" .. seen, MANY .. seen
     NS.Learn.See(learnMsg, NS.Clean.Text(learnMsg.raw, cleaned))
@@ -362,14 +416,9 @@ SB:stepped("learn_search_step", function() return NS.Learn.Step(NS.Learn.STEP_MS
 -- OTHER ADDONS' LINES: one noted by the hook, and a hundred different ones, then a thousand, asked of the rules, filed and taken
 -- out at once, in steps of STEP_MS. Each step may run past that by one line and the last one also empties the window.
 local LineChat = dofile("tests/chat_client.lua")
-local am, aNS = buildMocks(), {}
+local am = buildMocks()
 LineChat.install(am)
-_G.ChatSorterDB, _G.ChatSorterPerfDB = nil, nil
-Loader.loadAll(Loader.libKa0sFiles(), aNS, am)
-Loader.loadAll(Loader.tocFiles("ChatSorter.toc"), aNS, am)
-aNS.addon:OnInitialize()
-aNS.db.profile.skin.pickerSeen = true
-aNS.addon:OnEnable()
+local aNS = login(am)
 am.debugprofilestop = function() return os.clock() * 1000 end
 am.__stack = ("[Interface/AddOns/Blizzard_SharedXML/a.lua]:9: in function <x>\n"):rep(6)
     .. "[Interface/AddOns/MockTalker/core.lua]:4: in function <x>\n" .. ("[C]: in function `pcall'\n"):rep(8)
@@ -381,10 +430,12 @@ local function printLine()
 end
 aNS.AddonLines.MAX_WAITING = 5000
 local noted = judged("addon_line_noted", 2000, 0.1, printLine)
-repeat am.__fireTimers() until #am.DEFAULT_CHAT_FRAME.store == 0
+repeat am.__fireTimers() until aNS.AddonLines.Status().filed >= addonLine
+-- of a long burst the lines whose rows are gone again stay in chat (NS.Store.MAX_ADDON_ROWS), so a full chat says nothing of the end
+for i = #am.DEFAULT_CHAT_FRAME.store, 1, -1 do am.DEFAULT_CHAT_FRAME.store[i] = nil end
 local function takenOut()
     am.__fireTimers()
-    return #am.DEFAULT_CHAT_FRAME.store == 0
+    return aNS.AddonLines.Status().filed >= addonLine
 end
 for _ = 1, 100 do printLine() end
 SB:stepped("addon_burst_100_step", takenOut)
@@ -442,10 +493,16 @@ print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
 for _, r in ipairs(rows) do
-    local over = r.limit and r.ms > r.limit
+    local over, held = false, ""
+    if r.limit then
+        over = r.ms > r.limit
+        held = ("  %s %g ms"):format(over and "OVER" or "under", r.limit)
+    elseif r.ceilings then
+        over = r.bytes > r.ceilings.bytes or r.api > r.ceilings.api
+        held = ("  %s %d bytes, %d call"):format(over and "OVER" or "under", r.ceilings.bytes, r.ceilings.api)
+    end
     if over then budgetsOver = budgetsOver + 1 end
-    print(("%-22s %8d %12.5f %12.1f %12.1f%s"):format(r.name, r.iters, r.ms, r.api, r.bytes,
-        r.limit and ("  %s %g ms"):format(over and "OVER" or "under", r.limit) or ""))
+    print(("%-22s %8d %12.5f %12.1f %12.1f%s"):format(r.name, r.iters, r.ms, r.api, r.bytes, held))
 end
 print(("rules built again with 200 rules, most of them patterns: %.1f ms"):format(rebuildMs))
 print(("the search for suggestions found %d"):format(#NS.Learn.Suggestions()))

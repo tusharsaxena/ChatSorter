@@ -6,7 +6,11 @@ local _, NS = ...
 -- typed "|" twice, because one alone begins a code of its own: `value` has it once, and Fill writes it twice again.
 -- A box that takes a chat message is `raw`: its codes are the message's links and are left alone.
 --
--- LOAD ORDER. After core/UI.lua, which it adds to at FILE SCOPE.
+-- TWO KINDS OF LINE. UI.Edit is for what acts as it is typed, belongs to a draft or has a button of its own. A name that is
+-- stored by itself takes UI.SaveBox: Enter or its Save button stores it, and nothing else does.
+--
+-- LOAD ORDER. After core/UI.lua, which it adds to at FILE SCOPE, and before modules/Window.lua: both listen for a change of
+-- skin, and the words have to know of it when the window paints them.
 
 local UI = NS.UI
 local L = NS.L
@@ -68,6 +72,24 @@ function UI.Edit(parent, opts)
     end)
     NS.Skin.EditBox(box, { placeholder = box.hint, padInput = true })
     if opts.tip then NS.Tip.Attach(box, opts.tip, "chrome") end
+    return box
+end
+
+--- One line of text that is stored on Enter or its Save button, and shows whether it is.
+--- @param parent table
+--- @param opts table { hint, maxLetters, drafts = the table that keeps unsaved text by key, onSave = fn(text) (false refuses),
+---     onEscape }
+--- @return table|nil the box, with Bind(key, stored) for every paint; nil without the library
+function UI.SaveBox(parent, opts)
+    local box = NS.MakeSaveBox(parent, nil, {
+        hint = opts.hint, maxLetters = opts.maxLetters, drafts = opts.drafts, onEscape = opts.onEscape,
+        word = L["Save"], savedWord = L["Saved"],
+        onSave = function(text) return opts.onSave((text:gsub("||", "|"))) end,
+    })
+    if not box then return nil end
+    box:SetHeight(UI.BUTTON_H)
+    NS.Tip.Attach(box.save, L["Enter does the same. Escape puts the saved text back."], "chrome")
+    function box:Bind(key, stored) NS.BindSaveBox(self, key, (stored:gsub("|", "||"))) end
     return box
 end
 
@@ -145,10 +167,14 @@ end
 
 -- ── words ───────────────────────────────────────────────────────────────────────────────────
 
+--- What {price} finds, for its tooltip.
+UI.PRICE_TIP = L["Any price: 5g, 50 silver, 2.5k."]
+
 -- What a ready-made list holds, for its tooltip.
 local function wordTip(chip)
     local name = NS.RuleText.ListName(chip.term)
     if not name then return nil end
+    if NS.Rules.MeansPrice(name) then return UI.PRICE_TIP end
     local list = NS.Rules.Get("lists", name)
     return list and table.concat(list.words, ", ") or L["There is no list called %s."]:format(name)
 end
@@ -180,10 +206,13 @@ local function makeWord(strip)
     return chip
 end
 
+local looks = 0      -- how often the skin or its font changed: a word is measured again after that
+if NS.Skin and NS.Skin.OnLooksChanged then NS.Skin.OnLooksChanged(function() looks = looks + 1 end) end
+
 local function paintWord(chip, term, i, width)
     chip.index = i
-    if chip.term ~= term then
-        chip.term = term
+    if chip.term ~= term or chip.looks ~= looks then
+        chip.term, chip.looks = term, looks
         NS.Skin.Text(chip.text, NS.RuleText.ListName(term) and "sem.info" or "body")
         chip.text:SetText(term)
         chip.wide = math.ceil(chip.text:GetUnboundedStringWidth()) + WORD_PAD + CLOSE_W + 4

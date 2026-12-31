@@ -322,6 +322,37 @@ test("notify_toast_waits_for_combat", function()
     assertEqual(toast(iNS).waiting, 0)
 end)
 
+test("notify: the toast goes when its player is muted, and the next one comes", function()
+    local iNS, w = fresh()
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("sampleware 2g")
+    w.say("sampleware 9g", "Mockb")
+    w.tick()
+    local function line() return toast(iNS).shown and iNS.NotifyToast.instance:Frame().line:GetText() or "none" end
+    assertTrue(line():find("^Mocka:") ~= nil, line())
+    iNS.Store.Mute("Mockc-Samplerealm")
+    assertTrue(line():find("^Mocka:") ~= nil, "someone else's mute leaves it")
+    -- red under: a mute that is looked at only when a toast is drawn
+    iNS.Store.Mute("Mocka-Samplerealm")
+    assertTrue(line():find("^Mockb:") ~= nil, line())
+    iNS.Store.Mute("Mockb-Samplerealm")
+    assertEqual(line(), "none")
+    -- an ad that is taken off the board goes too, since the buttons would do nothing. red under: only a mute that is looked at
+    w.say("sampleware 5g", "Mockd")
+    w.tick()
+    assertTrue(line():find("^Mockd:") ~= nil, line())
+    iNS.Store.Prune(iNS.Compat.ServerTime() + 30 * 86400)
+    assertEqual(line(), "none")
+    -- also one that makes room for a new ad on a full board
+    w.say("sampleware 6g", "Mocke")
+    w.tick()
+    assertTrue(line():find("^Mocke:") ~= nil, line())
+    iNS.Store.MAX_ROWS = 1
+    iNS.Store.File({ kind = "chat", channel = "trade", sender = "Mockf-Samplerealm", raw = "a plain line" }, iNS.Clean.Text("a plain line"), {},
+        iNS.Compat.ServerTime())
+    assertEqual(line(), "none")
+end)
+
 test("notify: the toast's words, buttons and sound", function()
     local iNS, w = fresh()
     iNS.Judge.SetTagAlert("ware", true)

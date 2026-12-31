@@ -48,6 +48,10 @@ local descriptor = {
     getLSM        = function() return LibStub("LibSharedMedia-3.0", true) end,
     scheduleTimer = function(fn, delay) return NS.addon:ScheduleTimer(fn, delay) end,
     validate      = function() NS.ValidateSchema() end,
+    -- The fonts of the pickers and of the skin picker load in small steps some seconds after the login, once a session for every
+    -- addon, and not in the frame that first shows them (performance-§13).
+    fontPreload    = "idle",
+    skinPickerWarm = "idle",
     onAceGUI      = function(AceGUI) NS.AceGUI = AceGUI end,
     print         = function(line) NS.Print(line) end,
     debug         = function(tag, fmt, ...) NS.Debug(tag, fmt, ...) end,

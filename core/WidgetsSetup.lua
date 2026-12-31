@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0, and this addon's thin wrappers over it:
--- the fade, the window's footer, the list, the search box and the menu (each stamped with this addon's skin owner), with honest degraded
+-- the fade, the window's footer, the list, the search box, the save box and the menu (each stamped with this addon's skin owner), with honest degraded
 -- answers when the library is absent. Reached too: TestStrip (the window's test and sim strips,
 -- `dock = "title"`), HeaderButtons (its title-bar marks) and Fold (its fold; absent here, so no fold).
 
@@ -130,6 +130,17 @@ function NS.MakeSearchBox(parent, width, opts)
     if not W then return nil end
     return W.SearchBox(parent, width, owned(opts))
 end
+
+--- A text box whose text is stored on Enter or its Save button and which shows whether it is (W.SaveBox). Say what it is
+--- for with NS.BindSaveBox, and extend it with HookScript, never SetScript. Nil when the library is absent.
+function NS.MakeSaveBox(parent, width, opts)
+    if not W or type(W.SaveBox) ~= "function" then return nil end
+    return W.SaveBox(parent, width, owned(opts))
+end
+
+--- Say what a save box is for and what is stored for it, on every paint. Another key keeps the old one's unsaved text,
+--- brings back the new one's and lets go of the keys.
+function NS.BindSaveBox(box, key, stored) W.SaveBoxBind(box, key, stored) end
 
 --- Open the shared popup menu under `anchor`, or at the pointer with `opts.cursor`. Nil when the library is absent.
 function NS.ContextMenu(anchor, rows, opts)

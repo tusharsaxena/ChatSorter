@@ -25,13 +25,27 @@ local HOW_LONG = {
 local mutes = {}
 local newLong = "always"   -- how long the next one that is added is muted
 local note                 -- why the last press did nothing, or what it did
+local noteOf               -- who was muted when it was said, as one string: it is about them
 local pane
 
 NS.World.HoldPage(function(to)
-    local was = { note = note }
-    note = to and to.note
+    local was = { note = note, noteOf = noteOf }
+    note, noteOf = to and to.note, to and to.noteOf
     return was
 end)
+
+local function whoIsMuted()
+    local out = {}
+    for i, mute in ipairs(Store.Mutes()) do out[i] = mute.key .. (mute.session and "\1" or "\2") end
+    table.sort(out)
+    return table.concat(out, "\3")
+end
+
+-- Say something beside the box, or with nil take it back. It stands until somebody else is muted or not any more, or the
+-- tab is left.
+local function say(words)
+    note, noteOf = words, words and whoIsMuted()
+end
 
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
 
@@ -48,7 +62,7 @@ local function createRow(row)
     row.stopped:SetWidth(STOPPED_W)
     row.long = UI.Choice(row, HOW_LONG, LONG_W, function(long)
         Store.Mute(row.key, long == "session")
-        note = nil
+        say(nil)
         Tab.Repaint()
     end)
     row.long:SetPoint("RIGHT", row.stopped, "LEFT", -GAP, 0)
@@ -69,6 +83,7 @@ local function bindRow(row, index)
 end
 
 local function paint()
+    if note and noteOf ~= whoIsMuted() then say(nil) end
     mutes = Store.Mutes()
     pane.note:SetText(note or "")
     pane.long:Set(newLong)
@@ -83,28 +98,28 @@ end
 
 -- ── what the player does ────────────────────────────────────────────────────────────────────
 
---- Mute a player by the name that was typed, for as long as the buttons beside it say. False when it is no name; the tab
---- says so.
+--- Mute a player by the name that was typed, for good, or with `brief` for this session. False when it is no name.
+--- @param name string
+--- @param brief boolean|nil
 --- @return boolean
-function Tab.Mute(name)
-    name = name:gsub("|", " ")
-    local ok = Store.Mute(name, newLong == "session") and true or false
-    note = not ok and L["That is no player's name."] or nil
+function Tab.Mute(name, brief)
+    local ok = Store.Mute((name:gsub("|", " ")), brief == true) and true or false
+    if ok then say(nil) end
     Tab.Repaint()
     return ok
 end
 
 --- Unmute one of the list, by the mute's key; `name` is for saying so.
 function Tab.Unmute(key, name)
-    if Store.Unmute(key) then note = L["%s is not muted any more."]:format(name) end
+    if Store.Unmute(key) then say(L["%s is not muted any more."]:format(name)) end
     Tab.Repaint()
 end
 
 --- Open the tab with a player's name in the box. Nobody is muted until the player presses Mute.
 function Tab.Prefill(name)
-    note = L["Pick how long, then press Mute."]
     NS.Tabs.Open("muted")
     if not pane then return end
+    say(L["Pick how long, then press Mute."])
     pane.name:Fill(name)
     Tab.Repaint()
 end
@@ -113,10 +128,12 @@ end
 
 local function buildBar(p)
     local function mute()
-        if p.name.value:find("%S") then
-            Tab.Mute(p.name.value)
-            p.name:Fill("")
-        end
+        if not p.name.value:find("%S") then return end
+        -- for as long as the buttons beside it say
+        if Tab.Mute(p.name.value, newLong == "session") then return p.name:Fill("") end
+        -- a name that is refused stays, to be put right
+        say(L["That is no player's name."])
+        Tab.Repaint()
     end
     p.name = UI.Edit(p, { hint = L["Player's name"], onEnter = mute, tip = L["Add the realm after a dash for someone of another realm."] })
     p.name:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6)
@@ -160,6 +177,7 @@ end
 
 local function build(p)
     pane = p
+    p:HookScript("OnHide", function() say(nil) end)
     buildBar(p)
     buildHeader(p)
     local host = CreateFrame("Frame", nil, p)

@@ -16,6 +16,10 @@ test("perf: no bucket is declared without a case that reaches it", function()
     for key in f:read("*a"):gmatch('{ key = "(%w+)" }') do declared[#declared + 1] = key end
     f:close()
     assertEqual(table.concat(declared, " "), "chatLine addonLine addonBatch learnStep boardDraw floatDraw brokerDraw")
+    f = assert(io.open("docs/module-map.md", "rb"))
+    local row = f:read("*a"):match("\n| `core/PerfSetup.lua` |[^\n]*")
+    f:close()
+    for _, key in ipairs(declared) do assertTrue(row:find("`" .. key .. "`", 1, true) ~= nil, key .. " is not in docs/module-map.md") end
     assertTrue(#NS.Perf.OnCommand("") > 0, "/cs perf still answers with its steps")
 end)
 
@@ -93,7 +97,7 @@ test("perf: every offline scenario is on the performance page, and every one the
         return text
     end
     local source, page, scenarios = read("tests/perf.lua"), read("docs/performance.md"), {}
-    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
+    for _, form in ipairs({ 'B:%w+%("([%w_]+)"', 'measure%("([%w_]+)"', 'judged%("([%w_]+)"', 'counted%("([%w_]+)"', '{ name = "([%w_]+)", iters' }) do
         for name in source:gmatch(form) do
             scenarios[name] = true
             assertTrue(page:find("`" .. name .. "`", 1, true) ~= nil, name .. " is not in docs/performance.md")
@@ -104,11 +108,31 @@ test("perf: every offline scenario is on the performance page, and every one the
     end
 end)
 
+test("perf: the times a run is judged by are those on the performance page and in the register", function()
+    -- red under: a row whose time is judged again, or a limit that is changed in one place only
+    local function read(path)
+        local f = assert(io.open(path, "rb"))
+        local text = f:read("*a")
+        f:close()
+        return text
+    end
+    local source, page, judged = read("tests/perf.lua"), read("docs/performance.md"), 0
+    local costs = page:match("### What one message costs(.-)\n### ")
+    for name, limit in source:gmatch('judged%("([%w_]+)", %d+, ([%d.]+),') do
+        judged = judged + 1
+        assertEqual(costs:match("\n| `" .. name .. "` |[^|]*| ([%d.]+) |"), limit, name)
+    end
+    assertTrue(costs:find("\n| `learn_busy_longest` |[^|]*| none |") ~= nil, "learn_busy_longest is held to its counts")
+    assertEqual(judged, 14)
+    assertTrue(read("docs/ARCHITECTURE.md"):find("Fourteen rows of `tests/perf.lua`", 1, true) ~= nil, "the register has the number")
+end)
+
 test("perf: floatDraw is noted for a draw while a capture is on, and never while it is off", function()
     -- red under: a draw with no bracket, or a bracket that notes with capture off
     local iNS = T.enableAddon()
     local seen = 0
     iNS.Perf.Note = function(key) if key == "floatDraw" then seen = seen + 1 end end
+    iNS.Float.Sync()      -- what the frame after the login does
     iNS.Float.Paint()
     assertEqual(seen, 0)
     iNS.Perf.on = true

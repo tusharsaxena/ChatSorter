@@ -80,7 +80,10 @@ Tab.NameOf = nameOf
 -- The word at a line's right end, and its color: what there is to see to, else whose lines the rule looks at.
 local function stateOf(entry)
     if entry.draft then return L["not saved"], "sem.warn" end
-    if kind == "lists" then return "", "muted" end
+    if kind == "lists" then
+        if NS.Rules.NameProblem(entry.id) then return L["check it"], "sem.statusWarn" end
+        return "", "muted"
+    end
     if NS.Rules.IsStopped(entry.id) then return L["stopped"], "sem.bad" end
     if problemOf(entry.id) then return L["check it"], "sem.statusWarn" end
     return entry.item.source and L["addons"] or "", "muted"
@@ -183,8 +186,11 @@ local function bindRow(row, index)
         row.stateColor = color
         NS.Skin.Text(row.state, color)
     end
-    local on = entry.item.enabled ~= false
-    if kind == "rules" then row.square:Set(on, colorOf(entry.item)) end
+    local on = true
+    if kind == "rules" then
+        if entry.draft then on = Draft.IsOn(entry.draft) else on = entry.item.enabled ~= false end
+        row.square:Set(on, colorOf(entry.item))
+    end
     row.name:SetAlpha(on and 1 or NS.Board.OLD_ALPHA)
     paintRow(row)
 end
@@ -281,7 +287,7 @@ function Tab.OpenEntry(entry) show("edit", { id = entry.id, key = entry.key }) e
 function Tab.Switch(entry)
     local d = draftOf(entry)
     if not d then return end
-    local ok, err = Draft.SetEnabled(d, d.item.enabled == false)
+    local ok, err = Draft.SetEnabled(d, not Draft.IsOn(d))
     if ok then
         NS.Debug("UI", "rules: %s switched %s", entry.id or "a new one", d.item.enabled and "on" or "off")
         return Tab.Repaint()
@@ -300,6 +306,8 @@ function Tab.Save()
         if not id then return nil, err end
         NS.Debug("UI", "rules: %s %s saved", kind, id)
         open[kind] = { id = id }
+        -- a new one goes on under its own key, and what stands in its boxes stays
+        if pages.edit and pages.edit.shown == d.key then pages.edit.shown = (Tab.Current() or d).key end
         return true
     end)
 end
@@ -322,10 +330,14 @@ end
 function Tab.Remove()
     local item, d = savedItem()
     if not item then return end
+    local of = kind      -- the player goes on using the tab while the question is open
     local function go()
         Draft.Drop(d)
-        NS.Rules.Remove(kind, item.id)
-        show("edit", item.shipped and { removed = item.id } or nil)
+        NS.Rules.Remove(of, item.id)
+        if open[of] and open[of].id == item.id then open[of] = item.shipped and { removed = item.id } or nil end
+        NS.CloseMenu()
+        note = nil
+        Tab.Repaint()
     end
     if not item.changed then return go() end
     NS.UI.Ask((item.shipped and L["Remove %s? Your changes to it are lost."] or L["Remove %s? It cannot be brought back."]):format(nameOf(item)), go)
@@ -341,9 +353,10 @@ end
 function Tab.Reset()
     local item, d = savedItem()
     if not (item and item.shipped and item.changed) then return end
+    local of = kind      -- as in Tab.Remove
     NS.UI.Ask(L["Put %s back to how it came? Your changes to it are lost."]:format(nameOf(item)), function()
         Draft.Drop(d)
-        NS.Rules.Reset(kind, item.id)
+        NS.Rules.Reset(of, item.id)
         Tab.Repaint()
     end)
 end
@@ -387,14 +400,15 @@ local function ruleFor(raw, addon)
     for _, rule in ipairs(NS.Rules.All("rules")) do if looksAt(asOpened(rule), addon) then return rule end end
 end
 
---- Open the tab with a message in the tester and what every rule makes of it, or with `addon` a line that addon printed. What is
---- open stays open when it looks at such lines; else it is the first rule that matches.
+--- Open the tab with a message in the tester and what every rule makes of it, or with `addon` a line that addon printed. A rule that
+--- is open stays open when it looks at such lines; else it is the first one that matches, or the first that looks at them. The page
+--- of a removed rule has no tester, so it does not stay.
 function Tab.TryMessage(raw, addon)
     kind, page, note, message, printer, showAll = "rules", "edit", nil, raw, addon, true
     local d = Tab.Current()
-    if not (Tab.Removed() or d and looksAt(d.item, addon)) then
+    if not (d and looksAt(d.item, addon)) then
         local rule = ruleFor(raw, addon)
-        if rule then open.rules = { id = rule.id } end
+        if rule or Tab.Removed() then open.rules = rule and { id = rule.id } or nil end
     end
     bring()
     Tab.Repaint()

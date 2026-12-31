@@ -127,10 +127,10 @@ end
 function VIEWS.text(p, s, d)
     if d.item.source then
         return putArea(p, s, d, p.textArea, L["and says"],
-            L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. With nothing here it takes every line."])
+            L["/ means or, + means and, - means not, {name} is a ready-made list, {price} is any price, \"two words\" stay together. With nothing here it takes every line."])
     end
     putArea(p, s, d, p.textArea, L["If it says"],
-        L["/ means or, + means and, - means not, {name} is a ready-made list, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
+        L["/ means or, + means and, - means not, {name} is a ready-made list, {price} is any price, \"two words\" stay together. =offer or =wanted at the end asks for one side."])
 end
 
 function VIEWS.regex(p, s, d)
@@ -172,12 +172,13 @@ end
 -- The rules that use a list, by name.
 local function usedBy(id)
     local out = {}
+    if NS.Rules.MeansPrice(id) then return out end      -- an old list of that name, which no rule reads
     for _, rule in ipairs(NS.Rules.All("rules")) do
         local cond, uses = rule.cond, false
         for _, row in ipairs(cond.any or {}) do
-            for _, term in ipairs(row) do uses = uses or NS.RuleText.ListName(term) == id end
+            for _, term in ipairs(row) do uses = uses or Menu.Names(term, id) end
         end
-        for _, term in ipairs(cond.none or {}) do uses = uses or NS.RuleText.ListName(term) == id end
+        for _, term in ipairs(cond.none or {}) do uses = uses or Menu.Names(term, id) end
         if uses then out[#out + 1] = rule.name end
     end
     return out
@@ -196,6 +197,10 @@ local function putList(p, s, d)
     s.gap(5)
     putWords(p, s, "list", d)
     local rules = d.new and {} or usedBy(d.item.id)
+    if d.item.first then
+        s.text(p.opens, L["These count only at the beginning of a message."])
+        s.gap(5)
+    end
     if not d.new and OPENS[d.item.id] then
         s.text(p.opens, OPENS[d.item.id])
         s.gap(5)
@@ -411,7 +416,10 @@ end
 local function buildFoot(p, f)
     p.save = UI.Button(f, 80, L["Save"], Tab.Save, { primary = true, tip = L["From then on chat is sorted by it."] })
     p.save:SetPoint("TOPLEFT", p.scroll, "BOTTOMLEFT", 0, -6)
-    p.undo = UI.Button(f, 90, "", Tab.Undo, { tip = L["Back to how it was last saved."] })
+    p.undo = UI.Button(f, 90, "", Tab.Undo, { tip = function()
+        local d = Tab.Current()
+        return d and d.new and L["It was never saved, so it is gone then."] or L["Back to how it was last saved."]
+    end })
     p.undo:SetPoint("LEFT", p.save, "RIGHT", 6, 0)
 end
 
@@ -451,6 +459,8 @@ local function paint(p)
         if p.shown ~= d.key then
             p.shown = d.key
             p.scroll:SetVerticalScroll(0)
+            -- the boxes serve every rule, and a word that was typed and not added belongs to the one that was open
+            for _, r in pairs(p.rows) do r.words.add:Fill("") end
         end
         paintBody(p, d)
     else

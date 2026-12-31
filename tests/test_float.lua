@@ -12,8 +12,8 @@ local RULES = { { id = "ware", name = "Ware rule", when = "sampleware", tags = {
                 { id = "gem", name = "Gem rule", when = "moongem", tags = { "gem" } },
                 { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } } }
 
--- An enabled addon with three rules, in a client whose clock is `w.at`. `w.say` says a line in trade, `w.tick` lets every
--- timer that waits run once, `w.waves` counts what was set moving. The ring and the ticker stand apart unless `opts.joined`.
+-- An enabled addon with three rules, in a client whose clock is `w.at`, the frame after the login done unless `opts.login`. `w.say` says a line in
+-- trade, `w.tick` lets every timer that waits run once, `w.waves` counts what was set moving. The ring and the ticker stand apart unless `opts.joined`.
 local function fresh(opts)
     opts = opts or {}
     local w = { at = 1000000, line = 0, instance = false, waves = 0 }
@@ -44,6 +44,7 @@ local function fresh(opts)
     if not opts.joined then iNS.db.profile.float.join = false end
     if opts.before then opts.before(iNS) end
     iNS.addon:OnEnable()
+    if not opts.login then iNS.Float.Sync() end
     w.m = m
     function w.say(text, sender, guid)
         w.line = w.line + 1
@@ -112,6 +113,55 @@ test("float: the ring and the ticker are on as it comes, and each goes by its ow
     assertEqual(onShow(iNS), "")
 end)
 
+test("float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat", function()
+    local iNS, w, m = fresh({ login = true, before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    -- red under: a sync in the login's own frame, where every addon works (performance-§13)
+    for _, key in ipairs(iNS.Float.KEYS) do assertEqual(iNS.Float.Frame(key), nil, key) end
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker stack")
+    set(iNS, "ring.hideCombat", true)
+    w.fight(true)
+    assertEqual(onShow(iNS), "ticker stack", "what goes goes at once")
+    w.tick()
+    local drawn, places = 0, 0
+    local query = iNS.Fresh.Refresh
+    iNS.Fresh.Refresh = function(...) drawn = drawn + 1 return query(...) end
+    rawset(iNS.Float.Frame("ticker"), "SetPoint", function() places = places + 1 end)
+    w.fight(false)
+    m.__fire("PLAYER_ENTERING_WORLD")
+    m.__fire("ZONE_CHANGED_NEW_AREA")
+    m.__fire("UI_SCALE_CHANGED")
+    assertEqual(drawn, 0, "nothing in the frame of the events")
+    assertEqual(places, 0)
+    w.tick()
+    -- red under: a timer for each event
+    assertEqual(drawn, 1, "once for all of them")
+    assertEqual(places, 1)
+    assertEqual(onShow(iNS), "ring ticker stack")
+end)
+
+test("float: the first login's skin picker, which shows made-up ads, does not build them in that frame either", function()
+    local iNS, w = fresh({ login = true, before = function(iNS) iNS.db.profile.skin.pickerSeen = false end })
+    assertTrue(iNS.IsTestMode())
+    -- red under: the turn of a demo that draws while the login's own sync waits
+    assertEqual(iNS.Float.Frame("ring"), nil)
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+    assertTrue(iNS.Float.Frame("ring").strips.test:IsShown())
+end)
+
+test("float: turned off before the next frame, nothing waits and nothing comes", function()
+    local iNS, w, m = fresh({ login = true })
+    iNS.SetByPath("enabled", false)
+    assertEqual(#m.__timers(), 0)
+    w.tick()
+    assertEqual(iNS.Float.Frame("ring"), nil)
+    -- red under: a mark of a waiting sync that the stand-down leaves, so that none is ever asked for again
+    iNS.SetByPath("enabled", true)
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+end)
+
 test("float: hidden in an instance and, when asked, in combat, and shown there otherwise", function()
     local iNS, w, m = fresh()
     set(iNS, "ring.hideCombat", true)
@@ -120,12 +170,14 @@ test("float: hidden in an instance and, when asked, in combat, and shown there o
     -- red under: the client's own answer, which is still no at PLAYER_REGEN_DISABLED
     assertEqual(onShow(iNS), "ticker")
     w.fight(false)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker")
     w.instance = true
     m.__fire("PLAYER_ENTERING_WORLD")
     assertEqual(onShow(iNS), "ticker")
     w.instance = false
     m.__fire("ZONE_CHANGED_NEW_AREA")
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker")
 end)
 
@@ -159,9 +211,9 @@ test("float: off, and with the addon off, nothing is on the screen and nothing w
     for _, key in ipairs(iNS.Float.KEYS) do assertFalse(iNS.Float.Frame(key):IsShown(), key) end
     assertEqual(#m.__timers(), 0)
     iNS.SetByPath("enabled", true)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker stack")
     -- each switched off by itself, with the addon on
-    w.tick()
     w.say("third sampleware 4g", "Mockc")
     local mine = {}
     local cancel = iNS.addon.CancelTimer
@@ -477,10 +529,34 @@ test("float: a wave goes out for a new ad, not for one said again, not in combat
     w.tick()
     assertEqual(w.waves, 1, "no movement in combat")
     w.fight(false)
-    set(iNS, "ring.wave", false)
+    set(iNS, "ring.anim", "none")
     w.say("other sampleware 3g", "Mockc")
     w.tick()
     assertEqual(w.waves, 1)
+end)
+
+test("float: each plays what is picked for it, also once when it is picked, and nothing in combat", function()
+    local iNS, w = fresh()
+    set(iNS, "stack.on", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local tex = { ring = iNS.Float.Frame("ring").waveRing, ticker = iNS.Float.Frame("ticker").flash, stack = iNS.Float.Frame("stack").lines[1].flash }
+    for key, kinds in pairs(iNS.Float.ANIMS) do
+        for i = #kinds, 1, -1 do
+            local kind, before = kinds[i], w.waves
+            set(iNS, key .. ".anim", kind)
+            assertEqual(w.waves - before, kind == "none" and 0 or 1, key .. " " .. kind)
+            local on = kind == "pulse" and iNS.Float.Frame("ring").picture or tex[key]
+            if kind ~= "none" then assertTrue(on.playing ~= nil and on.playing == on.plays[kind], key .. " " .. kind) end
+        end
+    end
+    local before = w.waves
+    w.say("other sampleware", "Mockb")
+    w.tick()
+    assertEqual(w.waves - before, 3, "one of each")
+    w.fight(true)
+    set(iNS, "ring.anim", "blink")
+    assertEqual(w.waves - before, 3)
 end)
 
 test("float: a message the client hides is never read, and breaks nothing", function()
@@ -697,17 +773,23 @@ test("float: joined the ring's settings hold, and apart the ticker's own return,
     assertEqual(line.__scale, 1.2)
     assertEqual(line.fader:RestingAlpha(), 0.5)
     w.fight(true)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker", "the ticker would hide in combat")
     w.fight(false)
+    w.tick()
     w.instance = true
     m.__fire("PLAYER_ENTERING_WORLD")
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker", "and in an instance")
     w.instance = false
     m.__fire("PLAYER_ENTERING_WORLD")
+    w.tick()
     set(iNS, "ring.hideCombat", true)
     w.fight(true)
+    w.tick()
     assertEqual(onShow(iNS), "", "the ring hides, and the line with it")
     w.fight(false)
+    w.tick()
     assertEqual(onShow(iNS), "ring ticker")
     set(iNS, "join", false)
     assertEqual(line.__scale, 0.8)
@@ -715,8 +797,10 @@ test("float: joined the ring's settings hold, and apart the ticker's own return,
     assertEqual(line.__at[1] .. " " .. line.__at[3] .. " " .. line.__at[4], "TOPLEFT TOPLEFT 63")
     assertTrue(line.__at[2] == m.UIParent)
     w.fight(true)
+    w.tick()
     assertFalse(iNS.Float.IsShown("ticker"))
     w.fight(false)
+    w.tick()
     set(iNS, "join", true)
     assertTrue(line.__at[2] == ring)
     -- red under: a reset that takes the line off the ring
@@ -740,7 +824,7 @@ test("float: with one of them off the other stands alone", function()
 end)
 
 test("float: at the right edge the line grows to the left", function()
-    local iNS, _, m, ring, line = joined()
+    local iNS, w, m, ring, line = joined()
     local function lies() return line.__at[1] .. " " .. line.__at[3] .. " " .. line.__wide end
     putAt(m, ring, 1264, 500, 1600, 1000)      -- 308 from its middle to the edge, 336 needed
     iNS.Float.Sync()
@@ -760,15 +844,89 @@ test("float: at the right edge the line grows to the left", function()
     -- a smaller screen, told by the client
     putAt(m, ring, 700, 500, 1000, 700)
     m.__fire("DISPLAY_SIZE_CHANGED")
+    w.tick()
     assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
     -- room on neither side for all of it: the side with more, and no more than that
     putAt(m, ring, 300, 500, 500, 500)
     m.__fire("UI_SCALE_CHANGED")
+    w.tick()
     assertEqual(lies(), "TOPRIGHT TOPLEFT 328")
     m.issecretvalue = T.isSecret
     putAt(m, ring, T.secret(5), 500, 1600, 1000)
     iNS.Float.Sync()
     assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+end)
+
+test("float: the line goes to the side that is picked, and to the other where there is no room", function()
+    local iNS, _, m, ring, line = joined()
+    local function lies() return line.__at[1] .. " " .. line.__at[3] .. " " .. line.__wide end
+    putAt(m, ring, 800, 500, 1600, 1000)
+    assertEqual(iNS.db.profile.float.side, "right")
+    set(iNS, "side", "left")
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
+    putAt(m, ring, 100, 500, 1600, 1000)
+    iNS.Float.Sync()
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+    set(iNS, "side", "right")
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+end)
+
+test("float: the stack grows up from its head, which stays where it is", function()
+    local iNS, w, m = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    local stack = iNS.Float.Frame("stack")
+    local first = stack.lines[1]
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "TOPLEFT 540")
+    assertEqual(first.__at[1] .. " " .. first.__at[5], "TOPRIGHT -26")
+    set(iNS, "stack.grow", "up")
+    -- red under: the frame held by its top, whose head goes down as tags come
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "BOTTOMLEFT 514")
+    assertEqual(first.__at[1] .. " " .. first.__at[5], "BOTTOMRIGHT 26")
+    -- a drag keeps the head's place, not the frame's top
+    putAt(m, stack, 100, 700, 1600, 1000)
+    rawset(stack, "GetBottom", function() return 600 end)
+    stack:GetScript("OnDragStart")(stack)
+    stack:GetScript("OnDragStop")(stack)
+    assertEqual(table.concat(iNS.db.profile.float.stack.point, " "), "TOPLEFT 100 -374")
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "BOTTOMLEFT -400")
+    set(iNS, "stack.grow", "down")
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "TOPLEFT -374")
+end)
+
+test("float: the ticker's ad opens beside it, whole, and goes with the mouse, a click and a drag", function()
+    local iNS, w = fresh()
+    local ticker = iNS.Float.Frame("ticker")
+    local function enter() ticker:GetScript("OnEnter")(ticker) end
+    enter()
+    local card = iNS.AdCard.Frame()
+    assertTrue(card:IsShown())
+    assertEqual(card.name:GetText(), "Waiting for ads")
+    assertFalse(card.message:IsShown())
+    -- it follows the ticker while it is open
+    w.say("|cffff0000sampleware|r with a moongem " .. ("x "):rep(60), "Mocklongname")
+    w.tick()
+    assertEqual(card.name:GetText(), "Mocklongname")
+    assertEqual(card.message:GetText(), "sampleware with a moongem " .. ("x "):rep(59) .. "x")
+    assertEqual(card.age:GetText(), "now")
+    local chips = {}
+    for i, chip in ipairs(card.chips.shown) do chips[i] = chip.text:GetText() end
+    assertEqual(table.concat(chips, " "), "Ware Gem")
+    assertTrue(card.rule:IsShown())
+    assertEqual(card.hint:GetText(), "Click for the board, right-click for the menu.")
+    ticker:GetScript("OnLeave")(ticker)
+    assertFalse(card:IsShown())
+    enter()
+    click(ticker)
+    assertFalse(card:IsShown())
+    enter()
+    ticker:GetScript("OnDragStart")(ticker)
+    assertFalse(card:IsShown())
+    ticker:GetScript("OnDragStop")(ticker)
+    enter()
+    iNS.SetByPath("enabled", false)
+    assertFalse(card:IsShown())
 end)
 
 test("float: drag, right click and fade work on the line", function()
@@ -864,6 +1022,7 @@ test("float: joined in combat nothing moves by itself", function()
     local iNS, w = fresh({ joined = true })
     local W = w.m.LibStub("LibKa0s-Widgets-1.0")
     w.fight(true)
+    w.tick()
     W.FadeMode("live")
     w.say("sampleware 2g")
     w.tick()
@@ -874,6 +1033,7 @@ test("float: joined in combat nothing moves by itself", function()
     assertEqual(fading, nil, "it is there at once")
     assertEqual(w.waves, 0)
     w.fight(false)
+    w.tick()
     w.say("a moongem", "Mockb")
     w.tick()
     assertEqual(w.waves, 2, "the ring's and the line's")
@@ -1192,7 +1352,9 @@ test("float: a demo shows them in an instance too, but not one that is off", fun
     set(iNS, "ticker.on", false)
     w.instance = true
     m.__fire("PLAYER_ENTERING_WORLD")
+    w.tick()
     assertEqual(onShow(iNS), "")
+    w.tick()
     iNS.ToggleTestMode()
     assertEqual(onShow(iNS), "ring")
     iNS.ToggleTestMode()
@@ -1235,6 +1397,15 @@ test("float: /cs float turns one on or off, and says how they are", function()
     assertEqual(onShow(iNS), "ring ticker stack")
     iNS.Slash:OnSlash("float ring")
     assertEqual(onShow(iNS), "ticker stack")
+    -- red under: only the first word read, so that "off" turns one on
+    iNS.Slash:OnSlash("float ring off")
+    iNS.Slash:OnSlash("float stack on")
+    assertEqual(onShow(iNS), "ticker stack", "already so")
+    iNS.Slash:OnSlash("float Ring ON")
+    iNS.Slash:OnSlash("float stack off")
+    assertEqual(onShow(iNS), "ring ticker")
+    iNS.Slash:OnSlash("float ring off")
+    iNS.Slash:OnSlash("float stack on")
     m.__resetPrinted()
     iNS.Slash:OnSlash("float")
     local said = table.concat(m.__printed(), "\n")

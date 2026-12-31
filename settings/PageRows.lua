@@ -173,7 +173,7 @@ add(language({ path = "languages.share", type = "number", min = 0.1, max = 1, st
 
 add(switch({ path = "chatMenu", page = "chat", group = PR.WATCHED, subgroup = L["Right-click menu"], default = P.chatMenu,
     label = L["Show Filter and Mute in the chat menu"] },
-    L["Adds two entries to the menu you get by right-clicking a player's name in chat. Filter makes a rule from the message, and Mute hides the player. A whisper is never read, so it has no Filter."]))
+    L["Adds two entries to the menu you get by right-clicking a player's name in chat. Filter starts a rule from the message, and Mute opens the Muted tab with the name filled in. A whisper is never read, so it has no Filter."]))
 
 local function never(key, label, what)
     add(switch({ path = "neverHide." .. key, page = "chat", group = PR.NEVER, default = P.neverHide[key], label = label }, what))

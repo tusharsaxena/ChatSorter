@@ -30,11 +30,12 @@ local function fresh(opts)
     S.shared, S.forever, S.retail = {
         tags = { { id = "ware", name = "Ware", color = "f0a940", order = 1, chat = "hide" },
                  { id = "gem", name = "Gem", color = "5fd07a", order = 2, chat = "hide" } },
-        lists = { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
+        lists = opts.lists or { { id = "selling", words = { "wts", "selling" } }, { id = "summon", words = { "summon", "summom" } } },
         rules = opts.rules or { { id = "summons", name = "Summons", when = "{selling} / cheap + {summon} -lf", tags = { "ware" } },
                                 { id = "gems", name = "Gems", when = "gem / gems", tags = { "gem" } } },
     }, {}, {}
     iNS.addon:OnInitialize()
+    if opts.own then T.ownRule(iNS, opts.own) end
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
     if not opts.closed then
@@ -253,6 +254,29 @@ test("edit_words_into_a_pattern", function()
     assertTrue(p.problem:GetText():find("cannot be turned back") ~= nil)
 end)
 
+-- red under: \b on both sides of a number, which finds 5k in 1.5k
+test("edit_numbers_into_a_pattern", function()
+    local iNS = fresh()
+    local function both(text, line)
+        local asWords, c = iNS.RuleText.Parse(text), iNS.Clean.Text(line)
+        local as = assert(iNS.Rules.ToRegex(asWords))
+        local a, b = iNS.Rules.Test(iNS.Rules.Compile(asWords), c), iNS.Rules.Test(iNS.Rules.Compile(as), c)
+        assertEqual(b ~= nil, a ~= nil, text .. " in " .. line)
+        return b
+    end
+    assertEqual(both("5k", "wts 1.5k"), nil)
+    assertEqual(both("5k", "wts 5k")[1], "5k", "the tester shows the word without its spaces")
+    assertEqual(both("wts + 10", "wts 2.10"), nil)
+    -- every rule of these finds the same in every line of these words, as words and as a pattern
+    local said, found = { "5k", "1.5k", "10", "2.10", "wts" }, 0
+    local rules = { "5k", "5k / 10", "wts + 10", "10 + 5k", "1.5k", '"wts 10" + 5k', '"10 5k" / 2.10 + wts', "wts + 5k + 10", "wts" }
+    for i = 0, 5 ^ 3 - 1 do
+        local line = said[i % 5 + 1] .. " " .. said[math.floor(i / 5) % 5 + 1] .. " " .. said[math.floor(i / 25) + 1]
+        for _, text in ipairs(rules) do if both(text, line) then found = found + 1 end end
+    end
+    assertTrue(found > 100)
+end)
+
 test("edit_when_words_make_no_pattern", function()
     local iNS = fresh()
     local function why(text)
@@ -353,6 +377,226 @@ test("edit_shipped_rule_and_back", function()
     more(iNS, "removed", "summons")
     assertEqual(listed(iNS), "Summons, Gems")
     assertEqual(p.title:GetText(), "Summons")
+end)
+
+-- red under: a question that acts on whatever the tab shows when Yes is pressed. A list here has the id of the rule.
+test("rules_question_keeps_what_it_was_asked_about", function()
+    local iNS, _, asked = fresh({ rules = { { id = "summon", name = "Summons", when = "{selling} + {summon}", tags = { "ware" } },
+                                            { id = "gems", name = "Gems", when = "gem", tags = { "gem" } } } })
+    local p, tab = editor(iNS), iNS.RulesTab
+    local function change(words_, row)
+        addWord(p, row, words_)
+        click(p.save)
+    end
+    change("sample", 1)
+    more(iNS, "lists")
+    open(iNS, 2)
+    change("sample port", "list")
+    local function theList() return table.concat((iNS.Rules.Get("lists", "summon") or { words = { "gone" } }).words, ",") end
+    local list = theList()
+    -- the reset
+    click(pane(iNS).back)
+    more(iNS, "reset")
+    more(iNS, "lists")
+    asked[1].data()
+    assertEqual(theList(), list, "the list keeps the player's words")
+    assertEqual(cond(iNS, "summon"), "{selling} + {summon}", "and the rule is as it came")
+    assertEqual(tab.Kind() .. " " .. p.title:GetText(), "lists summon", "the player stays where they went")
+    -- and Remove
+    click(pane(iNS).back)
+    change("sample", 1)
+    more(iNS, "remove")
+    more(iNS, "lists")
+    asked[2].data()
+    assertEqual(theList(), list)
+    assertEqual(iNS.Rules.Get("rules", "summon"), nil)
+    assertEqual(tab.Kind() .. " " .. p.title:GetText(), "lists summon")
+    click(pane(iNS).back)
+    assertTrue(p.putBack:IsShown(), "the rule's own page says that it was removed")
+    -- a rule that was opened meanwhile stays open
+    click(p.putBack)
+    change("sample", 1)
+    more(iNS, "remove")
+    tab.OpenRule("gems")
+    asked[3].data()
+    assertEqual(p.title:GetText() .. ": " .. listed(iNS), "Gems: Gems")
+end)
+
+test("rules_a_word_that_was_not_added_stays_behind", function()
+    local iNS = fresh()
+    local p = editor(iNS)
+    local box = p.rows[1].words.add
+    typeIn(box, "cheap")
+    open(iNS, 2)
+    -- red under: one box for all rules that is never emptied
+    assertEqual(box:GetText(), "", "it was for the other rule")
+    typeIn(box, "sample")
+    iNS.RulesTab.Repaint()
+    assertEqual(box:GetText(), "sample", "it stays while its rule is open")
+    click(pane(iNS).new)
+    addWord(p, 1, "sample")
+    iNS.RulesTab.Do(function(d) d.item.name = "Sample" iNS.Draft.FlipTag(d, "gem") return true end)
+    typeIn(box, "more")
+    click(p.save)
+    assertEqual(iNS.RulesTab.Current().item.name .. ": " .. box:GetText(), "Sample: more", "and when its rule is saved for the first time")
+end)
+
+test("rules_try_leaves_the_page_of_a_removed_rule", function()
+    local iNS = fresh()
+    local p = editor(iNS)
+    more(iNS, "remove")
+    assertFalse(p.tester:IsShown())
+    -- red under: a removed rule taken for one that is open, whose page has no tester
+    iNS.RulesTab.TryMessage("a gem")
+    assertTrue(p.tester:IsShown())
+    assertEqual(p.title:GetText() .. ": " .. p.tester.answer:GetText(), "Gems: This rule catches it.")
+    iNS.RulesTab.PutBack("summons")
+    more(iNS, "remove")
+    iNS.RulesTab.TryMessage("nothing any rule knows")
+    assertEqual(p.title:GetText() .. ": " .. p.tester.answer:GetText(), "Gems: This rule does not catch it.", "without a match, the first there is")
+    -- a rule that is open stays
+    iNS.RulesTab.OpenRule("gems")
+    iNS.Rules.Reset("rules", "summons")
+    iNS.RulesTab.TryMessage("wts summon")
+    assertEqual(p.title:GetText(), "Gems")
+end)
+
+test("rules_a_list_is_known_however_it_is_typed", function()
+    local iNS = fresh()
+    local p = editor(iNS)
+    open(iNS, 2)
+    addWord(p, 1, "{ Summon }")
+    click(p.save)
+    -- red under: names held together letter by letter
+    assertEqual(under(iNS, "list", 1, "summon").selected(), true, "the tick")
+    more(iNS, "list", 1, "summon")
+    assertEqual(words(p, 1), "gem, gems", "a click takes it out")
+    more(iNS, "lists")
+    open(iNS, 2)
+    assertEqual(p.hint:GetText(), "Used by: Summons, Gems")
+end)
+
+test("rules_price_stands_among_the_lists", function()
+    local iNS, m, asked = fresh()
+    local p = editor(iNS)
+    open(iNS, 2)
+    local row = under(iNS, "list", 1, "price")
+    assertFalse(row.selected())
+    row.onClick()
+    assertTrue(row.selected())
+    assertEqual(words(p, 1), "gem, gems, {price}")
+    assertEqual(p.problem:IsShown(), false, "it is no list that is missing")
+    local said
+    local tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    local real = tip.ShowLines
+    tip.ShowLines = function(_, _, lines) said = lines[1] end
+    local chip = p.rows[1].words.pool[3]
+    chip:GetScript("OnEnter")(chip)
+    tip.ShowLines = real
+    assertEqual(said, "Any price: 5g, 50 silver, 2.5k.")
+    typeIn(p.tester.box, "sample 2g 50s")
+    assertEqual(p.tester.answer:GetText(), "This rule catches it.")
+    click(p.save)
+    -- a list that an earlier build saved under that name takes nobody's place, says so, and can be removed
+    iNS.db.global.content.lists.price = { own = true, words = { "coin" } }
+    iNS.Rules.Save("lists", { id = "mock", words = { "mock" } })
+    more(iNS, "lists")
+    assertEqual(listed(iNS), "mock, price, selling, summon")
+    open(iNS, 2)
+    assertEqual(drawnRows(iNS)[2].state:GetText(), "check it")
+    assertEqual(p.hint:GetText(), "No rule uses this list yet.")
+    assertEqual(p.problem:GetText(), "{price} always means the price of a message, so no rule can use this list. Make a new one with another name and remove this one.")
+    click(pane(iNS).back)
+    open(iNS, 2)
+    assertEqual(under(iNS, "list", 1, "price").tooltip, "Any price: 5g, 50 silver, 2.5k.")
+    assertTrue(under(iNS, "list", 1, "price").selected())
+    more(iNS, "lists")
+    open(iNS, 2)
+    more(iNS, "remove")
+    asked[#asked].data()
+    assertEqual(listed(iNS), "mock, selling, summon")
+end)
+
+test("rules_a_list_cannot_be_called_price", function()
+    local iNS = fresh()
+    local p = editor(iNS)
+    more(iNS, "lists")
+    click(pane(iNS).new)
+    typeIn(p.name, "Price")
+    local why = "{price} always means the price of a message, so a list cannot have this name. Give it another one."
+    assertEqual(p.problem:GetText(), why, "while the name is typed")
+    addWord(p, "list", "coin")
+    click(p.save)
+    assertEqual(p.problem:GetText(), why)
+    assertEqual(iNS.Rules.Get("lists", "price"), nil)
+    typeIn(p.name, "coins")
+    assertFalse(p.problem:IsShown())
+    click(p.save)
+    assertEqual(table.concat(iNS.Rules.Get("lists", "coins").words, ","), "coin")
+end)
+
+test("rules_import_says_what_it_leaves_out", function()
+    local iNS, m = fresh()
+    local a = T.newAddon()
+    a.addon:OnInitialize()
+    a.db.global.content.lists.price = { own = true, words = { "coin" } }
+    a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("sample + {price}"), tags = { "goods" } })
+    local s = a.Share.Export()
+    more(iNS, "import")
+    local p = iNS.RulesTab.Page("import")
+    typeIn(p.area.box, s)
+    m.__fireTimers()
+    local without = "The list price is left out: {price} always means any price."
+    assertEqual(p.head:GetText(), "This will change: " .. without)
+    click(p.take)
+    typeIn(p.area.box, s)
+    m.__fireTimers()
+    assertEqual(p.head:GetText(), "You have the rest of this already. " .. without)
+    assertFalse(p.take:IsEnabled())
+end)
+
+test("rules_a_list_for_the_beginning_says_so", function()
+    local iNS = fresh({ lists = { { id = "opens", first = true, words = { "want to buy" } }, { id = "selling", words = { "wts" } } } })
+    local p = editor(iNS)
+    more(iNS, "lists")
+    assertEqual(p.opens:IsShown() and p.opens:GetText(), "These count only at the beginning of a message.")
+    open(iNS, 2)
+    assertFalse(p.opens:IsShown())
+end)
+
+test("rules_throw_away_says_what_it_does", function()
+    local iNS, m = fresh()
+    local p = editor(iNS)
+    local said
+    local tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    local real = tip.ShowLines
+    tip.ShowLines = function(_, _, lines) said = lines[1] end
+    addWord(p, 1, "sample")
+    p.undo:GetScript("OnEnter")(p.undo)
+    local undo = said
+    click(pane(iNS).new)
+    p.undo:GetScript("OnEnter")(p.undo)
+    tip.ShowLines = real
+    assertEqual(undo, "Back to how it was last saved.")
+    -- red under: the tooltip of Undo on a rule that never was saved
+    assertEqual(p.undo.text:GetText() .. ": " .. tostring(said), "Throw away: It was never saved, so it is gone then.")
+end)
+
+test("rules_words_are_measured_again_after_a_change_of_looks", function()
+    local iNS, m = fresh()
+    local chip = editor(iNS).rows[1].words.pool[2]
+    local measured, wide, font = 0, nil, 40
+    rawset(chip.text, "GetUnboundedStringWidth", function() measured = measured + 1 return font end)
+    rawset(chip, "SetWidth", function(_, w) wide = w end)
+    iNS.RulesTab.Repaint()
+    assertEqual(measured, 0, "the same word in the same looks is not")
+    m.LibStub("LibKa0s-Skin-1.0"):__NotifyLooks("ChatSorter")
+    -- red under: a width that only a new word changes
+    assertEqual(measured, 1)
+    local before = wide
+    font = 70
+    m.LibStub("LibKa0s-Skin-1.0"):__NotifyLooks("ChatSorter")
+    assertEqual(wide - before, 30)
 end)
 
 test("edit_word_lists", function()
@@ -552,7 +796,8 @@ test("rules tab: addons are picked, taken off, and one not installed stays", fun
 end)
 
 test("rules tab: the mark in the list gives way to a state", function()
-    local iNS = fresh({ rules = { ADDON_RULES[1], ADDON_RULES[2], { id = "slow", name = "Slow", regex = "(a+)+b", source = "addon", tags = { "ware" } } } })
+    local iNS = fresh({ rules = { ADDON_RULES[1], ADDON_RULES[2] },
+        own = { id = "slow", name = "Slow", cond = { regex = "(a+)+b" }, source = "addon", tags = { "ware" } } })
     local rows, p = drawnRows(iNS), editor(iNS)
     assertEqual(rows[1].state:GetText() .. "|" .. rows[2].state:GetText() .. "|" .. rows[3].state:GetText(), "|addons|addons")
     assertEqual(rows[2].stateColor, "muted")
@@ -619,6 +864,18 @@ test("rules tab: the tester answers for an addon's line", function()
     iNS.RulesTab.TryMessage("wts summon")
     assertEqual(p.title:GetText(), "Summons", "a player's message with an addon's rule open")
     assertEqual(t.answer:GetText(), "This rule catches it, but only in Trade.")
+end)
+
+test("rules tab: text that cannot be read outlasts a change of whose lines, in another view as well", function()
+    local iNS = fresh({ rules = ADDON_RULES })
+    local d = iNS.Draft.Open("rules", iNS.Rules.All("rules")[1].id)
+    iNS.Draft.SetView(d, "text")
+    iNS.Draft.Type(d, "foo / bar +")
+    assertTrue(d.err ~= nil)
+    iNS.Draft.SetView(d, "builder")
+    iNS.Draft.SetSource(d, "addon")
+    iNS.Draft.SetView(d, "text")
+    assertEqual(d.text, "foo / bar +")
 end)
 
 test("rules tab: an addon's line is never answered from the players' rules", function()
@@ -726,7 +983,7 @@ test("rules tab: text and regex for an addon rule", function()
 end)
 
 test("rules_tab_says_a_rule_was_stopped", function()
-    local iNS, m = fresh({ rules = { { id = "slow", name = "Slow", regex = "(a+)+b", tags = { "ware" } } } })
+    local iNS, m = fresh({ rules = {}, own = { id = "slow", name = "Slow", cond = { regex = "(a+)+b" }, tags = { "ware" } } })
     local list = pane(iNS).list
     assertEqual(drawnRows(iNS)[1].state:GetText(), "")
     local line = iNS.Clean.Text(("a"):rep(60) .. " b")
@@ -767,6 +1024,15 @@ test("rules_tab_shares", function()
     assertEqual(p.list.rows[1].text:GetText(), "New rule: Sample rule")
     click(p.take)
     assertEqual(other.Rules.All("rules")[3].name, "Sample rule")
+    -- unsaved changes to a rule that would be changed: the page says so while there is still a way back
+    local rule = other.Rules.All("rules")[3]
+    other.Draft.AddWord(other.Draft.Open("rules", rule.id), 1, "mock")
+    typeIn(p.area.box, s)
+    mock.__fireTimers()
+    assertEqual(p.head:GetText(), "You have all of this already.", "nothing is changed, so nothing is lost")
+    other.Rules.Save("rules", { id = rule.id, name = rule.name, cond = other.RuleText.Parse("other"), tags = { "ware" } })
+    other.RulesTab.Repaint()
+    assertEqual(p.head:GetText(), "This will change: You have unsaved changes to 1 of these, and they are lost.")
     typeIn(p.area.box, "nonsense")
     mock.__fireTimers()
     assertTrue(p.head:GetText():find("no Chat Sorter string") ~= nil)
@@ -810,6 +1076,58 @@ test("rules_line_square_switches", function()
     rows[1]:GetScript("OnClick")(rows[1], "LeftButton")
     assertEqual(p.title:GetText(), "Summons")
     assertEqual(iNS.Rules.Get("rules", "summons").enabled, false)
+end)
+
+-- red under: the square drawn and pressed by the draft, which still names the removed tag
+test("rules_square_of_a_draft_whose_tag_was_removed", function()
+    local iNS = fresh()
+    local R, p, rows = iNS.Rules, editor(iNS), drawnRows(iNS)
+    local function isOn() return rows[1].square.fill:IsShown() end
+    addWord(p, 1, "sample")
+    R.Remove("tags", "ware")
+    iNS.RulesTab.Repaint()
+    assertEqual(rows[1].state:GetText(), "not saved")
+    assertFalse(isOn(), "off, as the saved rule is")
+    for _ = 1, 2 do
+        rows[2]:GetScript("OnClick")(rows[2], "LeftButton")
+        click(rows[1].square)
+        assertFalse(isOn())
+        assertEqual(p.title:GetText(), "Summons", "it opens")
+        assertTrue(p.problem:GetText():find("Give it another tag first", 1, true) ~= nil, "and says why")
+        assertTrue(R.Get("rules", "summons").held, "the saved rule still waits for its tag")
+    end
+    -- with another tag picked it is on again, and its square works
+    iNS.RulesTab.Do(function(d) iNS.Draft.FlipTag(d, "gem") return true end)
+    assertTrue(isOn())
+    click(rows[1].square)
+    assertFalse(isOn())
+    click(rows[1].square)
+    assertTrue(isOn())
+    iNS.RulesTab.Save()
+    assertTrue(isOn())
+    assertEqual(#R.Match(iNS.Clean.Text("wts summon")), 1)
+end)
+
+test("rules_square_of_a_draft_whose_tag_came_back", function()
+    local iNS = fresh()
+    local R, rows = iNS.Rules, drawnRows(iNS)
+    R.Remove("tags", "ware")
+    iNS.RulesTab.Repaint()
+    addWord(editor(iNS), 1, "sample")
+    R.Reset("tags", "ware")
+    iNS.RulesTab.Repaint()
+    assertTrue(rows[1].square.fill:IsShown(), "on, as the saved rule is")
+    click(rows[1].square)
+    assertEqual(R.Get("rules", "summons").enabled, false, "one press switches it off")
+    click(rows[1].square)
+    assertEqual(R.Get("rules", "summons").enabled, true)
+    -- a rule that was off before its only tag was removed cannot be switched on either
+    click(rows[2].square)
+    R.Remove("tags", "gem")
+    iNS.RulesTab.Repaint()
+    click(rows[2].square)
+    assertFalse(rows[2].square.fill:IsShown())
+    assertTrue(editor(iNS).problem:GetText():find("Give it another tag first", 1, true) ~= nil)
 end)
 
 -- Every function of the page as it was before the owner's second round, by name.
@@ -980,7 +1298,7 @@ test("rules_try_answers_for_this_rule", function()
 end)
 
 test("rules_try_a_slow_pattern", function()
-    local iNS = fresh({ rules = { { id = "slow", name = "Slow", regex = "(a+)+b", tags = { "ware" } } } })
+    local iNS = fresh({ rules = {}, own = { id = "slow", name = "Slow", cond = { regex = "(a+)+b" }, tags = { "ware" } } })
     local t = editor(iNS).tester
     typeIn(t.box, ("a"):rep(60) .. " b")
     assertEqual(t.answer:GetText(), "Its pattern took too long on this message, so it counts as no match.")

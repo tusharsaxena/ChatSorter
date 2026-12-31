@@ -2,7 +2,8 @@ local _, NS = ...
 -- modules/TagPane.lua — the right side of the Tags tab: the tag that is open, with its name, its color, its place on the
 -- board, the rules that give it, and the buttons that remove it or put it back.
 --
--- THE NAME is taken with Enter, or when the player goes on to something else; Escape puts the old one back. THE COLOR is
+-- THE NAME is stored with Enter or the box's Save button, and by nothing else; Escape puts the stored one back. A name that is
+-- not stored yet, or was refused, waits in the box of its own tag until the session ends. THE COLOR is
 -- the client's color picker: what is tried on it is saved a moment later, so that dragging does not save at every step.
 --
 -- LOAD ORDER. After modules/TagsTab.lua, which it registers into, and core/ChatSorter.lua (NS.STAND_DOWN), at FILE SCOPE.
@@ -60,30 +61,35 @@ end
 
 -- ── the name ────────────────────────────────────────────────────────────────────────────────
 
--- Take what stands in the box as the open tag's name.
-local function commit(p)
-    local tag = p.nameId and NS.Rules.Copy("tags", p.nameId)
-    if not tag or p.name.value == tag.name then return end
-    local name = p.name.value:gsub("|", " "):match("^%s*(.-)%s*$")
+local drafts = {}            -- names typed and not stored yet, by draftKey
+
+-- A tag in the world that is on. The same id is another tag in a demo.
+local function draftKey(id) return (NS.World.Mark() or "own") .. "|" .. id end
+local function dropDraft(id) drafts[draftKey(id)] = nil end
+
+-- Store `text` as the name of the tag the box was painted for. False when it is refused, and the pane says why.
+local function saveName(p, text)
+    local tag = p.nameKey and p.nameKey == draftKey(p.nameId) and NS.Rules.Copy("tags", p.nameId)
+    if not tag then return false end
+    local name = text:gsub("|", " "):match("^%s*(.-)%s*$")
     local err
     if name == "" then
         err = L["Give it a name first."]
     elseif Tab.IsTaken(name, tag.id) then
         err = L["There is a tag with that name already."]
     end
-    if not err then
+    if not err and name ~= tag.name then
         tag.name = name
         NS.Rules.Save("tags", tag)
     end
-    p.name:Fill(NS.Rules.Get("tags", tag.id).name)
     Tab.Say(err)
+    return err == nil
 end
 
--- What is being typed is left alone: the box is only filled for another tag, or when the name was changed elsewhere.
+-- What is typed and not stored stays with its tag: the box keeps it over a paint, and brings it back with the tag.
 local function paintName(p, tag)
-    if p.nameId == tag.id and p.nameWas == tag.name then return end
-    p.nameId, p.nameWas = tag.id, tag.name
-    p.name:Fill(tag.name)
+    p.nameId, p.nameKey = tag.id, draftKey(tag.id)
+    if p.name then p.name:Bind(p.nameKey, tag.name) else p.nameText:SetText(tag.name) end
 end
 
 -- ── the buttons ─────────────────────────────────────────────────────────────────────────────
@@ -102,6 +108,7 @@ local function remove()
     if tag.id == NS.Judge.LANGUAGE_TAG then text = text .. " " .. L["The language filter is off until you put the tag back."] end
     if not tag.shipped then text = text .. " " .. L["The tag cannot be brought back."] end
     UI.Ask(text, function()
+        dropDraft(tag.id)
         NS.Rules.Remove("tags", tag.id)
         Tab.Say(nil)
     end)
@@ -112,6 +119,7 @@ local function reset()
     if not tag or gone then return end
     UI.Ask(L["Put %s back to how it came? Your changes to it are lost."]:format(tag.name), function()
         stopTimer()
+        dropDraft(tag.id)
         NS.Rules.Reset("tags", tag.id)
         Tab.Say(nil)
     end)
@@ -140,19 +148,11 @@ local function build(parent)
     local function caption(words) put(UI.Label(on, "muted"), 17):SetText(words) end
 
     caption(L["Name"])
-    p.name = UI.Edit(on, { hint = L["Name"] })
-    p.name:SetMaxLetters(MAX_NAME)
-    p.name:SetScript("OnEscapePressed", function(box)
-        box:Fill(p.nameWas)
-        box:ClearFocus()
-    end)
-    -- the same name is not saved twice: once taken, the box holds what is saved
-    p.name:SetScript("OnEnterPressed", function(box)
-        commit(p)
-        box:ClearFocus()
-    end)
-    p.name:HookScript("OnEditFocusLost", function() commit(p) end)
-    put(p.name, UI.BUTTON_H + 10, true)
+    p.name = UI.SaveBox(on, { hint = L["Name"], maxLetters = MAX_NAME, drafts = drafts,
+        onSave = function(text) return saveName(p, text) end,
+        onEscape = function() Tab.Say(nil) end })
+    if not p.name then p.nameText = UI.Label(on, "heading") end      -- without the library it is only read
+    put(p.name or p.nameText, UI.BUTTON_H + 10, true)
 
     caption(L["Color"])
     p.color = put(UI.Button(on, 120, L["Change color"], pickColor, { tip = L["Pick the color this tag is drawn in."] }), UI.BUTTON_H + 10)
@@ -214,8 +214,11 @@ local function paint(p)
     p.gone:SetShown(tag ~= nil and gone)
     p.back:SetShown(tag ~= nil and gone)
     if not tag or gone then
-        p.nameId = nil
-        if gone then p.gone:SetText(goneText(tag.id)) end
+        p.nameKey = nil
+        if gone then
+            dropDraft(tag.id)      -- an import may have removed it, not the button here
+            p.gone:SetText(goneText(tag.id))
+        end
         return
     end
     paintName(p, tag)
@@ -232,17 +235,22 @@ local function paint(p)
     p.reset:SetShown(tag.shipped and tag.changed)
 end
 
-Tab.PANE = { build = build, paint = paint, commit = commit }
+Tab.PANE = { build = build, paint = paint }
 
--- What was typed or tried a moment ago belongs to the world that goes; the name of the tag there is not carried over.
+-- A color tried a moment ago belongs to the world that goes. So does a name that is not stored: the player's own is there
+-- again after a demo, and a demo's is forgotten with it.
 NS.World.BEFORE_TURN[#NS.World.BEFORE_TURN + 1] = function()
     if timer then
         stopTimer()
         saveColor(tried.id, tried.color)
     end
-    if not made then return end
-    commit(made)
-    made.nameId = nil
+    if NS.World.Mark() then
+        local own = draftKey("")
+        for key in pairs(drafts) do
+            if key:sub(1, #own) == own then drafts[key] = nil end
+        end
+    end
+    if made and made.name then made.name:ClearFocus() end
 end
 
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = stopTimer

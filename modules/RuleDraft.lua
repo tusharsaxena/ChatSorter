@@ -109,6 +109,9 @@ end
 --- Forget a draft and its changes.
 function Draft.Drop(d) drafts[d.key] = nil end
 
+--- The same for what a saved rule or list has of them, when it is changed from elsewhere: saving it later would undo that.
+function Draft.DropSaved(kind, id) drafts[kind .. ":" .. id] = nil end
+
 -- ── changing one ────────────────────────────────────────────────────────────────────────────
 
 --- Note that the item was changed, for a field that is set directly (name, tags, channels).
@@ -241,8 +244,9 @@ function Draft.SetSource(d, source)
     if source == item.source then return end
     d.other = { side = item.cond.side, channels = item.channels, addons = item.addons }
     item.source, item.cond.side, item.channels, item.addons = source, back.side, back.channels, back.addons
-    local typed = d.err and d.text
+    local typed, unread = d.err and d.text, d.unread
     changed(d)
+    d.unread = unread
     if typed then Draft.Type(d, typed) end      -- what could not be read is not lost
 end
 
@@ -329,15 +333,26 @@ function Draft.FlipChannel(d, key) flipIn(d, "channels", key) end
 --- The same for an addon, by its folder: look at what it prints as well, or not any more; nil for any addon.
 function Draft.FlipAddon(d, folder) flipIn(d, "addons", folder) end
 
+--- Whether its square shows a rule as on: what the saved rule says, as the switch works on that one at once. One that is off
+--- only because its tag was removed goes by the draft, as soon as that gives another.
+function Draft.IsOn(d)
+    local saved = not d.new and NS.Rules.Get("rules", d.item.id) or d.item
+    if saved.held and NS.Rules.GivesTag(d.item) then saved = d.item end
+    return saved.enabled ~= false
+end
+
 --- Switch a rule on or off. That is done at once for a saved one, and none of its other changes is saved with it. One
 --- whose tags were removed cannot be switched on before it has another.
 function Draft.SetEnabled(d, on)
-    if d.item.held and on and #d.item.tags == 0 then
+    local item
+    if not d.new then
+        item = NS.Rules.Copy("rules", d.item.id)
+        if not item then return nil, L["It is not there any more."] end
+    end
+    if on and (item or d.item.held) and not NS.Rules.GivesTag(d.item) and not (item and NS.Rules.GivesTag(item)) then
         return nil, L["This rule is off because its tag was removed. Give it another tag first."]
     end
-    if not d.new then
-        local item = NS.Rules.Copy("rules", d.item.id)
-        if not item then return nil, L["It is not there any more."] end
+    if item then
         item.enabled, item.held = on, nil
         local id, err = NS.Rules.Save("rules", item)
         if not id then return nil, err end
@@ -350,7 +365,7 @@ end
 function Draft.Problem(d)
     if d.err then return d.err end
     if d.kind == "lists" then
-        return #d.item.words == 0 and L["This list has no words yet."] or nil
+        return NS.Rules.NameProblem(d.item.id, not d.new) or #d.item.words == 0 and L["This list has no words yet."] or nil
     end
     return NS.Rules.ProblemOf(d.item)
 end
@@ -359,8 +374,9 @@ end
 function Draft.Save(d)
     if d.err then return nil, d.err end
     if d.item.name then d.item.name = d.item.name:gsub("|", " "):match("^%s*(.-)%s*$") end      -- no code of the client's
-    if d.new and d.kind == "lists" and NS.Rules.Get("lists", d.item.id) then
-        return nil, L["There is a list with that name already."]
+    if d.new and d.kind == "lists" then
+        local problem = NS.Rules.NameProblem(d.item.id) or NS.Rules.Get("lists", d.item.id) and L["There is a list with that name already."]
+        if problem then return nil, problem end
     end
     if d.kind == "rules" and not d.item.source and Draft.IsEmpty(d) then
         return nil, L["A rule for players needs a word to look for before it can be saved."]

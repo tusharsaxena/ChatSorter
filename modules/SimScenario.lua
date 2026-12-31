@@ -119,7 +119,7 @@ local STEPS = {
     { "group", L["A dungeon group, said twice"], L["The Groups tag is set to Show once: chat shows it the first time only."] },
     { "friend", L["A friend sells something"], L["A friend's ad goes on the board, and stays in chat too."] },
     { "junk", L["A gold site"], L["The Junk tag is set to Block: it is gone from chat, and on the board only when you click Junk."] },
-    { "wanted", L["An ad you asked for"], L["The bell of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] },
+    { "wanted", L["An ad you asked for"], L["The alert of the Enchanting tag is switched on for this. The minimap button counts it, and a message shows if you have those on."] },
     { "addon", L["Two messages from an addon"], L["Both go under the Addons tag. One leaves chat, and the blue dot counts it. The other looks like an error, so it stays in chat and is a warning."] },
     { "mute", L["A player is muted"], L["What they say after that is hidden and does not go on the board."] },
     { "unknown", L["Something no rule knows"], L["Several players keep asking for the same thing. Chat shows all of it, and learning counts it."] },

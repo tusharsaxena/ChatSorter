@@ -776,7 +776,8 @@ test("learn: the search runs from a timer once a minute, never in combat, and st
 end)
 
 test("learn: a slow pattern is not blamed again when held messages are looked at again", function()
-    local iNS, w = fresh({ rules = { { id = "ware", name = "Ware", regex = "(a+)+b", tags = { "ware" } } } })
+    local iNS, w = fresh({ rules = {} })
+    T.ownRule(iNS, { id = "ware", name = "Ware", cond = { regex = "(a+)+b" }, tags = { "ware" } })
     w.say(("a"):rep(40) .. " wts", "Mocka")
     for i = 1, 5 do
         iNS.Rules.Save("rules", { name = "Mine " .. i, tags = { "ware" }, cond = { any = { { "moongem" } }, none = {} } })

@@ -8,7 +8,7 @@ local addonName, NS = ...
 -- ring leads: its settings and its place hold for both, and the line's dragging and fading are handed to it.
 --
 -- NEVER PROTECTED. Each is this addon's own plain button on UIParent. It is shown, hidden and moved in combat too, and only
--- with the library's fader. Nothing moves by itself in combat: no wave, no flash.
+-- with the library's fader. Nothing moves by itself in combat: no animation.
 --
 -- NOTHING WHILE HIDDEN. One that is off or hidden is not drawn, and with none on the screen modules/Fresh.lua draws for the broker alone.
 --
@@ -24,6 +24,9 @@ local LAYERS = NS.Constants.LAYERS
 Float.KEYS = { "ring", "ticker", "stack" }
 Float.NAMES = { ring = L["Ring"], ticker = L["Ticker"], stack = L["Tag stack"] }
 
+--- What each does when an ad comes in (`anim`), the first as it comes.
+Float.ANIMS = { ring = { "wave", "pulse", "blink", "none" }, ticker = { "flash", "sweep", "blink", "none" }, stack = { "flash", "sweep", "blink", "none" } }
+
 Float.QUIET_S = 30        -- with no ad for this long they fade
 Float.QUIET = 0.4         -- to this much of their opacity
 Float.PICTURE_PX = 64     -- the funnel's own pixels: drawn with more of the screen's it would blur
@@ -37,10 +40,11 @@ local quiet = false
 local lastSeq = 0         -- of modules/Fresh.lua, at the last draw
 local stirred = 0         -- when an ad last came
 local timer
+local soon                -- the timer of a Sync that waits for the next frame
 
 --- One of the three. `spec`: { build = fn(f), layout = fn(f, config) (its size, and what in it depends on a setting),
 --- colors = fn(f), paint = fn(f, tag) (`tag` when an ad of it just came and it may move), click = fn(f),
---- placeDots = fn(f, shown) (`shown` is a list of dots, `size` on each), hover = fn(f, on), stop = fn() (it is hidden) }.
+--- animate = fn(f, tag) (play what the player picked, in the tag's color), placeDots = fn(f, shown) (`shown` is a list of dots, `size` on each), hover = fn(f, on), stop = fn() (it is hidden) }.
 function Float.Register(key, spec) specs[key] = spec end
 
 --- Its settings, `profile.float.<key>`.
@@ -140,31 +144,67 @@ function Float.PaintPanel(f)
 end
 
 -- ---------------------------------------------------------------------------------------------
--- THE ONE THING THAT MOVES: a texture that goes out, in a tag's color
+-- WHAT MOVES: a texture that lights up once, in a tag's color
 -- ---------------------------------------------------------------------------------------------
 
---- Give a texture a wave: it shows and goes out in `seconds`, growing to `grow` times its size when there is one. `Play` it with
---- Float.Wave.
-function Float.MakeWave(texture, seconds, grow)
-    texture:SetAlpha(0)
-    local group = texture:CreateAnimationGroup()
-    local fade = group:CreateAnimation("Alpha")
-    fade:SetFromAlpha(0.6)
-    fade:SetToAlpha(0)
-    fade:SetDuration(seconds)
-    if grow then
-        local scale = group:CreateAnimation("Scale")
-        scale:SetScaleTo(grow, grow)
-        scale:SetDuration(seconds)
-    end
-    texture.wave = group
+local function fade(group, order, seconds)
+    local a = group:CreateAnimation("Alpha")
+    a:SetOrder(order)
+    a:SetFromAlpha(0.6)
+    a:SetToAlpha(0)
+    a:SetDuration(seconds)
 end
 
---- Start it over, in a tag's color.
-function Float.Wave(texture, tag)
-    texture:SetVertexColor(NS.UI.TagColor(tag))
-    texture.wave:Stop()
-    texture.wave:Play()
+local function grow(group, order, seconds, x, y, toX, toY)
+    local a = group:CreateAnimation("Scale")
+    a:SetOrder(order)
+    a:SetScaleFrom(x, y)
+    a:SetScaleTo(toX, toY)
+    a:SetDuration(seconds)
+    return a
+end
+
+-- How each goes, on a texture that is unseen at rest. A pulse is the picture's own, which stays as it is.
+local GOES = {
+    flash = function(group) fade(group, 1, 0.9) end,
+    blink = function(group) for i = 1, 3 do fade(group, i, 0.35) end end,
+    wave = function(group)
+        fade(group, 1, 0.9)
+        grow(group, 1, 0.9, 1, 1, 1.5, 1.5)
+    end,
+    -- out of its left end, and gone when it is whole
+    sweep = function(group)
+        local a = group:CreateAnimation("Alpha")
+        a:SetOrder(1)
+        a:SetFromAlpha(0.6)
+        a:SetToAlpha(0.6)
+        a:SetDuration(0.4)
+        grow(group, 1, 0.4, 0.01, 1, 1, 1):SetOrigin("LEFT", 0, 0)
+        fade(group, 2, 0.5)
+    end,
+    pulse = function(group)
+        grow(group, 1, 0.15, 1, 1, 1.35, 1.35)
+        grow(group, 2, 0.35, 1.35, 1.35, 1, 1)
+    end,
+}
+
+--- Play one of GOES on a texture, from its start, and stop what it still played. `tag`: whose color it takes, or nil for its own.
+function Float.Play(texture, kind, tag)
+    local plays = texture.plays or {}
+    texture.plays = plays
+    if texture.playing then texture.playing:Stop() end
+    if not plays[kind] then
+        plays[kind] = texture:CreateAnimationGroup()
+        GOES[kind](plays[kind])
+    end
+    if tag then texture:SetVertexColor(NS.UI.TagColor(tag)) end
+    texture.playing = plays[kind]
+    plays[kind]:Play()
+end
+
+--- Play what the player just picked for one of them, in the first tag's color, so that they see it.
+function Float.ShowAnimation(key)
+    if Float.IsShown(key) and not combat then specs[key].animate(frames[key], NS.Rules.All("tags")[1] or {}) end
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -178,10 +218,14 @@ local function coord(v)
 end
 
 -- Saved as the top left corner's distance from the nearest corner of the screen, in UIParent's units, so that it stays put when
--- its size or the screen changes.
+-- its size or the screen changes. A frame that grows up (`rise`, how high its head is) goes by its head, which stays put instead.
 local function save(f)
     local scale = coord(f:GetScale()) or 1
     local left, top = coord(f:GetLeft()), coord(f:GetTop())
+    if f.rise then
+        local bottom = coord(f:GetBottom())
+        top = bottom and bottom + f.rise
+    end
     local width, height = coord(UIParent:GetWidth()), coord(UIParent:GetHeight())
     if not (left and top and width and height) then return end
     left, top = left * scale, top * scale
@@ -198,7 +242,7 @@ local function place(f)
     local scale, px = coord(f:GetScale()) or 1, NS.PixelSize(f, 1)
     local function whole(v) return math.floor((tonumber(v) or 0) / scale / px + 0.5) * px end
     f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", UIParent, at[1], whole(at[2]), whole(at[3]))
+    f:SetPoint(f.rise and "BOTTOMLEFT" or "TOPLEFT", UIParent, at[1], whole(at[2]), whole(at[3]) - (f.rise or 0))
     for _, strip in pairs(f.strips) do strip:Place() end
 end
 
@@ -210,15 +254,17 @@ local function placeBar(f)
     Float.Paint()
 end
 
---- How much of `width` the joined line gets from the ring's middle on, and whether it goes to the left: where the screen ends
---- before it on the right and there is more room on the other side. It is never longer than its side has room for.
+--- How much of `width` the joined line gets from the ring's middle on, and whether it goes to the left. It goes to the side the
+--- player picked, and to the other where the screen ends before it and there is more room there. It is never longer than its side
+--- has room for.
 function Float.Beside(width)
     local ring = frames.ring
     local left, screen = coord(ring:GetLeft()), coord(UIParent:GetWidth())
-    if not (left and screen and screen > 0) then return width, false end
+    local toLeft = NS.db.profile.float.side == "left"
+    if not (left and screen and screen > 0) then return width, toLeft end
     local before = left + ring.side / 2
     local after = screen / (coord(ring:GetScale()) or 1) - before
-    local toLeft = width > after and before > after
+    if toLeft then toLeft = width <= before or before >= after else toLeft = width > after and before > after end
     return math.min(width, toLeft and before or after), toLeft
 end
 
@@ -269,8 +315,14 @@ function Float.OpenSwitches()
     if not NS.ContextMenu(UIParent, rows, { cursor = true }) then NS.OpenOptionsPanel() end
 end
 
-local function onClick(f, button)
+-- What the mouse opened: the ring's list and the ticker's ad.
+local function closeHovers()
     NS.FreshList.Close()
+    NS.AdCard.Close()
+end
+
+local function onClick(f, button)
+    closeHovers()
     if button == "RightButton" then return openMenu(f) end
     specs[f.key].click(f)
 end
@@ -313,7 +365,7 @@ end
 local function grip(f)
     local moved = frames[leader(f.key)]
     if Float.Config(moved.key).lock then return end
-    NS.FreshList.Close()
+    closeHovers()
     f.drags, moved.grip, moved.moving = moved, f, true
     moved:StartMoving()
 end
@@ -493,8 +545,18 @@ local function stop()
     if not NS.Fresh.IsWatched() then NS.Fresh.Stop() end
 end
 
+local function forgetSoon()
+    if soon then NS.addon:CancelTimer(soon) end
+    soon = nil
+end
+
+local function hideUnwanted()
+    for _, key in ipairs(Float.KEYS) do if not isWanted(key) then hide(key) end end
+end
+
 --- Go by the settings and by where the player is: show, hide, size, place and draw each of them.
 function Float.Sync()
+    forgetSoon()
     NS.Fresh.Refresh()
     local line = frames.ticker
     if line and line.moving and isLine("ticker") then drop(line) end      -- joined in mid-drag: let go where it is, with its own place kept
@@ -507,10 +569,18 @@ end
 -- WHEN
 -- ---------------------------------------------------------------------------------------------
 
+-- The same, in the frame after this one and once however often it is asked for. The login, a loading screen and the end of combat
+-- are frames every addon works in, so nothing is built or drawn in them (performance-§13).
+local function syncSoon()
+    if not soon then soon = NS.addon:ScheduleTimer(Float.Sync, 0) end
+end
+
+-- What has to go goes at once, the rest a frame later.
 NS.addon.OnFloatPlace = function(_, event)
     if event == "PLAYER_REGEN_DISABLED" then combat = true
     elseif event == "PLAYER_REGEN_ENABLED" then combat = false end
-    Float.Sync()
+    hideUnwanted()
+    syncSoon()
 end
 
 for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA",
@@ -523,17 +593,20 @@ if NS.Skin and NS.Skin.OnLooksChanged then
     NS.Skin.OnLooksChanged(function()
         Float.Paint()
         NS.FreshList.Repaint()
+        NS.AdCard.Repaint()
         Float.PaintAlerts()
     end)
 end
 
-NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = Float.Sync
+-- At the first login the skin picker starts test mode in the login's own frame, where a Sync waits already.
+NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function() if not soon then Float.Sync() end end
 
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     combat = NS.Compat.InCombatLockdown()
-    Float.Sync()
+    syncSoon()
 end
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    forgetSoon()
     for _, key in ipairs(Float.KEYS) do hide(key) end
     stop()
 end

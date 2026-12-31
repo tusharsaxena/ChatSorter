@@ -60,10 +60,16 @@ local function titleOf(entry)
     return demo and TAGGED[demo]:format(name) or name
 end
 
--- One toast. False when its ad is gone or its player was muted while it waited, so that the next one comes.
-local function fill(f, entry)
+-- The ad a toast is about, or nil when it is gone or its player is muted.
+local function rowOf(entry)
     local row = entry.row and NS.Store.Get(entry.row)
-    if not row or NS.Store.IsMuted(row.sender) then return false end
+    return row and not NS.Store.IsMuted(row.sender) and row or nil
+end
+
+-- One toast. False when its ad went away while it waited, so that the next one comes.
+local function fill(f, entry)
+    local row = rowOf(entry)
+    if not row then return false end
     if not f.title then build(f) end
     f.row, f.mark = row.id, entry.mark
     f.title:SetText(titleOf(entry))
@@ -108,6 +114,18 @@ end
 NS.World.AFTER_TURN[#NS.World.AFTER_TURN + 1] = function()
     local entry = Toast.instance:Current()
     if entry and entry.mark and entry.mark ~= NS.World.Mark() then Toast.instance:Dismiss() end
+end
+
+-- The one on the screen goes when its player is muted or its ad is taken out.
+local function isOver(entry) return rowOf(entry) == nil end
+
+Toast.__ev = NS.NewBusTarget()
+if Toast.__ev then
+    -- also for one row, which may be the one that made room for a new ad
+    Toast.__ev:RegisterMessage(NS.MSG.ROWS_CHANGED, function()
+        local entry = Toast.instance:Current()
+        if entry and NS.World.At(entry.mark, isOver, entry) then Toast.instance:Dismiss() end
+    end)
 end
 
 NS.addon.OnNotifyPlace = function(_, event)

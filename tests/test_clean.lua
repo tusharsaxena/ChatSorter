@@ -70,7 +70,51 @@ test("clean_prices", function()
         { "port 2g50s", "2g50s" }, { "port 5-10g", "10g" }, { "first 3g then 9g", "3g" },
         { "8% off", nil }, { "8% gold", nil }, { "in 2h", nil }, { "30 min", nil }, { "lvl 20 mage", nil },
         { "LF 5 - gold run", nil }, { "3 good sellers", nil }, { "mock2g", nil }, { "no price", nil },
-        { "2.5k rio", nil }, { "need 3k+ score, 40g", "40g" },
+        { "2.5k rio", nil }, { "need 3k+ score, 40g", "40g" }, { "3.5k gs", nil }, { "3.5k gearscore, 20g", "20g" },
+    }, price)
+end)
+
+test("clean: a price with spaces, dots or a comma in it", function()
+    -- red under: only the last part of the number read
+    each({
+        { "sword 20 000g", "20000g" }, { "sword 1 500 000g", "1500000g" }, { "sword 2.500.000g", "2500000g" }, { "sword 20.000g", "20000g" },
+        { "sword 1 500 gold", "1500g" }, { "(20 000 g)", "20000g" }, { "20 000k", "20000k" }, { "sword 1,5g", "1.5g" }, { "sword 1,25 gold", "1.25g" },
+        { "sword 1.500k", "1.500k" }, { "sword 1.5g", "1.5g" }, { "1,5 k", "1.5k" },
+        { "port 2g 50s", "2g50s" }, { "port 2 gold 50 silver", "2g50s" }, { "port 2g 50 stacks", "2g" }, { "port 2g, 50s cast", "2g" },
+        -- two numbers, not one
+        { "sword x20 200g", "200g" }, { "boost lvl 60 100g", "100g" }, { "boost 1 to 60 100g", "100g" }, { "boost 1-60 100g", "100g" },
+        { "20 stacks 200g", "200g" }, { "1 60 100g", "100g" }, { "ore 20 20g", "20g" }, { "ports 1,2,3g", "3g" }, { "sword 0 500g", "500g" },
+        -- 000 is no number of its own, whatever stands in front
+        { "offers up to 20 000g", "20000g" }, { "robe down to 20 000g", "20000g" }, { "wts 5 x 20 000g", "20000g" }, { "offers up to 1 500 000g", "1500000g" },
+        { "lvl 60 100 000g", "100000g" }, { "boost 1 to 60 500 000g", "500000g" }, { "offers 10-20 000g", "20000g" }, { "robe to 2.500.000g", "2500000g" },
+        { "robe,20 000g", "20000g" }, { "robe,20 500g", "20500g" },
+        -- a key's level or a count before a price in k
+        { "wts key 10 500k", "500k" }, { "wts key 12 100k and 13 150k", "100k" }, { "wts 2 200k", "200k" }, { "wts sample 1,2,3 500g", "500g" },
+        { "wts sample 1.2.3 500g", "500g" },
+        -- the end of a level range, a key's level, or a number glued to a letter or a sign. red under: 000g, or both numbers as one
+        { "wts boost 1-60 20 000g", "20000g" }, { "wts boost 1-60 1 500 000g", "1500000g" }, { "wts boost 1 - 60 20 000g", "20000g" },
+        { "wts +10 20 000g", "20000g" }, { "wts +15 100 000g", "100000g" }, { "wts +2 100 000g", "100000g" }, { "wts 3v3 100 000g", "100000g" },
+        { "wts 4/4 100 000g", "100000g" }, { "wts sample x2 1 500 000g", "1500000g" }, { "wts sample,x20 000g", "20000g" },
+        { "wts sample 1 60 20 000g", "20000g" }, { "wts 2 10 20 000g", "20000g" },
+        { "wts sample 1, 2, 3 500g", "500g" }, { "wts sample 1,2,3 100 000g", "100000g" }, { "wts sample 1, 2, 3 100 000g", "100000g" },
+        -- an amount all the same: after a dash or a slash that no count stands before, in a range of prices, and after one number and a comma
+        { "robe -1 500 000g", "1500000g" }, { "robe/1 500 000g", "1500000g" }, { "robe 2-1 500 000g", "1500000g" }, { "offers 500 000-1 500 000g", "1500000g" },
+        { "offers 500000/20 500 000g", "20500000g" }, { "lvl 60, 20 500g", "20500g" }, { "lvl 60, 1 500 000g", "1500000g" }, { "robe -20 500g", "500g" },
+        { "wts sample 10-20.000g", "20000g" },
+    }, price)
+    -- the words agree with the price, so a rule or a search finds it
+    assertEqual(text("WTS sword 20 000g or 2.500.000 gold, 1,5g"), "wts sword 20000g or 2500000 gold 1.5g")
+    assertEqual(text("wts key 10 500k"), "wts key 10 500k")
+    assertEqual(text("LF 2 300 raiders, version 1.234"), "lf 2 300 raiders version 1.234")
+end)
+
+test("clean: 50s is silver where something is sold or bought", function()
+    each({
+        { "wts sample ore 50s", "50s" }, { "i want to buy sample sword 50s", "50s" }, { "sample ore for sale, 80s each", "80s" }, { "selling water 5s a stack", "5s" },
+        { "wts port 1g or 50s", "1g" }, { "wtb ore 50 s", "50s" },
+        -- seconds, levels and years
+        { "LFM, starting in 30s", nil }, { "back in 30s, wts summons", nil }, { "wts sample trinket, 45s cooldown", nil }, { "wts boost lvl 50s", nil },
+        { "LFG any 50s dungeon", nil }, { "songs of the 80s for sale", nil }, { "wts 100s of herbs", nil }, { "wts sample trinket, 30s cd, 5g", "5g" },
     }, price)
 end)
 

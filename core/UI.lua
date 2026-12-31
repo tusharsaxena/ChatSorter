@@ -27,6 +27,15 @@ function UI.Label(parent, role, opts)
     return fs
 end
 
+--- Lay a line of one pixel across `f`, `pad` from its sides and `y` under its top. Answers `y`, for what goes under it.
+function UI.RuleUnder(f, line, pad, y)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", f, "TOPLEFT", pad, -y)
+    line:SetPoint("TOPRIGHT", f, "TOPRIGHT", -pad, -y)
+    line:SetHeight(NS.PixelSize(f, 1))
+    return y
+end
+
 --- A push button, its words in `b.text`.
 --- @param parent table
 --- @param width number
@@ -276,14 +285,18 @@ local function makeChip(strip)
     return chip
 end
 
-local function paintChip(chip, tag)
+-- `room` is the most it may take; a longer name ends in dots.
+local function paintChip(chip, tag, room)
     local r, g, b = UI.TagColor(tag)
     chip.tag = tag
     chip.text:SetText(tag.name)
     sizeEdges(chip.edges, chip)
     for _, t in ipairs(chip.edges) do t:SetColorTexture(r, g, b, 1) end
     chip.text:SetTextColor(r, g, b)
-    chip:SetWidth(math.ceil(chip.text:GetStringWidth()) + 2 * CHIP_PAD)
+    local wide = math.ceil(chip.text:GetUnboundedStringWidth()) + 2 * CHIP_PAD
+    local fits = wide <= room
+    chip.text:SetWidth(fits and 0 or math.max(1, room - 2 * CHIP_PAD))
+    chip:SetWidth(fits and wide or room)
 end
 
 --- A strip that shows tags side by side: one line that leaves out what has no room, or with `opts.wrap` as many
@@ -306,7 +319,7 @@ function UI.Chips(parent, opts)
             if tag then
                 local chip = self.pool[n + 1] or makeChip(self)
                 self.pool[n + 1] = chip
-                paintChip(chip, tag)
+                paintChip(chip, tag, width)
                 local w = chip:GetWidth()
                 if x > 0 and x + w > width then
                     if not opts.wrap then break end

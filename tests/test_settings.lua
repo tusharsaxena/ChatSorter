@@ -42,6 +42,7 @@ local function fresh(opts)
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
     iNS.addon:OnEnable()
+    iNS.Float.Sync()      -- what the frame after the login does
     function w.hidden(where, text, guid, name)
         w.line = w.line + 1
         local event, zone = EVENTS[where] or "CHAT_MSG_CHANNEL", ZONES[where] or { 0, "" }
@@ -251,12 +252,11 @@ local EFFECTS = {
     ["float.join"] = { false, shown("ticker"), false, true },      -- joined, it is there with an ad only
     ["float.skip"] = { { ware = true }, function(iNS, w) ad(w) return iNS.Fresh.Count() end, 1, 0 },
     ["float.ring.number"] = { false, floats("ring", function(f, _, w) ad(w) return f.number:IsShown() == true end), true, false },
-    ["float.ring.wave"] = { false, floats("ring", function(_, _, w)
-        local n = 0
-        w.m.__onWave = function() n = n + 1 end
+    ["float.side"] = { "left", function(iNS, w)
         ad(w)
-        return n
-    end), 2, 1 },      -- the ticker has one of its own
+        return select(2, iNS.Float.Beside(100))
+    end, false, true },
+    ["float.stack.grow"] = { "up", floats("stack", function(f) return f.rise ~= nil end), false, true },
     ["float.ring.peek"] = { 5, floats("ring", function(f, iNS, w)
         for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
         f:GetScript("OnEnter")(f)
@@ -282,22 +282,36 @@ local EFFECTS = {
         ad(w)
         return f.lines[1].name:GetText()
     end), "Sample 1", "Ware" },
-    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, "1 new", "Ware 1" },
+    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, " 1 new", " Ware 1" },
     ["broker.letters"] = { 20, function(iNS, w)
         set(iNS, "broker.view", "latest")
         ad(w, "sampleware " .. ("x"):rep(60))
         return #title(iNS, w)
-    end, #"1 Mocka: " + 40 + 3, #"1 Mocka: " + 20 + 3 },
+    end, #" 1 Mocka: " + 40 + 3, #" 1 Mocka: " + 20 + 3 },
+    ["broker.name"] = { false, function(iNS, w)
+        set(iNS, "broker.view", "latest")
+        ad(w)
+        return title(iNS, w)
+    end, " 1 Mocka: sampleware", " 1 sampleware" },
     ["broker.tags"] = { 5, function(iNS, w)
         set(iNS, "broker.view", "tags")
         manyTags(iNS, w)
         return select(2, title(iNS, w):gsub("Sample", ""))
     end, 3, 5 },
-    ["broker.alerts"] = { false, function(iNS, w)
-        iNS.Notify.Raise("warning", { key = "sample", text = "Sample" })
-        iNS.Notify.Sync()
-        return title(iNS, w)
-    end, "0 new  1 warning", "0 new" },
+    ["broker.width"] = { 500, function(iNS, w)
+        iNS.Broker.Object().OnEnter(w.m.CreateFrame("Button"))
+        local list, wide = iNS.FreshList.Frame(), nil
+        rawset(list, "SetWidth", function(_, width) wide = width end)
+        iNS.FreshList.Repaint()
+        return wide
+    end, 380, 500 },
+    ["broker.order"] = { "newest", function(iNS, w)
+        set(iNS, "broker.view", "tags")
+        manyTags(iNS, w)
+        ad(w, "moongem again and more", "Mockb")
+        ad(w)
+        return (title(iNS, w):gsub("  .*", ""))
+    end, " Sample 1 2", " Ware 1" },
     ["broker.list"] = { "tags", function(iNS, w) return listed(iNS, w) end, "1 10", "1 0" },
     ["broker.ads"] = { 5, function(iNS, w) return listed(iNS, w) end, "1 10", "1 5" },
     ["notify.toast"] = { false, function(iNS, w)
@@ -316,7 +330,22 @@ local EFFECTS = {
     end, 0, 1 },
 }
 
+for _, kind in ipairs({ "warning", "wanted", "addon", "suggestion" }) do
+    EFFECTS["broker.alerts." .. kind] = { false, function(iNS, w)
+        iNS.Notify.Raise(kind, { key = "sample", text = "Sample" })
+        iNS.Notify.Sync()
+        return #title(iNS, w) > #" 0 new"
+    end, true, false }
+end
+
 for _, key in ipairs({ "ring", "ticker", "stack" }) do
+    EFFECTS["float." .. key .. ".anim"] = { "none", floats(key, function(_, _, w)
+        local n = 0
+        ad(w)
+        w.m.__onWave = function() n = n + 1 end
+        ad(w, "sampleware and more", "Mockb")
+        return n
+    end), key == "stack" and 3 or 2, key == "stack" and 2 or 1 }      -- the others have one of their own
     for name, effect in pairs(each(key)) do EFFECTS["float." .. key .. "." .. name] = effect end
 end
 
@@ -365,6 +394,18 @@ test("settings: a tooltip says its default, and first of all when a setting is s
         if row.type ~= "color" then assertTrue(row.desc:find("Default: ", 1, true) ~= nil, row.path .. " says its default") end
         if row.disabledIf then assertTrue(row.desc:find("Needs ", 1, true) ~= nil, row.path .. " says what it needs") end
     end
+end)
+
+test("settings: a tooltip's default has its unit, as the label has", function()
+    -- red under: "Default: 300." for a row whose label ends in (px)
+    local iNS, found = fresh(), 0
+    for _, row in ipairs(ownRows(iNS)) do
+        if row.label:find("(px)", 1, true) then
+            found = found + 1
+            assertTrue(row.desc:find(("Default: %d px."):format(row.default), 1, true) ~= nil, row.path .. ": " .. row.desc)
+        end
+    end
+    assertEqual(found, 1)
 end)
 
 test("settings: each page says which of its settings go with the profile and which are for the whole account", function()
@@ -524,6 +565,26 @@ test("settings: a channel added by name does the opposite of the others, until i
     assertEqual(channels(iNS), "sampleroom=true")
     assertTrue(w.reads("custom"))
     assertEqual(iNS.db.profile.watch.trade, true, "the other switches are not touched")
+end)
+
+test("settings: the box for a channel's name is a plain one, says why it refuses, and waits for the end of a fight", function()
+    -- red under: a save box on a settings page (options-ui-§36)
+    local iNS, _, m = fresh()
+    local ctx = showPage(iNS, "chat", "Watched chat")
+    local box = labeled(ctx, "Add a channel by name")
+    assertEqual(rawget(box, "__lkSaveBox"), nil)
+    box:__fire("OnEnterPressed", "two words")
+    assertEqual(channels(iNS), "")
+    assertTrue(words(ctx):find("That is no channel's name.", 1, true) ~= nil, words(ctx))
+    m.InCombatLockdown = function() return true end
+    m.__resetPrinted()
+    labeled(ctx, "Add a channel by name"):__fire("OnEnterPressed", "SampleRoom")
+    assertEqual(channels(iNS), "")
+    assertEqual(#m.__printed(), 1, said(m))
+    m.InCombatLockdown = function() return false end
+    labeled(ctx, "Add a channel by name"):__fire("OnEnterPressed", "SampleRoom")
+    assertEqual(channels(iNS), "sampleroom=false")
+    for _, name in ipairs({ "SaveBox", "SaveBoxState", "DropSaveDrafts" }) do assertEqual(iNS.Helpers[name], nil, name) end
 end)
 
 test("settings: the channels you are in are listed, read from the start, and one can be left out", function()
@@ -737,6 +798,22 @@ test("settings: /cs mute mutes a player for good, and without a name says how", 
     iNS.Slash:OnSlash("mute")
     assertEqual(#iNS.Store.Mutes(), 1)
     assertTrue(said(m):find("/cs mute", 1, true) ~= nil, said(m))
+end)
+
+test("settings: /cs mute mutes for good whatever is picked on the Muted tab, which mutes as it is picked", function()
+    local iNS = fresh()
+    iNS.Window.Show()
+    iNS.Tabs.Select("muted")
+    local p = iNS.Window.Frame().panes.muted
+    local pick = p.long.buttons.session
+    pick:GetScript("OnClick")(pick, "LeftButton")
+    -- red under: the verb goes by the choice last made on the tab
+    iNS.Slash:OnSlash("mute Mocka")
+    p.name.value = "Mockb"
+    p.mute:GetScript("OnClick")(p.mute, "LeftButton")
+    local mutes = iNS.Store.Mutes()
+    assertEqual(mutes[1].name .. " " .. tostring(mutes[1].session), "Mocka false")
+    assertEqual(mutes[2].name .. " " .. tostring(mutes[2].session), "Mockb true")
 end)
 
 test("settings: /cs try opens the tester on a message, and without one says how", function()

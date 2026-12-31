@@ -24,13 +24,14 @@
 ## Change a shipped rule, tag or list
 
 - Edit `defaults/Rules_Shared.lua`, or the client's own `Rules_Forever.lua` or `Rules_Retail.lua`. Write a rule as text in
-  `when`, or as `regex`.
+  `when`, never as a pattern: a long message can make a pattern slow, and the third one switches its rule off (`defaults_no_rule_is_a_pattern`).
+- `{price}` in a rule is any price. A list with `first = true` counts only at the beginning of a message.
 - Never reuse or delete an id: players' changes are saved under it. Retire a rule with `enabled = false`.
 - A rule with `source = "addon"` looks at what other addons print, and may name them in `addons`. It needs no `when`. In the game it is a rule with *Look at* set to
   *Other addons*; *Make a rule* on an addon's line on the board fills one in.
 - A new name goes through `L["..."]` and into `locales/enUS.lua`. Words are data and stay as they are.
 - Add a made-up line it must match and one it must not to `tests/test_defaults.lua`, which fails for a rule without both. A rule that reads
-  plain words such as `selling` leaves out `{talk}`. A rule with `{trade words}` or `lfm` does not.
+  plain words such as `selling` or `{trade phrases}` leaves out `{talk}` and `{talk opens}`. A rule with `{trade words}` or `lfm` does not.
 - Goods on WoW Forever leaves out the words of every service, so a service needs a rule with `{trade words}` of its own, or its `wts` ads get no tag
   (`defaults_opening_word_is_never_lost`).
 - `test_rules` checks that every rule works on its client and names a tag that client has.

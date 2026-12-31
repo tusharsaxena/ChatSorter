@@ -17,10 +17,10 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `core/CoreSetup.lua` | LibKa0s-Core-1.0: the printer, the SafeRegister family, the window edge, the close button |
 | `core/SkinSetup.lua` | The skin owner: the stored choice, the picker, the `skin` verb |
 | `core/Bus.lua` | `NS.MSG` (strict) and the bus targets |
-| `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: the fade, the footer, the list, the search box, the menu |
+| `core/WidgetsSetup.lua` | LibKa0s-Widgets-1.0: the fade, the footer, the list, the search box, the save box (`MakeSaveBox`, `BindSaveBox`), the menu |
 | `core/Tip.lua` | `NS.Tip`: a tooltip on a control of the window, and a chat link's own |
 | `core/UI.lua` | `NS.UI`: the buttons, labels, list rows and tags the window is built from |
-| `core/UIEdit.lua` | More of `NS.UI`: the edit boxes, the word strips, one of several buttons, and the pane that scrolls |
+| `core/UIEdit.lua` | More of `NS.UI`: the edit boxes, the save box, the word strips, one of several buttons, and the pane that scrolls |
 | `core/LifecycleSetup.lua` | LibKa0s-Lifecycle-1.0: the holds (`disabled`, `perf`) |
 | `core/StepperSetup.lua` | LibKa0s-Stepper-1.0: `NS.NewStepper` (long work, one step a frame) and `NS.WhenIdle` (once, some seconds after the login) |
 | `core/ToastSetup.lua` | LibKa0s-Toast-1.0: `NS.NewToast` and its stub |
@@ -56,7 +56,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/Suggest.lua` | `NS.Suggest`: the suggestions page, its answers and the never list |
 | `modules/ShareView.lua` | the export and import pages |
 | `modules/TagsTab.lua` | `NS.TagsTab`: the Tags tab's table, its list of other addons, and which of its three views is open |
-| `modules/TagPane.lua` | the tag that is open: name, color, place, removing and putting back |
+| `modules/TagPane.lua` | the tag that is open: name (a save box, its unsaved text kept by tag), color, place, removing and putting back |
 | `modules/LanguagePane.lua` | the Tags tab's Languages view: the scripts the language filter looks for, and the share of the letters it asks for |
 | `modules/MutedTab.lua` | `NS.MutedTab`: the Muted tab |
 | `modules/RuleFrom.lua` | `NS.RuleFrom`: a rule made from one chat message, or from one line an addon printed |
@@ -67,6 +67,7 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/Fresh.lua` | `NS.Fresh`: what is new since the board was last open: the count, each tag's, the latest ads and their plain words |
 | `modules/FreshList.lua` | `NS.FreshList`: the list that opens on the ring and the broker: the tags with new ads and the latest ads, to click |
+| `modules/AdCard.lua` | `NS.AdCard`: the whole ad beside the ticker while the mouse is on it |
 | `modules/Float.lua` | `NS.Float`: what the floating buttons share: the frame, place, lock, clicks, menu, dots, fading, colors, when each shows, and the bar the ring and the ticker make |
 | `modules/FloatRing.lua` | the floating ring |
 | `modules/FloatTicker.lua` | the floating ticker, by itself or as the line that comes out of the ring |

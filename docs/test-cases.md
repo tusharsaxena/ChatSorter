@@ -8,9 +8,10 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (6)
+### test_loadorder.lua (7)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
+- loadorder: docs/testing.md lists every suite of the addon's own
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the dual-client shape (toc-file-§3): one Interface line with both numbers, no load gating
@@ -28,11 +29,12 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: Reset all settings refuses in combat on the press and on the accept, through the library
 
-### test_pages.lua (3)
+### test_pages.lua (4)
 
 - pages: the panel lists its pages in the design's order
 - pages: each feature page draws its tabs, in order
 - pages: General draws Master controls, Ads, Window, Skin and, last, Keybindings
+- pages: the fonts of the pickers and of the skin picker wait for a quiet moment after the login
 
 ### test_testmode.lua (3)
 
@@ -109,7 +111,7 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Sim mode and Show window (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_window.lua (19)
+### test_window.lua (20)
 
 - window: Show builds a toplevel, clamped window in the layers table's strata, Escape-closable
 - window: the layers table has the standard's keys, each with its one strata (frame-layering-§1)
@@ -118,6 +120,7 @@ Total.
 - window: the lock mark writes `locked` through the seam, and the lock holds the drag
 - window: the lock mark shows the padlock of the lock's state, through the mark's SetArt
 - window: a title-bar drag's end stores the drop point, and Reset position clears it
+- window: hidden in the middle of a drag or a resize, it lets go and keeps its place
 - window: a locked window does not start a drag
 - window: test mode opens the window with the strip, and off takes both down
 - window: combat ends test mode (preview-mode)
@@ -158,7 +161,7 @@ Total.
 - skin: /cs skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (9)
+### test_perf.lua (10)
 
 - perf: the perf window's title is the short brand
 - perf: no bucket is declared without a case that reaches it
@@ -167,6 +170,7 @@ Total.
 - perf: boardDraw is noted for each draw while a capture is on, and never while it is off
 - perf: learnStep is noted for each step while a capture is on, and never while it is off
 - perf: every offline scenario is on the performance page, and every one there exists
+- perf: the times a run is judged by are those on the performance page and in the register
 - perf: floatDraw is noted for a draw while a capture is on, and never while it is off
 - perf: brokerDraw is noted for each look at the title while a capture is on, and never while it is off
 
@@ -190,13 +194,15 @@ Total.
 - probe: without LibKa0s it still saves
 - probe: a profile reset leaves the records alone
 
-### test_clean.lua (9)
+### test_clean.lua (11)
 
 - clean_strips_icons_colors
 - clean_link_name_kept
 - clean_punctuation_to_spaces
 - clean_glued_opening
 - clean_prices
+- clean: a price with spaces, dots or a comma in it
+- clean: 50s is silver where something is sold or bought
 - clean_utf8_kept
 - clean: a message is shown without the signs that would be empty boxes
 - clean_empty
@@ -229,7 +235,7 @@ Total.
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (28)
+### test_rules.lua (33)
 
 - text_reads
 - text_round_trip
@@ -237,6 +243,10 @@ Total.
 - rules_any_and_none
 - rules_regex
 - rules_lists_expand
+- rules_price_is_a_term
+- rules_price_is_no_name_for_a_list
+- rules_price_in_a_pattern
+- rules_list_for_the_beginning
 - rules_empty_never_matches
 - rules_index_skips
 - rules_no_match_no_garbage
@@ -258,6 +268,7 @@ Total.
 - rules: a phrase that an addon rule leaves out stands within one part of the line
 - rules: a phrase with punctuation of its own is left out of an addon rule as it was typed
 - rules: an addon rule keeps its addons, and neither a side nor channels
+- rules: a line an addon printed is taken apart once, however many phrases are left out
 - rules: a pattern that is too slow for addon lines is switched off as well
 
 ### test_side.lua (15)
@@ -278,9 +289,11 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_defaults.lua (5)
+### test_defaults.lua (7)
 
 - defaults_forever_table
+- defaults_talk_with_and_without_an_apostrophe
+- defaults_no_rule_is_a_pattern
 - defaults_opening_word_is_never_lost
 - defaults_retail_table
 - defaults_no_cross_client_content
@@ -314,7 +327,7 @@ Total.
 - chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
-### test_store.lua (25)
+### test_store.lua (26)
 
 - store_merges_80_percent
 - store: a long ad worded anew is a repeat, a short one with another word is not
@@ -329,6 +342,7 @@ Total.
 - store_per_realm_and_faction
 - store_change_tags_stays_with_the_row
 - store_query_filters
+- store: an addon is found by its name, whatever signs are in it
 - store: a query counts what each tag would show beside what it answers
 - store_mutes
 - store_drops_a_tag_on_every_realm
@@ -447,7 +461,7 @@ Total.
 - learn: after a login a suggestion the filter covers goes by its examples
 - learn: an addon rule covers no player's message
 
-### test_addon_lines.lua (36)
+### test_addon_lines.lua (37)
 
 - addons_hidden_as_shipped
 - addons: with hiding switched off a line is traced and filed, and stays in chat
@@ -463,6 +477,7 @@ Total.
 - addons_secret_kept
 - addons_burst_one_pass
 - addons: a burst that takes too long is filed over several frames and still goes in one pass
+- addons: of a burst longer than an addon's room on the board, what has no row any more stays in chat
 - addons: past the most that may wait, a line stays in chat and is counted
 - addons_per_addon_show
 - addons: the Addons tag's own setting counts too, and without the tag nothing is filed
@@ -486,11 +501,12 @@ Total.
 - addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing
 - addons: a thousand lines at once stay within a step's time a frame
 
-### test_board.lua (19)
+### test_board.lua (21)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
 - board_side_filter_and_counts
+- board: a tag's chip is never wider than its place
 - board_count_column_plain
 - board_search
 - board_sort
@@ -502,23 +518,35 @@ Total.
 - board_addon_rows_no_whisper
 - board_better_who_only_if_api
 - board_change_tags_sticks_to_repeats
+- board: the message box is as high as its text from the first look on
 - board: a link in the message shows its tooltip and does what it does in chat
 - board: a muted player's ads go, and a line says so
 - board: a closed or folded window draws nothing, and catches up when it opens
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (30)
+### test_rules_tab.lua (44)
 
 - edit_builder_text_same_rule
 - edit_side
 - edit_bad_text_keeps_last_good
 - edit: what was changed beside a pattern stays, and stays unsaved, when the words come back
 - edit_words_into_a_pattern
+- edit_numbers_into_a_pattern
 - edit_when_words_make_no_pattern
 - edit_new_rule
 - edit_keeps_a_lost_tag
 - edit_shipped_rule_and_back
+- rules_question_keeps_what_it_was_asked_about
+- rules_a_word_that_was_not_added_stays_behind
+- rules_try_leaves_the_page_of_a_removed_rule
+- rules_a_list_is_known_however_it_is_typed
+- rules_price_stands_among_the_lists
+- rules_a_list_cannot_be_called_price
+- rules_import_says_what_it_leaves_out
+- rules_a_list_for_the_beginning_says_so
+- rules_throw_away_says_what_it_does
+- rules_words_are_measured_again_after_a_change_of_looks
 - edit_word_lists
 - edit_suggestion_is_saved_by_its_owner
 - tester_from_board_row
@@ -528,12 +556,15 @@ Total.
 - rules tab: the mark in the list gives way to a state
 - rules tab: changed to players without words it says why it cannot be saved
 - rules tab: the tester answers for an addon's line
+- rules tab: text that cannot be read outlasts a change of whose lines, in another view as well
 - rules tab: an addon's line is never answered from the players' rules
 - board: make a rule from an addon's line
 - rules tab: text and regex for an addon rule
 - rules_tab_says_a_rule_was_stopped
 - rules_tab_shares
 - rules_line_square_switches
+- rules_square_of_a_draft_whose_tag_was_removed
+- rules_square_of_a_draft_whose_tag_came_back
 - rules_more_reaches_everything
 - rules_save_only_when_changed
 - rules_try_answers_for_this_rule
@@ -541,27 +572,40 @@ Total.
 - rules_sentence_takes_the_height_it_needs
 - rules_tab_without_the_library
 
-### test_tester.lua (7)
+### test_tester.lua (8)
 
 - tester_explains
 - tester_uses_the_edited_rule
+- tester_draft_whose_tag_was_removed
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 - tester: it says when the filter catches a message
 - tester: an addon rule is tried with the addon rules, as the first addon it names
 - tester: an addon set to show counts as one more tag set to show
 
-### test_share.lua (16)
+### test_share.lua (28)
 
 - share_round_trip
 - share_keeps_what_is_there
 - share_two_of_one_name
+- share_drops_the_drafts_it_changes
+- share_own_rule_named_like_a_shipped_one
 - share_only_what_was_changed
 - share_shows_changes_first
 - share_puts_back_what_was_removed
+- share_rule_whose_tag_was_removed
 - share_chat_setting_of_a_tag_put_back
 - share_whatever_can_be_saved_can_be_read
 - share_more_than_a_string_holds
+- share_is_taken_over_as_one_change
+- share_all_or_nothing
+- rules_together
+- share_too_costly_for_one_string
+- share_price_needs_no_list
+- share_a_list_called_price_is_left_out
+- share_counts_every_word_of_a_list
+- share_counts_what_is_here_already
+- share_a_great_many_rules
 - share_leaves_out_rules_of_the_other_client
 - share_bad_string_changes_nothing
 - share_checks_everything
@@ -570,13 +614,16 @@ Total.
 - share: a rule for addons and one for players may have the same name
 - share: a source or addons that are none are refused
 
-### test_tags_tab.lua (21)
+### test_tags_tab.lua (25)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
 - tags_switching_a_held_rule
 - tags_reorder
 - tags_new_and_changed
+- tags_name_is_stored_on_enter_or_save_alone
+- tags_unsaved_name_stays_with_its_tag
+- tags_name_with_a_bar
 - addons_list_toggle
 - tags: the Addons tag names the rules that give it, like any other
 - tags: a tag that only rules for other addons give has a gray alert, which says why
@@ -590,6 +637,7 @@ Total.
 - tags: in test mode the languages view shows and changes the made-up world's settings only
 - tags_tab_draws_by_itself
 - mute_session_and_always
+- mute_note_goes_when_it_no_longer_fits
 - mute_undo
 - mute_from_another_realm
 - tags_and_muted_without_the_library
@@ -610,7 +658,7 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_notify.lua (25)
+### test_notify.lua (26)
 
 - notify_counts_by_kind
 - notify: while hiding is off, an addon's error is a warning and its other lines are nothing
@@ -624,6 +672,7 @@ Total.
 - notify: a kind switched off while something else is on is empty when the player's own is back
 - notify_wanted_once_per_30_min
 - notify_toast_waits_for_combat
+- notify: the toast goes when its player is muted, and the next one comes
 - notify: the toast's words, buttons and sound
 - notify_dots_follow_hidden_button
 - notify: the button itself is not touched
@@ -638,9 +687,12 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_float.lua (51)
+### test_float.lua (58)
 
 - float: the ring and the ticker are on as it comes, and each goes by its own switch
+- float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat
+- float: the first login's skin picker, which shows made-up ads, does not build them in that frame either
+- float: turned off before the next frame, nothing waits and nothing comes
 - float: hidden in an instance and, when asked, in combat, and shown there otherwise
 - float: none is protected, and none is made from a template that is
 - float: off, and with the addon off, nothing is on the screen and nothing waits
@@ -659,6 +711,7 @@ Total.
 - float: with more tags than parts the busiest have them
 - float: the rim is empty once the board was open, and the ticker keeps the ad
 - float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
+- float: each plays what is picked for it, also once when it is picked, and nothing in combat
 - float: a message the client hides is never read, and breaks nothing
 - float: the ticker shows the latest ad, for as long as is set, and never a whisper
 - float: a click on the ticker opens the board on that ad, and closes the board when it is open
@@ -671,6 +724,9 @@ Total.
 - float: joined the ring's settings hold, and apart the ticker's own return, place included
 - float: with one of them off the other stands alone
 - float: at the right edge the line grows to the left
+- float: the line goes to the side that is picked, and to the other where there is no room
+- float: the stack grows up from its head, which stays where it is
+- float: the ticker's ad opens beside it, whole, and goes with the mouse, a click and a drag
 - float: drag, right click and fade work on the line
 - float: joined while the ticker is dragged, it is let go where it is
 - float: a click on the line opens its ad
@@ -731,11 +787,12 @@ Total.
 - broker: test mode's ads and none of them after
 - broker: another profile has a title of its own, and a change of skin colors it
 
-### test_settings.lua (28)
+### test_settings.lua (31)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
 - settings: a tooltip says its default, and first of all when a setting is shared by every profile
+- settings: a tooltip's default has its unit, as the label has
 - settings: each page says which of its settings go with the profile and which are for the whole account
 - settings: the limits of learning stay in their ranges, on /cs set too
 - settings: there are never more players than messages, whichever is changed
@@ -744,6 +801,7 @@ Total.
 - settings: joined from elsewhere, the open Ticker tab trades its button for the sentence, and back
 - settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
 - settings: a channel added by name does the opposite of the others, until it is switched or removed
+- settings: the box for a channel's name is a plain one, says why it refuses, and waits for the end of a fight
 - settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
@@ -756,6 +814,7 @@ Total.
 - settings: the board's footer says so while hiding is paused
 - settings: /cs learn turns learning off and clears it, and on again
 - settings: /cs mute mutes a player for good, and without a name says how
+- settings: /cs mute mutes for good whatever is picked on the Muted tab, which mutes as it is picked
 - settings: /cs try opens the tester on a message, and without one says how
 - settings: the Ads tab's buttons lead to the window's tabs
 - settings: the suggestions' footer names a channel that is read by itself
@@ -861,10 +920,12 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (4)
+### test_diagnostics.lua (6)
 
 - diagnostics: the console's title is the short brand, the report's markers the full one
 - diagnostics: the report carries this addon's sections and raises in none
+- diagnostics: docs/debug.md lists every section, in the report's order
+- diagnostics: the window's opening, a tab and the fold are timed, and the report says how long they took
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the integrations section names the client and the launcher
 
@@ -938,7 +999,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (18)
+### test_skin_switch.lua (20)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -952,6 +1013,8 @@ Total.
 - skin switch: the floating ring changes with the Scope ignored
 - skin switch: the ring's list changes
 - skin switch: the ring's list changes with the Scope ignored
+- skin switch: the ticker's ad changes
+- skin switch: the ticker's ad changes with the Scope ignored
 - skin switch: the floating ticker changes
 - skin switch: the floating ticker changes with the Scope ignored
 - skin switch: the floating tag stack changes
@@ -980,9 +1043,9 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 6 |
+| test_loadorder.lua | 7 |
 | test_schema.lua | 8 |
-| test_pages.lua | 3 |
+| test_pages.lua | 4 |
 | test_testmode.lua | 3 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
@@ -991,51 +1054,51 @@ Total.
 | test_compat.lua | 5 |
 | test_compat_chat.lua | 16 |
 | test_launcher.lua | 5 |
-| test_window.lua | 19 |
+| test_window.lua | 20 |
 | test_keybinds.lua | 4 |
 | test_sim.lua | 9 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 9 |
+| test_perf.lua | 10 |
 | test_probe.lua | 17 |
-| test_clean.lua | 9 |
+| test_clean.lua | 11 |
 | test_script.lua | 12 |
 | test_regex.lua | 9 |
-| test_rules.lua | 28 |
+| test_rules.lua | 33 |
 | test_side.lua | 15 |
-| test_defaults.lua | 5 |
+| test_defaults.lua | 7 |
 | test_chatlog_tools.lua | 25 |
-| test_store.lua | 25 |
+| test_store.lua | 26 |
 | test_judge.lua | 24 |
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
-| test_addon_lines.lua | 36 |
-| test_board.lua | 19 |
-| test_rules_tab.lua | 30 |
-| test_tester.lua | 7 |
-| test_share.lua | 16 |
-| test_tags_tab.lua | 21 |
+| test_addon_lines.lua | 37 |
+| test_board.lua | 21 |
+| test_rules_tab.lua | 44 |
+| test_tester.lua | 8 |
+| test_share.lua | 28 |
+| test_tags_tab.lua | 25 |
 | test_suggest.lua | 13 |
-| test_notify.lua | 25 |
-| test_float.lua | 51 |
+| test_notify.lua | 26 |
+| test_float.lua | 58 |
 | test_fresh_list.lua | 17 |
 | test_broker.lua | 16 |
-| test_settings.lua | 28 |
+| test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 25 |
 | test_surface_parity.lua | 11 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 4 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 18 |
+| test_skin_switch.lua | 20 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **796** |
+| **Total** | **859** |

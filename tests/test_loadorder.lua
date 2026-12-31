@@ -16,6 +16,17 @@ test("loadorder: the runner loads exactly the TOC's files and the library XML's 
     assertEqual(table.concat(T.loadedLibFiles, ","), table.concat(Loader.libKa0sFiles(), ","))
 end)
 
+test("loadorder: docs/testing.md lists every suite of the addon's own", function()
+    -- red under: a suite named in tests/run.lua and not on the page, as test_side was
+    local page, suites = read("docs/testing.md"), read("tests/run.lua"):match("suites = (%b{})")
+    local n = 0
+    for name in suites:gmatch('\n        "(test_[%w_]+)"') do
+        n = n + 1
+        assertTrue(page:find("\n| `" .. name .. "` |", 1, true) ~= nil, name .. " is not in docs/testing.md")
+    end
+    assertTrue(n > 40, "the list was not read: " .. n)
+end)
+
 test("loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)", function()
     assertTrue(NS.Constants.FONT_MONO ~= NS.Constants.FALLBACK_FONT, "FONT_MONO fell back: " .. NS.Constants.FONT_MONO)
     assertTrue(NS.Constants.FONT_MONO:find("JetBrainsMono", 1, true) ~= nil, NS.Constants.FONT_MONO)

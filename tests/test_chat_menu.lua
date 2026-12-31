@@ -213,6 +213,11 @@ test("context_no_names", function()
         for _, name in ipairs(names) do assertFalse(text:find(" " .. name .. " ", 1, true) ~= nil, said .. " ->" .. text) end
     end
     assertEqual(iNS.RuleFrom.Message("Mocka", named("Mocka")), nil, "a name alone makes no rule")
+    -- red under: the words that are talk only beside others are not in WEAK
+    for said, want in pairs({ ["moss blade for sale, nothing cheaper"] = '"moss blade" =offer', ["remember moss raffle tonight"] = '"moss raffle"',
+        ["i hate moss"] = "moss", ["farm moss yourself"] = '"farm moss"' }) do
+        assertEqual(iNS.RuleText.Format(iNS.RuleFrom.Message(said, named("Mocka")).cond), want, said)
+    end
     assertEqual(texts(w.click(w.say("Mocka"))), "---, Chat Sorter, Mute")
     -- somebody may be called what a thing is called
     w.say("good evening", { by = "Enchanter" })

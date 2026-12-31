@@ -103,6 +103,50 @@ test("share_two_of_one_name", function()
     assertEqual(said(b, s), "")
 end)
 
+-- red under: a draft with changes outliving the import that changes its rule, so that Save puts the old one back
+test("share_drops_the_drafts_it_changes", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("stone"), tags = { "ware" } })
+    local item = a.Rules.Copy("lists", "summon")
+    item.words[#item.words + 1] = "sumon"
+    a.Rules.Save("lists", item)
+    local id = b.Rules.Save("rules", { name = "Sample rule", cond = b.RuleText.Parse("moss"), tags = { "ware" } })
+    local D = b.Draft
+    D.AddWord(D.Open("rules", id), 1, "fern")
+    D.AddWord(D.Open("rules", "gems"), 1, "fern")
+    D.AddWord(D.Open("lists", "summon"), 1, "fern")
+    local new = D.New("rules", { name = "Sample rule" })
+    -- it is said before, and only of those that are changed
+    assertEqual(said(b, a.Share.Export()), "List summon: adds sumon (your unsaved changes to it are lost)\n"
+        .. "Rule Sample rule: words (your unsaved changes to it are lost)")
+    assertTrue(D.IsChanged("rules", id), "looking drops nothing")
+    take(b, a.Share.Export())
+    assertEqual(b.RuleText.Format(D.Open("rules", id).item.cond), "stone")
+    assertFalse(D.IsChanged("rules", id))
+    assertFalse(D.IsChanged("lists", "summon"))
+    assertTrue(D.IsChanged("rules", "gems"), "the others stay")
+    assertEqual(D.Get(new.key), new)
+end)
+
+-- red under: a shipped rule being found first by that name, so that each import makes one more
+test("share_own_rule_named_like_a_shipped_one", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Gems", cond = a.RuleText.Parse("sample"), tags = { "ware" } })
+    local s = a.Share.Export()
+    assertEqual(said(b, s), "New rule: Gems")
+    take(b, s)
+    assertEqual(#b.Rules.All("rules"), 3)
+    assertEqual(said(b, s), "", "the one from the last time is found")
+    -- the shipped one is left alone, also when the player's is changed
+    local item = a.Rules.Copy("rules", a.Rules.All("rules")[3].id)
+    item.cond = a.RuleText.Parse("mock")
+    a.Rules.Save("rules", item)
+    assertEqual(said(b, a.Share.Export()), "Rule Gems: words")
+    take(b, a.Share.Export())
+    assertEqual(#b.Rules.All("rules"), 3)
+    assertEqual(b.RuleText.Format(b.Rules.Get("rules", "gems").cond), "gem / gems")
+end)
+
 test("share_only_what_was_changed", function()
     -- the string is from a version whose shipped rule had other words: only the player's own part is taken over
     local a = fresh(function(S) S.shared.rules[1].when = "summon" end)
@@ -141,6 +185,41 @@ test("share_puts_back_what_was_removed", function()
     take(b, a.Share.Export())
     assertEqual(b.Rules.Get("rules", "gems").name, "Sample gems")
     assertEqual(state(b), state(a))
+end)
+
+-- red under: a rule that rests because its tag was removed being given away as switched off and without a tag
+test("share_rule_whose_tag_was_removed", function()
+    local a, b = fresh(), fresh()
+    local own = a.Rules.Save("tags", { name = "Sample tag" })
+    local id = a.Rules.Save("rules", { name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "gem" } })
+    local two = a.Rules.Save("rules", { name = "Sample two", cond = a.RuleText.Parse("two"), tags = { "gem", own } })
+    a.Rules.Save("rules", { name = "Sample off", cond = a.RuleText.Parse("off"), tags = { "gem" }, enabled = false })
+    a.Rules.Remove("tags", "gem")
+    a.Rules.Remove("tags", own)
+    local s = a.Share.Export()
+    take(b, s)
+    assertEqual(said(b, s), "")
+    assertEqual(said(a, s), "", "nor does it change anything where it came from")
+    local rules = b.Rules.All("rules")
+    assertEqual(tostring(rules[3].enabled) .. tostring(rules[3].held), "falsetrue", "it rests here too")
+    -- and works again with its tag, on both sides
+    for _, iNS in ipairs({ a, b }) do
+        iNS.Rules.Reset("tags", "gem")
+        local got = {}
+        for i = 3, 5 do
+            local rule = iNS.Rules.All("rules")[i]
+            got[i - 2] = tostring(rule.enabled) .. " " .. table.concat(rule.tags, ",")
+        end
+        assertEqual(table.concat(got, "; "), "true gem; true gem; false gem")
+    end
+    -- a resting rule here takes over that it was switched off, and another tag
+    b.Rules.Remove("tags", "gem")
+    a.Rules.Save("rules", { id = id, name = "Sample rule", cond = a.RuleText.Parse("sample"), tags = { "gem" }, enabled = false })
+    a.Rules.Save("rules", { id = two, name = "Sample two", cond = a.RuleText.Parse("two"), tags = { "ware" } })
+    assertEqual(said(b, a.Share.Export()), "Puts back the tag Gem\nRule Sample rule: on or off\nRule Sample two: tags")
+    take(b, a.Share.Export())
+    assertEqual(tostring(b.Rules.All("rules")[3].enabled) .. " " .. b.Rules.All("rules")[4].tags[1], "false ware")
+    assertEqual(#b.Rules.All("rules")[4].tags, 1)
 end)
 
 -- red under: a tag that comes back being taken for a new one, which has no name yet and another setting
@@ -214,6 +293,250 @@ test("share_more_than_a_string_holds", function()
     assertTrue(none == nil and nothing == nil, "that is another matter")
 end)
 
+-- red under: every step being saved by itself, which builds what is in use once for each
+test("share_is_taken_over_as_one_change", function()
+    local a, b = fresh(), fresh()
+    change(a)
+    for i = 1, 20 do a.Rules.Save("tags", { name = "Mock " .. i }) end
+    a.Rules.Remove("tags", "gem")
+    local s, before, told = a.Share.Export(), b.Rules.Revision(), 0
+    local send = b.bus.SendMessage
+    b.bus.SendMessage = function(self, msg, ...)
+        if msg == b.MSG.TAGS_CHANGED then told = told + 1 end
+        return send(self, msg, ...)
+    end
+    take(b, s)
+    b.bus.SendMessage = send
+    assertEqual(b.Rules.Revision() - before, 1)
+    assertEqual(told, 1)
+    assertEqual(#b.Rules.All("tags"), #a.Rules.All("tags"))
+    assertEqual(#b.Rules.All("rules"), #a.Rules.All("rules"))
+    assertEqual(said(b, s), "")
+end)
+
+-- red under: steps that are saved as they come, so that an error, or the client stopping the script, leaves half of them
+test("share_all_or_nothing", function()
+    local a, b = fresh(), fresh()
+    change(a)
+    b.Rules.Remove("lists", "summon")
+    local data, before = b.Share.Read(a.Share.Export()), state(b)
+    local calls = 0
+    local format = b.RuleText.Format
+    -- the second rule that is written raises
+    b.RuleText.Format = function(cond)
+        calls = calls + 1
+        if calls == 2 then error("sample") end
+        return format(cond)
+    end
+    assertFalse(pcall(b.Share.Apply, data))
+    b.RuleText.Format = format
+    assertEqual(calls, 2)
+    assertEqual(state(b), before)
+    -- and nothing stands in the way of a second try
+    b.Share.Apply(data)
+    b.Rules.Save("lists", a.Rules.Copy("lists", "summon"))
+    assertEqual(state(b), state(a))
+end)
+
+test("rules_together", function()
+    local iNS = fresh()
+    local R, first, second = iNS.Rules, nil, nil
+    R.Save("tags", { name = "Mock", order = 7 })
+    R.Remove("rules", "gems")
+    R.Together(function(all)
+        first, second = all.Save("tags", { name = "One" }), all.Save("tags", { name = "Two" })
+        assertEqual(R.Get("tags", first), nil, "not before it is all there")
+        assertEqual(select(2, all.Save("tags", { name = " " })), "Give it a name first.")
+        assertEqual(select(2, all.Save("lists", { id = "!", words = {} })), "Give it a name first.")
+        assertFalse(all.Remove("rules", "nothing"))
+        assertTrue(all.Reset("rules", "gems"))
+        assertFalse(all.Reset("rules", "gems"), "it is as shipped by then")
+        assertTrue(all.Save("rules", { id = "gems", name = "Sample gems", cond = iNS.RuleText.Parse("gem"), tags = { first } }) ~= nil)
+        assertTrue(all.Remove("tags", "ware"))
+    end)
+    assertEqual(R.Get("tags", first).order .. " " .. R.Get("tags", second).order, "8 9", "each after the last")
+    assertEqual(R.Get("rules", "gems").name .. " " .. R.Get("rules", "gems").tags[1], "Sample gems " .. first)
+    assertEqual(R.Get("tags", "ware"), nil)
+    assertTrue(R.Save("tags", { name = "Three" }) ~= second)
+    local at = R.Revision()
+    R.Together(function() end)
+    assertEqual(R.Revision(), at)
+end)
+
+local function saveMany(iNS, kind, n, make)
+    iNS.Rules.Together(function(all) for i = 1, n do assert(all.Save(kind, make(i))) end end)
+end
+
+-- red under: limits that only count what is in a string, not what it costs
+test("share_too_costly_for_one_string", function()
+    local function refused(iNS, why)
+        local s, err = iNS.Share.Export()
+        assertEqual(s, nil, why)
+        assertTrue(err:find("more rules, tags or words") ~= nil, why)
+    end
+    for why, pattern in pairs({ ["repeats"] = "a*", ["classes"] = "[a]", ["classes that need not be there"] = "[^a]?", ["groups"] = "(a)" }) do
+        local a = fresh()
+        saveMany(a, "rules", 200, function(i) return { name = "Sample " .. i, cond = { regex = pattern:rep(490 / #pattern) .. "bbb" }, tags = { "ware" } } end)
+        refused(a, why)
+    end
+    local a = fresh()
+    saveMany(a, "tags", 501, function(i) return { name = "Mock " .. i } end)
+    refused(a, "tags")
+    -- a long list that many rules name is as many words in each of them
+    local words = {}
+    for i = 1, 1900 do words[i] = "mock" .. i end
+    local function rules(iNS)
+        saveMany(iNS, "rules", 170, function(i) return { name = "Sample " .. i, cond = iNS.RuleText.Parse("{Mock} + sample" .. i), tags = { "ware" } } end)
+    end
+    a = fresh()
+    a.Rules.Save("lists", { id = "mock", words = words })
+    local s = assert(a.Share.Export())
+    rules(a)
+    refused(a, "a list")
+    -- the same in two strings, the rules first
+    local b = fresh()
+    b.Rules.Save("lists", { id = "mock", words = { "mock" } })
+    rules(b)
+    local data, err = b.Share.Read(s)
+    assertEqual(data, nil)
+    assertTrue(err:find("more than Chat Sorter takes over at once") ~= nil)
+    assertTrue(fresh().Share.Read(s) ~= nil, "where no rule names it that is no matter")
+end)
+
+test("share_price_needs_no_list", function()
+    local a, b = fresh(), fresh()
+    a.Rules.Save("rules", { name = "Sample", cond = a.RuleText.Parse("ore + {price}"), tags = { "ware" } })
+    local s = a.Share.Export()
+    assertEqual(said(b, s), "New rule: Sample")
+    take(b, s)
+    assertEqual(#b.Rules.Match(b.Clean.Text("ore 5g")) .. #b.Rules.Match(b.Clean.Text("ore")), "10")
+end)
+
+-- A string written by hand, as somebody could who does not have it checked by an export: the format is in docs/data-flow.md.
+local function byHand(data)
+    local out = {}
+    local function write(v)
+        if type(v) == "table" then
+            out[#out + 1] = "{"
+            for k, x in pairs(v) do write(k) write(x) end
+            out[#out + 1] = "}"
+        elseif type(v) == "string" then
+            out[#out + 1] = "s" .. #v .. ":" .. v
+        else
+            out[#out + 1] = type(v) == "number" and "n" .. v .. ";" or v and "T" or "F"
+        end
+    end
+    write(data)
+    local text, a, b = table.concat(out), 1, 0
+    for i = 1, #text do a = (a + text:byte(i)) % 65521 b = (b + a) % 65521 end
+    local LETTERS, letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", {}
+    for i = 1, #text, 3 do
+        local x, y, z = text:byte(i, i + 2)
+        local n = x * 65536 + (y or 0) * 256 + (z or 0)
+        for k = 1, z and 4 or y and 3 or 2 do
+            local v = math.floor(n / 64 ^ (4 - k)) % 64 + 1
+            letters[#letters + 1] = LETTERS:sub(v, v)
+        end
+    end
+    return ("!ChatSorter:1!%04x%04x!"):format(b, a) .. table.concat(letters)
+end
+
+local function many(n, make)
+    local out = {}
+    for i = 1, n do out[i] = make(i) end
+    return out
+end
+
+-- `n` rules as a string has them, named after `who`, with these words to look for and to leave out.
+local function rulesOf(who, n, any, none)
+    return many(n, function(i) return { id = "p" .. i, name = who .. " " .. i, cond = { any = { { any } }, none = none }, tags = { "ware" } } end)
+end
+
+local function assertTooMuch(iNS, data, why)
+    local read, err = iNS.Share.Read(byHand(data))
+    assertEqual(read, nil, why)
+    assertTrue(err:find("more than Chat Sorter takes over at once") ~= nil, why)
+end
+
+-- red under: a string with a list of that name, which stopped the shipped rules with a price of whoever took it over
+test("share_a_list_called_price_is_left_out", function()
+    local b = fresh(function(S) S.shared.rules[3] = { id = "sold", name = "Sold", when = '"for sale" + {price}', tags = { "ware" } } end)
+    for _, name in ipairs({ "price", " PRICE" }) do
+        local data = assert(b.Share.Read(byHand({ tags = {}, lists = { { id = name, words = { "coin" } }, { id = "mock " .. #name, words = { "moss" } } },
+            rules = { { id = "p1", name = "Moss " .. #name, cond = { any = { { "moss" }, { "{price}" } } }, tags = { "ware" } } } })))
+        local plan = b.Share.Plan(data)
+        assertEqual(plan.price, true, "it is said")
+        assertEqual(#plan.steps, 2, "and is no change")
+        assertEqual(b.Share.Apply(data), 2, "the rest is taken")
+    end
+    assertEqual(b.Rules.Get("lists", "price"), nil)
+    local function hits(line) return #b.Rules.Match(b.Clean.Text(line)) end
+    assertEqual(hits("sample for sale 5g") .. hits("moss 5g") .. hits("moss coin"), "120")
+    assertEqual(b.Share.Plan(assert(b.Share.Read(byHand({ tags = {}, lists = {}, rules = {} })))).price, nil)
+    -- its words cost nothing, since no rule reads them
+    local words = many(1900, function(i) return "mock" .. i end)
+    assertTrue(fresh().Share.Read(byHand({ tags = {}, lists = { { id = "price", words = words } }, rules = rulesOf("Mock", 150, "{price}") })) ~= nil)
+end)
+
+-- red under: a list that counts as the words it is said to have without those put in, a phrase of 120 words that counts as one, and a
+-- list that is removed here and comes back with what it had
+test("share_counts_every_word_of_a_list", function()
+    local two = fresh().Share.Read(byHand({ tags = {}, lists = { { id = "mock", words = { "a b", "c" } } }, rules = rulesOf("Mock", 2, "{mock}") }))
+    assertEqual(#two.rules .. " " .. #two.lists[1].words, "2 2", "a string of the usual size is read")
+    local words = many(1900, function(i) return "mock" .. i end)
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "summon", shipped = true, words = { "x" }, add = words } }, rules = rulesOf("Mock", 150, "{summon}") }, "words put in")
+    local phrases = many(200, function(i) return i .. (" a b"):rep(60) end)
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "mock", words = phrases } }, rules = rulesOf("Mock", 50, "{mock}") }, "long phrases")
+    assertTooMuch(fresh(), { tags = {}, lists = { { id = "mock", words = words } }, rules = rulesOf("Mock", 150, "a", { "{mock}" }) }, "words to leave out")
+    local gone = fresh(function(S) S.shared.lists[1].words = words end)
+    gone.Rules.Remove("lists", "selling")
+    assertTooMuch(gone, { tags = {}, lists = { { id = "selling", shipped = true, words = { "x" }, add = { "y" } } }, rules = rulesOf("Mock", 150, "{selling}") }, "a removed list")
+    assertTooMuch(gone, { tags = {}, lists = {}, rules = rulesOf("Mock", 150, "{selling}") }, "one that can be put back")
+end)
+
+-- red under: what is here counted by its lists alone, or not at all for a pattern
+test("share_counts_what_is_here_already", function()
+    local iNS, words = fresh(), many(1900, function(i) return "mock" .. i end)
+    saveMany(iNS, "rules", 200, function(i) return { name = "Sample " .. i, cond = { regex = "sample" .. i, none = { "{mock}" } }, tags = { "ware" } } end)
+    assertTooMuch(iNS, { tags = {}, rules = {}, lists = { { id = "mock", words = words } } }, "a pattern with words to leave out")
+    -- one string after another, each of them within the limit
+    local b, taken = fresh(), 0
+    local function numbered(n) return byHand({ tags = {}, lists = {}, rules = rulesOf("Mock " .. n, 300, ("a b "):rep(120)) }) end
+    for n = 1, 6 do
+        local data = b.Share.Read(numbered(n))
+        if not data then break end
+        b.Share.Apply(data)
+        taken = taken + 1
+    end
+    assertEqual(taken, 4)
+    assertTrue(b.Share.Read(numbered(4)) ~= nil, "the last of them once more costs nothing more")
+    -- a rule that only names another part of a shipped one leaves its words here
+    local c = fresh(function(S)
+        S.shared.rules = many(170, function(i) return { id = "s" .. i, name = "S" .. i, when = "{summon}", tags = { "ware" } } end)
+    end)
+    local parts = many(170, function(i) return { id = "s" .. i, shipped = true, name = "New " .. i, cond = { any = { { "a" } } }, tags = { "ware" }, set = { "name" } } end)
+    assertTrue(c.Share.Read(byHand({ tags = {}, lists = {}, rules = parts })) ~= nil)
+    assertTooMuch(c, { tags = {}, lists = { { id = "summon", shipped = true, words = {}, add = words } }, rules = parts }, "its words stay")
+end)
+
+test("share_a_great_many_rules", function()
+    local a, b = fresh(), fresh()
+    local words = {}
+    for i = 1, 300 do words[i] = "mock" .. i end
+    a.Rules.Save("lists", { id = "mock", words = words })
+    saveMany(a, "tags", 100, function(i) return { name = "Mock " .. i } end)
+    local pattern = a.Rules.ToRegex(a.RuleText.Parse("{selling} / cheap + {summon} / port")).regex
+    saveMany(a, "rules", 1500, function(i)
+        local cond = i % 5 == 0 and { regex = pattern .. i } or a.RuleText.Parse((i % 10 == 1 and "{mock}" or "{selling}") .. " / 5k + sample" .. i .. " -lf")
+        return { name = "Sample " .. i, cond = cond, tags = { "p" .. i % 100 + 1 } }
+    end)
+    local s = assert(a.Share.Export())
+    take(b, s)
+    assertEqual(state(b), state(a))
+    assertEqual(said(b, s), "", "and once more, over all of it")
+    assertEqual(#b.Rules.Match(b.Clean.Text("selling sample7")), 1)
+end)
+
 test("share_leaves_out_rules_of_the_other_client", function()
     local a, b = fresh(), fresh(function(S) S.shared.rules[2] = nil end)
     local item = a.Rules.Copy("rules", "gems")
@@ -276,6 +599,17 @@ test("share_checks_everything", function()
     }) do
         assertEqual(a.Share.Read(s), nil, why)
     end
+    -- the same thing twice, which no string of ours has
+    local real = a.Rules.All
+    a.Rules.All = function(kind)
+        local out = {}
+        for i, item in ipairs(real(kind)) do out[i] = item end
+        if kind == "rules" then out[#out + 1] = out[#out] end
+        return out
+    end
+    assertEqual(a.Share.Export(), nil)
+    a.Rules.All = real
+    assertTrue(a.Share.Export() ~= nil)
     -- a name can hold no code of the client's
     local data = a.Share.Read(spoiled("tags", "p1", function(t) t.name = "|Hsample|h" end))
     assertEqual(data.tags[1].name, " Hsample h")

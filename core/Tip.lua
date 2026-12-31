@@ -57,6 +57,13 @@ function Tip.HideLink(frame)
     if GameTooltip and GameTooltip:IsOwned(frame) then GameTooltip:Hide() end
 end
 
+--- Place a shown frame of the addon's own beside `el`, where a tooltip on it would be.
+function Tip.Place(own, el)
+    if Lib then return Lib.PlaceOr(own, el, "body") end
+    own:ClearAllPoints()
+    own:SetPoint("BOTTOM", el, "TOP", 0, 2)
+end
+
 local function onLeave(frame)
     if Lib then
         Lib.HideFor(nil, frame)

@@ -14,7 +14,7 @@ local function tryEdited(rule, c, out)
     local why, stopped = NS.Rules.Test(works, c)
     if stopped then out.slow = true end
     if not why then return end
-    local on = rule.enabled ~= false and (#rule.tags > 0 or rule.newTag ~= nil)
+    local on = rule.enabled ~= false and NS.Rules.GivesTag(rule)
     table.insert(out.matches, 1, { rule = rule, why = why, edited = true, off = not on })
     -- the tag it gets when it is saved starts on hide, which every other setting wins over
     if on and rule.newTag then out.show = out.addon and NS.AddonLines.Chat(out.addon) == "show" and "show" or "hide" end

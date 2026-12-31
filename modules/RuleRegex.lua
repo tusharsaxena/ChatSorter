@@ -13,6 +13,18 @@ local L = NS.L
 --- How many rows of words can be turned into a pattern.
 Rules.REGEX_ROWS = 3
 
+-- The name of the first list in the rows that no pattern can stand for: {price}, which goes by the message as it was typed, and a list
+-- whose words count only at the beginning.
+local function unsayable(any)
+    for _, row in ipairs(any or {}) do
+        for _, term in ipairs(row) do
+            local name = NS.RuleText.ListName(term)
+            local list = name and Rules.Get("lists", name)
+            if name and (Rules.MeansPrice(name) or list and list.first) then return name end
+        end
+    end
+end
+
 -- The words and phrases of a row as messages are cleaned to, its lists opened, each once.
 local function termsOf(row)
     local out, seen = {}, { [""] = true }
@@ -68,22 +80,34 @@ local function sharedByAny(rows)
     end
 end
 
--- One row as a pattern of whole words. A dot, in 1.5k, is the only mark a cleaned word can hold.
-local function anyOf(terms)
+-- How whole words are asked for: at both sides of a row, between two rows, and at the ends of it all. A \b takes the dot of 1.5k for the end
+-- of a word, so once a term begins or ends with a digit the pattern names the spaces instead: a cleaned text has one between
+-- two words and none at its ends. The plain one is easier to go on from, so it is used wherever it is right.
+local PLAIN = { word = "\\b", gap = ".*", first = "", last = "" }
+local SPACED = { word = "", gap = "( .*)? ", first = "(^| )", last = "( |$)" }
+
+local function edgesFor(rows)
+    for _, terms in ipairs(rows) do
+        for _, term in ipairs(terms) do if term:find("^%d") or term:find("%d$") then return SPACED end end
+    end
+    return PLAIN
+end
+
+-- One row as a pattern. A dot, in 1.5k, is the only mark a cleaned word can hold.
+local function anyOf(terms, edges)
     local out = {}
     for i, term in ipairs(terms) do out[i] = term:gsub("%.", "\\.") end
-    if #out == 1 then return "\\b" .. out[1] .. "\\b" end
-    return "\\b(" .. table.concat(out, "|") .. ")\\b"
+    return edges.word .. (#out == 1 and out[1] or "(" .. table.concat(out, "|") .. ")") .. edges.word
 end
 
 -- The rows after one another, in every order.
-local function anyOrder(rows)
+local function anyOrder(rows, edges)
     if #rows == 1 then return rows[1] end
     local ways = {}
     for i, first in ipairs(rows) do
         local rest = {}
         for k, row in ipairs(rows) do if k ~= i then rest[#rest + 1] = row end end
-        ways[i] = first .. ".*" .. anyOrder(rest)
+        ways[i] = first .. edges.gap .. anyOrder(rest, edges)
     end
     return "(" .. table.concat(ways, "|") .. ")"
 end
@@ -97,6 +121,8 @@ function Rules.ToRegex(cond)
     end
     local works, problem = Rules.Compile(cond)
     if not works then return nil, problem end
+    local name = unsayable(cond.any)
+    if name then return nil, L["A pattern has no way to say {%s}, so this rule stays one of words."]:format(name) end
     if #rows > Rules.REGEX_ROWS then
         return nil, L["This rule has %d rows of words. A pattern has to name every order they can come in, so it works for up to %d."]
             :format(#rows, Rules.REGEX_ROWS)
@@ -105,8 +131,9 @@ function Rules.ToRegex(cond)
     if word then
         return nil, L["%s is in two rows. A pattern would ask for it twice, so take it out of one of them first."]:format(word)
     end
-    for i, terms in ipairs(rows) do rows[i] = anyOf(terms) end
-    local out = Rules.TidyCond({ regex = anyOrder(rows), none = cond.none, side = cond.side })
+    local edges = edgesFor(rows)
+    for i, terms in ipairs(rows) do rows[i] = anyOf(terms, edges) end
+    local out = Rules.TidyCond({ regex = edges.first .. anyOrder(rows, edges) .. edges.last, none = cond.none, side = cond.side })
     works, problem = Rules.Compile(out)
     if not works then return nil, problem end
     return out

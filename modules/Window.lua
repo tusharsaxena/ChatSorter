@@ -259,9 +259,11 @@ local function buildTitle(f)
     -- A locked window does not move (the `locked` setting, the lock mark, the `lock` verb).
     bar:SetScript("OnDragStart", function()
         if NS.GetSetting("locked") == true then return end
+        f.moving = true
         f:StartMoving()
     end)
     bar:SetScript("OnDragStop", function()
+        f.moving = nil
         f:StopMovingOrSizing()
         savePoint()
     end)
@@ -391,6 +393,13 @@ local function layFold()
     applySize()
 end
 
+-- End what the mouse was doing to a window that is hidden: the client tells a hidden frame of no drop.
+local function letGo(f)
+    if f.moving then f.titleBar:GetScript("OnDragStop")(f.titleBar) end
+    local up = f.resizeGrip and f.resizeGrip:GetScript("OnMouseUp")
+    if up then up(f.resizeGrip, "LeftButton") end      -- the library's; it does nothing unless a resize is on
+end
+
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
     f:SetFrameStrata(C.LAYERS.STRATA.WINDOW_PERSISTENT)
@@ -411,6 +420,7 @@ local function build()
     NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     f:SetScript("OnHide", function()
+        letGo(f)
         NS.CloseMenu()
         if not f:IsShown() then NS.Debug("UI", "window closed") end   -- hidden with the whole interface it is still open
     end)
@@ -451,12 +461,14 @@ function W.Show()
     local refusal = NS.StoodDownRefusal()
     if refusal then NS.Print(refusal) return false end
     if W.IsShown() then return true end
+    local clock = NS.DebugLog:OpenTimer("window", "open")
     if frame then sizeOpening() end
     local f = frame or build()
     NS.FadeShow(f)
     if NS.State.debug then NS.Debug("UI", "window shown (folded=%s)", W.IsFolded()) end
     W.Render()
     NS.Fresh.OnBoard()
+    clock:Done()
     return true
 end
 
@@ -492,8 +504,11 @@ end
 --- @return boolean
 function W.ToggleFold()
     if not (frame and frame.fold) then return false end
+    local clock = NS.DebugLog:OpenTimer("fold", "transition")
     pinTopLeft(frame)
-    return frame.fold:Toggle()
+    local down = frame.fold:Toggle()
+    clock:Done()
+    return down
 end
 
 --- Whether the window is folded to its title bar now.

@@ -43,17 +43,19 @@ NS.defaults = {
         -- when it fades or hides, and what it alone has. `hold` is how long the ticker keeps an ad, in seconds; 0 is until
         -- the next one. Where it stands, `point`, has no default: drag-only state, modules/Float.lua the one writer.
         float = {
-            dots = true, join = true, skip = {},
+            dots = true, join = true, side = "right", skip = {},
             ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                     number = true, wave = true, peek = 10 },
+                     number = true, anim = "wave", peek = 10 },
             ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                       width = 300, name = true, hold = 0 },
+                       width = 300, name = true, hold = 0, anim = "flash" },
             stack = { on = false, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
-                      rows = 6, order = "busy" },
+                      rows = 6, order = "busy", grow = "down", anim = "flash" },
         },
         -- The broker (modules/Broker.lua): what its title says, `count`, `latest` or `tags`, how many letters of the latest ad and
-        -- how many tags, and whether the alerts follow; what its list shows, `both`, `tags` or `ads`, and how many ads.
-        broker = { view = "count", letters = 40, tags = 3, alerts = true, list = "both", ads = 10 },
+        -- whether its player's name is there, how many tags, and which kinds of alerts follow (NS.Notify.KINDS); what its list shows,
+        -- `both`, `tags` or `ads`, how many ads and how wide it is; and the order of the tags in both, `busy`, `newest` or `tags`.
+        broker = { view = "count", letters = 40, name = true, tags = 3, list = "both", ads = 10, width = 380, order = "busy",
+                   alerts = { warning = true, wanted = true, addon = true, suggestion = true } },
         -- What chat does with each addon's own lines where the player chose: name -> "show"; hidden is the start and is
         -- not saved (modules/AddonLines.lua, the one writer).
         addons = {},
