@@ -41,10 +41,12 @@ end
 local function showEverything()
     NS.Window.Show()
     NS.SetByPath("float.stack.on", true)
+    NS.SetByPath("float.join", false)      -- joined to the ring, the ticker is there with an ad only
 end
 local function hideEverything()
     NS.Window.Hide()
     NS.SetByPath("float.stack.on", false)
+    NS.SetByPath("float.join", true)
 end
 local function disable() NS.SetByPath("enabled", false) end
 local function enable() NS.SetByPath("enabled", true) end

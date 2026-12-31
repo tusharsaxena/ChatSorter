@@ -65,9 +65,9 @@ Every non-vendored file, in TOC load order (`ChatSorter.toc`). The folder order 
 | `modules/NotifyToast.lua` | `NS.NotifyToast`: the message on the screen and its sound, and when they wait |
 | `modules/Fresh.lua` | `NS.Fresh`: what is new since the board was last open: the count, each tag's, the latest ads and their plain words |
 | `modules/FreshList.lua` | `NS.FreshList`: the list that opens on the ring: the tags with new ads and the latest ads, to click |
-| `modules/Float.lua` | `NS.Float`: what the floating buttons share: the frame, place, lock, clicks, menu, dots, fading, colors, and when each shows |
+| `modules/Float.lua` | `NS.Float`: what the floating buttons share: the frame, place, lock, clicks, menu, dots, fading, colors, when each shows, and the bar the ring and the ticker make |
 | `modules/FloatRing.lua` | the floating ring |
-| `modules/FloatTicker.lua` | the floating ticker |
+| `modules/FloatTicker.lua` | the floating ticker, by itself or as the line that comes out of the ring |
 | `modules/FloatStack.lua` | the floating tag stack |
 | `modules/FirstRun.lua` | `NS.FirstRun`: the message at the first login |
 | `modules/Window.lua` | `NS.Window`: the window's shell, its size and place, the key binding |

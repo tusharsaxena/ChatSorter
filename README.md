@@ -94,10 +94,10 @@ addon messages. Click a dot, or type `/cs alerts`, for the list.
 These show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
 
 - **The ring** has a number for the new ads and the colors of their tags. Hold your mouse on it for a list, and click a tag or an ad there.
-- **The ticker** shows the latest ad on one line. A click takes you to it.
+- **The ticker** shows the latest ad, coming out of the ring on two lines. A click takes you to it. In the settings you can take the two apart.
 - **The tag stack** lists the tags that have new ads. It's off until you type `/cs float stack`.
 
-Each has its own size, lock and rules for when it hides.
+Each has its own size, lock and rules for when it hides. While the ring and the ticker are joined, the ring's hold for both.
 
 ### The mute list
 

@@ -400,7 +400,7 @@ Choices the spec left open:
 
 ## The floating buttons
 
-Three plain buttons on the screen that say what comes in and open the board: a **ring** and a **ticker**, on as they come, and a **tag stack**, off. Each has its own switch,
+Three plain buttons on the screen that say what comes in and open the board: a **ring** and a **ticker**, on as they come and joined into one bar, and a **tag stack**, off. Each has its own switch,
 look, lock and rules for when it shows (`profile.float`). `modules/Fresh.lua` is the one model behind them, `modules/Float.lua` what they share,
 `FloatRing.lua`, `FloatTicker.lua` and `FloatStack.lua` what each one draws, and `FreshList.lua` the list that opens on the ring.
 
@@ -415,7 +415,21 @@ Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another p
 **Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started if one of the three can be seen, so a burst
 is one draw. With none on the screen there is no timer and no draw, and with all three switched off nothing is counted.
 
-**Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker it opens the board on the ad that is shown. A click on a tag of the stack opens
+**One bar.** With `float.join` on, as it comes, and both the ring and the ticker on (`NS.Float.IsJoined`), the ticker is a line that starts under the ring's middle. The bar is 64 pixels
+and the ticker's width long. The line is 42 high: the ad on the first line, the player's name and the tag under it. The funnel, the number, the alert dots and the test strip are on the ring only.
+
+- **The ring leads.** Its place, scale, opacity, lock, fading and hiding hold for the bar. The ticker's own are kept, grayed on its tab, and return when the two stand apart. Its width,
+  its name switch and how long it keeps an ad go on to hold. A drag that starts on the line moves the ring, and the mouse on either of the two lights both.
+- **Folded.** Without an ad, before the first and once `hold` is over, only the ring is there. The line is hidden at once, with no fading out, so it never takes a click meant for the
+  game. While the player drags the bar by the line it stays until it is let go.
+- **Which side.** It goes to the right, and to the left where the screen ends before it and there is more room on that side (`NS.Float.Beside`). With too little room on both it is as
+  long as the better side allows. That is worked out when the bar is placed: at a drop, a new scale, a new screen size, and when the line comes back.
+- **In combat** the line still comes and goes with the ads, at once and without a fade or a flash.
+- A click on the line opens the board on its ad, also when the board is open. Closing it is the ring's.
+
+**By itself** the ticker is one line with a funnel and a count of its own. A name takes up to 90 pixels there, and when the ad does not fit it gives way down to 50.
+
+**Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker by itself it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
 (`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one opens the notification list beside it.
 
@@ -438,7 +452,7 @@ size leaves them there, and the client keeps them on the screen.
 **Colors.** All from the skin, and at once when it changes: the funnel is the accent, its ground the window's background, the ring's track and every edge the border color, the words the text
 color. Where the accent has less than 3 to 1 of contrast with the ground the funnel takes the text color (`Float.PictureColor`). Only a tag's and an alert's color are their own.
 
-**Sizes.** At 100% the ring is 56 pixels with a funnel of 26 that sits a little low, the ticker 28 high and the stack's head with a funnel of 18. The funnel is always a whole number of
+**Sizes.** At 100% the ring is 56 pixels with a funnel of 26 that sits a little low, the ticker 28 high, or 42 as a line of the bar, and the stack's head with a funnel of 18. The funnel is always a whole number of
 the screen's pixels and never more than the 64 its file has, so it stays sharp at every scale.
 
 **The ring's colors.** The client draws no arc. `media/ring/arc.tga` is one sixteenth of the ring, white. Sixteen of them lie on each other, each turned to its place and
@@ -451,7 +465,8 @@ Choices the design left open:
 - The launcher library's menu takes two entries of an addon's own and does not say who opened it. So *Floating buttons* there opens a small menu with the three switches,
   the same for each, in place of a *Turn this off* for the one that was clicked.
 - The list hangs on `UIParent` and not on the ring, so it has the size of the interface and is never see-through, whatever the ring's scale and opacity are.
-- Before the first ad it says *Waiting for ads*.
+- Before the first ad the list, and the ticker by itself, say *Waiting for ads*.
+- The line lies under the ring's near half, so with the ring's opacity turned down it shows through there.
 - In test mode everything on the made-up board counts as new, though the window is open beside it. A simulation is the real thing, so its ads are seen as they come.
 - A real ad that comes in during a demo counts on the player's own board and moves nothing on the screen.
 - The first-run place is over the chat window at the lower left, where the ads used to be.

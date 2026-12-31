@@ -13,7 +13,7 @@ local RULES = { { id = "ware", name = "Ware rule", when = "sampleware", tags = {
                 { id = "scam", name = "Scam rule", when = "cheapgold", tags = { "scam" } } }
 
 -- An enabled addon with three rules, in a client whose clock is `w.at`. `w.say` says a line in trade, `w.tick` lets every
--- timer that waits run once, `w.waves` counts what was set moving.
+-- timer that waits run once, `w.waves` counts what was set moving. The ring and the ticker stand apart unless `opts.joined`.
 local function fresh(opts)
     opts = opts or {}
     local w = { at = 1000000, line = 0, instance = false, waves = 0 }
@@ -41,6 +41,7 @@ local function fresh(opts)
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
     iNS.db.global.welcomed = true
+    if not opts.joined then iNS.db.profile.float.join = false end
     if opts.before then opts.before(iNS) end
     iNS.addon:OnEnable()
     w.m = m
@@ -533,6 +534,294 @@ test("float: a click on the ticker opens the board on that ad, and closes the bo
     assertFalse(iNS.Window.IsShown())
 end)
 
+test("float: alone, a long name gives way to the ad down to 50", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g", "Mocklongname")
+    w.tick()
+    local ticker = iNS.Float.Frame("ticker")
+    local name, text = 0, 0
+    rawset(ticker.name, "GetUnboundedStringWidth", function() return name end)
+    rawset(ticker.text, "GetUnboundedStringWidth", function() return text end)
+    rawset(ticker.name, "SetWidth", function(self, width) self.__wide = width end)
+    local function wide(n, t)
+        name, text = n, t
+        iNS.Float.Paint()
+        return ticker.name.__wide
+    end
+    assertEqual(wide(120, 60), 90, "both fit")
+    -- 300 wide, less the funnel, the square, the name of 90 and the count: 147 for the ad
+    assertEqual(wide(120, 146), 90)
+    assertEqual(wide(120, 166), 70, "as much as the ad needs")
+    assertEqual(wide(120, 400), 50, "and no more than that")
+    assertEqual(wide(30, 400), 31, "a short name is never cut")
+    -- red under: a dot that comes later taking its room from the ad alone
+    assertEqual(wide(120, 146), 90)
+    iNS.Notify.Raise("wanted", { key = "sample", text = "Sample" })
+    iNS.Float.PaintAlerts()
+    assertEqual(ticker.name.__wide, 74, "a dot of 14 and its gap")
+end)
+
+-- A place for a frame, in its own units, on a screen of `width` by `height`.
+local function putAt(m, f, left, top, width, height)
+    rawset(m.UIParent, "GetWidth", function() return width end)
+    rawset(m.UIParent, "GetHeight", function() return height end)
+    rawset(f, "GetLeft", function() return left end)
+    rawset(f, "GetTop", function() return top end)
+end
+
+-- ── the bar: the ring and the ticker joined ─────────────────────────────────────────────────
+
+local function joined(opts)
+    opts = opts or {}
+    opts.joined = true
+    local iNS, w, m = fresh(opts)
+    w.say("sampleware 2g")
+    w.tick()
+    return iNS, w, m, iNS.Float.Frame("ring"), iNS.Float.Frame("ticker")
+end
+local function has(f, name) return f[name]:IsShown() == true end
+
+test("float: joined there is one funnel, one number and one place", function()
+    local iNS, w, _, ring, line = joined()
+    assertTrue(iNS.Float.IsJoined(), "as it comes")
+    assertEqual(onShow(iNS), "ring ticker")
+    assertEqual(ring.number.text:GetText(), "1")
+    assertFalse(has(line, "picture") or has(line, "count") or has(line, "square"), "the ring has them")
+    -- from the ring's middle to 64 and the ticker's width from its left edge, in the middle of its height
+    assertEqual(line.__wide .. " " .. line.__high, "336 42")
+    assertTrue(line.__at[2] == ring)
+    assertEqual(line.__at[1] .. " " .. line.__at[3] .. " " .. line.__at[4] .. " " .. line.__at[5], "TOPLEFT TOPLEFT 28 -7")
+    assertEqual(line.room, 296)
+    -- red under: a line over the half of the ring it starts at
+    assertTrue(ring:GetFrameLevel() > line:GetFrameLevel())
+    set(iNS, "ticker.width", 500)
+    assertEqual(line.__wide, 536)
+    iNS.Judge.SetTagAlert("ware", true)
+    w.say("other sampleware 3g", "Mockb")
+    w.tick()
+    assertTrue(ring.dots.wanted:IsShown())
+    assertEqual(line.dots.wanted, nil, "the dots are the ring's")
+    iNS.ToggleTestMode()
+    assertTrue(ring.strips.test:IsShown())
+    assertFalse(line.strips.test:IsShown(), "one strip for the bar")
+end)
+
+test("float: joined the ad has the first line, the name and tag the second", function()
+    local iNS, _, _, _, line = joined()
+    assertEqual(line.text:GetText(), "sampleware 2g")
+    assertEqual(line.name:GetText() .. line.mid:GetText() .. line.tag:GetText(), "Mocka \194\183 Ware")
+    local r, g, b = line.tag:GetTextColor()
+    local tr, tg, tb = iNS.UI.TagColor(iNS.Rules.Get("tags", "ware"))
+    assertEqual(("%.2f %.2f %.2f"):format(r, g, b), ("%.2f %.2f %.2f"):format(tr, tg, tb))
+    for _, part in ipairs({ "text", "name", "mid", "tag" }) do assertTrue(has(line, part), part) end
+    set(iNS, "ticker.name", false)
+    assertFalse(has(line, "name") or has(line, "mid"))
+    assertTrue(has(line, "tag"))
+    set(iNS, "join", false)
+    assertFalse(has(line, "tag"))
+    assertTrue(has(line, "text") and has(line, "picture") and has(line, "count") and has(line, "square"))
+    assertEqual(line.__high, 28)
+end)
+
+test("float: with no ad, or past the hold time, only the ring is there", function()
+    local iNS, w = fresh({ joined = true })
+    assertEqual(onShow(iNS), "ring")
+    set(iNS, "ticker.hold", 3)
+    w.say("sampleware 2g")
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+    local line = iNS.Float.Frame("ticker")
+    w.at = w.at + 4
+    -- red under: a line that fades out and takes a click meant for the game meanwhile
+    local W = w.m.LibStub("LibKa0s-Widgets-1.0")
+    W.FadeMode("live")
+    w.tick()
+    local onScreen = line:IsShown()
+    W.FadeMode(nil)
+    assertFalse(onScreen, "gone at once")
+    assertEqual(onShow(iNS), "ring")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(onShow(iNS), "ring ticker")
+    assertEqual(line.text:GetText(), "a moongem")
+    -- an ad that does not count any more
+    iNS.Judge.SetTagChat("gem", "block")
+    iNS.Judge.SetTagChat("ware", "block")
+    w.tick()
+    assertEqual(onShow(iNS), "ring")
+end)
+
+test("float: joined the ring's settings hold, and apart the ticker's own return, place included", function()
+    local iNS, w, m, ring, line = joined({ before = function(iNS)
+        local c = iNS.db.profile.float
+        c.ring.scale, c.ring.opacity, c.ring.hideInstance = 1.2, 0.5, false
+        c.ticker.scale, c.ticker.opacity, c.ticker.hideCombat, c.ticker.point = 0.8, 0.9, true, { "TOPLEFT", 50, -60 }
+    end })
+    assertEqual(line.__scale, 1.2)
+    assertEqual(line.fader:RestingAlpha(), 0.5)
+    w.fight(true)
+    assertEqual(onShow(iNS), "ring ticker", "the ticker would hide in combat")
+    w.fight(false)
+    w.instance = true
+    m.__fire("PLAYER_ENTERING_WORLD")
+    assertEqual(onShow(iNS), "ring ticker", "and in an instance")
+    w.instance = false
+    m.__fire("PLAYER_ENTERING_WORLD")
+    set(iNS, "ring.hideCombat", true)
+    w.fight(true)
+    assertEqual(onShow(iNS), "", "the ring hides, and the line with it")
+    w.fight(false)
+    assertEqual(onShow(iNS), "ring ticker")
+    set(iNS, "join", false)
+    assertEqual(line.__scale, 0.8)
+    assertEqual(line.fader:RestingAlpha(), 0.9)
+    assertEqual(line.__at[1] .. " " .. line.__at[3] .. " " .. line.__at[4], "TOPLEFT TOPLEFT 63")
+    assertTrue(line.__at[2] == m.UIParent)
+    w.fight(true)
+    assertFalse(iNS.Float.IsShown("ticker"))
+    w.fight(false)
+    set(iNS, "join", true)
+    assertTrue(line.__at[2] == ring)
+    -- red under: a reset that takes the line off the ring
+    iNS.Float.ResetPosition("ticker")
+    assertTrue(line.__at[2] == ring)
+end)
+
+test("float: with one of them off the other stands alone", function()
+    local iNS, _, m, _, line = joined()
+    set(iNS, "ring.on", false)
+    assertFalse(iNS.Float.IsJoined())
+    assertEqual(onShow(iNS), "ticker")
+    assertTrue(line.__at[2] == m.UIParent)
+    assertTrue(has(line, "picture") and has(line, "count"))
+    set(iNS, "ring.on", true)
+    assertEqual(onShow(iNS), "ring ticker")
+    assertTrue(iNS.Float.IsJoined())
+    set(iNS, "ticker.on", false)
+    assertEqual(onShow(iNS), "ring")
+    assertFalse(iNS.Float.IsJoined())
+end)
+
+test("float: at the right edge the line grows to the left", function()
+    local iNS, _, m, ring, line = joined()
+    local function lies() return line.__at[1] .. " " .. line.__at[3] .. " " .. line.__wide end
+    putAt(m, ring, 1264, 500, 1600, 1000)      -- 308 from its middle to the edge, 336 needed
+    iNS.Float.Sync()
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
+    assertEqual(line.__at[4], 28, "still from the ring's middle")
+    assertEqual(line.left, 6, "the words end where the ring begins")
+    putAt(m, ring, 1236, 500, 1600, 1000)
+    iNS.Float.Sync()
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+    assertEqual(line.left, 34)
+    -- red under: the ring's own units taken for the screen's
+    putAt(m, ring, 700, 500, 1600, 1000)
+    set(iNS, "ring.scale", 1.6)
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
+    set(iNS, "ring.scale", 1)
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+    -- a smaller screen, told by the client
+    putAt(m, ring, 700, 500, 1000, 700)
+    m.__fire("DISPLAY_SIZE_CHANGED")
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
+    -- room on neither side for all of it: the side with more, and no more than that
+    putAt(m, ring, 300, 500, 500, 500)
+    m.__fire("UI_SCALE_CHANGED")
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 328")
+    m.issecretvalue = T.isSecret
+    putAt(m, ring, T.secret(5), 500, 1600, 1000)
+    iNS.Float.Sync()
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+end)
+
+test("float: drag, right click and fade work on the line", function()
+    local iNS, w, m, ring, line = joined()
+    local moved = 0
+    rawset(ring, "StartMoving", function() moved = moved + 1 end)
+    rawset(line, "StartMoving", function() error("the line moves by itself") end)
+    putAt(m, ring, 1500, 900, 1600, 1000)
+    set(iNS, "ring.lock", true)
+    line:GetScript("OnDragStart")(line)
+    assertEqual(moved, 0)
+    set(iNS, "ring.lock", false)
+    set(iNS, "ticker.lock", true)
+    line:GetScript("OnDragStart")(line)
+    assertEqual(moved, 1, "the ticker's own lock does not hold")
+    line:GetScript("OnDragStop")(line)
+    assertEqual(table.concat(iNS.db.profile.float.ring.point, " "), "TOPRIGHT -100 -100")
+    assertEqual(iNS.db.profile.float.ticker.point, nil)
+    assertEqual(line.__at[1], "TOPRIGHT", "it changes sides where it is dropped")
+    -- held by the player it does not fold away, and does once it is dropped
+    set(iNS, "ticker.hold", 3)
+    line:GetScript("OnDragStart")(line)
+    w.at = w.at + 4
+    iNS.Float.Paint()
+    assertEqual(onShow(iNS), "ring ticker")
+    line:GetScript("OnDragStop")(line)
+    assertEqual(onShow(iNS), "ring")
+    set(iNS, "ticker.hold", 0)
+    iNS.Float.Paint()
+    -- red under: a bar that goes while the line is held, and is stuck to the pointer when it is back
+    line:GetScript("OnDragStart")(line)
+    set(iNS, "ring.on", false)
+    ring:GetScript("OnHide")(ring)
+    assertEqual(ring.moving, nil)
+    assertEqual(line.drags, nil)
+    set(iNS, "ring.on", true)
+
+    local owner
+    iNS.Launcher.Object = function() return { OnClick = function(f, button) owner = f assertEqual(button, "RightButton") end } end
+    click(line, "RightButton")
+    assertTrue(owner == line)
+
+    w.at = w.at + 31
+    w.tick()
+    local function alphas() return ring.fader:RestingAlpha() .. " " .. line.fader:RestingAlpha() end
+    assertEqual(alphas(), "0.4 0.4")
+    line:GetScript("OnEnter")(line)
+    assertEqual(alphas(), "1 1", "the mouse on one of the two lights both")
+    assertFalse(iNS.FreshList.IsOpen(ring), "the list is the ring's")
+    line:GetScript("OnLeave")(line)
+    assertEqual(alphas(), "0.4 0.4")
+    ring:GetScript("OnEnter")(ring)
+    assertEqual(alphas(), "1 1")
+end)
+
+test("float: a click on the line opens its ad", function()
+    local iNS, w, _, ring, line = joined()
+    w.say("a moongem", "Mockb")
+    w.tick()
+    click(line)
+    assertTrue(iNS.Board.OnScreen())
+    assertEqual(iNS.Board.Picked().row, 2)
+    iNS.Board.Reveal(1)
+    -- red under: a click on it closing the board, which is the ring's
+    click(line)
+    assertTrue(iNS.Board.OnScreen())
+    assertEqual(iNS.Board.Picked().row, 2)
+    click(ring)
+    assertFalse(iNS.Window.IsShown())
+end)
+
+test("float: joined in combat nothing moves by itself", function()
+    local iNS, w = fresh({ joined = true })
+    local W = w.m.LibStub("LibKa0s-Widgets-1.0")
+    w.fight(true)
+    W.FadeMode("live")
+    w.say("sampleware 2g")
+    w.tick()
+    local line = iNS.Float.Frame("ticker")
+    local shown, fading = line:IsShown(), line.fader:IsFading()
+    W.FadeMode(nil)
+    assertTrue(shown)
+    assertEqual(fading, nil, "it is there at once")
+    assertEqual(w.waves, 0)
+    w.fight(false)
+    w.say("a moongem", "Mockb")
+    w.tick()
+    assertEqual(w.waves, 2, "the ring's and the line's")
+end)
+
 -- ── the tag stack ───────────────────────────────────────────────────────────────────────────
 
 test("float: the stack lists the tags with something new, in the order that is set, as many as are set", function()
@@ -645,14 +934,6 @@ test("float: a right click opens the minimap button's menu, from which each can 
     assertFalse(iNS.Float.IsShown("ring"))
     assertFalse(rows[2].selected())
 end)
-
--- A place for a frame, in its own units, on a screen of `width` by `height`.
-local function putAt(m, f, left, top, width, height)
-    rawset(m.UIParent, "GetWidth", function() return width end)
-    rawset(m.UIParent, "GetHeight", function() return height end)
-    rawset(f, "GetLeft", function() return left end)
-    rawset(f, "GetTop", function() return top end)
-end
 
 test("float: a drag is saved for the profile, from the nearest corner, and a locked one does not move", function()
     local iNS, _, m = fresh()
@@ -807,7 +1088,7 @@ end)
 test("float: test mode fills them with made-up ads that count as new, says so, and leaves no trace", function()
     local iNS, w, m = T.enableAddon({ mock = Chat.install })
     assertTrue(w ~= nil)
-    iNS.db.profile.float.stack.on = true
+    iNS.db.profile.float.stack.on, iNS.db.profile.float.join = true, false
     iNS.Float.Sync()
     iNS.ToggleTestMode()
     assertTrue(iNS.Window.IsShown())

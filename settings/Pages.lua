@@ -129,6 +129,9 @@ local function floatPage()
     for tab, key in pairs(PR.FLOAT_TABS) do
         before[tab] = says(PR.PROFILE_LINE)
         after[tab] = function(ctx)
+            if key == "ticker" and NS.Float.IsJoined() then
+                return H.TextRow(ctx, L["The ticker is joined to the ring and moves with it."])
+            end
             H.InlineButtonPair(ctx, { text = L["Reset position"], tooltip = L["Moves it back to where it started."],
                 onClick = function() NS.Float.ResetPosition(key) end }, nil)
         end

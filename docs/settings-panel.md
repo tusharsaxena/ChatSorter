@@ -31,10 +31,11 @@
   - *General*: for each of the four kinds a switch and its color; Show a message on the screen and Play a sound, for an ad you want; Open tags and
     Open rules, where alerts are set.
 - **Floating buttons** (its rows in `settings/FloatRows.lua`)
-  - *General*: Show the alert dots; Tags that count, a switch for each tag.
+  - *General*: Show the alert dots; Join the ring and the ticker, which waits for both of them; Tags that count, a switch for each tag.
   - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width), What it shows (the ring's number, wave and list; the ticker's
     name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
-    instances); then Reset position. All but Show wait for Show.
+    instances); then Reset position. All but Show wait for Show. While the ticker is joined to the ring its scale, opacity and all under
+    When it shows are gray, each tooltip says why, and a line takes the place of its Reset position.
 - **Profiles**: AceDBOptions.
 
 ## The launcher
@@ -89,4 +90,6 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | Their colors | `modules/Float.lua` | the skin's: accent, window background, border, text | They have to go with every skin, and a tag's color is set on the Tags tab | A player asks | 2026-12-30 (the owner) |
 | When they count as quiet, and how far they fade | `modules/Float.lua` `QUIET_S`, `QUIET` | after 30 seconds, to 40% of their opacity | Part of how they read | A player asks | 2026-12-30 (builder's call) |
 | How wide the list on the ring is, and how long it waits for the mouse | `modules/FreshList.lua` `WIDTH`, `GRACE_S` | 380 pixels, 0.3 seconds | Enough for an ad's first words, and for the way from the ring to it | A player asks | 2026-12-31 (the owner) |
+| How high the bar's line is, and what its two lines have | `modules/FloatTicker.lua` `LINE_H` | 42 pixels: the ad, and under it the name and the tag | It stays inside the ring's 56 | A player asks | 2026-12-31 (the owner) |
+| How far a name gives way on the ticker by itself | `modules/FloatTicker.lua` `NAME_W`, `NAME_LEAST` | from 90 to 50 pixels, when the ad does not fit | The ad is what the ticker is for | A player asks | 2026-12-31 (builder's call) |
 | The parts of the ring | `modules/Fresh.lua` `PARTS` | 16: a part for each new ad, and past sixteen each tag's share, at least one | The texture is a sixteenth of the circle | A busier picture is wanted | 2026-12-31 (the owner) |

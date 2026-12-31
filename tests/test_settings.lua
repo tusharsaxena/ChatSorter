@@ -125,11 +125,18 @@ end
 -- The floating buttons: what each setting of theirs changes, all for the one frame it is for.
 local function floats(key, read)
     return function(iNS, w)
+        if key == "ticker" then set(iNS, "float.join", false) end      -- joined, the ring's settings hold for it
         if not iNS.Float.Config(key).on then set(iNS, "float." .. key .. ".on", true) end
         return read(iNS.Float.Frame(key), iNS, w)
     end
 end
 local function shown(key) return function(iNS) return iNS.Float.IsShown(key) end end
+local function shownApart(key)
+    return function(iNS)
+        set(iNS, "float.join", false)
+        return iNS.Float.IsShown(key)
+    end
+end
 local function scaled(f) return f.__scaled end
 local function resting(f) return f.fader:RestingAlpha() end
 local function dragged(f)
@@ -163,7 +170,7 @@ local function manyTags(iNS, w)
 end
 local function each(key)
     return {
-        on = { key == "stack", shown(key), key ~= "stack", key == "stack" },
+        on = { key == "stack", shownApart(key), key ~= "stack", key == "stack" },
         scale = { 1.5, floats(key, scaled), 1, 1.5 },
         opacity = { 0.5, floats(key, resting), 1, 0.5 },
         lock = { true, floats(key, dragged), true, false },
@@ -216,6 +223,7 @@ local EFFECTS = {
         iNS.Notify.Sync()
         return f.dots.warning ~= nil and f.dots.warning:IsShown() == true
     end), true, false },
+    ["float.join"] = { false, shown("ticker"), false, true },      -- joined, it is there with an ad only
     ["float.skip"] = { { ware = true }, function(iNS, w) ad(w) return iNS.Fresh.Count() end, 1, 0 },
     ["float.ring.number"] = { false, floats("ring", function(f, _, w) ad(w) return f.number:IsShown() == true end), true, false },
     ["float.ring.wave"] = { false, floats("ring", function(_, _, w)
@@ -378,6 +386,36 @@ test("settings: with learning off its limits are gray", function()
 end)
 
 -- ── how long ads are kept ───────────────────────────────────────────────────────────────────
+
+test("settings: joined, what the ring decides is gray on the ticker's tab, which says so", function()
+    local iNS = fresh()
+    local led = { "Ticker scale", "Ticker opacity", "Lock the ticker", "Fade when quiet", "Hide in combat", "Hide in instances" }
+    local own = { "Show the ticker", "Ticker width (px)", "Show the player's name", "Keep an ad for" }
+    local function grays(tab, labels, gray)
+        local ctx = showPage(iNS, "floating", tab)
+        for _, label in ipairs(labels) do assertEqual(labeled(ctx, label).disabled == true, gray, tab .. ": " .. label) end
+        return ctx
+    end
+    local ctx = grays("Ticker", led, true)
+    grays("Ticker", own, false)
+    assertEqual(labeled(ctx, "Reset position"), nil)
+    assertTrue(words(ctx):find("The ticker is joined to the ring and moves with it.", 1, true) ~= nil)
+    for _, row in ipairs(iNS.PageRows.rows) do
+        if row.path == "float.ticker.scale" then
+            assertTrue(row.desc:find("Joined to the ring, the ticker goes by the ring's setting.", 1, true) ~= nil)
+        end
+    end
+    grays("Ring", { "Ring scale", "Lock the ring", "Hide in combat" }, false)
+    set(iNS, "float.join", false)
+    grays("Ticker", led, false)
+    ctx = grays("Ticker", own, false)
+    assertTrue(labeled(ctx, "Reset position") ~= nil)
+    -- the switch waits for both of them
+    grays("General", { "Join the ring and the ticker" }, false)
+    set(iNS, "float.ring.on", false)
+    iNS.Helpers.RefreshScalars()
+    grays("General", { "Join the ring and the ticker" }, true)
+end)
 
 test("settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm", function()
     local iNS, w = fresh()

@@ -31,8 +31,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T4 window  WINDOW_PERSISTENT, MEDIUM: the Chat Sorter window (modules/Window.lua), toplevel, clamped;
 --              its title-bar marks + CHROME and its test and sim strips + OVERLAY over the window's own level
---   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped; the numbers and dots on them
---              + OVERLAY over their own level, their test and sim strips the library's five
+--   T1 HUD     HUD, MEDIUM: the floating ring, ticker and tag stack (modules/Float.lua), clamped, the ring + RING so that the
+--              joined ticker starts under it; the numbers and dots on them + OVERLAY over their own level, their test and sim strips the library's five
 --   T3 popup   HUD_POPUP, HIGH: the list of new ads on the ring (modules/FreshList.lua), clamped, takes the mouse while it is open
 --   T8 popup   POPUP, FULLSCREEN_DIALOG: the notification list (modules/NotifyList.lua), clamped, gone at the next press outside
 --   on the minimap button, in its strata, + OVERLAY over its level: the dots (modules/NotifyDots.lua)
@@ -41,7 +41,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- panel and the toast HIGH; GameTooltip TOOLTIP.
 C.LAYERS = {
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW_PERSISTENT = "MEDIUM", POPUP = "FULLSCREEN_DIALOG" },
-    LEVEL  = { OVERLAY = 4, CHROME = 10 },
+    LEVEL  = { RING = 1, OVERLAY = 4, CHROME = 10 },
 }
 
 -- The window's metrics (modules/Window.lua): its global name (the UISpecialFrames entry), what it first opens at and the

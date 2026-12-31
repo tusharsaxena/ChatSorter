@@ -41,7 +41,7 @@ NS.defaults = {
         -- when it fades or hides, and what it alone has. `hold` is how long the ticker keeps an ad, in seconds; 0 is until
         -- the next one. Where it stands, `point`, has no default: drag-only state, modules/Float.lua the one writer.
         float = {
-            dots = true, skip = {},
+            dots = true, join = true, skip = {},
             ring = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,
                      number = true, wave = true, peek = 10 },
             ticker = { on = true, scale = 1, opacity = 1, lock = false, fade = true, hideCombat = false, hideInstance = true,

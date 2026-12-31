@@ -28,6 +28,11 @@ end
 add(PR.Switch({ path = "float.dots", group = PR.GENERAL, default = P.dots, label = L["Show the alert dots"] },
     L["Shows a small dot with a number on each of them for every kind of notification that has something new. Which kinds there are, and their colors, is set on the Notifications page. A click on a dot opens the list."]))
 
+add(PR.Switch({ path = "float.join", group = PR.GENERAL, default = P.join, label = L["Join the ring and the ticker"],
+    disabledIf = function() return not (Float.Config("ring").on and Float.Config("ticker").on) end },
+    L["Makes one bar of the two: the latest ad comes out of the ring on two lines, and goes when there is no ad to show. The ring's place, scale, opacity, lock and hiding hold for the bar."],
+    L["Show the ring and Show the ticker"]))
+
 --- The tags that do not count, each id as true.
 function PR.SkippedTags()
     local out = {}
@@ -57,21 +62,30 @@ end
 
 local LOOK, CONTENT, WHEN = L["Look"], L["What it shows"], L["When it shows"]
 
--- The rows of one of them. `words`: its name in a sentence and its labels; `own(row)` adds what it alone has.
+-- What the ring decides for a ticker that is joined to it. The ticker's own is kept for when they are apart.
+local LED = { scale = true, opacity = true, lock = true, fade = true, hideCombat = true, hideInstance = true }
+
+-- The rows of one of them. `words`: its name in a sentence and its labels, and with `led` what its tooltips say of the settings the
+-- ring decides while they are joined; `own(row)` adds what it alone has.
 local function element(key, words, own)
     local c, tab = P[key], Float.NAMES[key]
     PR.FLOAT_TABS[tab] = key
     local function isOff() return not Float.Config(key).on end
+    local function isLed() return isOff() or Float.IsJoined() end
+    local function addLed(name, row)
+        if words.led and LED[name] then row.disabledIf, row.desc = isLed, row.desc .. " " .. words.led end
+        add(row)
+    end
     local function put(name, subgroup, row)
         row.path, row.group, row.subgroup, row.default = "float." .. key .. "." .. name, tab, subgroup, c[name]
         if name ~= "on" then row.disabledIf = isOff end
         return row
     end
     local function switch(name, subgroup, label, what)
-        add(PR.Switch(put(name, subgroup, { label = label }), what, name ~= "on" and words.show or nil))
+        addLed(name, PR.Switch(put(name, subgroup, { label = label }), what, name ~= "on" and words.show or nil))
     end
     local function percent(name, label, what, low, high)
-        add(put(name, LOOK, { type = "number", label = label, min = low, max = high, step = 0.05, isPercent = true,
+        addLed(name, put(name, LOOK, { type = "number", label = label, min = low, max = high, step = 0.05, isPercent = true,
             desc = PR.Tip(what, c[name] * 100 .. "%", words.show) }))
     end
     switch("on", LOOK, words.show, words.what)
@@ -108,14 +122,15 @@ end)
 
 element("ticker", {
     show = L["Show the ticker"],
-    what = L["Shows the latest ad on one line. Click it for the board on that ad."],
+    what = L["Shows the latest ad. Click it for the board on that ad."],
     scale = L["Ticker scale"], scales = L["Scales the ticker."],
     opacity = L["Ticker opacity"], opacities = L["Opacity of the ticker."],
     lock = L["Lock the ticker"], locks = L["Stops the ticker being dragged."],
+    led = L["Joined to the ring, the ticker goes by the ring's setting."],
 }, function(put, switch, needs)
-    add(put("width", LOOK, { type = "number", label = L["Ticker width (px)"], min = 180, max = 320, step = 5,
+    add(put("width", LOOK, { type = "number", label = L["Ticker width (px)"], min = 180, max = 500, step = 5,
         desc = PR.Tip(L["Width of the ticker, in pixels."], P.ticker.width, needs) }))
-    switch("name", CONTENT, L["Show the player's name"], L["Shows who said it in front of the ad."])
+    switch("name", CONTENT, L["Show the player's name"], L["Shows who said it, in front of the ad or, joined to the ring, under it."])
     add(put("hold", CONTENT, { type = "number", widget = "Dropdown", label = L["Keep an ad for"],
         values = choices({ { 3, L["3 seconds"] }, { 5, L["5 seconds"] }, { 0, L["until the next one"] } }),
         desc = PR.Tip(L["How long an ad stays on the ticker when no other comes in."], L["until the next one"], needs) }))

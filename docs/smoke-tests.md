@@ -27,7 +27,7 @@ record each on its own `Result:` line.
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..12 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
+| FLOAT-1..13 | [Floating buttons](#floating-buttons) | The ring, the ticker and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1 | [Diagnostics](#diagnostics) | The report |
@@ -649,7 +649,7 @@ the minimap button's menu opens at the pointer; Floating buttons there opens thr
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-4. The ticker.** Client: both. Leave the board closed → the ticker shows the latest ad on one line, with a flash in its tag's color, the
+**FLOAT-4. The ticker by itself.** Client: both. Untick Join the ring and the ticker in the settings and leave the board closed → the ticker shows the latest ad on one line, with a flash in its tag's color, the
 player's name in front and how many are new at the end. A long ad ends in dots inside the frame. Have a friend whisper you a word a rule knows → the
 whisper never shows. Click the ticker → the board opens on that ad.
 
@@ -664,8 +664,8 @@ and the ticker within a second. Give the other another color → all three take 
 - Result (Retail):
 - Result (WoW Forever):
 
-**FLOAT-6. Alert dots.** Client: both. Set an alert on a tag and wait for such an ad → a gold dot with a number shows on the ring, the ticker and the
-minimap button. Click it on the ring → the notification list opens beside the ring, inside the screen, and the dots go.
+**FLOAT-6. Alert dots.** Client: both. Set an alert on a tag and wait for such an ad → a gold dot with a number shows on the ring and the
+minimap button, and with the ring and the ticker apart on the ticker too. Click it on the ring → the notification list opens beside the ring, inside the screen, and the dots go.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -703,8 +703,17 @@ off → nothing is on the screen, and Disable in the menu takes them away too.
 - Result (WoW Forever):
 
 **FLOAT-12. Test and sim mode.** Client: both. With the window closed, turn test mode on → the ring is full, the ticker and the stack have made-up
-ads, and each has the test strip. Turn it off → the strips and the made-up ads are gone. Run `/cs sim chat` → the ring and the ticker show each
+ads, and each has the test strip, the bar one on the ring. Turn it off → the strips and the made-up ads are gone. Run `/cs sim chat` → the ring and the ticker show each
 made-up ad under the sim strip.
+
+- Result (Retail):
+- Result (WoW Forever):
+
+**FLOAT-13. The bar.** Client: both. With Join the ring and the ticker on, as it comes, and no ad yet → only the ring is there, and a click beside it goes to the game. The
+first ad → a line comes out from under the ring with the ad on top and the player's name and the tag under it, with one funnel and one number in all, sharp edges
+and no gap at the ring. Drag the bar by the line to the right edge of the screen → the ring is where you left it and the line goes to its left; the same at 160% ring scale and
+after a change of the window's size. Click the line → the board opens on that ad; click the ring → the window closes. Set Keep an ad for to 3 seconds → the line goes by
+itself and comes back with the next ad, in combat too and with no flash there. Turn Join off → the ticker is back at its own place with its own scale; on again → one bar.
 
 - Result (Retail):
 - Result (WoW Forever):

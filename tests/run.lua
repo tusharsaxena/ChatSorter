@@ -148,9 +148,9 @@ Kit.skinSwitch = {
             return NS.FreshList.Frame()
         end, reset = function() NS.FreshList.Close() end },
         { name = "the floating ticker", build = function()
-            NS.Float.Sync()
+            NS.SetByPath("float.join", false)      -- joined to the ring it is there with an ad only
             return NS.Float.Frame("ticker")
-        end },
+        end, reset = function() NS.SetByPath("float.join", true) end },
         { name = "the floating tag stack", build = function()
             NS.SetByPath("float.stack.on", true)
             return NS.Float.Frame("stack")
