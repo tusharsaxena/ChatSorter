@@ -15,7 +15,8 @@ local _, NS = ...
 --
 -- Nothing is saved: it lasts for the session.
 --
--- LOAD ORDER. After core/Bus.lua (its bus target) and core/World.lua, at FILE SCOPE. modules/Float.lua stops it with the addon.
+-- LOAD ORDER. After core/Bus.lua (its bus target), core/World.lua and core/ChatSorter.lua (NS.STAND_UP), at FILE SCOPE, and before
+-- modules/Float.lua, which stops it with the addon, and modules/Broker.lua.
 local Fresh = {}
 NS.Fresh = Fresh
 
@@ -358,6 +359,9 @@ end
 
 --- Which tags count was changed, or the profile that says so.
 Fresh.Recount = noteChange
+
+-- While the addon was off nobody heard of ads that left the board. Before Float's step and Broker's, which draw.
+NS.STAND_UP[#NS.STAND_UP + 1] = noteChange
 
 --- Take in what changed while nothing was drawn.
 function Fresh.Refresh() current() end

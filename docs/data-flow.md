@@ -362,11 +362,12 @@ ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 | Rule | Looks for | Tag, and where its chat setting starts |
 |---|---|---|
 | Everything addons print | any line of any addon | Addons, Hide |
-| Addon errors | the words of `NS.Notify.LooksLikeError`, as far as words can say them | Addon errors, Show |
+| Addon errors | the words of `NS.Notify.LooksLikeError`, as far as words can say them, and `out of date` | Addon errors, Show |
 | Loaded and version lines | `loaded`, `version`, `update available`, `for options` | Addon startup, Hide |
 
 An error has two tags and stays in chat, since Show wins over Hide. The warning about it does not ask the rules: it goes by `LooksLikeError`, for each line that
-is filed. `lua` stands for the `.lua:12` of Lua's own messages.
+is filed. `lua` stands for the `.lua:12` of Lua's own messages. A line that only says something is out of date stays in chat and raises no warning.
+`missing` is not among the words, since a buff check prints "Sampleton is missing a flask" for each player.
 
 The two differ in a line that says both, such as "no errors, but could not save": a rule leaves it out whole for "no errors", so it has the
 Addons tag alone and leaves chat, and the warning is there all the same. "skipped 0, failed 3" and "[0] Error: sample" say no "0 failed" and no "0 error", so they
@@ -450,7 +451,7 @@ under *Tags that count*. An ad with two tags is one ad, and counts under both in
 A click on a tag of the stack leaves the other tags' ads new. They are seen once the player picks a tag, a search or another filter on the open board that lists them.
 
 **What stops counting** goes out of the number, the ticker, the ring and the stack: an ad that is said again with words that block it or give it other tags, a tag that is set to
-Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile. Each only notes that something changed. The next one to read the model counts anew.
+Block, renamed, recolored or removed (`TAGS_CHANGED`), a muted player, another profile, and an ad that left the board while the addon was off. Each only notes that something changed. The next one to read the model counts anew.
 
 **Noting is light.** `ROWS_CHANGED` comes from inside the client's chat code. The id is noted, and a timer of a fifth of a second started, so a burst
 is one draw of all that shows it (`NS.Fresh.Draw`): the three, [the broker](#the-broker) and the list. It counts while the addon is on, with all three switched off too, since the
@@ -677,7 +678,8 @@ shared empty table, so it costs no memory.
 `NS.Rules.MatchAddon(cleaned, addon)` the second, in the same way, each over an index of its own. An addon rule may name addons, by folder, and then counts only for
 those; without an addon to go by, as in the tester, it counts for every one. It may do without words: then it takes every line those addons print, but for
 the words it leaves out. A phrase it leaves out has to stand within one part of the line (`NS.Clean.InOnePart`): "0 failed" does in "12 read, 0 failed" and not in "skipped 0, failed 3". A part
-ends at punctuation, at a dash that stands alone, and after the number of "read:0". Players write commas and dots anywhere, so for them punctuation says nothing. Learning looks at no addon rule.
+ends at punctuation, at a dash that stands alone, and after the number of "read:0". A phrase with such a sign in it, "SampleAddon: ready", is
+left out wherever its words stand together. Players write commas and dots anywhere, so for them punctuation says nothing. Learning looks at no addon rule.
 
 **What matches.** At least one term of every *any of* group, and none of the *none of* terms. A term is cleaned as a
 message is, then has to stand in the text as whole words; a phrase is its words in order, next to each other. A rule with

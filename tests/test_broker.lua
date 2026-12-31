@@ -328,6 +328,21 @@ test("broker: off with the addon and back", function()
     assertEqual(w.title(), "2 new", "what was new is new")
 end)
 
+test("broker: ads that left the board while the addon was off are not counted once it is back", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    iNS.SetByPath("enabled", false)
+    w.at = w.at + 7200
+    assertEqual(iNS.SetByPath("global.keep", 3600), true)
+    assertEqual(iNS.Store.Count(), 0)
+    iNS.SetByPath("enabled", true)
+    -- red under: the board's message, which nobody hears while the bus stands down, as the only thing that counts anew
+    assertEqual(w.title(), "0 new")
+    assertEqual(iNS.Fresh.Count() + #iNS.Fresh.Tags() + #iNS.Fresh.Latest(10), 0)
+end)
+
 test("broker: off at the login it says so", function()
     local iNS = fresh()
     assertTrue(iNS.Broker.Object() ~= nil)

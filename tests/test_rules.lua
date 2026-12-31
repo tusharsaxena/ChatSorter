@@ -598,6 +598,25 @@ test("rules: a phrase that an addon rule leaves out stands within one part of th
     assertEqual(match(iNS, "sample: no, crate 3"), "")
 end)
 
+test("rules: a phrase with punctuation of its own is left out of an addon rule as it was typed", function()
+    for phrase, lines in pairs({
+        ["MockTalker: sample loaded"] = { ["MockTalker: sample loaded"] = false, ["|cff00ff00MockTalker|r: Sample loaded."] = false, ["MockTalker: sample"] = true },
+        ["[MockTalker] sample"] = { ["[MockTalker] sample loaded"] = false, ["MockOther: sample"] = true },
+        ["v2.1, sample"] = { ["MockTalker v2.1, sample"] = false, ["v2, 1 sample"] = true },
+        ["sample - ready"] = { ["sample - ready"] = false, ["sample not ready"] = true },
+        -- one without any goes on to need one part of the line
+        ["no sample"] = { ["no sample"] = false, ["errors: no, sample 3"] = true },
+    }) do
+        local iNS = both({ { "printed", "sample", true } })
+        local item = iNS.Rules.Copy("rules", "printed")
+        item.cond.none = { phrase }
+        iNS.Rules.Save("rules", item)
+        for line, matches in pairs(lines) do
+            assertEqual(matchAddon(iNS, line, "MockTalker"), matches and "printed" or "", phrase .. " in " .. line)
+        end
+    end
+end)
+
 test("rules: an addon rule keeps its addons, and neither a side nor channels", function()
     local iNS = both({ { "said", "sample =offer", false, { channels = { "trade" } } }, { "printed", nil, true, { addons = { "MockTalker" } } } })
     local R = iNS.Rules

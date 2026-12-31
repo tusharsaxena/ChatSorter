@@ -229,7 +229,7 @@ Total.
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (27)
+### test_rules.lua (28)
 
 - text_reads
 - text_round_trip
@@ -256,6 +256,7 @@ Total.
 - rules: an addon rule is not asked about players, nor a player rule about addons
 - rules: without words it takes every line, from the addons it names or from all
 - rules: a phrase that an addon rule leaves out stands within one part of the line
+- rules: a phrase with punctuation of its own is left out of an addon rule as it was typed
 - rules: an addon rule keeps its addons, and neither a side nor channels
 - rules: a pattern that is too slow for addon lines is switched off as well
 
@@ -705,7 +706,7 @@ Total.
 - list: one frame for all, and only the one it is open on can close it
 - list: it opens where there is room, toward the middle for a bar
 
-### test_broker.lua (15)
+### test_broker.lua (16)
 
 - broker: one data source beside the launcher, not given to LibDBIcon
 - broker: the count is what is new, with every floating button off
@@ -718,6 +719,7 @@ Total.
 - broker: the list by what is set
 - broker: its list opens beside the notification list too
 - broker: off with the addon and back
+- broker: ads that left the board while the addon was off are not counted once it is back
 - broker: off at the login it says so
 - broker: no library, no error
 - broker: test mode's ads and none of them after
@@ -991,7 +993,7 @@ Total.
 | test_clean.lua | 9 |
 | test_script.lua | 12 |
 | test_regex.lua | 9 |
-| test_rules.lua | 27 |
+| test_rules.lua | 28 |
 | test_side.lua | 15 |
 | test_defaults.lua | 5 |
 | test_chatlog_tools.lua | 25 |
@@ -1009,7 +1011,7 @@ Total.
 | test_notify.lua | 25 |
 | test_float.lua | 51 |
 | test_fresh_list.lua | 16 |
-| test_broker.lua | 15 |
+| test_broker.lua | 16 |
 | test_settings.lua | 27 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
@@ -1029,4 +1031,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **787** |
+| **Total** | **789** |

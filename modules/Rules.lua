@@ -463,10 +463,11 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- COMPILING A CONDITION: each group of terms becomes { words = set, phrases = { { text, words } }, count }, and `none` and
 -- `side` stand beside the groups. `inPart` in the `none` of a rule for addon lines: its phrases count only within one part of the
--- line (NS.Clean.InOnePart), since such lines are lists of short parts, and "skipped 0, failed 3" does not say "0 failed".
+-- line (NS.Clean.InOnePart), since such lines are lists of short parts, and "skipped 0, failed 3" does not say "0 failed". One that
+-- goes over parts itself, "SampleAddon: ready", has `across` and counts wherever its words stand together.
 -- ---------------------------------------------------------------------------------------------
 
-local function newGroup() return { words = {}, phrases = {}, count = 0 } end
+local function newGroup(inPart) return { words = {}, phrases = {}, count = 0, inPart = inPart } end
 
 local function addWords(group, term)
     local c = cleanTerm(term)
@@ -475,7 +476,9 @@ local function addWords(group, term)
     if #c.words == 1 then
         group.words[c.text] = true
     else
-        group.phrases[#group.phrases + 1] = { text = c.text, words = c.words }
+        local phrase = { text = c.text, words = c.words }
+        if group.inPart and not NS.Clean.InOnePart(term, c.text) then phrase.across = true end
+        group.phrases[#group.phrases + 1] = phrase
     end
     return true
 end
@@ -498,9 +501,8 @@ local function compileRegex(cond, source)
     local prog, err = NS.Regex.Compile(cond.regex)
     if not prog then return nil, err end
     if NS.Regex.Find(prog, "") then return nil, L["This pattern can match nothing at all, so it would match every message."] end
-    local none, problem = newGroup(), nil
+    local none, problem = newGroup(source == "addon"), nil
     for _, term in ipairs(cond.none or {}) do problem = addTerm(none, term) or problem end
-    none.inPart = source == "addon"
     return { regex = prog, none = none, side = cond.side }, problem
 end
 
@@ -509,14 +511,13 @@ end
 --- addon lines may have no words, and then takes them all.
 function Rules.Compile(cond, source)
     if cond.regex then return compileRegex(cond, source) end
-    local out, problem, never = { none = newGroup(), side = cond.side }, nil, false
+    local out, problem, never = { none = newGroup(source == "addon"), side = cond.side }, nil, false
     for _, terms in ipairs(cond.any or {}) do
         local group = newGroup()
         for _, term in ipairs(terms) do problem = addTerm(group, term) or problem end
         if group.count > 0 then out[#out + 1] = group elseif #terms > 0 then never = true end
     end
     for _, term in ipairs(cond.none or {}) do problem = addTerm(out.none, term) or problem end
-    out.none.inPart = source == "addon"
     if never then return nil, problem end
     if #out == 0 and source ~= "addon" then return nil, L["This rule has no words to look for, so it matches nothing."] end
     return out, problem
@@ -533,6 +534,12 @@ local function hasPhrase(text, phrase)
     end
 end
 
+-- Whether a message holds a phrase of the group.
+local function hasWhole(group, c, phrase)
+    if not c.set[phrase.words[1]] or not hasPhrase(c.text, phrase.text) then return false end
+    return not group.inPart or phrase.across or NS.Clean.InOnePart(c.raw, phrase.text)
+end
+
 -- The first word or phrase of a group that a message holds.
 local function findIn(group, c)
     if next(group.words) then
@@ -541,9 +548,7 @@ local function findIn(group, c)
         end
     end
     for _, phrase in ipairs(group.phrases) do
-        if c.set[phrase.words[1]] and hasPhrase(c.text, phrase.text) and (not group.inPart or NS.Clean.InOnePart(c.raw, phrase.text)) then
-            return phrase.text
-        end
+        if hasWhole(group, c, phrase) then return phrase.text end
     end
 end
 

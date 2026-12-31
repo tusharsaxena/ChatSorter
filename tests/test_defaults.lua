@@ -59,6 +59,8 @@ local ERRORS = { "Sample: 3 errors", "failed to read the samples", "Sample failu
     "unable to load samples", "core.lua:12: attempt to index a nil value", "stack traceback: sample", "samples.lua:4: bad thing" }
 local FINE = { "scan done, no errors found", "scan done: 0 errors", "finished without errors", "finished without any errors", "12 read, 0 failed", "no failures",
     "12 read, 0 failed, 2 skipped", "scan done (0 errors)", "|cff00ff000|r errors" }
+-- What the rule for errors knows besides, which raises no warning.
+local AMISS = { "Sample is out of date", "Sample: your version is out of date, please update" }
 -- The 0 or the "no" that ends one part of a line says nothing of the error in the next.
 local JOINED = { "SampleAddon: 12 updated, skipped 0, failed 3", "SampleAddon: sent 0, errors 4", "[0] Error: sample list is broken", "Step 0: error in module",
     "Phase 0 - failed to load data", "Errors:0 failed:3", "Saved: no, errors: 4", "Saved: no. Failed: 3", "read 0 \226\128\148 failed 3", "10 errors", "piano failed" }
@@ -345,6 +347,12 @@ test("defaults: the rules for addon lines know the errors NS.Notify.LooksLikeErr
         assertTrue(not iNS.Notify.LooksLikeError(line), line)
         assertEqual(inChat(line), "hide", line)
     end
+    -- red under: the words of LooksLikeError alone
+    for _, line in ipairs(AMISS) do
+        assertTrue(not iNS.Notify.LooksLikeError(line), line)
+        assertEqual(inChat(line), "show", line)
+    end
+    assertEqual(inChat("Sampleton is missing a flask"), "hide")
     assertEqual(inChat("Sample v2.1 loaded"), "hide")
     assertEqual(inChat("Sample could not be loaded"), "show", "an error although it is a startup line too")
     -- plain talk that a rule for addons would take is nobody's

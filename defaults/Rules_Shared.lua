@@ -107,9 +107,11 @@ NS.SHIPPED.shared = {
         { id = "junk", name = L["Gold sites"], when = '"cheap gold" / "cheapest gold" / "gold store" / "gold shop" / "wow gold" + "fast delivery" / "instant delivery" / "quick delivery" / "safe delivery" / "stock ready" / "gold here" / www / com / paypal -{trade words} -{talk}', tags = { "junk" } },
         -- WHAT OTHER ADDONS PRINT, which no other rule is asked about. The errors are the words of NS.Notify.LooksLikeError as far as words
         -- can say them: "lua" stands for ".lua:12", and a line that says "no errors" is left out whole.
+        -- "out of date" is the rule's own: such a line stays in chat and raises no warning. "missing" is no word of it, since a
+        -- buff check prints "Sampleton is missing a flask" for each player.
         -- "skipped 0, failed 3" does not say "0 failed" (NS.Clean.InOnePart)
         { id = "addon_all", name = L["Everything addons print"], source = "addon", tags = { "addons" } },
-        { id = "addon_errors", name = L["Addon errors"], source = "addon", when = 'error / errors / failed / failure / failures / exception / "could not" / "couldn\'t" / "unable to" / "attempt to" / "nil value" / lua / "stack traceback" -"no error" -"no errors" -"0 error" -"0 errors" -"without error" -"without errors" -"without any error" -"without any errors" -"0 failed" -"no failure" -"no failures" -"0 failure" -"0 failures"', tags = { "addon_errors" } },
+        { id = "addon_errors", name = L["Addon errors"], source = "addon", when = 'error / errors / failed / failure / failures / exception / "could not" / "couldn\'t" / "unable to" / "attempt to" / "nil value" / lua / "stack traceback" / "out of date" -"no error" -"no errors" -"0 error" -"0 errors" -"without error" -"without errors" -"without any error" -"without any errors" -"0 failed" -"no failure" -"no failures" -"0 failure" -"0 failures"', tags = { "addon_errors" } },
         -- "version" finds "new version" as well, and "for options" what comes after "type /sample"
         { id = "addon_startup", name = L["Loaded and version lines"], source = "addon", when = 'loaded / version / "update available" / "for options"', tags = { "addon_startup" } },
     },
