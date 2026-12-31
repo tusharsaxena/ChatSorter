@@ -477,7 +477,7 @@ end)
 test("rules_client_content", function()
     local R = NS.Rules
     local want = {
-        shared = { "Goods", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Addons" },
+        shared = { "Goods", "Crafting", "Enchanting", "Groups", "Recruiting", "Boosts", "Junk", "Other languages", "Addons" },
         forever = { "Summons", "Portals", "Food & water", "Lockboxes" },
         retail = { "Mythic+", "Raids & delves", "Crafting orders" },
     }
@@ -489,7 +489,8 @@ test("rules_client_content", function()
         assertTrue(tag.color:match("^%x%x%x%x%x%x$") and tag.icon ~= nil, tag.name .. " has a color and an icon")
         assertTrue(tag.order > order, tag.name .. " has a place of its own")
         local group = tag.name == "Groups" or tag.name == "Mythic+" or tag.name == "Raids & delves"
-        assertEqual(tag.chat, group and "once" or tag.name == "Junk" and "block" or "hide", tag.name)
+        local blocks = tag.name == "Junk" or tag.name == "Other languages"
+        assertEqual(tag.chat, group and "once" or blocks and "block" or "hide", tag.name)
         order = tag.order
     end
     assertEqual(#R.All("tags"), #want.shared + #mine)
@@ -500,7 +501,7 @@ test("rules_client_content", function()
 end)
 
 test("rules_shipped_rules_work", function()
-    -- every shipped rule can match here, and every tag but the addons' has one
+    -- every shipped rule can match here, and every tag has one but the two the addon gives by itself
     local R = NS.Rules
     local used = {}
     for _, rule in ipairs(R.All("rules")) do
@@ -508,7 +509,7 @@ test("rules_shipped_rules_work", function()
         assertTrue(rule.enabled and rule.shipped, rule.id)
         for _, id in ipairs(rule.tags) do used[id] = true end
     end
-    for _, tag in ipairs(R.All("tags")) do assertEqual(used[tag.id] == true, tag.id ~= "addons", tag.name) end
+    for _, tag in ipairs(R.All("tags")) do assertEqual(used[tag.id] == true, tag.id ~= "addons" and tag.id ~= "languages", tag.name) end
     for _, id in ipairs({ "selling", "buying", "offers", "wanted", "dungeon", "class", "profession", "city" }) do
         assertTrue(#R.Get("lists", id).words > 0, "{" .. id .. "}")
     end

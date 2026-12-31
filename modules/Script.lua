@@ -6,16 +6,19 @@ local _, NS = ...
 local Script = {}
 NS.Script = Script
 
+local L = NS.L
+
 --- The scripts, in the order they are listed in. Also the names of their switches in `profile.languages`.
 Script.KEYS = { "cyrillic", "chinese", "korean", "japanese" }
 
 --- With fewer letters than this of the scripts that are on, a message is left alone.
 Script.LEAST = 3
 
-local OWN = { ruRU = "cyrillic", zhCN = "chinese", zhTW = "chinese", koKR = "korean" }
+--- What the player calls each of them.
+Script.NAMES = { cyrillic = L["Cyrillic"], chinese = L["Chinese"], korean = L["Korean"], japanese = L["Japanese"] }
 
 --- The script a game client in this language is itself in, or nil.
-function Script.OwnKey(locale) return locale and OWN[locale] end
+function Script.OwnKey(locale) return locale and NS.Constants.OWN_SCRIPT[locale] end
 
 -- What the characters outside ASCII are, by their numbers, in order: { first, last, kind }. The kind is one of the four that
 -- are looked for, or "none" for what is no letter: signs, numbers, emoji, marks that stand on a letter, and characters nobody

@@ -31,6 +31,8 @@ local SHARED = {
     { "Selling bags with 16 slots, 3g", { "goods" }, 25 * MINUTE, "#samplemarket" },
     { "WTS herbs and ore, all of it must go", { "goods" }, 2 * HOUR, "trade", 7 },
     { "Buying old books, any amount", { "goods" }, 26 * HOUR, "trade" },
+    -- "Selling cloth, cheap": the language filter gives the tag
+    { "Продам ткань, дешево", { "languages" }, 15 * MINUTE, "general", 3 },
 }
 local OWN = {
     forever = {
@@ -89,9 +91,9 @@ end
 
 -- File an ad as often as it was said, a minute apart, the last time `ago` seconds from `now`. Answers its row.
 local function file(msg, tags, ago, times, now)
-    local cleaned, row = NS.Clean.Text(msg.raw), nil
+    local cleaned, script, row = NS.Clean.Text(msg.raw), NS.Judge.ScriptOf(msg.raw), nil
     tags = present(tags)
-    for i = times - 1, 0, -1 do row = NS.Store.File(msg, cleaned, tags, now - ago - i * MINUTE) end
+    for i = times - 1, 0, -1 do row = NS.Store.File(msg, cleaned, tags, now - ago - i * MINUTE, script) end
     return row
 end
 

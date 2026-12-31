@@ -358,3 +358,70 @@ test("store: a row that goes for a new one is told of as well", function()
     local last = file("Mockc", "wts cloth", NOW + 2)
     assertEqual(table.concat(heard, ", "), ("%d nil, %d true"):format(first.id, last.id))
 end)
+
+test("store: at most 500 rows of the tag alone, and no ad goes for them", function()
+    local iNS, file = fresh()
+    local Store, plain = iNS.Store, { tags = { "languages" } }
+    local most, id = Store.MAX_LANGUAGE_ROWS, nil
+    assertEqual(most, 500)
+    local ad = file("Mocka", "wts gem", NOW - 100)
+    local both = file("Mockb", "wts sample ore", NOW - 100, { tags = { "goods", "languages" } })
+    local ids = {}
+    for i = 1, most + 2 do ids[i] = file("Mock" .. i, "sample talk " .. i, NOW + i, plain).id end
+    assertEqual(#Store.Query({ tag = "languages" }), most + 1, "the one with a tag of a rule as well does not count")
+    assertEqual(Store.Get(ids[2]), nil)
+    assertTrue(Store.Get(ids[3]) ~= nil)
+    assertTrue(Store.Get(ad.id) ~= nil and Store.Get(both.id) ~= nil)
+    -- a repeat takes no other's place
+    file("Mock3", "sample talk 3", NOW + most + 3, plain)
+    assertEqual(Store.Count(), most + 2)
+    -- red under: an ad that loses the rule's tag when it is said again, and is one too many
+    file("Mockb", "wts sample ore", NOW + most + 4, plain)
+    assertEqual(Store.Count(), most + 1)
+    assertTrue(Store.Get(both.id) ~= nil and Store.Get(ids[4]) == nil, "the oldest of the others went for it")
+    -- a full board of ads keeps every one, and the ads never push out the talk either
+    local real = Store.MAX_ROWS
+    Store.MAX_ROWS = 20
+    for i = 1, 19 do id = file("Mockad" .. i, "wts sample gem " .. i, NOW + 1000 + i).id end
+    file("Mocknew", "more sample talk", NOW + 2000, plain)
+    assertTrue(Store.Get(ad.id) ~= nil, "no ad goes for it")
+    assertEqual(Store.Count(), most + 20)
+    file("Mockad20", "wts sample gem 20", NOW + 2001)
+    assertEqual(Store.Get(ad.id), nil, "the oldest ad goes for an ad")
+    assertEqual(Store.Count(), most + 20)
+    assertTrue(Store.Get(id) ~= nil)
+    Store.MAX_ROWS = real
+end)
+
+test("store: a row that goes for one in another script is told of", function()
+    local iNS, file = fresh()
+    iNS.Store.MAX_LANGUAGE_ROWS = 1
+    local first = file("Mocka", "sample talk", NOW, { tags = { "languages" } }).id
+    local told = {}
+    local ear = iNS.NewBusTarget()
+    ear:RegisterMessage(iNS.MSG.ROWS_CHANGED, function(_, id, isNew) told[#told + 1] = tostring(id) .. " " .. tostring(isNew) end)
+    local second = file("Mockb", "more of it", NOW + 1, { tags = { "languages" } }).id
+    assertEqual(table.concat(told, ", "), first .. " nil, " .. second .. " true")
+end)
+
+test("store: how many ads there are of each script", function()
+    local iNS = fresh()
+    local function file(sender, raw, script)
+        return iNS.Store.File({ sender = sender, raw = raw, channel = "trade", kind = "chat" }, iNS.Clean.Text(raw), { "languages" }, NOW, script)
+    end
+    file("Mocka", "sample talk", "cyrillic")
+    file("Mockb", "sample talk", "cyrillic")
+    local row = file("Mockc", "sample talk", "korean")
+    file("Mockd", "sample talk")
+    local counts = iNS.Store.ScriptCounts()
+    assertEqual(counts.cyrillic, 2)
+    assertEqual(counts.korean, 1)
+    assertEqual(counts.chinese, nil)
+    -- a repeat says what was said last, and a muted player's is not on the board
+    assertEqual(file("Mockc", "sample talk").script, nil)
+    assertEqual(row.script, nil)
+    iNS.Store.Mute("Mocka")
+    counts = iNS.Store.ScriptCounts()
+    assertEqual(counts.cyrillic, 1)
+    assertEqual(counts.korean, nil)
+end)

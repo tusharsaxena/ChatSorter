@@ -424,6 +424,12 @@ for _ = 1, 12000 do traffic() end
 assert(#aNS.Store.Query({}) == aNS.Store.MAX_ROWS, "busy_channel does not fill the board")
 rows[#rows + 1] = judged("busy_channel", 5000, 0.3, traffic)
 rows[#rows + 1] = judged("no_match_message", 2000, 0.3, function() heardInThree(TALK .. shippedLine, shippedLine % 2500) end)
+-- Lines the language filter takes, each a new one of plain talk, with the full board of ads and all the rows of its own there may be.
+local RUSSIAN = "кто идет сегодня в подземелье, нужен лекарь и еще два бойца, выход через %d минут от ворот города"
+local function foreignTalk() heardInThree(RUSSIAN:format(shippedLine) .. " " .. ("ы"):rep(shippedLine % 40 + 1), "Foreign" .. shippedLine) end
+for _ = 1, aNS.Store.MAX_LANGUAGE_ROWS + 1 do foreignTalk() end
+assert(aNS.Store.Count() == aNS.Store.MAX_ROWS + aNS.Store.MAX_LANGUAGE_ROWS, "foreign_talk does not fill its rows")
+rows[#rows + 1] = judged("foreign_talk", 2000, 0.3, foreignTalk)
 assert(aNS.Listen.Status().errors == 0, "a line of busy_channel raised")
 
 print(("Ka0s Chat Sorter — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))

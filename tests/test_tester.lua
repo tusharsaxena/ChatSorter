@@ -4,7 +4,7 @@ local T = _G.CS_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 -- An enabled addon that ships two tags, one list and these rules: { id, text or { regex = pattern }, tag, more }.
-local function fresh(rules)
+local function fresh(rules, filter)
     local iNS, m = T.newAddon()
     local S = iNS.SHIPPED
     S.shared, S.forever, S.retail = {
@@ -20,6 +20,7 @@ local function fresh(rules)
         S.shared.rules[i] = { id = r[1]:lower(), name = r[1], tags = { r[3] }, channels = more.channels,
             enabled = more.enabled, when = type(r[2]) == "string" and r[2] or nil, regex = type(r[2]) == "table" and r[2].regex or nil }
     end
+    if filter then S.shared.tags[3] = { id = "languages", name = "Other languages", color = "8fa3b8", order = 3, chat = "block" } end
     iNS.addon:OnInitialize()
     iNS.db.profile.skin.pickerSeen = true
     iNS.addon:OnEnable()
@@ -82,4 +83,27 @@ test("tester_says_when_a_pattern_took_too_long", function()
         "No rule matches, so this message stays in chat. | A pattern was too slow for this message, so a rule may be missing here.")
     assertEqual(say(iNS, "nothing here"), "No rule matches, so this message stays in chat.")
     assertTrue(iNS.Rules.Problem("slow") == nil)
+end)
+
+test("tester: it says when the filter catches a message", function()
+    local RUSSIAN = "продам ткань дешево"
+    assertEqual(fresh().Tester.Explain(RUSSIAN).script, nil, "without the tag it is off")
+    local iNS = fresh(nil, true)
+    local found = iNS.Tester.Explain(RUSSIAN)
+    assertEqual(found.script, "cyrillic")
+    assertEqual(found.show, "block")
+    assertEqual(table.concat(found.tags, " "), "languages")
+    assertEqual(#found.matches, 0)
+    assertEqual(say(iNS, RUSSIAN),
+        "Chat hides it. The board lists it only under a tag that blocks. | The language filter catches it: enough of its letters are Cyrillic.")
+    -- with a rule as well
+    found = iNS.Tester.Explain("gem " .. RUSSIAN)
+    assertEqual(table.concat(found.tags, " "), "gem languages")
+    assertEqual(found.show, "block")
+    assertTrue(say(iNS, "gem " .. RUSSIAN):find("Gems matches because of", 1, true) ~= nil)
+    assertEqual(table.concat(iNS.Tester.CaughtBy("gem " .. RUSSIAN, "trade"), ", "), "Gems, the language filter")
+    -- a script that is off catches nothing
+    iNS.SetByPath("languages.cyrillic", false)
+    assertEqual(iNS.Tester.Explain(RUSSIAN).script, nil)
+    assertEqual(say(iNS, RUSSIAN), "No rule matches, so this message stays in chat.")
 end)

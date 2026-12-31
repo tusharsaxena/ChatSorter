@@ -20,8 +20,8 @@ local function tryEdited(rule, c, out)
     if on and rule.newTag then out.show = "hide" end
 end
 
-local function tagsOf(matches)
-    local found, tags = {}, {}
+local function tagsOf(matches, script)
+    local found, tags = { [NS.Judge.LANGUAGE_TAG] = script and true or nil }, {}
     for _, match in ipairs(matches) do
         for _, id in ipairs(match.off and {} or match.rule.tags) do found[id] = true end
     end
@@ -33,7 +33,8 @@ end
 
 --- Try a message against every rule that is on, and against `edited` in place of its saved form. Answers
 --- { empty, matches = { { rule, why, edited, off } }, slow (true when that rule's pattern ran into the step limit),
----   partly (true when another pattern was too slow, so a rule may be missing), tags, show }.
+---   partly (true when another pattern was too slow, so a rule may be missing), script (the one the language filter
+---   catches it for, a key of NS.Script.KEYS, or nil), tags, show }.
 --- `off` is a match that does not count because the rule is off or has no tag; `show` is the chat setting that wins, nil
 --- when no tag is given. A rule's own channels are not looked at.
 function Tester.Explain(raw, edited)
@@ -46,16 +47,18 @@ function Tester.Explain(raw, edited)
         if not (edited and edited.id == hit.rule.id) then out.matches[#out.matches + 1] = { rule = hit.rule, why = hit.why } end
     end
     if edited then tryEdited(edited, c, out) end
-    out.tags = tagsOf(out.matches)
+    out.script = NS.Judge.ScriptOf(raw)
+    out.tags = tagsOf(out.matches, out.script)
     out.show = #out.tags > 0 and NS.Judge.Decide(out.tags) or out.show
     return out
 end
 
 --- The names of the rules that are on and catch a message said in this channel, in the rules' order; without a channel the
---- rules' own are not looked at.
+--- rules' own are not looked at. Last the language filter, when it does too.
 function Tester.CaughtBy(raw, channel)
     local out = {}
     for i, hit in ipairs((NS.Rules.Match(NS.Clean.Text(raw), channel, true))) do out[i] = hit.rule.name end
+    if NS.Judge.ScriptOf(raw) then out[#out + 1] = L["the language filter"] end
     return out
 end
 
@@ -102,6 +105,10 @@ function Tester.Lines(found)
         or { text = #found.matches > 0 and L["This message stays in chat."] or L["No rule matches, so this message stays in chat."], color = "muted" } }
     if found.slow then
         lines[#lines + 1] = { text = L["This pattern took too long on this message and was stopped, so it counts as no match."], color = "sem.bad" }
+    end
+    if found.script then
+        lines[#lines + 1] = { text = L["The language filter catches it: enough of its letters are %s."]:format(NS.Script.NAMES[found.script]),
+            color = "sem.good", tags = { NS.Judge.LANGUAGE_TAG } }
     end
     for _, match in ipairs(found.matches) do lines[#lines + 1] = matchLine(match) end
     if found.partly and not found.slow then

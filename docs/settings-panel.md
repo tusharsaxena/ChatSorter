@@ -81,6 +81,7 @@ What a player can see, or the addon decides, that has no setting (options-ui-§2
 | The same ad alerts again | `modules/Notify.lua` `AGAIN_S` | after 30 minutes | As above | A player asks | 2026-12-30 (builder's call) |
 | The most ads held | `modules/Store.lua` `MAX_ROWS` | 2,000 | It bounds the saved file and the cost of a search | The board is seen to run full | 2026-12-30 (the owner's spec) |
 | The most rows of one addon | `modules/Store.lua` `MAX_ADDON_ROWS` | 500 | One that prints all the time would push the players' ads off the board | An addon is seen to lose rows that matter | 2026-12-30 (builder's call) |
+| The most rows of the language filter alone | `modules/Store.lua` `MAX_LANGUAGE_ROWS` | 500, beside the 2,000 ads | It files plain talk too, which would push the players' ads off the board | Rows that matter are seen to go | 2026-12-31 (builder's call) |
 | When an ad is dimmed | `modules/Board.lua` `OLD_S` | an hour after it was last seen | Part of how the board reads | A player asks | 2026-12-30 (builder's call) |
 | Where the messages on the screen show | `modules/NotifyToast.lua`, `modules/FirstRun.lua` | the top of the screen; the first message a little above the middle | They last seconds, or are seen once | A player asks to move the toast | 2026-12-30 (builder's call) |
 | Which sound | `modules/NotifyToast.lua` `soundKit` | the game's whisper sound | It means the same: somebody has something for you | A player asks | 2026-12-30 (builder's call) |

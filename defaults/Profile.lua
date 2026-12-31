@@ -2,6 +2,8 @@ local _, NS = ...
 -- defaults/Profile.lua — the AceDB defaults tree, the only place a default is written
 -- (savedvariables-§2). Every schema row's `default` reads it.
 
+local own = NS.Constants.OWN_SCRIPT[NS.Compat.Locale() or ""]      -- the script of the client's own language
+
 NS.defaults = {
     profile = {
         enabled = true,     -- the Enable Ka0s Chat Sorter row (slash `enable` / `disable`)
@@ -57,6 +59,12 @@ NS.defaults = {
         watch = {
             trade = true, services = true, lfg = true, general = true, custom = true, say = true, yell = true,
             guild = false, party = false, raid = false, system = false,
+        },
+        -- The language filter (modules/Script.lua): which scripts it looks for, and the share of a message's letters that
+        -- have to be in them. The one of the client's own language starts off.
+        languages = {
+            cyrillic = own ~= "cyrillic", chinese = own ~= "chinese", korean = own ~= "korean", japanese = own ~= "japanese",
+            share = 0.5,
         },
         -- Whose ads are never hidden (modules/Listen.lua). The player's own messages never are, and that is no setting.
         neverHide = { friend = true, guild = true, group = true },
