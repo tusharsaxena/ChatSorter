@@ -780,7 +780,7 @@ Total.
 - broker: test mode's ads and none of them after
 - broker: another profile has a title of its own, and a change of skin colors it
 
-### test_settings.lua (32)
+### test_settings.lua (31)
 
 - settings_every_row_applies
 - settings: every row's default is the defaults tree's, also where the row reads for itself
@@ -794,8 +794,7 @@ Total.
 - settings: joined from elsewhere, the open Ticker tab trades its button for the sentence, and back
 - settings: a shorter time takes out the old ads at once, and this session only saves none, of any realm
 - settings: a channel added by name does the opposite of the others, until it is switched or removed
-- settings: a channel's name is added by Enter or Add alone, and a refused one stays in the box
-- settings: a channel's name typed in combat is kept, and one typed for another profile is not
+- settings: the box for a channel's name is a plain one, says why it refuses, and waits for the end of a fight
 - settings: the channels you are in are listed, read from the start, and one can be left out
 - settings: a name that is none is not added, and a name twice changes nothing
 - settings: Defaults on the Chat page asks first, and then puts all of it back
@@ -1074,7 +1073,7 @@ Total.
 | test_float.lua | 54 |
 | test_fresh_list.lua | 17 |
 | test_broker.lua | 16 |
-| test_settings.lua | 32 |
+| test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
 | test_demo.lua | 25 |
@@ -1093,4 +1092,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **851** |
+| **Total** | **850** |

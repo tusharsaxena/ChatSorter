@@ -22,8 +22,7 @@
   - *Skin*: the Appearance tab (source, skin, scope, font, texture, outline).
   - *Keybindings*: Toggle Chat Sorter window (options-ui-§20). No key is set by default.
 - **Chat** (`settings/Pages.lua`, its rows in `settings/PageRows.lua`)
-  - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one (a save box, `O.SaveBox`: Enter or its Add button
-    adds the name, and one that is not added or was refused stays in the box until the profile changes or the session ends), and
+  - *Watched chat*: a switch for each kind of chat, under Public chat and Guild, group and system; then Channels by name: a box to add one (AceGUI's own, stored on Enter: a settings page has no save box, options-ui-§36), and
     a switch for each player channel you are in and each you added, with Remove where it was changed. Between them, Right-click menu: Show Filter and Mute in the chat menu.
   - *Never hidden*: Friends, Guild members, Group members.
   - *Learning* (account-wide): Enable learning; The same ad: Repeats, Repeats within; The same phrase: Messages, Different players, Messages

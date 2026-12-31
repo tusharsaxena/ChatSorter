@@ -46,14 +46,13 @@ end
 local function addBox(ctx)
     local label = L["Add a channel by name"]
     local box = acquire("EditBox", label)
-    -- a name that is not added yet, or was refused, is there again when the page is drawn again; the library refuses in combat
-    H.SaveBox(box, { add = true, draftKey = "watch.channels", word = L["Add"], savedWord = L["Added"], onSave = function(text)
-        local added, why = PR.AddChannel(text)
+    box:SetCallback("OnEnterPressed", function(_, _, text)
+        if type(H.RefuseInCombat) == "function" and H.RefuseInCombat("write", "watch.channels") then return end
+        local _, why = PR.AddChannel(text)
         refused = why
         H.RefreshPanel(ctx, true)
-        return added
-    end })
-    H.AttachTooltip(box, label, L["Type a channel's name. Enter or Add adds it, Escape takes it back. It gets a switch of its own, which starts as the opposite of Player channels: with those on it is left out, with those off it is the one that is read."])
+    end)
+    H.AttachTooltip(box, label, L["Type a channel's name and press Enter. It gets a switch of its own, which starts as the opposite of Player channels: with those on it is left out, with those off it is the one that is read."])
     return line(box)
 end
 
