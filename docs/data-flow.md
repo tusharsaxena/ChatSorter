@@ -817,6 +817,11 @@ Choices behind them:
   (`{craft goods}`, `{service goods}`). They too have a rule for the opening words and one for plain words.
 - **What is made for somebody is not Goods** on WoW Forever: with `my mats`, `your mats` and the like (`{whose mats}`) beside `wts` or `wtb` it is Crafting. `fiery` or
   `agi gloves` stand in the names of items too, so they are an enchant only beside those words (`{enchant short}`).
+- **An enchanter's ad is Enchanting and nothing else.** One that begins with the craft (`enchanter opens`) may offer ports or food at its end; that is an extra. A mage who names enchanting among
+  other services keeps every tag.
+- **Who looks for an enchanter wants an enchant** (`enchanting_wanted`), also when they name the recipe; `enchanting` leaves recipes out, since those are goods.
+- **What only an ad says needs no check for talk.** `summons_open` ("available now", "inv for summon") and `lockboxes_free` ("free opening") take a line whatever else is in it.
+- **Gold for another game's gold has no tag**, nor has a kiss for the new year: both stay in chat.
 - **A sleeping bag tour is a summon**, and needs an opening word, somebody who looks for one or a call: people talk about the quest as well.
 - **On Retail a sold run is not Goods.** Mythic+ and leveling runs (`{runs}`) and a raid that is sold (`{raid sales}`, `{raid runs}`) are Boosts, also from a team that
   only says what it offers (`{raid sales}`). They are not under Mythic+ or Raids & delves as well: those two show once, as Groups does, and with both tags a sold run would be in chat again. `lfc`, `lfrc` and a recraft wanted are Crafting.
