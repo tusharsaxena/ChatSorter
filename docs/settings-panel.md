@@ -32,7 +32,7 @@
     Open rules, where alerts are set.
 - **Floating buttons** (its rows in `settings/FloatRows.lua`)
   - *General*: Show the alert dots; Join the ring and the ticker, which waits for both of them; Tags that count, a switch for each tag but those that only
-    rules for other addons give, since what addons print never counts.
+    rules for other addons give and no player's ad on the board has, since what addons print never counts.
   - *Ring*, *Ticker*, *Tag stack*, each: Look (Show, scale, opacity, the ticker's width), What it shows (the ring's number, wave and list; the ticker's
     name and how long it keeps an ad; how many tags the stack has and in which order), When it shows (its lock, Fade when quiet, Hide in combat, Hide in
     instances); then Reset position. All but Show wait for Show. While the ticker is joined to the ring its scale, opacity and all under

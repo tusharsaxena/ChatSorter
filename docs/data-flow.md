@@ -394,7 +394,8 @@ Choices the spec left open:
 - The same line printed into two windows counts once.
 - If the player removes the Addons tag, the rule that gives it is off, so addon lines stay in chat and are not filed, but for those another rule matches.
 - An alert on a rule or a tag is for what players say. An addon's line raises none, as before there were rules for them. So the alert of a tag that only
-  rules for addons give (`NS.Judge.OnlyAddons`) is gray on the Tags tab, and its tooltip says why. A rule for players that gives the tag too brings it back.
+  rules for addons give (`NS.Judge.OnlyAddons`) is gray on the Tags tab, and its tooltip says why. A rule for players that gives the tag too brings it back,
+  and so does a player's ad on the board that has the tag, as one the player put it on by hand: its repeats keep the tag and raise the alert.
 - A click on an addon message in the notification list opens the board on what that addon printed last, on its tag when that one blocks.
 - At most 1,000 lines wait at once. What comes on top stays in chat and is counted in the diagnostics report.
 

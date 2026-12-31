@@ -524,7 +524,8 @@ English ad that has one Cyrillic letter in it → the filter is not named. Set t
 
 **ADDON-1. They go to the board.** Client: both. Log in with your usual addons → what they print after Chat Sorter has started is not in chat, or goes with the next line of chat
 where EllesmereUI draws it, and there is no Lua error. The board lists it under Addons, a line that says loaded or names a version under Addon startup too, and a blue dot on the minimap button counts
-what left chat. Only a line that looks like an error stays in chat: it is on the board under Addon errors as well, and a red dot counts it. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
+what left chat. A line that looks like an error stays in chat: it is on the board under Addon errors as well, and a red dot counts it. One that
+only says something is out of date stays in chat and is under Addon errors too, with no red dot. No other line stays. `/cs diagnostics` → under addon lines, hiding switched on is true, commands
 heard is true, and filed and taken out are above zero. Several messages of one addon that differ in a name or a number each have a line on the board.
 
 - Result (Retail):

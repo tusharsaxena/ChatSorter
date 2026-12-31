@@ -322,6 +322,28 @@ test("tags: a tag that only rules for other addons give has a gray alert, which 
     assertFalse(iNS.Judge.OnlyAddons("nobody"))
 end)
 
+test("tags: a tag of an addon rule that a player's ad has as well keeps its alert switch", function()
+    local iNS = fresh()
+    iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "addons" } })
+    iNS.Judge.SetTagAlert("addons", true)
+    local function alert()
+        iNS.TagsTab.Repaint()
+        return rows(pane(iNS).tags)[4].alert
+    end
+    file(iNS, nil, "sample line", { "addons" }, { kind = "addon", addon = "SampleAddon" })
+    assertFalse(alert():IsEnabled(), "an addon's own line changes nothing")
+    local row = file(iNS, "Mocka", "wts sample", { "ware" })
+    assertFalse(alert():IsEnabled())
+    -- put on by hand it stays for the ad's repeats, and those raise the alert
+    iNS.Store.SetTags(row.id, { "addons" })
+    assertFalse(iNS.Judge.OnlyAddons("addons"))
+    assertTrue(alert():IsEnabled() and alert().on)
+    click(alert())
+    assertFalse(iNS.Judge.TagAlert("addons"), "it can be turned off there")
+    iNS.Store.SetTags(row.id, { "ware" })
+    assertFalse(alert():IsEnabled())
+end)
+
 test("tags: the filter gives its tag to players, whatever rules there are for it", function()
     local iNS = fresh("tags", true)
     iNS.Rules.Save("rules", { name = "Sample lines", source = "addon", cond = { any = {}, none = {} }, tags = { "languages" } })

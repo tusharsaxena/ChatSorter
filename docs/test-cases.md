@@ -569,7 +569,7 @@ Total.
 - share: a rule for addons and one for players may have the same name
 - share: a source or addons that are none are refused
 
-### test_tags_tab.lua (20)
+### test_tags_tab.lua (21)
 
 - tags_setting_per_profile
 - tags_delete_cleans_up
@@ -579,6 +579,7 @@ Total.
 - addons_list_toggle
 - tags: the Addons tag names the rules that give it, like any other
 - tags: a tag that only rules for other addons give has a gray alert, which says why
+- tags: a tag of an addon rule that a player's ad has as well keeps its alert switch
 - tags: the filter gives its tag to players, whatever rules there are for it
 - tags: the third view lists four scripts with a switch and a number
 - tags: a switch and the share are saved for the profile and work on the next message
@@ -1011,7 +1012,7 @@ Total.
 | test_rules_tab.lua | 30 |
 | test_tester.lua | 7 |
 | test_share.lua | 16 |
-| test_tags_tab.lua | 20 |
+| test_tags_tab.lua | 21 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 25 |
 | test_float.lua | 51 |
@@ -1036,4 +1037,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **794** |
+| **Total** | **795** |

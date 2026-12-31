@@ -111,27 +111,37 @@ local function tagBox(ctx, tag)
     return box
 end
 
+-- Draw the tab again when what `read` answers has changed since, as it can from the window, the menu or a command. LOAD-BEARING: the
+-- tab's last refresher, since a drawing lets go of the widgets of the others.
+local function redrawWhen(ctx, read)
+    local was = read()
+    ctx.refreshers[#ctx.refreshers + 1] = function()
+        if read() ~= was then H.RefreshPanel(ctx, true) end
+    end
+end
+
+-- The tags that can count, and all of what their boxes say as one text.
+local function countable()
+    local tags, said = {}, {}
+    for _, tag in ipairs(NS.Rules.All("tags")) do
+        if not NS.Judge.OnlyAddons(tag.id) then
+            tags[#tags + 1] = tag
+            said[#said + 1] = tag.id .. " " .. tag.name
+        end
+    end
+    return tags, table.concat(said, "\n")
+end
+
 local function tagsThatCount(ctx)
     local scroll = H.EnsureScroll(ctx)
     if not scroll then return end
     H.Section(ctx, L["Tags that count"])
-    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does. What other addons print never counts, so a tag that only rules for them give is not listed."], { gapBelow = true })
-    local tags = {}
-    for _, tag in ipairs(NS.Rules.All("tags")) do
-        if not NS.Judge.OnlyAddons(tag.id) then tags[#tags + 1] = tag end
-    end
+    H.TextRow(ctx, L["An ad counts when one of its tags is ticked. A tag set to Block never does. What other addons print never counts, so a tag that only their lines have is not listed."], { gapBelow = true })
+    local tags = countable()
     for i = 1, #tags, 2 do
         scroll:AddChild(tags[i + 1] and line(tagBox(ctx, tags[i]), tagBox(ctx, tags[i + 1])) or line(tagBox(ctx, tags[i])))
     end
-end
-
--- The ring can be switched on or off from the menu or a command while the ticker's tab is open. The tab is then drawn again, for its
--- button or the sentence in its place. LOAD-BEARING: the tab's last refresher, since a drawing lets go of the widgets of the others.
-local function redrawWhenJoined(ctx)
-    local was = NS.Float.IsJoined()
-    ctx.refreshers[#ctx.refreshers + 1] = function()
-        if NS.Float.IsJoined() ~= was then H.RefreshPanel(ctx, true) end
-    end
+    redrawWhen(ctx, function() return (select(2, countable())) end)
 end
 
 local function floatPage()
@@ -144,7 +154,7 @@ local function floatPage()
     for tab, key in pairs(PR.FLOAT_TABS) do
         before[tab] = says(PR.PROFILE_LINE)
         after[tab] = function(ctx)
-            if key == "ticker" then redrawWhenJoined(ctx) end
+            if key == "ticker" then redrawWhen(ctx, NS.Float.IsJoined) end
             if key == "ticker" and NS.Float.IsJoined() then
                 return H.TextRow(ctx, L["The ticker is joined to the ring and moves with it."])
             end
@@ -217,6 +227,8 @@ local function builder(page)
             H.ClearScroll(c)
             H.RenderTabbedSchema(c, page.key, page.after, nil, { beforeGroup = page.before })
         end)
+        -- Shown again, a page keeps what it drew. Which tags count and whether the ticker is joined can have changed since (redrawWhen).
+        if page.key == "floating" then ctx.panel:HookScript("OnShow", function() H.RefreshPanel(ctx, false) end) end
         return Settings.RegisterCanvasLayoutSubcategory(mainCategory, ctx.panel, page.name)
     end
 end

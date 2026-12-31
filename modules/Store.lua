@@ -482,6 +482,17 @@ function Store.TagCounts()
     return counts
 end
 
+--- Whether an ad of a player's on the board has a tag, whoever gave it: a rule, or the player by hand.
+function Store.PlayersHave(id)
+    open()
+    for _, row in pairs(rows) do
+        if not row.addon then
+            for _, tag in ipairs(row.tags) do if tag == id then return true end end
+        end
+    end
+    return false
+end
+
 --- How many ads on the board are in each script, by the keys of NS.Script.KEYS, the muted players' left out.
 function Store.ScriptCounts()
     local counts = {}

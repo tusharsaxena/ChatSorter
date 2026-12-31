@@ -142,8 +142,9 @@ local function filterNow()
     end
 end
 
---- Whether only rules for other addons give a tag, so that what goes by players' ads, as alerts and the floating buttons do, says
---- nothing about it. False for a tag nothing gives.
+--- Whether only rules for other addons give a tag and no player's ad on the board has it, so that what goes by players' ads, as
+--- alerts and the floating buttons do, says nothing about it. The player can put any tag on an ad by hand, and its repeats keep
+--- it. False for a tag nothing gives.
 function Judge.OnlyAddons(id)
     if id == Judge.LANGUAGE_TAG then return false end
     local any = false
@@ -155,7 +156,7 @@ function Judge.OnlyAddons(id)
             end
         end
     end
-    return any
+    return any and not NS.Store.PlayersHave(id)
 end
 
 --- The script the filter finds a message in, one of NS.Script.KEYS, or nil. The caller has turned a secret value away.

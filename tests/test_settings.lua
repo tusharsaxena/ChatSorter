@@ -603,7 +603,17 @@ test("settings: Tags that count leaves out a tag that only rules for other addon
     assertTrue(labeled(ctx, "Ware") ~= nil)
     assertEqual(labeled(ctx, "Sample lines"), nil)
     assertTrue(words(ctx):find("What other addons print never counts", 1, true) ~= nil)
-    -- one that players' ads get as well has its box
+    -- one that the player put on an ad has its box, since that ad counts
+    local raw = "sampleware 2g"
+    local row = iNS.Store.File({ sender = "Mocka", raw = raw, channel = "trade", kind = "chat" }, iNS.Clean.Text(raw), { "ware" }, 1000000)
+    iNS.Store.SetTags(row.id, { id })
+    ctx.panel:Hide()
+    showPage(iNS, "floating")      -- looked at again, it is up to date
+    assertTrue(labeled(ctx, "Sample lines") ~= nil)
+    iNS.Store.SetTags(row.id, { "ware" })
+    iNS.Helpers.RefreshPanel(ctx, true)
+    assertEqual(labeled(ctx, "Sample lines"), nil)
+    -- one that a rule gives players' ads as well has it too
     iNS.Rules.Save("rules", { name = "Said", cond = iNS.RuleText.Parse("mock"), tags = { id } })
     iNS.Helpers.RefreshPanel(ctx, true)
     assertTrue(labeled(ctx, "Sample lines") ~= nil)
