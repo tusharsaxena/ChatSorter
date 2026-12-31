@@ -215,6 +215,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 - Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
   and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
 - Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
+  What only the language filter took keeps to the room it had ([Filing a row](#filing-a-row)), so the players' ads lose no place to it.
 - A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
 
 **The color** comes from the client's own picker (`NS.Compat.PickColor`). What is tried is saved after a fifth of a second, and Cancel brings the
@@ -540,8 +541,11 @@ each and `share`, from 0.1 to 1. The answer is the largest script that is on, wh
 - A message with no byte from 0xD0 up is let through after one search. The rest lose the client's codes first (`NS.Clean.Plain`).
 - Numbers, punctuation, emoji, raid icons, full-width signs, marks that stand on a letter and the invisible Hangul filler are no letters.
 - A link's name counts, whole, only when it has a letter of one of the four, on or off.
+- Beside links, what the sender wrote has to reach the share by itself as well. So `WTS [link in Russian] 5k` is left alone, however long the
+  link, and a message of nothing but such links is not.
 - A Chinese character, a kana or a Korean letter counts as two, also when its script is off and it only adds to the whole.
-- With fewer than three letters of the scripts that are on, counted singly, the answer is nil.
+- With fewer than three letters of the scripts that are on, counted singly, the answer is nil. A letter with none of the four right beside it is
+  left out here, though it has its part in the share: faces such as `(ﾉ◕ヮ◕)ﾉ` are drawn with single ones. `彡`, a stroke in faces, is no letter.
 - With any kana in the message its Chinese characters are Japanese. The dot between names (`・`) is punctuation, so it does not make a Chinese
   message Japanese.
 
@@ -708,13 +712,13 @@ the board could be read nowhere. An addon has at most 500 rows (`MAX_ADDON_ROWS`
 second does not push the players' ads off the board.
 
 **What only the language filter took** is plain talk as often as it is an ad. At most 500 rows have its tag and no other (`MAX_LANGUAGE_ROWS`), the oldest
-going first. They have that room beside the 2,000 of the rest, so neither takes a place from the other. A row keeps the script it was found in as `script`,
+going first. A row with a script and no tag at all, as removing the tag leaves it, is one of them. They have that room beside the 2,000 of the rest, so neither takes a place from the other. A row keeps the script it was found in as `script`,
 and `NS.Store.ScriptCounts()` counts the board's rows by it.
 
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
 give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
 
-At most 2,000 rows are held, those 500 aside; the one not seen for longest makes room, which is announced as well. `NS.Store.Prune(now)` takes out what is older than
+At most 2,000 rows are held, those 500 aside; the one not seen for longest makes room. Each row that does is announced. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it some seconds after the login and every five minutes out of combat, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.PruneOthers(now)` does the same for
 the saved boards of other realms and factions, after the login and when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for. Beside the rows it answers how many each tag would list, and how many there would be without one.

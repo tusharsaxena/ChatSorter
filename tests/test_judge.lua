@@ -267,6 +267,10 @@ test("judge: a message in another script gets the tag and is blocked", function(
     assertEqual(say("good morning all").filed, false)
     assertEqual(say("WTS |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r cheap, whisper me").filed, false)
     assertEqual(iNS.Store.Count(), 2)
+    -- red under: an ad in English that its link takes out of chat
+    local v2 = say("shown |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r pst", "Mockd")
+    assertEqual(table.concat(v2.tags, ","), "shown")
+    assertEqual(v2.hidden, false)
     -- a change works on the next message
     iNS.db.profile.languages.cyrillic = false
     assertEqual(say("куплю руду и камни", "Mockc").filed, false)

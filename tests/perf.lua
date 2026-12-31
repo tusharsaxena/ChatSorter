@@ -52,7 +52,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- come, so test mode's start and end draw them, with their size in the screen's pixels, and a notification's dot goes on each of the two; the
 -- diagnostics report has a section on them. The review of 2026-12-31 (CS-REVIEW) moved four rows: a row that goes for a new one is told of now, and the
 -- simulator, the settings pages, the Muted tab's opening and the fold have rows of their own. The Tags tab opens with a third button for its
--- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). A figure that has to grow moves its row in the same commit, and the
+-- Languages view (CS-L3), which is itself made when it is first looked at, and lists one more tag (CS-L2). So does the Floating buttons page, which has a box
+-- for each tag (CS-VFY-L). A figure that has to grow moves its row in the same commit, and the
 -- commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -86,7 +87,7 @@ end
 B:frame("settingsChatOpen", function() openPage("chat") end, { iters = 1, ceilings = { bytes = 611400, api = 9 } })
 local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
-B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 431900, api = 8 } })
+B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 450900, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
 B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 394100, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")

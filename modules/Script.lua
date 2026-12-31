@@ -11,7 +11,8 @@ local L = NS.L
 --- The scripts, in the order they are listed in. Also the names of their switches in `profile.languages`.
 Script.KEYS = { "cyrillic", "chinese", "korean", "japanese" }
 
---- With fewer letters than this of the scripts that are on, a message is left alone.
+--- With fewer letters than this of the scripts that are on, a message is left alone. Only a letter beside another one is
+--- counted for it: a face such as (ﾉ◕ヮ◕)ﾉ is drawn with single ones.
 Script.LEAST = 3
 
 --- What the player calls each of them.
@@ -33,7 +34,9 @@ local RANGES = {
     { 0x30A0, 0x30A0, "none" }, { 0x30A1, 0x30FA, "kana" }, { 0x30FB, 0x30FB, "none" }, { 0x30FC, 0x30FF, "kana" },
     { 0x3130, 0x3163, "hangul" }, { 0x3164, 0x3164, "none" }, { 0x3165, 0x318F, "hangul" },
     { 0x31F0, 0x31FF, "kana" }, { 0x3200, 0x33FF, "none" },
-    { 0x3400, 0x4DBF, "han" }, { 0x4DC0, 0x4DFF, "none" }, { 0x4E00, 0x9FFF, "han" },
+    { 0x3400, 0x4DBF, "han" }, { 0x4DC0, 0x4DFF, "none" },
+    -- 彡 is a stroke in faces, and next to never a word
+    { 0x4E00, 0x5F60, "han" }, { 0x5F61, 0x5F61, "none" }, { 0x5F62, 0x9FFF, "han" },
     { 0xAC00, 0xD7AF, "hangul" }, { 0xD800, 0xF8FF, "none" }, { 0xF900, 0xFAFF, "han" },
     { 0xFE00, 0xFE6F, "none" }, { 0xFEFF, 0xFF20, "none" }, { 0xFF3B, 0xFF40, "none" }, { 0xFF5B, 0xFF65, "none" },
     { 0xFF66, 0xFF9D, "kana" }, { 0xFF9E, 0xFFA0, "none" }, { 0xFFE0, 0xFFFF, "none" },
@@ -84,16 +87,29 @@ end
 
 local function isLatin(code) return code >= 0x41 and code <= 0x5A or code >= 0x61 and code <= 0x7A end
 
--- How many letters of each kind a text has, in `count`, which is filled again each time.
-local count = {}
+-- How many letters of each kind a text has, in `count`, and how many of the four's stand beside another of them, in
+-- `joined`. Both are filled again each time.
+local count, joined = {}, {}
+local function clear(t) t.cyrillic, t.han, t.kana, t.hangul, t.other, t.none = 0, 0, 0, 0, 0, 0 end
+
 local function tally(s)
-    count.cyrillic, count.han, count.kana, count.hangul, count.other, count.none = 0, 0, 0, 0, 0, 0
-    local at = 1
+    clear(count)
+    clear(joined)
+    local at, before, noted = 1, nil, false       -- the letter of the four just before, and whether it is in `joined`
     while at <= #s do
         local code, after = charAt(s, at)
         if code then
             local kind = code >= 0x80 and kindOf(code) or isLatin(code) and "other" or "none"
             count[kind] = count[kind] + 1
+            if kind == "other" or kind == "none" then
+                before = nil
+            else
+                if before then
+                    if not noted then joined[before] = joined[before] + 1 end
+                    joined[kind] = joined[kind] + 1
+                end
+                before, noted = kind, before ~= nil
+            end
         end
         at = after
     end
@@ -109,33 +125,59 @@ local function linkName(name)
     return count.cyrillic + count.han + count.kana + count.hangul > 0 and " " .. name .. " " or " "
 end
 
+local function noName() return " " end
+
 -- A Chinese character, a kana or a Korean syllable says more than one Latin letter does.
 local HEAVY = 2
 
-local letters = {}      -- of each script, by its key; filled again for every message
+-- The letters of each script, by its key, out of `count` or `joined`, in a table that is filled again for every message.
+-- Chinese and Japanese share their characters: beside kana they are Japanese.
+local letters = {}
+local function byScript(from, japanese)
+    letters.cyrillic, letters.korean = from.cyrillic, from.hangul
+    letters.chinese = japanese and 0 or from.han
+    letters.japanese = japanese and from.kana + from.han or 0
+end
 
---- The script of a message, one of Script.KEYS, or nil: the largest of those that are on in `conf` (`profile.languages`), when
---- together they are at least `conf.share` of its letters.
-function Script.Of(raw, conf)
-    if type(raw) ~= "string" or not raw:find(MAYBE) then return nil end
-    tally(NS.Clean.Plain(raw, linkName))
-    -- Chinese and Japanese share their characters: with kana beside them they are Japanese
-    local japanese = count.kana > 0
-    letters.cyrillic, letters.korean = count.cyrillic, count.hangul
-    letters.chinese = japanese and 0 or count.han
-    letters.japanese = japanese and count.kana + count.han or 0
-
-    local all, on, onWeight, most, best = count.other, 0, 0, 0, nil
+-- Whether the scripts that are on have their share of what was counted last, and the largest of them.
+local function weigh(conf, japanese)
+    local all, on, most, best = count.other, 0, 0, nil
+    byScript(count, japanese)
     for _, key in ipairs(Script.KEYS) do
         local n = letters[key]
         local weight = key == "cyrillic" and n or n * HEAVY
         all = all + weight
         if conf[key] then
-            on, onWeight = on + n, onWeight + weight
+            on = on + weight
             if weight > most then best, most = key, weight end
         end
     end
     -- the hair is for a share that was reached by adding steps
-    if on < Script.LEAST or onWeight < all * conf.share - 1e-6 then return nil end
+    return on >= all * conf.share - 1e-6, best, all
+end
+
+local function isEnough(conf, japanese)
+    local n = 0
+    byScript(joined, japanese)
+    for _, key in ipairs(Script.KEYS) do
+        if conf[key] then n = n + letters[key] end
+    end
+    return n >= Script.LEAST
+end
+
+--- The script of a message, one of Script.KEYS, or nil: the largest of those that are on in `conf` (`profile.languages`), when
+--- together they are at least `conf.share` of its letters. Links never do it alone when the sender wrote words as well:
+--- those have to reach the share by themselves too.
+function Script.Of(raw, conf)
+    if type(raw) ~= "string" or not raw:find(MAYBE) then return nil end
+    tally(NS.Clean.Plain(raw, linkName))
+    local japanese = count.kana > 0
+    local reached, best = weigh(conf, japanese)
+    if not reached or not isEnough(conf, japanese) then return nil end
+    if raw:find("|H", 1, true) then
+        tally(NS.Clean.Plain(raw, noName))
+        local own, _, all = weigh(conf, japanese)
+        if all > 0 and not own then return nil end
+    end
     return best
 end

@@ -393,6 +393,44 @@ test("store: at most 500 rows of the tag alone, and no ad goes for them", functi
     Store.MAX_ROWS = real
 end)
 
+test("store: with the tag Other languages removed, no ad goes for the rows it had", function()
+    local iNS, file = fresh()
+    local Store = iNS.Store
+    Store.MAX_ROWS, Store.MAX_LANGUAGE_ROWS = 4, 3
+    local function talk(S, i, now)
+        local raw = "sample talk " .. i
+        return S.File({ sender = "Mock" .. i, raw = raw, channel = "trade", kind = "chat" }, iNS.Clean.Text(raw), { "languages" }, now, "cyrillic")
+    end
+    local ads = {}
+    for i = 1, 4 do ads[i] = file("Mockad" .. i, "wts sample gem " .. i, NOW + i).id end
+    for i = 1, 3 do talk(Store, i, NOW + 10 + i) end
+    Store.DropTag("languages")
+    assertEqual(Store.Count(), 7)
+    file("Mocknew", "wts sample ore", NOW + 20)
+    -- red under: as many ads gone as there were rows of the tag
+    assertEqual(Store.Count(), 7)
+    assertEqual(Store.Get(ads[1]), nil)
+    assertTrue(Store.Get(ads[2]) ~= nil)
+    -- the same next session, and with the tag back they share the room with what comes
+    local again = fresh(iNS.db.sv)
+    again.Store.MAX_ROWS, again.Store.MAX_LANGUAGE_ROWS = 4, 3
+    talk(again.Store, 4, NOW + 30)
+    assertEqual(again.Store.Count(), 7)
+    assertEqual(#again.Store.Query({ tag = "goods" }), 4)
+end)
+
+test("store: when more than one row goes for a new one, each is told of", function()
+    local iNS, file = fresh()
+    local ids = {}
+    for i = 1, 3 do ids[i] = file("Mock" .. i, "wts sample gem " .. i, NOW + i).id end
+    iNS.Store.MAX_ROWS = 2
+    local told = {}
+    local ear = iNS.NewBusTarget()
+    ear:RegisterMessage(iNS.MSG.ROWS_CHANGED, function(_, id, isNew) told[#told + 1] = tostring(id) .. " " .. tostring(isNew) end)
+    local last = file("Mocknew", "wts sample ore", NOW + 10).id
+    assertEqual(table.concat(told, ", "), ("%d nil, %d nil, %d true"):format(ids[1], ids[2], last))
+end)
+
 test("store: a row that goes for one in another script is told of", function()
     local iNS, file = fresh()
     iNS.Store.MAX_LANGUAGE_ROWS = 1

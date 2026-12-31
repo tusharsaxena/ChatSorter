@@ -96,6 +96,21 @@ test("script: a link's name counts only with a letter of the four", function()
         { "|Hitem:1:abcdefghijklmnop|h[абвг]|h", "cyrillic", { share = 1 } },
         { "продам меч |Hitem:1", "cyrillic" },
     })
+    -- the sender's own words have to reach the share as well, when there are any
+    each({
+        { "WTS " .. link("Меч тысячи истин") .. " 5k", nil },
+        { "WTB " .. link("示例长剑") .. " pst", nil },
+        { "LF enchanter " .. link("示例长剑") .. " " .. link("示例披风"), nil },
+        { "WTS " .. link("示例长剑之王者归来") .. " cheap, whisper me", nil, { share = 0.1 } },
+        -- red under: one look-alike letter among them
+        { "WTS sаmple " .. link("示例长剑之王者归来"), nil },
+        { "абв " .. link("示例长剑") .. " abc", "chinese" },
+        { "абв " .. link("示例长剑") .. " abcd", nil },
+        -- a price or an icon is no word
+        { link("示例长剑") .. " 500 {star}!", "chinese" },
+        -- with kana in a link the sender's Han is Japanese too
+        { "長剣 " .. link("サンプル"), "japanese", { chinese = false } },
+    })
     -- that it is one of the four is enough, on or not
     each({
         { "абвг " .. link("示例"), "cyrillic", { chinese = false } },
@@ -126,6 +141,22 @@ test("script: under three letters is none, a look-alike letter too", function()
         { "аб출", "cyrillic" },
         -- one Cyrillic letter that looks like a Latin one
         { "WTS sаmple", nil, { share = 0.1 } },
+    })
+end)
+
+test("script: a face drawn with letters of the four is no word", function()
+    each({
+        { "gz (ﾉ◕ヮ◕)ﾉ*:･ﾟ✧", nil },
+        { "nice (ノಠ益ಠ)ノ彡┻━┻", nil },
+        { "nice (ノಠ益ಠ)ノ彡┻━┻ (ノಠ益ಠ)ノ彡┻━┻", nil },
+        { "lol ヽ(ﾟДﾟ)ﾉ", nil },
+        { "ヽ(ﾟДﾟ)ﾉ ヽ(ﾟДﾟ)ﾉ", nil },
+        { "¯\\_(ツ)_/¯ no idea", nil, { share = 0.1 } },
+        -- beside real words it changes nothing
+        { "продам меч ヽ(ﾟДﾟ)ﾉ", "cyrillic" },
+        -- words that are short, or have a mark between them, are words
+        { "出售，便宜", "chinese" },
+        { "出售，长", nil },
     })
 end)
 
