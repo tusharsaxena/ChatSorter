@@ -30,7 +30,7 @@ record each on its own `Result:` line.
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..14 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
+| FLOAT-1..15 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
 | BROKER-1..3 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
@@ -204,7 +204,7 @@ Stand in a city with trade chat on and wait for a dozen ads.
 **BOARD-1. The board.** Client: both. All and the tags are at the left with how many ads each has, the ads in the middle with player,
 side, message, tags, price, how often it was said under #, and age, and a click on one shows all of it at the right. Icons such as a star or a skull show as pictures.
 Make the window narrow → the tags leave the table, then the side, and nothing overlaps.
-Give an ad a tag with a name of 28 letters → the name ends in dots inside its place, in the table and at the right.
+Type `/reload`, open the board and click a long ad first → the box at the right has all of its text at once. Give an ad a tag with a name of 28 letters → the name ends in dots inside its place, in the table and at the right.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -741,7 +741,8 @@ the minimap button's menu opens at the pointer; Floating buttons there opens thr
 
 **FLOAT-4. The ticker by itself.** Client: both. Untick Join the ring and the ticker in the settings and leave the board closed → the ticker shows the latest ad on one line, with a flash in its tag's color, the
 player's name in front and how many are new at the end. A long ad ends in dots inside the frame. Have a friend whisper you a word a rule knows → the
-whisper never shows. Click the ticker → the board opens on that ad.
+whisper never shows. Click the ticker → the board opens on that ad. Hold the mouse on it → a box in the look of the ring's list opens beside
+it with the player, how long ago, the whole ad and its tags, and under a line what a click does; it changes with the next ad and goes with the mouse.
 
 - Result (Retail):
 - Result (WoW Forever):
@@ -809,20 +810,27 @@ itself and comes back with the next ad, in combat too and with no flash there. T
 - Result (Retail):
 - Result (WoW Forever):
 
+**FLOAT-15. Animations, growth and side.** Client: both. Pick each Animation for a new ad on the Ring, Ticker and Tag stack tabs → it plays once on the button, looks smooth and ends clean, and the next new
+ad plays it; none → nothing moves. Set the tag stack's growth direction to up → the head stays where it is and the tags stand over it; drag it, type `/reload`, go back to down → the head is still there. Set Side
+of the ticker to left → the bar's line comes out of the ring's left; with the ring at the left edge of the screen → it comes out of the right.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Broker
 
 These need a bar addon that shows LibDataBroker objects, such as Titan Panel or ElvUI, with **Ka0s Chat Sorter: Ads** turned on in it.
 
-**BROKER-1. The title.** Client: both. Stand in a city with the window closed → the bar shows a funnel and `0 new`, and the number goes up with each new ad. Shift-click → the latest ad, with the
+**BROKER-1. The title.** Client: both. Stand in a city with the window closed → the bar shows a funnel, a small gap and `0 new`, and the number goes up with each new ad. Shift-click → the latest ad, with the
 player's name in a color of its own and dots where it was cut; again → the tags with new ads, busiest first, each in its color. Set an alert on a tag and wait for such an ad → `1 wanted` follows in its
-color. Open the board → `0 new`. Change the letters, the tags and the alerts on the settings' Broker tab → each shows at once.
+color. Open the board → `no new tags`, and `0 new` in the first view. Change the letters, the name, the tags and the alerts on the settings' Broker tab → each shows at once.
 
 - Result (Retail):
 - Result (WoW Forever):
 
 **BROKER-2. Clicks and the list.** Client: both. Hold the mouse on it → the ring's list opens toward the middle of the screen and stays while you move onto it, with no tooltip over it. Click a tag, then an
-ad → the board opens there. Left-click the bar's entry → the board opens; again → the window closes. With the latest ad as the title → the board opens on that ad. Right-click → a menu with the title's
-views, the list's and Settings, the picked ones ticked, each doing what it says. The minimap button's menu and the launcher's own entry on the bar are as before.
+ad → the board opens there. Left-click the bar's entry → the board opens; again → the window closes. With the latest ad as the title → the board opens on that ad. Right-click → a menu with all that the title and the list can show, the picked ones ticked and what the view does not use gray.
+Pick each in turn → the menu stays open and the title changes on the bar; the list has the width, the ads and the order you picked. The minimap button's menu and the launcher's own entry on the bar are as before.
 
 - Result (Retail):
 - Result (WoW Forever):

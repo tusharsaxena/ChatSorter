@@ -1,7 +1,7 @@
 local addonName, NS = ...
 -- modules/FloatRing.lua — the floating ring (modules/Float.lua): the funnel on a round ground, and around it a ring in the colors
 -- of the new ads' tags: up to sixteen a part for each ad, past that each tag's share (NS.Fresh.Shares). A number says how many are
--- new, a wave goes out when one comes, and while the mouse is on it the list of them is open (modules/FreshList.lua).
+-- new, the ring moves when one comes (Float.ANIMS), and while the mouse is on it the list of them is open (modules/FreshList.lua).
 --
 -- HOW THE RING IS DRAWN. The client draws no arc. media/ring/arc.tga is one sixteenth of the circle, white, at the top of a square
 -- as large as the ring; sixteen of them are laid over each other, each turned to its place and tinted. tools/make_ring.py made it
@@ -14,7 +14,6 @@ local SIZE, PICTURE = 56, 26      -- the ring's and the funnel's, at 100%
 local GROUND = 0.84               -- the round ground, as much of the ring's size; it ends under the track
 local SINK = 0.04                 -- the funnel is heavy on top, so it sits this much of its size lower
 local SPOT = 0.45                 -- how far from the middle the dots are, as much of the ring's size
-local WAVE_S, WAVE = 0.9, 1.5
 
 local MEDIA = ("Interface\\AddOns\\%s\\media\\ring\\"):format(addonName)
 
@@ -40,7 +39,7 @@ local function build(f)
         f.parts[i] = part
     end
     f.waveRing = layer(f, "track.tga", "BORDER", 1)
-    Float.MakeWave(f.waveRing, WAVE_S, WAVE)
+    f.waveRing:SetAlpha(0)
     f.picture = Float.MakePicture(f)
     f.number = NS.NotifyDots.MakeSpot(f)
     f.number:Hide()
@@ -76,6 +75,15 @@ local function colors(f)
     f.number.text:SetTextColor(Float.Text())
 end
 
+local function animate(f, tag)
+    local anim = Float.Config("ring").anim
+    if anim == "pulse" then
+        Float.Play(f.picture, anim)
+    elseif anim ~= "none" then
+        Float.Play(f.waveRing, anim, tag)
+    end
+end
+
 local function paint(f, tag)
     local c = Float.Config("ring")
     local shares = Fresh.Shares()
@@ -87,7 +95,7 @@ local function paint(f, tag)
     local n = Fresh.Count()
     f.number:SetShown(c.number and n > 0)
     if n > 0 then NS.NotifyDots.SetNumber(f.number, n) end
-    if tag and c.wave then Float.Wave(f.waveRing, tag) end
+    if tag then animate(f, tag) end
 end
 
 local function placeDots(f, shown)
@@ -99,7 +107,7 @@ local function placeDots(f, shown)
 end
 
 Float.Register("ring", {
-    build = build, layout = layout, colors = colors, paint = paint, placeDots = placeDots,
+    build = build, layout = layout, colors = colors, paint = paint, animate = animate, placeDots = placeDots,
     click = Float.ToggleBoard,
     -- Not beside the open notification list, which the mouse may cross the ring to get to.
     hover = function(f, on)

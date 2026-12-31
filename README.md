@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-852%2F852_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-859%2F859_passing-green)](docs/automated-tests/RESULTS.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
 moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -105,11 +105,11 @@ The floating buttons show what comes in while the window is closed. Click one fo
 Each has its own size, lock and rules for when it hides. While the ring and the ticker are joined, the ring's hold for both.
 
 - **The ring** has a number for the new ads and the colors of their tags. Hold your mouse on it for a list, and click a tag or an ad there.
-- **The ticker** shows the latest ad, coming out of the ring on two lines. A click takes you to it. With no ad to show it folds away. In the settings you can take the two apart.
-- **The tag stack** lists the tags that have new ads. It's off until you type `/cs float stack`.
+- **The ticker** shows the latest ad, coming out of the ring on two lines, to the right or the left. Hold your mouse on it for the whole ad; a click takes you to it. With no ad to show it folds away. In the settings you can take the two apart.
+- **The tag stack** lists the tags that have new ads. It grows down or up, and it's off until you type `/cs float stack`.
 
 Titan Panel, ElvUI and other broker bars can show the same thing. Turn on **Ka0s Chat Sorter: Ads** in the bar addon. Its title is the number of new ads, the latest ad or the busiest
-tags; Shift-click changes which. Hold your mouse on it for the list, click it for the board, and right-click for its menu.
+tags; Shift-click changes which. Hold your mouse on it for the list, click it for the board, and right-click for what the title and the list show.
 
 ### Settings and commands
 

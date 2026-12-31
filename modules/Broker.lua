@@ -22,11 +22,19 @@ Broker.EVERY_S = 0.2
 
 --- The title's views, in the order a Shift-click goes through them, and what the list may show.
 Broker.VIEWS = { "count", "latest", "tags" }
-Broker.VIEW_NAMES = { count = L["Count"], latest = L["Latest ad"], tags = L["Tags"] }
+Broker.VIEW_NAMES = { count = L["Number of new ads"], latest = L["Latest ad"], tags = L["New ads by tag"] }
 Broker.LISTS = { "both", "tags", "ads" }
 Broker.LIST_NAMES = { both = L["Tags and ads"], tags = L["Only tags"], ads = L["Only ads"] }
 
+--- The orders of the tags, in the title and in the list (NS.Fresh.Tags).
+Broker.ORDERS = { "busy", "newest", "tags" }
+Broker.ORDER_NAMES = { busy = L["busiest first"], newest = L["newest first"], tags = L["as on the Tags tab"] }
+
+-- What the menu offers of the numbers; the settings page has the steps between.
+local LETTERS, MOST_TAGS, ADS, WIDTHS = { 20, 40, 60, 80 }, { 1, 2, 3, 4, 5, 6 }, { 3, 5, 10, 15 }, { 300, 380, 460, 540, 620 }
+
 local GAP = "  "
+local FRONT = " "      -- a bar puts the title right against the picture
 
 local object            -- the data object, or nil without the library
 local shown             -- the id of the ad the title says, in the view of the latest
@@ -70,16 +78,16 @@ local SAYS = {
         if not row then return newWords(n) end
         local name, text = NS.Fresh.Words(row)
         text = cut(text, c.letters)
-        if name ~= "" then text = colored(name, NS.SkinColor("text.heading")) .. ": " .. text end
+        if c.name and name ~= "" then text = colored(name, NS.SkinColor("text.heading")) .. ": " .. text end
         return n > 0 and n .. " " .. text or text
     end,
     tags = function(c)
         local out = {}
-        for i, new in ipairs(NS.Fresh.Tags("busy")) do
+        for i, new in ipairs(NS.Fresh.Tags(c.order)) do
             if i > c.tags then break end
             out[i] = colored(new.tag.name, NS.UI.TagColor(new.tag)) .. " " .. new.n
         end
-        return #out > 0 and table.concat(out, GAP) or newWords(0)
+        return #out > 0 and table.concat(out, GAP) or L["no new tags"]
     end,
 }
 
@@ -91,10 +99,10 @@ local ALERTS = {
     suggestion = { L["%d suggestion"], L["%d suggestions"] },
 }
 
-local function alerts()
+local function alerts(c)
     local out = ""
     for _, kind in ipairs(NS.Notify.KINDS) do
-        local n = NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
+        local n = c.alerts[kind] and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
         if n > 0 then out = out .. GAP .. colored(ALERTS[kind][n == 1 and 1 or 2]:format(n), NS.Notify.Color(kind)) end
     end
     return out
@@ -104,11 +112,10 @@ end
 local MADE_UP = { test = L["TEST"], sim = L["SIM"] }
 
 local function title()
-    if NS.IsStoodDown() then return L["off"] end
+    if NS.IsStoodDown() then return FRONT .. L["off"] end
     local c, demo = config(), NS.World.Demo()
-    local text = (SAYS[c.view] or SAYS.count)(c)
-    if c.alerts then text = text .. alerts() end
-    return demo and MADE_UP[demo] .. GAP .. text or text
+    local text = (SAYS[c.view] or SAYS.count)(c) .. alerts(c)
+    return FRONT .. (demo and MADE_UP[demo] .. GAP .. text or text)
 end
 
 local function write()
@@ -155,17 +162,55 @@ local function toggleBoard()
     if NS.Board.OnScreen() or not (id and NS.Board.Reveal(id)) then NS.Float.ToggleBoard() end
 end
 
+-- THE MENU. It stays open at a pick, so that what it changes can be seen on the bar. What the picked view does not use is gray.
+
+-- One entry for each value of a setting, the one it has ticked, put after `rows`' last. `names`: value -> words, else the value.
+local function addValues(rows, key, values, names)
+    for _, value in ipairs(values) do
+        rows[#rows + 1] = { value = key .. value, label = names and names[value] or tostring(value), keepOpen = true, radio = true,
+            selected = function() return config()[key] == value end, onClick = function() choose(key, value) end }
+    end
+    return rows
+end
+
+local function without(key, value) return function() return config()[key] ~= value end end
+
+local function alertRows()
+    local rows = {}
+    for i, kind in ipairs(NS.Notify.KINDS) do
+        rows[i] = { value = "alerts" .. kind, label = NS.Notify.NAMES[kind], keepOpen = true, disabled = function() return not NS.Notify.IsOn(kind) end,
+            selected = function() return config().alerts[kind] end, onClick = function() choose("alerts." .. kind, not config().alerts[kind]) end }
+    end
+    return rows
+end
+
+local function sub(label, rows, disabled) return { value = label, label = label, submenu = rows, keepOpen = true, disabled = disabled } end
+
+local function addTitle(rows)
+    rows[#rows + 1] = { title = true, label = L["The title shows"] }
+    addValues(rows, "view", Broker.VIEWS, Broker.VIEW_NAMES)
+    rows[#rows + 1] = { divider = true }
+    rows[#rows + 1] = { value = "name", label = L["Player's name"], keepOpen = true, disabled = without("view", "latest"),
+        selected = function() return config().name end, onClick = function() choose("name", not config().name) end }
+    rows[#rows + 1] = sub(L["Letters of the ad"], addValues({}, "letters", LETTERS), without("view", "latest"))
+    rows[#rows + 1] = sub(L["Tags in the title"], addValues({}, "tags", MOST_TAGS), without("view", "tags"))
+    rows[#rows + 1] = sub(L["Alerts in the title"], alertRows())
+end
+
+local function addList(rows)
+    rows[#rows + 1] = { title = true, label = L["The list shows"] }
+    addValues(rows, "list", Broker.LISTS, Broker.LIST_NAMES)
+    rows[#rows + 1] = { divider = true }
+    rows[#rows + 1] = sub(L["Ads in the list"], addValues({}, "ads", ADS), function() return config().list == "tags" end)
+    rows[#rows + 1] = sub(L["Width of the list"], addValues({}, "width", WIDTHS))
+end
+
 local function openMenu()
     local rows = {}
-    local function part(words, key, values, names)
-        rows[#rows + 1] = { title = true, label = words }
-        for _, value in ipairs(values) do
-            rows[#rows + 1] = { value = key .. value, label = names[value], selected = function() return config()[key] == value end,
-                onClick = function() choose(key, value) end }
-        end
-    end
-    part(L["The title shows"], "view", Broker.VIEWS, Broker.VIEW_NAMES)
-    part(L["The list shows"], "list", Broker.LISTS, Broker.LIST_NAMES)
+    addTitle(rows)
+    addList(rows)
+    rows[#rows + 1] = { divider = true }
+    rows[#rows + 1] = sub(L["Order of the tags"], addValues({}, "order", Broker.ORDERS, Broker.ORDER_NAMES))
     rows[#rows + 1] = { value = "settings", label = L["Settings"], onClick = function() NS.OpenOptionsPanel("floating") end }
     if not NS.ContextMenu(UIParent, rows, { cursor = true }) then NS.OpenOptionsPanel("floating") end
 end
@@ -187,7 +232,8 @@ end
 local function onEnter(frame)
     if not frame then return end
     local c = config()
-    NS.FreshList.Enter(frame, { tags = c.list ~= "ads", ads = c.list ~= "tags" and c.ads or 0, place = "center" })
+    NS.FreshList.Enter(frame, { tags = c.list ~= "ads", ads = c.list ~= "tags" and c.ads or 0, place = "center",
+        width = c.width, order = c.order })
 end
 
 -- ---------------------------------------------------------------------------------------------
@@ -199,7 +245,7 @@ local LDB = LibStub and LibStub("LibDataBroker-1.1", true)
 object = LDB and LDB:NewDataObject(Broker.NAME, {
     type = "data source",
     label = L["%s: Ads"]:format(NS.Constants.BRAND),
-    text = newWords(0),
+    text = FRONT .. newWords(0),
     icon = funnel or NS.Constants.LOGO_ICON_PATH,
     OnClick = onClick,
     OnEnter = onEnter,

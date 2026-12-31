@@ -165,6 +165,10 @@ Kit.skinSwitch = {
             ring:GetScript("OnEnter")(ring)
             return NS.FreshList.Frame()
         end, reset = function() NS.FreshList.Close() end },
+        { name = "the ticker's ad", build = function()
+            NS.AdCard.Enter(NS.Float.Frame("ticker"))
+            return NS.AdCard.Frame()
+        end, reset = function() NS.AdCard.Close() end },
         { name = "the floating ticker", build = function()
             NS.SetByPath("float.join", false)      -- joined to the ring it is there with an ad only
             return NS.Float.Frame("ticker")

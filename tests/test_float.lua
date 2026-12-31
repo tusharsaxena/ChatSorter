@@ -529,10 +529,34 @@ test("float: a wave goes out for a new ad, not for one said again, not in combat
     w.tick()
     assertEqual(w.waves, 1, "no movement in combat")
     w.fight(false)
-    set(iNS, "ring.wave", false)
+    set(iNS, "ring.anim", "none")
     w.say("other sampleware 3g", "Mockc")
     w.tick()
     assertEqual(w.waves, 1)
+end)
+
+test("float: each plays what is picked for it, also once when it is picked, and nothing in combat", function()
+    local iNS, w = fresh()
+    set(iNS, "stack.on", true)
+    w.say("sampleware 2g")
+    w.tick()
+    local tex = { ring = iNS.Float.Frame("ring").waveRing, ticker = iNS.Float.Frame("ticker").flash, stack = iNS.Float.Frame("stack").lines[1].flash }
+    for key, kinds in pairs(iNS.Float.ANIMS) do
+        for i = #kinds, 1, -1 do
+            local kind, before = kinds[i], w.waves
+            set(iNS, key .. ".anim", kind)
+            assertEqual(w.waves - before, kind == "none" and 0 or 1, key .. " " .. kind)
+            local on = kind == "pulse" and iNS.Float.Frame("ring").picture or tex[key]
+            if kind ~= "none" then assertTrue(on.playing ~= nil and on.playing == on.plays[kind], key .. " " .. kind) end
+        end
+    end
+    local before = w.waves
+    w.say("other sampleware", "Mockb")
+    w.tick()
+    assertEqual(w.waves - before, 3, "one of each")
+    w.fight(true)
+    set(iNS, "ring.anim", "blink")
+    assertEqual(w.waves - before, 3)
 end)
 
 test("float: a message the client hides is never read, and breaks nothing", function()
@@ -831,6 +855,78 @@ test("float: at the right edge the line grows to the left", function()
     putAt(m, ring, T.secret(5), 500, 1600, 1000)
     iNS.Float.Sync()
     assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+end)
+
+test("float: the line goes to the side that is picked, and to the other where there is no room", function()
+    local iNS, _, m, ring, line = joined()
+    local function lies() return line.__at[1] .. " " .. line.__at[3] .. " " .. line.__wide end
+    putAt(m, ring, 800, 500, 1600, 1000)
+    assertEqual(iNS.db.profile.float.side, "right")
+    set(iNS, "side", "left")
+    assertEqual(lies(), "TOPRIGHT TOPLEFT 336")
+    putAt(m, ring, 100, 500, 1600, 1000)
+    iNS.Float.Sync()
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+    set(iNS, "side", "right")
+    assertEqual(lies(), "TOPLEFT TOPLEFT 336")
+end)
+
+test("float: the stack grows up from its head, which stays where it is", function()
+    local iNS, w, m = fresh({ before = function(iNS) iNS.db.profile.float.stack.on = true end })
+    w.say("sampleware 2g")
+    w.say("a moongem", "Mockb")
+    w.tick()
+    local stack = iNS.Float.Frame("stack")
+    local first = stack.lines[1]
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "TOPLEFT 540")
+    assertEqual(first.__at[1] .. " " .. first.__at[5], "TOPRIGHT -26")
+    set(iNS, "stack.grow", "up")
+    -- red under: the frame held by its top, whose head goes down as tags come
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "BOTTOMLEFT 514")
+    assertEqual(first.__at[1] .. " " .. first.__at[5], "BOTTOMRIGHT 26")
+    -- a drag keeps the head's place, not the frame's top
+    putAt(m, stack, 100, 700, 1600, 1000)
+    rawset(stack, "GetBottom", function() return 600 end)
+    stack:GetScript("OnDragStart")(stack)
+    stack:GetScript("OnDragStop")(stack)
+    assertEqual(table.concat(iNS.db.profile.float.stack.point, " "), "TOPLEFT 100 -374")
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "BOTTOMLEFT -400")
+    set(iNS, "stack.grow", "down")
+    assertEqual(stack.__at[1] .. " " .. stack.__at[5], "TOPLEFT -374")
+end)
+
+test("float: the ticker's ad opens beside it, whole, and goes with the mouse, a click and a drag", function()
+    local iNS, w = fresh()
+    local ticker = iNS.Float.Frame("ticker")
+    local function enter() ticker:GetScript("OnEnter")(ticker) end
+    enter()
+    local card = iNS.AdCard.Frame()
+    assertTrue(card:IsShown())
+    assertEqual(card.name:GetText(), "Waiting for ads")
+    assertFalse(card.message:IsShown())
+    -- it follows the ticker while it is open
+    w.say("|cffff0000sampleware|r with a moongem " .. ("x "):rep(60), "Mocklongname")
+    w.tick()
+    assertEqual(card.name:GetText(), "Mocklongname")
+    assertEqual(card.message:GetText(), "sampleware with a moongem " .. ("x "):rep(59) .. "x")
+    assertEqual(card.age:GetText(), "now")
+    local chips = {}
+    for i, chip in ipairs(card.chips.shown) do chips[i] = chip.text:GetText() end
+    assertEqual(table.concat(chips, " "), "Ware Gem")
+    assertTrue(card.rule:IsShown())
+    assertEqual(card.hint:GetText(), "Click for the board, right-click for the menu.")
+    ticker:GetScript("OnLeave")(ticker)
+    assertFalse(card:IsShown())
+    enter()
+    click(ticker)
+    assertFalse(card:IsShown())
+    enter()
+    ticker:GetScript("OnDragStart")(ticker)
+    assertFalse(card:IsShown())
+    ticker:GetScript("OnDragStop")(ticker)
+    enter()
+    iNS.SetByPath("enabled", false)
+    assertFalse(card:IsShown())
 end)
 
 test("float: drag, right click and fade work on the line", function()

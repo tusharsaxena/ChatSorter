@@ -491,12 +491,20 @@ and the ticker's width long. The line is 42 high: the ad on the first line, the 
 - **Folded.** Without an ad, before the first and once `hold` is over, only the ring is there. The line is hidden at once, with no fading out, so it never takes a click meant for the
   game. While the player drags the bar by the line it stays until it is let go. In test mode it stays for as long as that is on.
 - **Joined in mid-drag.** A ticker that is dragged by itself when the two are joined is let go where it is, and that is the place it has when they are apart again.
-- **Which side.** It goes to the right, and to the left where the screen ends before it and there is more room on that side (`NS.Float.Beside`). With too little room on both it is as
+- **Which side.** It goes to the side in `float.side`, the right as it comes, and to the other where the screen ends before it and there is more room there (`NS.Float.Beside`). With too little room on both it is as
   long as the better side allows. That is worked out when the bar is placed: at a drop, a new scale, a new screen size, and when the line comes back.
 - **In combat** the line still comes and goes with the ads, at once and without a fade or a flash.
 - A click on the line opens the board on its ad, also when the board is open. Closing it is the ring's.
 
 **By itself** the ticker is one line with a funnel and a count of its own. A name takes up to 90 pixels there, and when the ad does not fit it gives way down to 50.
+
+**The ticker's ad** (`NS.AdCard`) opens beside the ticker while the mouse is on it, in the look of the ring's list: who said it, how long ago, the whole ad, its tags, and under a line what a
+click does. It takes no mouse, follows the ticker to the next ad, and goes with the mouse, a click, a drag and the ticker.
+
+**Growing up.** With `float.stack.grow` at `up` the tags stand over the head, the first beside it. The saved place is the head's top left corner either way, so a change of direction, or one tag more, leaves the head where it is.
+
+**What moves.** Each has an animation of the player's choice for an ad that is new (`Float.ANIMS`, `Float.Play`): the ring a wave, a pulse of the funnel or a blink of the rim, the ticker and a line of the stack a flash, a
+sweep or a blink, or none. Picking one plays it once. Never in combat.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen; on the ticker by itself it opens the board on the ad that is shown. A click on a tag of the stack opens
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
@@ -551,8 +559,9 @@ Choices the design left open:
 LibDBIcon, and it has no switch, since the bar has one ([the deviation](ARCHITECTURE.md#documented-deviations)). `profile.broker` says what it shows, and it reads the same model as the
 floating buttons.
 
-**The title** has three views: the *count* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`) and the *tags* (`Summons 9  Portals 3`, the busiest first). After any of them come the
-alerts that have something new, each in its color. With nothing new it says `0 new`. The latest ad stays, without a number, once it was seen. With the addon off it says `off`.
+**The title** has three views: the *number of new ads* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`, the name if the player wants it) and the *new ads by tag* (`Summons 9  Portals 3`, the
+busiest first unless `broker.order` says otherwise). After any of them come the alerts that have something new, of the kinds in `broker.alerts`, each in its color. With nothing new it says `0 new`, and by tag `no new tags`. The latest ad
+stays, without a number, once it was seen. With the addon off it says `off`. A space comes before all of it, since a bar puts the title right against the picture.
 
 - **When it is written.** Only when it changes, and no sooner than a fifth of a second after the last time (`Broker.EVERY_S`), whoever asks: an ad, an alert, a setting or a skin. Every write
   makes each bar draw. Going off, coming back, and test mode coming or going are at once.
@@ -562,7 +571,7 @@ alerts that have something new, each in its color. With nothing new it says `0 n
   bars would show two. A bar that ignores `OnEnter` shows no list. It opens while the notification list is open too, where the ring's does not.
 
 **Clicks.** A left click opens the board, or closes the window when the board is on the screen. In the view of the latest ad it opens on the ad that the title says. Shift and a left click go to
-the next view. A right click opens a menu with the views, what the list shows and Settings. While the addon is off a click does what one on the minimap button does: the settings, or its menu.
+the next view. A right click opens a menu with every setting of the title and the list, and Settings. It stays open at a pick, so that the change can be seen on the bar, and what the picked view does not use is gray. While the addon is off a click does what one on the minimap button does: the settings, or its menu.
 
 Choices the design left open:
 

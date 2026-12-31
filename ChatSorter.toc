@@ -154,10 +154,11 @@ modules\Notify.lua
 modules\NotifyDots.lua
 modules\NotifyList.lua
 modules\NotifyToast.lua
-# LOAD-BEARING: the floating ring, ticker and tag stack: Fresh, what is new, FreshList, the list of it, then Float, the frame each
+# LOAD-BEARING: the floating ring, ticker and tag stack: Fresh, what is new, FreshList, the list of it, AdCard, one ad, then Float, the frame each
 # of them is, whose list the three register into. They add their steps and events to core\ChatSorter.lua's lists at FILE SCOPE.
 modules\Fresh.lua
 modules\FreshList.lua
+modules\AdCard.lua
 modules\Float.lua
 modules\FloatRing.lua
 modules\FloatTicker.lua

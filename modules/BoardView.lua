@@ -245,6 +245,25 @@ local function placeButtons(view, detail, isPlayer)
     end
 end
 
+-- The message box as high as its text, as far as there is room for the rest; a longer text ends in dots. While the pane's height is
+-- not known yet, all of the text.
+local function fitMessage(d)
+    local high = d:GetHeight() or 0
+    local room = high > 0 and math.max(60, high - BELOW_BOX) or math.huge
+    d.message:SetHeight(0)
+    local h = math.min(math.max(d.message:GetStringHeight(), 14), room - 2 * BOX_PAD)
+    d.message:SetHeight(h)
+    d.box:SetHeight(h + 2 * BOX_PAD)
+end
+
+-- Once more in the first frame it is seen in: a font the client had not loaded yet has another height by then.
+local function fitAgain(d)
+    d.box:SetScript("OnUpdate", function(box)
+        box:SetScript("OnUpdate", nil)
+        fitMessage(d)
+    end)
+end
+
 local function buildDetail(view, pane)
     local d = CreateFrame("Frame", nil, pane)
     d:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -BAR_BOTTOM)
@@ -270,7 +289,8 @@ local function buildDetail(view, pane)
     d.message:SetNonSpaceWrap(true)
     d.message:SetJustifyV("TOP")
     d.message:SetPoint("TOPLEFT", d.box, "TOPLEFT", BOX_PAD, -BOX_PAD)
-    d.message:SetPoint("TOPRIGHT", d.box, "TOPRIGHT", -BOX_PAD, -BOX_PAD)
+    -- a width of its own: one that goes by its anchors is not known yet when the board first opens, and the text counts as one line
+    d.message:SetWidth(DETAIL_W - 2 * PAD - 2 * BOX_PAD)
     Board.TakeLinks(d.box)
     d.chips = NS.UI.Chips(on, { wrap = true })
     d.chips:SetPoint("TOPLEFT", d.box, "BOTTOMLEFT", 0, -8)
@@ -289,16 +309,7 @@ local function buildDetail(view, pane)
     d.side = NS.UI.SideChip(on)
     d.side:SetPoint("LEFT", d.facts.side, "LEFT", 0, 0)
     buildButtons(view, on)
-end
-
--- The message box as high as its text, as far as there is room for the rest; a longer text ends in dots.
-local function fitMessage(d)
-    local room = (d:GetHeight() or 0) - BELOW_BOX
-    if room < 60 then room = 60 end
-    d.message:SetHeight(0)
-    local h = math.min(math.max(d.message:GetStringHeight(), 14), room - 2 * BOX_PAD)
-    d.message:SetHeight(h)
-    d.box:SetHeight(h + 2 * BOX_PAD)
+    d:HookScript("OnSizeChanged", function() if d.on:IsShown() then fitMessage(d) end end)
 end
 
 local function paintDetail(view)
@@ -310,6 +321,10 @@ local function paintDetail(view)
     d.name:SetText(look.full)
     d.message:SetText(NS.Compat.ChatIcons(NS.Clean.Shown(row.raw)))
     fitMessage(d)
+    if d.fitted ~= row.raw then
+        d.fitted = row.raw
+        fitAgain(d)
+    end
     d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
     d.side:SetSide(row.side)
     d.facts.side:SetText(row.side and "" or L["not clear"])

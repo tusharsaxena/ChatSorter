@@ -433,6 +433,33 @@ test("board_change_tags_sticks_to_repeats", function()
     assertEqual(next(iNS.db.global.content.rules), nil)
 end)
 
+test("board: the message box is as high as its text from the first look on", function()
+    local iNS, file = fresh()
+    local row = file("Mocka", "wts sample " .. ("sword "):rep(30), 5)
+    local view = open(iNS)
+    local d, known, high = view.detail, false, 0
+    rawset(d.message, "SetWidth", function() known = true end)
+    -- as the client has it: one line while the width is not known, and the pane's height later than its text
+    rawset(d.message, "GetStringHeight", function(self) return self.__wide and 84 or 12 end)
+    rawset(d.message, "SetHeight", function(_, h) d.__text = h end)
+    rawset(d.box, "SetHeight", function(_, h) high = h end)
+    rawset(d, "GetHeight", function() return 0 end)
+    assertFalse(known, "the width is set once, when it is built")
+    d.message.__wide = d.message:GetWidth() > 0
+    iNS.Board.Select(row.id)
+    assertEqual(high, 84 + 16, "all of it while the pane's own height is not known")
+    -- red under: a font that comes a frame late
+    rawset(d.message, "GetStringHeight", function() return 98 end)
+    local again = d.box:GetScript("OnUpdate")
+    assertTrue(again ~= nil)
+    again(d.box)
+    assertEqual(high, 98 + 16)
+    assertEqual(d.box:GetScript("OnUpdate"), nil, "once")
+    rawset(d, "GetHeight", function() return 290 end)
+    d:GetScript("OnSizeChanged")(d)
+    assertEqual(high, 82, "no more than there is room for")
+end)
+
 test("board: a link in the message shows its tooltip and does what it does in chat", function()
     local iNS, file, did, _, m = fresh()
     local row = file("Mocka", "wts " .. LINK .. " 2g", 5)

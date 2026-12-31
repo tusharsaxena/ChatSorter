@@ -27,6 +27,15 @@ function UI.Label(parent, role, opts)
     return fs
 end
 
+--- Lay a line of one pixel across `f`, `pad` from its sides and `y` under its top. Answers `y`, for what goes under it.
+function UI.RuleUnder(f, line, pad, y)
+    line:ClearAllPoints()
+    line:SetPoint("TOPLEFT", f, "TOPLEFT", pad, -y)
+    line:SetPoint("TOPRIGHT", f, "TOPRIGHT", -pad, -y)
+    line:SetHeight(NS.PixelSize(f, 1))
+    return y
+end
+
 --- A push button, its words in `b.text`.
 --- @param parent table
 --- @param width number

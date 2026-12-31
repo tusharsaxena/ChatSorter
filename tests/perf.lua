@@ -66,6 +66,8 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- Floating buttons page, which has a box for each tag (CS-VFY-L), and that page's two rows and the Tags tab's draw grew by the two tags for what
 -- addons print (CS-R1). That page also has a fifth tab for the broker, whose title is written with every draw of the floating buttons (CS-K1). The
 -- Rules tab's first opening grew by *Look at* and the strip of addons (CS-R2).
+-- CS-T1 gave the page's tabs their new settings: an animation for each button, the growth direction, the ticker's side, and on the broker's the name, a
+-- switch for each kind of alert, the width and the order. settingsFloatTabs draws them.
 -- A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
@@ -101,7 +103,7 @@ local clickChat, chatTabs = clickTabs(openPage("chat"))
 B:transition("settingsChatTabs", clickChat, { iters = 4 * chatTabs, ceilings = { bytes = 500800, api = 2 } })
 B:frame("settingsFloatOpen", function() openPage("floating") end, { iters = 1, ceilings = { bytes = 514800, api = 8 } })
 local clickFloat, floatTabs = clickTabs(openPage("floating"))
-B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 424700, api = 2 } })
+B:transition("settingsFloatTabs", clickFloat, { iters = 4 * floatTabs, ceilings = { bytes = 447100, api = 2 } })
 assert(chatTabs > 1 and floatTabs > 1, "the settings rows do not change a tab")
 -- 200 rules on: the player's own beside the shipped ones, half of them starting with the words most ads share.
 -- After any change to a rule, the first message pays for building the index again.

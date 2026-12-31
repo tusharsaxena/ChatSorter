@@ -51,7 +51,12 @@ local function fresh(opts)
         w.at = w.at + 1
         m.__fireTimers()
     end
-    function w.title() return iNS.Broker.Object().text end
+    -- without the gap to the picture, which every title has
+    function w.title()
+        local text = iNS.Broker.Object().text
+        assertEqual(text:sub(1, 1), " ", "a gap in front")
+        return text:sub(2)
+    end
     -- without the color codes, as it is read
     function w.plain() return (w.title():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
     w.bar = m.CreateFrame("Button")
@@ -118,19 +123,29 @@ test("broker: the latest ad, with who said it and how many are new", function()
     iNS.Window.Hide()
     w.tick()
     assertEqual(w.plain(), "Mockb: moongem for sale", "nothing new keeps the ad")
+    set(iNS, "name", false)
+    w.tick()
+    assertEqual(w.plain(), "moongem for sale")
 end)
 
 test("broker: the tags, busiest first, as many as are set", function()
     local iNS, w = fresh()
     set(iNS, "view", "tags")
     w.tick()
-    assertEqual(w.title(), "0 new")
+    -- red under: the words of the count, so that the two views look the same once the board was open
+    assertEqual(w.title(), "no new tags")
     w.say("a moongem", "Mockb")
     w.say("mockore here", "Mockc")
     w.say("lots of mockore over there", "Mockd")
     w.say("sampleware 2g")
     w.tick()
     assertEqual(w.title(), "|cff3080ffOre|r 2  |cfff0a940Ware|r 1  |cff5fd07aGem|r 1")
+    set(iNS, "order", "tags")
+    w.tick()
+    assertEqual(w.plain(), "Ware 1  Gem 1  Ore 2")
+    w.enter()
+    assertEqual(iNS.FreshList.Frame().chips.shown[1].text:GetText(), "Ware 1", "the list has the same order")
+    set(iNS, "order", "busy")
     set(iNS, "tags", 1)
     w.tick()
     assertEqual(w.plain(), "Ore 2")
@@ -171,10 +186,10 @@ test("broker: alerts in their colors, only those with something new", function()
     iNS.SetByPath("notify.warning", false)
     w.tick()
     assertEqual(w.plain(), "0 new  2 wanted")
-    set(iNS, "alerts", false)
+    set(iNS, "alerts.wanted", false)
     w.tick()
     assertEqual(w.title(), "0 new")
-    set(iNS, "alerts", true)
+    set(iNS, "alerts.wanted", true)
     iNS.Notify.Seen("wanted")
     w.tick()
     assertEqual(w.title(), "0 new")
@@ -245,17 +260,45 @@ test("broker: left, shift and right click", function()
     iNS.ContextMenu = function(_, r) rows = r return true end
     iNS.OpenOptionsPanel = function(page) opened = page end
     w.click("RightButton")
-    local out, by = {}, {}
-    for i, row in ipairs(rows) do
-        out[i] = (row.title and "# " or "") .. row.label .. (row.selected and row.selected() and " *" or "")
-        by[row.label] = row
+    local by = {}
+    -- each entry: # a title, * ticked, - gray, and what a submenu holds in brackets
+    local function read(list)
+        local out = {}
+        for _, row in ipairs(list) do
+            if row.divider then
+                out[#out + 1] = "--"
+            else
+                by[row.label] = row
+                out[#out + 1] = (row.title and "# " or "") .. row.label .. (row.selected and row.selected() and "*" or "")
+                    .. (row.disabled and row.disabled() and "-" or "") .. (row.submenu and "(" .. read(row.submenu) .. ")" or "")
+                -- red under: a menu that closes at each pick
+                if row.onClick and row.label ~= "Settings" then assertTrue(row.keepOpen, row.label) end
+            end
+        end
+        return table.concat(out, "|")
     end
-    assertEqual(table.concat(out, "|"),
-        "# The title shows|Count|Latest ad *|Tags|# The list shows|Tags and ads *|Only tags|Only ads|Settings")
+    assertEqual(read(rows), "# The title shows|Number of new ads|Latest ad*|New ads by tag|--|Player's name*|Letters of the ad(20|40*|60|80)|"
+        .. "Tags in the title-(1|2|3*|4|5|6)|Alerts in the title(Warnings*|Things you want*|Addon messages*|Suggestions*)|"
+        .. "# The list shows|Tags and ads*|Only tags|Only ads|--|Ads in the list(3|5|10*|15)|Width of the list(300|380*|460|540|620)|--|"
+        .. "Order of the tags(busiest first*|newest first|as on the Tags tab)|Settings")
+    local c = iNS.db.profile.broker
     by["Only ads"].onClick()
-    assertEqual(iNS.db.profile.broker.list, "ads")
-    by.Tags.onClick()
-    assertEqual(iNS.db.profile.broker.view, "tags")
+    by["60"].onClick()
+    by["460"].onClick()
+    by["15"].onClick()
+    by["newest first"].onClick()
+    by["Player's name"].onClick()
+    by["Addon messages"].onClick()
+    assertEqual(table.concat({ c.list, c.letters, c.width, c.ads, c.order, tostring(c.name), tostring(c.alerts.addon) }, " "), "ads 60 460 15 newest false false")
+    by["Addon messages"].onClick()
+    assertEqual(c.alerts.addon, true)
+    by["New ads by tag"].onClick()
+    assertEqual(c.view, "tags")
+    assertTrue(by["Letters of the ad"].disabled() and by["Player's name"].disabled() and not by["Tags in the title"].disabled())
+    by["Only tags"].onClick()
+    assertTrue(by["Ads in the list"].disabled())
+    iNS.SetByPath("notify.warning", false)
+    assertTrue(by.Warnings.disabled(), "a kind that is off everywhere")
     by.Settings.onClick()
     assertEqual(opened, "floating")
 end)
@@ -351,7 +394,7 @@ test("broker: off at the login it says so", function()
     jNS.db.profile.enabled = false
     jNS.db.profile.skin.pickerSeen = true
     jNS.addon:OnEnable()
-    assertEqual(jNS.Broker.Object().text, "off")
+    assertEqual(jNS.Broker.Object().text, " off")
 end)
 
 test("broker: no library, no error", function()
@@ -371,7 +414,7 @@ end)
 test("broker: test mode's ads and none of them after", function()
     local iNS, w = fresh()
     set(iNS, "view", "latest")
-    set(iNS, "alerts", false)
+    for _, kind in ipairs(iNS.Notify.KINDS) do set(iNS, "alerts." .. kind, false) end
     w.say("sampleware 2g")
     w.tick()
     iNS.ToggleTestMode()

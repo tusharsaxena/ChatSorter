@@ -252,12 +252,11 @@ local EFFECTS = {
     ["float.join"] = { false, shown("ticker"), false, true },      -- joined, it is there with an ad only
     ["float.skip"] = { { ware = true }, function(iNS, w) ad(w) return iNS.Fresh.Count() end, 1, 0 },
     ["float.ring.number"] = { false, floats("ring", function(f, _, w) ad(w) return f.number:IsShown() == true end), true, false },
-    ["float.ring.wave"] = { false, floats("ring", function(_, _, w)
-        local n = 0
-        w.m.__onWave = function() n = n + 1 end
+    ["float.side"] = { "left", function(iNS, w)
         ad(w)
-        return n
-    end), 2, 1 },      -- the ticker has one of its own
+        return select(2, iNS.Float.Beside(100))
+    end, false, true },
+    ["float.stack.grow"] = { "up", floats("stack", function(f) return f.rise ~= nil end), false, true },
     ["float.ring.peek"] = { 5, floats("ring", function(f, iNS, w)
         for i = 1, 12 do ad(w, "sampleware " .. ("x"):rep(i * 9), "Mock" .. i) end
         f:GetScript("OnEnter")(f)
@@ -283,22 +282,36 @@ local EFFECTS = {
         ad(w)
         return f.lines[1].name:GetText()
     end), "Sample 1", "Ware" },
-    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, "1 new", "Ware 1" },
+    ["broker.view"] = { "tags", function(iNS, w) ad(w) return title(iNS, w) end, " 1 new", " Ware 1" },
     ["broker.letters"] = { 20, function(iNS, w)
         set(iNS, "broker.view", "latest")
         ad(w, "sampleware " .. ("x"):rep(60))
         return #title(iNS, w)
-    end, #"1 Mocka: " + 40 + 3, #"1 Mocka: " + 20 + 3 },
+    end, #" 1 Mocka: " + 40 + 3, #" 1 Mocka: " + 20 + 3 },
+    ["broker.name"] = { false, function(iNS, w)
+        set(iNS, "broker.view", "latest")
+        ad(w)
+        return title(iNS, w)
+    end, " 1 Mocka: sampleware", " 1 sampleware" },
     ["broker.tags"] = { 5, function(iNS, w)
         set(iNS, "broker.view", "tags")
         manyTags(iNS, w)
         return select(2, title(iNS, w):gsub("Sample", ""))
     end, 3, 5 },
-    ["broker.alerts"] = { false, function(iNS, w)
-        iNS.Notify.Raise("warning", { key = "sample", text = "Sample" })
-        iNS.Notify.Sync()
-        return title(iNS, w)
-    end, "0 new  1 warning", "0 new" },
+    ["broker.width"] = { 500, function(iNS, w)
+        iNS.Broker.Object().OnEnter(w.m.CreateFrame("Button"))
+        local list, wide = iNS.FreshList.Frame(), nil
+        rawset(list, "SetWidth", function(_, width) wide = width end)
+        iNS.FreshList.Repaint()
+        return wide
+    end, 380, 500 },
+    ["broker.order"] = { "newest", function(iNS, w)
+        set(iNS, "broker.view", "tags")
+        manyTags(iNS, w)
+        ad(w, "moongem again and more", "Mockb")
+        ad(w)
+        return (title(iNS, w):gsub("  .*", ""))
+    end, " Sample 1 2", " Ware 1" },
     ["broker.list"] = { "tags", function(iNS, w) return listed(iNS, w) end, "1 10", "1 0" },
     ["broker.ads"] = { 5, function(iNS, w) return listed(iNS, w) end, "1 10", "1 5" },
     ["notify.toast"] = { false, function(iNS, w)
@@ -317,7 +330,22 @@ local EFFECTS = {
     end, 0, 1 },
 }
 
+for _, kind in ipairs({ "warning", "wanted", "addon", "suggestion" }) do
+    EFFECTS["broker.alerts." .. kind] = { false, function(iNS, w)
+        iNS.Notify.Raise(kind, { key = "sample", text = "Sample" })
+        iNS.Notify.Sync()
+        return #title(iNS, w) > #" 0 new"
+    end, true, false }
+end
+
 for _, key in ipairs({ "ring", "ticker", "stack" }) do
+    EFFECTS["float." .. key .. ".anim"] = { "none", floats(key, function(_, _, w)
+        local n = 0
+        ad(w)
+        w.m.__onWave = function() n = n + 1 end
+        ad(w, "sampleware and more", "Mockb")
+        return n
+    end), key == "stack" and 3 or 2, key == "stack" and 2 or 1 }      -- the others have one of their own
     for name, effect in pairs(each(key)) do EFFECTS["float." .. key .. "." .. name] = effect end
 end
 

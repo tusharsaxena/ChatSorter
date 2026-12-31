@@ -105,7 +105,9 @@ local function floating(out)
     out:list(TAG, "floating buttons", said)
     out:add(TAG, "floating buttons: joined=%s new ads=%s latest held=%s", tostring(F.IsJoined()), NS.Fresh.Count(), #NS.Fresh.Latest(NS.Fresh.LATEST))
     local broker = NS.db.profile.broker
-    out:add(TAG, "broker: object=%s title=%s alerts=%s list=%s", tostring(NS.Broker.Object() ~= nil), broker.view, tostring(broker.alerts), broker.list)
+    local alerts = {}
+    for _, kind in ipairs(NS.Notify.KINDS) do if broker.alerts[kind] then alerts[#alerts + 1] = kind end end
+    out:add(TAG, "broker: object=%s title=%s alerts=%s list=%s", tostring(NS.Broker.Object() ~= nil), broker.view, table.concat(alerts, "+"), broker.list)
 end
 
 local function rejected(out)

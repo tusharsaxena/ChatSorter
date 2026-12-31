@@ -15,7 +15,6 @@ local PAD, GAP, SQUARE = 6, 6, 8
 local NAME_W, NAME_LEAST = 90, 50      -- the most a player's name takes, and what it keeps when the ad needs the room
 local LINE_H, BESIDE = 42, 64          -- joined: how high it is, and how much wider the bar is than the ticker
 local MID = " \194\183 "
-local FLASH_S = 0.8
 
 local seq, at = 0, 0        -- the ad on show, as modules/Fresh.lua's number, and when it came
 local timer
@@ -25,7 +24,7 @@ local function build(f)
     f.flash = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     f.flash:SetAllPoints(f)
     f.flash:SetTexture("Interface\\Buttons\\WHITE8X8")
-    Float.MakeWave(f.flash, FLASH_S)
+    f.flash:SetAlpha(0)
     f.picture = Float.MakePicture(f)
     f.picture:SetPoint("LEFT", f, "LEFT", PAD, 0)
     f.square = f:CreateTexture(nil, "ARTWORK")
@@ -41,13 +40,9 @@ local function build(f)
     f.rest = NS.UI.Label(f, "muted")
     f.rest:SetPoint("LEFT", f.picture, "RIGHT", GAP, 0)
     f.rest:SetText(L["Waiting for ads"])
-    NS.Tip.Attach(f, function()
-        local row = f.row and NS.Store.Get(f.row)
-        local hint = L["Click for the board, right-click for the menu."]
-        if not row then return hint end
-        local name, text = Fresh.Words(row)
-        return name .. ": " .. text .. "\n" .. hint
-    end)
+    f:HookScript("OnEnter", NS.AdCard.Enter)
+    f:HookScript("OnLeave", NS.AdCard.Close)
+    f:HookScript("OnHide", NS.AdCard.Close)
 end
 
 -- From the ring's middle on, on whole pixels, to the side where there is room. The words begin where the ring ends.
@@ -158,6 +153,11 @@ local function paintWords(f, row, joined, named)
     if joined then paintLine(f, tag, named) else paintAlone(f, tag, named) end
 end
 
+local function animate(f, tag)
+    local anim = Float.Config("ticker").anim
+    if anim ~= "none" then Float.Play(f.flash, anim, tag) end
+end
+
 local function paint(f, tag)
     local joined, named = Float.IsJoined(), Float.Config("ticker").name
     local row = current()
@@ -172,7 +172,8 @@ local function paint(f, tag)
     f.text:SetShown(row ~= nil)
     f.rest:SetShown(row == nil)
     if row then paintWords(f, row, joined, named) end
-    if tag then Float.Wave(f.flash, tag) end
+    if tag then animate(f, tag) end
+    NS.AdCard.Repaint()
 end
 
 -- At the right end, and the words end before them.
@@ -197,7 +198,7 @@ local function click(f)
     elseif NS.Board.OnScreen() or not (f.row and NS.Board.Reveal(f.row)) then Float.ToggleBoard() end
 end
 
-Float.Register("ticker", { build = build, layout = layout, colors = colors, paint = paint, placeDots = placeDots, click = click,
+Float.Register("ticker", { build = build, layout = layout, colors = colors, paint = paint, animate = animate, placeDots = placeDots, click = click,
     hasAd = function() return current() ~= nil end,
     stop = function()
         if timer then NS.addon:CancelTimer(timer) end

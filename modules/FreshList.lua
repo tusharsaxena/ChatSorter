@@ -95,7 +95,6 @@ local function build()
     f:SetFrameStrata(NS.Constants.LAYERS.STRATA.HUD_POPUP)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    f:SetWidth(List.WIDTH)
     f.lines = {}
     NS.Float.MakePanel(f)
     f.chips = NS.UI.Chips(f, { wrap = true, onPick = onChip })
@@ -103,6 +102,8 @@ local function build()
     f.chips:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -PAD)
     f.rule = f:CreateTexture(nil, "ARTWORK")
     NS.Skin.Divider(f.rule)
+    f.foot = f:CreateTexture(nil, "ARTWORK")      -- between what is listed and what a click does
+    NS.Skin.Divider(f.foot)
     f.hint = NS.UI.Label(f, "muted")
     f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, PAD)
     holdOn(f)
@@ -112,8 +113,10 @@ end
 
 -- ── drawing ─────────────────────────────────────────────────────────────────────────────────
 
--- The tags with new ads, the busiest first, when it is to show them.
-local function newTags() return opts.tags and NS.Fresh.Tags("busy") or {} end
+-- The tags with new ads, the busiest first or as `opts.order` says, when it is to show them.
+local function newTags() return opts.tags and NS.Fresh.Tags(opts.order or "busy") or {} end
+
+local function listWidth() return opts.width or List.WIDTH end
 
 local function chipWords(new) return new.tag.name .. " " .. (new.n > 99 and "99+" or new.n) end
 
@@ -133,7 +136,7 @@ local function paintChips(y)
     local tags = {}
     for i, new in ipairs(newTags()) do tags[i] = { id = new.tag.id, color = new.tag.color, name = chipWords(new) } end
     local chips = frame.chips
-    chips:SetTags(tags, List.WIDTH - 2 * PAD)
+    chips:SetTags(tags, listWidth() - 2 * PAD)
     chips:SetShown(#tags > 0)
     for _, chip in ipairs(chips.shown) do
         if not chip.held then
@@ -144,15 +147,9 @@ local function paintChips(y)
     return #tags > 0 and y + chips:GetHeight() + GAP or y
 end
 
-local function paintRule(y, between)
-    local rule = frame.rule
-    rule:SetShown(between)
-    if not between then return y end
-    rule:ClearAllPoints()
-    rule:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -y)
-    rule:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -y)
-    rule:SetHeight(NS.PixelSize(frame, 1))
-    return y + GAP
+local function paintRule(rule, y, shown)
+    rule:SetShown(shown)
+    return shown and NS.UI.RuleUnder(frame, rule, PAD, y) + GAP or y
 end
 
 local function sayAd(line, row)
@@ -213,12 +210,14 @@ end
 
 local function draw()
     local rows = NS.Fresh.Latest(opts.ads)
+    frame:SetWidth(listWidth())
     local y = paintChips(PAD)
     local tags = y > PAD
-    y = paintRule(y, tags and #rows > 0)
+    y = paintRule(frame.rule, y, tags and #rows > 0)
     for i, row in ipairs(rows) do y = paintAd(frame.lines[i] or makeLine(i), row, y) end
     for i = #rows + 1, #frame.lines do frame.lines[i]:Hide() end
     paintHint(tags, #rows > 0)
+    y = paintRule(frame.foot, #rows > 0 and y + GAP or y, tags or #rows > 0)
     frame:SetHeight(y + LINE_H + PAD)
     NS.UI.SizeEdges(frame.edges, frame)
     place()
@@ -266,7 +265,8 @@ local function watch(on)
 end
 
 --- The mouse came on `on`: open the list there. `with`: { tags (whether it has the chips), ads (how many, 0 for none),
---- place ("under", in the middle, or "center", toward the middle of the screen) }. Not while the addon is off.
+--- place ("under", in the middle, or "center", toward the middle of the screen), width (else List.WIDTH), order (of the tags,
+--- NS.Fresh.Tags', else the busiest first) }. Not while the addon is off.
 function List.Enter(on, with)
     if NS.IsStoodDown() then return end
     if anchor and anchor ~= on then List.Close() end

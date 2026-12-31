@@ -501,7 +501,7 @@ Total.
 - addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing
 - addons: a thousand lines at once stay within a step's time a frame
 
-### test_board.lua (20)
+### test_board.lua (21)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
@@ -518,6 +518,7 @@ Total.
 - board_addon_rows_no_whisper
 - board_better_who_only_if_api
 - board_change_tags_sticks_to_repeats
+- board: the message box is as high as its text from the first look on
 - board: a link in the message shows its tooltip and does what it does in chat
 - board: a muted player's ads go, and a line says so
 - board: a closed or folded window draws nothing, and catches up when it opens
@@ -686,7 +687,7 @@ Total.
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
 
-### test_float.lua (54)
+### test_float.lua (58)
 
 - float: the ring and the ticker are on as it comes, and each goes by its own switch
 - float: nothing is built or drawn in the frame of the login, of a loading screen or of the end of combat
@@ -710,6 +711,7 @@ Total.
 - float: with more tags than parts the busiest have them
 - float: the rim is empty once the board was open, and the ticker keeps the ad
 - float: a wave goes out for a new ad, not for one said again, not in combat, not when switched off
+- float: each plays what is picked for it, also once when it is picked, and nothing in combat
 - float: a message the client hides is never read, and breaks nothing
 - float: the ticker shows the latest ad, for as long as is set, and never a whisper
 - float: a click on the ticker opens the board on that ad, and closes the board when it is open
@@ -722,6 +724,9 @@ Total.
 - float: joined the ring's settings hold, and apart the ticker's own return, place included
 - float: with one of them off the other stands alone
 - float: at the right edge the line grows to the left
+- float: the line goes to the side that is picked, and to the other where there is no room
+- float: the stack grows up from its head, which stays where it is
+- float: the ticker's ad opens beside it, whole, and goes with the mouse, a click and a drag
 - float: drag, right click and fade work on the line
 - float: joined while the ticker is dragged, it is let go where it is
 - float: a click on the line opens its ad
@@ -994,7 +999,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (18)
+### test_skin_switch.lua (20)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -1008,6 +1013,8 @@ Total.
 - skin switch: the floating ring changes with the Scope ignored
 - skin switch: the ring's list changes
 - skin switch: the ring's list changes with the Scope ignored
+- skin switch: the ticker's ad changes
+- skin switch: the ticker's ad changes with the Scope ignored
 - skin switch: the floating ticker changes
 - skin switch: the floating ticker changes with the Scope ignored
 - skin switch: the floating tag stack changes
@@ -1065,14 +1072,14 @@ Total.
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
 | test_addon_lines.lua | 37 |
-| test_board.lua | 20 |
+| test_board.lua | 21 |
 | test_rules_tab.lua | 44 |
 | test_tester.lua | 8 |
 | test_share.lua | 28 |
 | test_tags_tab.lua | 25 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
-| test_float.lua | 54 |
+| test_float.lua | 58 |
 | test_fresh_list.lua | 17 |
 | test_broker.lua | 16 |
 | test_settings.lua | 31 |
@@ -1089,9 +1096,9 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 9 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 18 |
+| test_skin_switch.lua | 20 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **852** |
+| **Total** | **859** |
