@@ -58,7 +58,10 @@ while #idle.__idle.order > 0 do idle.__onIdleTimer() end
 -- new section, reportDiagnostics. CS-B02 moved four when the fixes of that day were joined: tagsTabOpen and tagsTabDraw2000 for the save box a tag's
 -- name has since CSB-02, with its edge, button and mark, and shareApply200 and floatFirstBuild for the larger set of shipped rules (G-001), which the one
 -- builds into the index and the other is the first to read. CSR-VFY wrote those of them that were patterns in words, which name whole lists, and added two rules, a list and
--- words of talk: testModeToggle, rulesRebuild200, chatMenuFilter200, shareApply200 and floatFirstBuild. A figure that has to grow moves its row in the same commit, and the commit says why.
+-- words of talk: testModeToggle, rulesRebuild200, chatMenuFilter200, shareApply200 and floatFirstBuild. Its second
+-- round made a phrase one table for all rules that have it, and brought six rows down: testModeToggle, rulesRebuild200, rulesTabOpen, chatMenuOpen,
+-- chatMenuFilter200 and shareApply200. rulesTabOpen asks the client for a little more, since the rule it opens leaves out one list more.
+-- A figure that has to grow moves its row in the same commit, and the commit says why.
 local api = PB.countCalls(mocks)
 local B = PB.new{ counters = { api = api.count } }
 B:frame("windowFirstOpen", function() NS.Window.Show() end, { iters = 1, ceilings = { bytes = 1181800, api = 353 } })
@@ -67,7 +70,7 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 1119000, api = 130 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 911000, api = 130 } })
 B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
@@ -107,7 +110,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 3513000, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2230500, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -136,7 +139,7 @@ B:frame("boardScroll", function() scroll(adList) end, { iters = 100, ceilings = 
 assert(adList:Stats().built == 18, "boardScroll does not draw the rows it is there for")
 -- The Rules tab with 200 rules: its first opening, a letter typed in a rule, which is judged, tried on the message below and
 -- drawn at once, and a scroll of the list. Then all the player's rules as a string, and what it would change.
-B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1725000, api = 587 } })
+B:frame("rulesTabOpen", function() NS.Tabs.Select("rules") end, { iters = 1, ceilings = { bytes = 1610500, api = 603 } })
 NS.RulesTab.TryMessage("anyone else see the big sample fish near the bank today, it was there for an hour")
 local ruleList, typed = NS.Window.Frame().panes.rules.list, 0
 ruleList.frame:__setGeom(230, 450)
@@ -169,12 +172,12 @@ end
 local menuRoot = { CreateDivider = function() end, CreateTitle = function() end,
     CreateButton = function(_, text, press) if text == NS.L["Filter"] then pressFilter = press end end }
 local menuContext = { chatTarget = "Mockab" .. surname, chatType = "CHANNEL", lineID = tostring(heardLast) }
-B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 540000, api = 0 } })
+B:frame("chatMenuOpen", function() NS.ChatMenu.OnMenu(nil, menuRoot, menuContext) end, { iters = 20, ceilings = { bytes = 410200, api = 0 } })
 assert(pressFilter, "chatMenuOpen has no Filter")
 B:transition("chatMenuFilter200", function()
     pressFilter()
     NS.RulesTab.Undo()
-end, { iters = 20, ceilings = { bytes = 913000, api = 33 } })
+end, { iters = 20, ceilings = { bytes = 705500, api = 33 } })
 -- The suggestions page with as many as there may be, one of them written about at length: its first opening and one draw.
 local tenFound, realFound = {}, NS.Learn.Suggestions
 for i = 1, NS.Learn.MAX_OPEN do
@@ -198,7 +201,7 @@ B:frame("shareApply200", function()
         for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
     end)
     NS.Rules.Match(quiet)
-end, { iters = 5, ceilings = { bytes = 4225000, api = 0 } })
+end, { iters = 5, ceilings = { bytes = 2881200, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
 B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 558200, api = 175 } })

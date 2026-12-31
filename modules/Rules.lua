@@ -560,7 +560,8 @@ local function addWords(group, term, first)
     if #c.words == 1 and not first then
         group.words[c.text] = true
     else
-        group.phrases[#group.phrases + 1] = { text = c.text, words = c.words, first = first }
+        -- the same table in every rule that has the phrase: the lists of talk stand in most of them
+        group.phrases[#group.phrases + 1] = first and { text = c.text, words = c.words, first = true } or c
     end
     return true
 end

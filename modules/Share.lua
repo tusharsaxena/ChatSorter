@@ -387,7 +387,7 @@ local function listSizes(lists, reading)
     local sent, known = {}, {}
     for _, entry in ipairs(lists) do sent[key(entry.id)] = entry end
     return function(name)
-        if NS.Rules.MeansPrice(name) then return 0 end
+        if not known[name] and NS.Rules.MeansPrice(name) then known[name] = 0 end
         if not known[name] then
             local id = key(name)
             local entry, counted = sent[id] or NO_WORDS, {}

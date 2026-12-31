@@ -218,7 +218,7 @@ Total.
 - regex_one_pattern_many_texts
 - regex_no_garbage
 
-### test_rules.lua (25)
+### test_rules.lua (26)
 
 - text_reads
 - text_round_trip
@@ -227,6 +227,7 @@ Total.
 - rules_regex
 - rules_lists_expand
 - rules_price_is_a_term
+- rules_price_is_no_name_for_a_list
 - rules_price_in_a_pattern
 - rules_list_for_the_beginning
 - rules_empty_never_matches
@@ -264,9 +265,10 @@ Total.
 - goods_replaces_selling_and_buying
 - side: the shipped rules file both sides of a kind under its tag
 
-### test_defaults.lua (5)
+### test_defaults.lua (6)
 
 - defaults_forever_table
+- defaults_talk_with_and_without_an_apostrophe
 - defaults_no_rule_is_a_pattern
 - defaults_opening_word_is_never_lost
 - defaults_retail_table
@@ -471,7 +473,7 @@ Total.
 - board: many messages in a moment are one draw, and scrolling makes nothing new
 - board: in a simulation nothing is sent and nobody is invited
 
-### test_rules_tab.lua (32)
+### test_rules_tab.lua (34)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -488,6 +490,8 @@ Total.
 - rules_try_leaves_the_page_of_a_removed_rule
 - rules_a_list_is_known_however_it_is_typed
 - rules_price_stands_among_the_lists
+- rules_a_list_cannot_be_called_price
+- rules_import_says_what_it_leaves_out
 - rules_a_list_for_the_beginning_says_so
 - rules_throw_away_says_what_it_does
 - rules_words_are_measured_again_after_a_change_of_looks
@@ -514,7 +518,7 @@ Total.
 - tester_says_where_a_rule_counts
 - tester_says_when_a_pattern_took_too_long
 
-### test_share.lua (24)
+### test_share.lua (25)
 
 - share_round_trip
 - share_keeps_what_is_there
@@ -533,6 +537,7 @@ Total.
 - rules_together
 - share_too_costly_for_one_string
 - share_price_needs_no_list
+- share_a_list_called_price_is_left_out
 - share_counts_every_word_of_a_list
 - share_counts_what_is_here_already
 - share_a_great_many_rules
@@ -911,9 +916,9 @@ Total.
 | test_probe.lua | 17 |
 | test_clean.lua | 11 |
 | test_regex.lua | 9 |
-| test_rules.lua | 25 |
+| test_rules.lua | 26 |
 | test_side.lua | 15 |
-| test_defaults.lua | 5 |
+| test_defaults.lua | 6 |
 | test_chatlog_tools.lua | 25 |
 | test_store.lua | 21 |
 | test_judge.lua | 12 |
@@ -921,9 +926,9 @@ Total.
 | test_learn.lua | 43 |
 | test_addon_lines.lua | 33 |
 | test_board.lua | 20 |
-| test_rules_tab.lua | 32 |
+| test_rules_tab.lua | 34 |
 | test_tester.lua | 5 |
-| test_share.lua | 24 |
+| test_share.lua | 25 |
 | test_tags_tab.lua | 15 |
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
@@ -947,4 +952,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **717** |
+| **Total** | **722** |
