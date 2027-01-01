@@ -142,12 +142,17 @@ end
 --- brings back the new one's and lets go of the keys.
 function NS.BindSaveBox(box, key, stored) W.SaveBoxBind(box, key, stored) end
 
---- Open the shared popup menu under `anchor`, or at the pointer with `opts.cursor`. Nil when the library is absent.
+-- A press on what a menu was opened from does not close it, since a button's own second click does that. A menu at the pointer has no
+-- such button, and what it was opened from may be as large as the screen, so it is opened from this, which no press is ever on.
+local POINTER = { IsMouseOver = function() return false end }
+
+--- Open the shared popup menu under `anchor`, or at the pointer with `opts.cursor`, where any press outside it closes it. Nil when
+--- the library is absent.
 function NS.ContextMenu(anchor, rows, opts)
     if not W or type(W.ContextMenu) ~= "function" then return nil end
     local o = owned(opts)
     o.check = o.check or NS.Icon("confirm")
-    return W.ContextMenu(anchor, rows, o)
+    return W.ContextMenu(o.cursor and POINTER or anchor, rows, o)
 end
 
 --- Close the shared popup menu behind every dropdown in the process, if one is open. A no-op on a

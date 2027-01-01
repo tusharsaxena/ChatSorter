@@ -448,3 +448,32 @@ test("broker: another profile has a title of its own, and a change of skin color
         assertTrue(object.iconR == r and object.iconG == g and object.iconB == b, option.value)
     end
 end)
+
+-- red under: a menu opened for UIParent, which every press is over, so that none is outside the menu
+test("broker: a menu at the pointer goes at a press outside it, not at one on it", function()
+    local iNS, w, m = fresh()
+    local real, menu, over = iNS.ContextMenu, nil, false
+    iNS.ContextMenu = function(...) menu = real(...) return menu end
+    rawset(m.UIParent, "IsMouseOver", function() return true end)
+    m.GetCursorPosition = function() return 400, 300 end
+    local row = m.CreateFrame("Button", nil, m.UIParent)
+    rawset(row, "IsMouseOver", function() return true end)
+    w.say("WTS sampleware")
+    w.tick()
+    iNS.Window.Show()
+    for name, open in pairs({ broker = function() w.click("RightButton") end, switches = iNS.Float.OpenSwitches,
+        ad = function() iNS.Board.OpenMenu(row, iNS.Board.Items()[1]) end }) do
+        menu = nil
+        open()
+        rawset(menu, "IsMouseOver", function() return over end)
+        over = true
+        m.__fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+        assertTrue(menu:IsShown(), name .. ": the pick has still to come")
+        over = false
+        m.__fire("GLOBAL_MOUSE_DOWN", "LeftButton")
+        assertFalse(menu:IsShown(), name)
+        open()
+        assertTrue(menu:IsShown(), name .. ": opens again")
+        iNS.CloseMenu()
+    end
+end)

@@ -774,7 +774,7 @@ Total.
 - list: it opens where there is room, toward the middle for a bar
 - list: who said it is in the color of their class, on the list, the ticker, its card and in the broker's title
 
-### test_broker.lua (16)
+### test_broker.lua (17)
 
 - broker: one data source beside the launcher, not given to LibDBIcon
 - broker: the count is what is new, with every floating button off
@@ -792,6 +792,7 @@ Total.
 - broker: no library, no error
 - broker: test mode's ads and none of them after
 - broker: another profile has a title of its own, and a change of skin colors it
+- broker: a menu at the pointer goes at a press outside it, not at one on it
 
 ### test_settings.lua (31)
 
@@ -1087,7 +1088,7 @@ Total.
 | test_notify.lua | 26 |
 | test_float.lua | 59 |
 | test_fresh_list.lua | 18 |
-| test_broker.lua | 16 |
+| test_broker.lua | 17 |
 | test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
@@ -1107,4 +1108,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **865** |
+| **Total** | **866** |
