@@ -120,7 +120,7 @@ local quiet = NS.Clean.Text("anyone else see the big sample fish near the bank t
 B:frame("rulesRebuild200", function()
     NS.Rules.Save("rules", lastCopy)
     NS.Rules.Match(quiet)
-end, { iters = 20, ceilings = { bytes = 2383200, api = 0 } })
+end, { iters = 20, ceilings = { bytes = 2471700, api = 0 } })
 -- A full board, and a search of it.
 local clock = 1000000
 NS.Judge.SetSeam({ watched = function() return true end, known = function() end, now = function() clock = clock + 1 return clock end })
@@ -211,7 +211,7 @@ B:frame("shareApply200", function()
         for _, rule in ipairs(NS.Rules.All("rules")) do all.Save("rules", NS.Rules.Copy("rules", rule.id)) end
     end)
     NS.Rules.Match(quiet)
-end, { iters = 5, ceilings = { bytes = 3033900, api = 0 } })
+end, { iters = 5, ceilings = { bytes = 3109800, api = 0 } })
 -- The Tags tab over the full board: its first opening, the draw it does every two seconds for its numbers, and that draw with
 -- a tag moved. Then the Muted tab with 200 players on it.
 B:frame("tagsTabOpen", function() NS.Tabs.Select("tags") end, { iters = 1, ceilings = { bytes = 588200, api = 184 } })
@@ -291,9 +291,11 @@ end
 -- frame, a loading screen's and the end of combat's do none of it.
 local fm = buildMocks()
 local fNS = login(fm, function(ns) ns.db.profile.float.stack.on, ns.db.profile.float.join = true, false end)      -- joined, the ticker waits for an ad
+-- Measured again when both clients had more shipped rules (the chat log runs of 2026-12-31 and 2027-01-01), which this frame, the index
+-- (rulesRebuild200) and taking a string over (shareApply200) pay for in memory.
 assert(fNS.Float.Frame("ring") == nil, "the login's own frame builds the floating buttons")
 local FB = PB.new{ counters = { api = PB.countCalls(fm).count } }
-FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 415000, api = 122 } })
+FB:frame("floatFirstBuild", function() fNS.Float.Sync() end, { iters = 1, ceilings = { bytes = 450500, api = 122 } })
 for _, key in ipairs(fNS.Float.KEYS) do assert(fNS.Float.IsShown(key), "floatFirstBuild does not build the " .. key) end
 budgetsOver = budgetsOver + FB:finish(true)
 

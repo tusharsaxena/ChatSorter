@@ -84,17 +84,16 @@ test("side_table: guilds", function()
 end)
 
 test("side: a class somebody looks for is wanted for a group when the ad names where it goes", function()
-    local iNS = fresh(nil, function(S) S.shared.lists[#S.shared.lists + 1] = { id = "battleground", words = { "samplecrypt" } } end)
     if T.forever then
         sides({ offer = { "lf mage strat live", "LF moonkin, zg with the guild", "need a priest for brd" }, want = { "lf mage for a brd port" } })
         return
     end
-    assertEqual(side("lf mage for the samplecrypt", iNS), "offer")
-    assertEqual(side("LF warrior, samplecrypt", iNS), "offer")
-    assertEqual(side("lf mage", iNS), "want", "for water, as far as the words tell")
-    assertEqual(side("lf mage for a samplecrypt portal", iNS), "want", "a service comes first")
-    assertEqual(side("need a mage for the samplecrypt", iNS), "offer")
-    assertEqual(side("need a mage", iNS), "none")
+    -- red under: a Retail without a list of battlegrounds
+    sides({
+        offer = { "lf mage for rbgs", "LF warrior, 3s", "need a mage for the arena", "lf mage +10 key" },
+        want = { "lf mage", "lf mage for an rbg portal" },      -- for water, as far as the words tell; and a service comes first
+        none = { "need a mage" },
+    })
 end)
 
 test("side: who asks who sells wants something, and an ad with no opening word goes by what else it says", function()
