@@ -138,5 +138,8 @@ end
 -- A menu or a question that is open is about the world that goes.
 World.BEFORE_TURN[1] = function()
     NS.CloseMenu()
-    if StaticPopup_Hide then StaticPopup_Hide("CHATSORTER_ASK") end
+    if StaticPopup_Hide then
+        StaticPopup_Hide("CHATSORTER_NAME")
+        StaticPopup_Hide("CHATSORTER_ASK")
+    end
 end

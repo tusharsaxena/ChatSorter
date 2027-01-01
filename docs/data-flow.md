@@ -128,7 +128,7 @@ Choices the spec left open:
 
 **The lines at the left** have a rule's color and its name. The color is that of the first tag it gives, in a square that is also the rule's switch;
 an empty square is off. It shows the saved rule, also while a draft of it is changed (`NS.Draft.IsOn`). A word stands at a line's end when the rule is `not saved`, `stopped` or has something to check; else a rule for addon lines has `addons` there. *+ New rule* is at the bottom.
-A line for the suggestions stands on top while there are some or their page is open. It never comes or goes while the mouse is on the list, which would move a
+A line for the suggestions stands on top while there are some or their page is open, filled in green until the page is opened. It never comes or goes while the mouse is on the list, which would move a
 switch under it.
 
 **The rule reads as a sentence**: *Look at* (players or other addons), *If it says any of*, *and any of*, *but not*, *and it is* (the side), *then tag it*, and *but only in* when it is kept to some
@@ -204,6 +204,10 @@ when ordinary chat would be caught too.
 
 **Edit first** opens the rule on the same tab as a draft, so nothing is saved and the suggestion stays open. Its card then says *Go on editing* and its *Add rule*
 is gray, so that one suggestion cannot become two rules. The draft is saved even when the suggestion went away meanwhile.
+
+***+ New tag*** is the last row of a rule's tags and of an ad's *Change tags* (`NS.TagsTab.AddNewRow`). It asks for a name and makes the tag at once, also
+when the rule is then not saved, and ticks it. A name that is taken ticks the tag that has it. If another rule was opened meanwhile, or the
+ad is gone, the tag is made and given to nothing.
 
 **A tag that is not there yet** goes with the draft as a name (`item.newTag`). It is shown as *(new tag)*, can be taken off, counts as a tag for
 the tester and the warnings, and is made when the rule is saved. If saving is refused, no tag is left behind.

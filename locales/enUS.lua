@@ -442,6 +442,7 @@ L["Mythic+ and leveling runs, with WTS or WTB"] = true
 L["Mythic+ groups"] = true
 L["Mythic+ groups, in plain words"] = true
 L["Mythic+"] = true
+L["Name the new tag. Its color and what chat does with its ads are on the Tags tab."] = true
 L["Name"] = true
 L["Needs %s."] = true
 L["Never hidden"] = true

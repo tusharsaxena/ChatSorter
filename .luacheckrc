@@ -27,7 +27,7 @@ read_globals = {
   "ColorPickerFrame",           -- core/CompatChat.lua: a tag's color
   "debugprofilestop",           -- the perf brackets (performance-§2), modules/Learn.lua's steps
   "PlaySound", "SOUNDKIT",      -- modules/NotifyToast.lua
-  "Settings", "StaticPopup_Hide", "StaticPopup_Show", "YES", "NO",
+  "Settings", "StaticPopup_Hide", "StaticPopup_Show", "YES", "NO", "ACCEPT", "CANCEL",
   -- the client questions' library-absent stubs (core/Compat.lua, clients-§3)
   "WOW_PROJECT_ID", "WOW_PROJECT_MAINLINE", "WOW_PROJECT_CAMELOT",
 }

@@ -74,7 +74,7 @@ end
 
 -- ── tags, channels and addons ───────────────────────────────────────────────────────────────
 
---- The tags as ticks, the one that is still to be made first.
+--- The tags as ticks, a suggestion's that is still to be made first, and a way to make one under them.
 function Menu.TagRows()
     local d = Tab.Current()
     if not d then return {} end
@@ -90,7 +90,13 @@ function Menu.TagRows()
             end,
             onClick = doing(function(now) Draft.FlipTag(now, tag.id) return true end) }
     end
-    return out
+    -- another rule may be open by the time it has a name
+    return NS.TagsTab.AddNewRow(out, function(id)
+        Tab.Do(function(now)
+            if now.key == d.key and not Draft.HasTag(now, id) then Draft.FlipTag(now, id) end
+            return true
+        end)
+    end)
 end
 
 -- Whether a value stands in a list of the open rule's, its channels or its addons.

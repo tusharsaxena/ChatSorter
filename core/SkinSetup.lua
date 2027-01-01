@@ -40,7 +40,7 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- token is declared here as `cs.<name>`, with its Ka0s Default value, never typed at a call site
 -- (skinning-§9, anti-pattern #107).
 -- cs.rowSel: the picked row's ground, black in every skin so that every tag's color reads on it (NS.UI.ListRow).
--- cs.chipOn: a number on a ground in a bright color (modules/NotifyDots.lua), and a dot's rim.
+-- cs.chipOn: words on a ground in a bright color: a dot's number and rim (modules/NotifyDots.lua), the suggestions' line.
 -- cs.offer, cs.want: the words of the two sides of an ad, light on their dark grounds cs.offerBg and cs.wantBg
 -- (NS.UI.SideChip). No tag looks like that: a tag's chip has an edge and no ground.
 NS.SKIN_TOKENS = {

@@ -12,7 +12,6 @@ local Tab, UI = NS.TagsTab, NS.UI
 local L = NS.L
 
 local COLOR_S = 0.2
-local MAX_NAME = 30          -- letters
 local MAX_RULES = 6          -- how many of the rules that give it are named
 local X = 8
 
@@ -148,7 +147,7 @@ local function build(parent)
     local function caption(words) put(UI.Label(on, "muted"), 17):SetText(words) end
 
     caption(L["Name"])
-    p.name = UI.SaveBox(on, { hint = L["Name"], maxLetters = MAX_NAME, drafts = drafts,
+    p.name = UI.SaveBox(on, { hint = L["Name"], maxLetters = UI.NAME_LETTERS, drafts = drafts,
         onSave = function(text) return saveName(p, text) end,
         onEscape = function() Tab.Say(nil) end })
     if not p.name then p.nameText = UI.Label(on, "heading") end      -- without the library it is only read

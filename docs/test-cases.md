@@ -514,7 +514,7 @@ Total.
 - addons: what chat held before stays when it is chat, the game's, or nobody's by name
 - addons: nothing is heard early while the addon is disabled
 
-### test_board.lua (24)
+### test_board.lua (25)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
@@ -533,6 +533,7 @@ Total.
 - board_addon_rows_no_whisper
 - board_better_who_only_if_api
 - board_change_tags_sticks_to_repeats
+- board: a new tag from Change tags is made and put on the row
 - board: the message box is as high as its text from the first look on
 - board: a link in the message shows its tooltip and does what it does in chat
 - board: a muted player's ads go, and a line says so
@@ -541,7 +542,7 @@ Total.
 - board: in a simulation nothing is sent and nobody is invited
 - board: a player's name is in the color of their class, here, on the Muted tab, in a notification and in what is printed
 
-### test_rules_tab.lua (44)
+### test_rules_tab.lua (46)
 
 - edit_builder_text_same_rule
 - edit_side
@@ -587,6 +588,8 @@ Total.
 - rules_try_a_slow_pattern
 - rules_sentence_takes_the_height_it_needs
 - rules_tab_without_the_library
+- rules: a new tag from the rule's menu is made at once and ticked
+- rules: a tag named after another rule was opened is made and given to neither
 
 ### test_tester.lua (8)
 
@@ -1098,8 +1101,8 @@ Total.
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
 | test_addon_lines.lua | 41 |
-| test_board.lua | 24 |
-| test_rules_tab.lua | 44 |
+| test_board.lua | 25 |
+| test_rules_tab.lua | 46 |
 | test_tester.lua | 8 |
 | test_share.lua | 28 |
 | test_tags_tab.lua | 25 |
@@ -1127,4 +1130,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **885** |
+| **Total** | **888** |

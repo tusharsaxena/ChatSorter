@@ -515,6 +515,7 @@ local function flipTag(row, id)
 end
 
 --- The menu rows that change a row's tags. They hold for this ad and its repeats; no rule changes.
+--- The last one makes a tag.
 function Board.TagRows(id)
     local out = {}
     for i, tag in ipairs(NS.Rules.All("tags")) do
@@ -529,7 +530,10 @@ function Board.TagRows(id)
                 if row then flipTag(row, tag.id) end
             end }
     end
-    return out
+    return NS.TagsTab.AddNewRow(out, function(new)
+        local row = Store.Get(id)
+        if row and not hasTag(row, new) then flipTag(row, new) end
+    end)
 end
 
 --- The menu rows that mute a row's player.
