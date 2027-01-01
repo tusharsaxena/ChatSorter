@@ -605,3 +605,101 @@ test("addons: a thousand lines at once stay within a step's time a frame", funct
     assertEqual(h.main.passes, 1)
     assertEqual(#h.main.store, 1000 - ns.Store.MAX_ADDON_ROWS, "what is not on the board any more stays in chat")
 end)
+
+-- ── before the login ────────────────────────────────────────────────────────────────────────
+
+-- A client where MockEarly and Mock_Broker are loaded before this addon and have said so, as chat is when this addon loads.
+-- `login` is the login; until then nothing may be filed.
+local function early(opts)
+    local lines = opts.lines or {}
+    local ns, _, m = T.newAddon{ mock = function(m)
+        Chat.install(m)
+        m.__clock = 100
+        m.GetTime = function() return m.__clock end
+        local loaded = { "MockEarly", "Mock_Broker", "ChatSorter", "MockOff" }
+        local titles = { MockEarly = "|cff00ff00Mock Early|r", Mock_Broker = "Mock: Broker", ChatSorter = "Ka0s Chat Sorter" }
+        m.C_AddOns.GetNumAddOns = function() return #loaded end
+        m.C_AddOns.GetAddOnInfo = function(i) return loaded[i] end
+        m.C_AddOns.IsAddOnLoaded = function(i) return loaded[i] ~= "MockOff" end
+        local meta = m.C_AddOns.GetAddOnMetadata
+        m.C_AddOns.GetAddOnMetadata = function(folder, field)
+            if field == "Title" and titles[folder] then return titles[folder] end
+            return meta and meta(folder, field)
+        end
+        for _, line in ipairs(lines) do m.DEFAULT_CHAT_FRAME:AddMessage(unpack(line, 1, 10)) end
+    end }
+    if opts.before then opts.before(ns, m) end
+    ns.addon:OnInitialize()
+    local h = { main = m.DEFAULT_CHAT_FRAME }
+    function h.say(folder, text) m.__stack = from(folder) h.main:AddMessage(text) end
+    function h.login()
+        ns.db.profile.skin.pickerSeen, ns.db.global.welcomed = true, true
+        ns.addon:OnEnable()
+        m.__fireTimers()
+    end
+    function h.texts()
+        local out = {}
+        for i, line in ipairs(h.main.store) do out[i] = line[1] end
+        return table.concat(out, ",")
+    end
+    function h.rows()
+        local out = {}
+        for i, row in ipairs(ns.Store.Query()) do out[i] = row.addon .. ":" .. row.raw end
+        table.sort(out)
+        return table.concat(out, ",")
+    end
+    return ns, h, m
+end
+
+test("addons: a line between this addon's load and the login is filed at the login, and goes", function()
+    local ns, h, m = early({})
+    h.say("MockLater", "Loaded. Sample opens settings.")
+    m.__fireTimers()
+    assertEqual(ns.Store.Count(), 0, "nothing is filed before the login")
+    h.login()
+    assertEqual(h.texts(), "")
+    assertEqual(h.rows(), "MockLater:Loaded. Sample opens settings.")
+    assertEqual(table.concat(ns.Store.Query()[1].tags, " "), "addons addon_startup")
+end)
+
+test("addons: what chat held before this addon loaded goes when it begins with a loaded addon's name", function()
+    local _, h = early({ lines = {
+        { "|cff66ccffMock Early|r v1.2 loaded. Type /mock for options." },
+        { "|cff20b0ffMock_Broker|r: |cff00ff00AddOn loaded...|r" },
+        { "[22:14:41] |cff20b0ffMock_Broker|r: stamped" },
+        { "10:14 PM Mock Early: stamped too" },
+        { "10:14 Mock Early: and so" },
+    } })
+    h.login()
+    assertEqual(h.texts(), "")
+    assertEqual(h.rows(), "MockEarly:10:14 Mock Early: and so,MockEarly:10:14 PM Mock Early: stamped too,MockEarly:|cff66ccffMock Early|r v1.2 loaded. Type /mock for options.,"
+        .. "Mock_Broker:[22:14:41] |cff20b0ffMock_Broker|r: stamped,Mock_Broker:|cff20b0ffMock_Broker|r: |cff00ff00AddOn loaded...|r")
+end)
+
+test("addons: what chat held before stays when it is chat, the game's, or nobody's by name", function()
+    local lines = {
+        { "Remember to act responsibly." },
+        { "Mock Earlybird says hello" },
+        { "MockOff loaded." },
+        { "Ka0s Chat Sorter: hello" },
+        { "Mock Early: |Hplayer:Sampleton|h[Sampleton]|h says hi" },
+        { "Mock Early in chat", 1, 1, 1, nil, nil, nil, "CHAT_MSG_SAY" },
+        { "Mock Early with an id", 1, 1, 1, nil, 7 },
+        { "the Mock Early addon" },
+    }
+    local ns, h = early({ lines = lines })
+    local was = h.texts()
+    h.login()
+    assertEqual(h.texts(), was)
+    assertEqual(ns.Store.Count(), 0)
+end)
+
+test("addons: nothing is heard early while the addon is disabled", function()
+    local _, h = early({ lines = { { "Mock Early loaded." } }, before = function(ns)
+        local get = ns.GetSetting
+        ns.GetSetting = function(path) if path == "enabled" then return false end return get(path) end
+    end })
+    h.say("MockLater", "sample two")
+    h.login()
+    assertEqual(h.texts(), "Mock Early loaded.,sample two")
+end)

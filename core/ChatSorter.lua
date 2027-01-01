@@ -222,6 +222,7 @@ function addon:OnInitialize()
     NS.ApplySkinChoice()
     NS.RegisterSlash()
     NS.CreateOptionsPanel()     -- eager category, lazy body (options-ui-§1, §5)
+    NS.AddonLines.HearEarly()   -- other addons greet the player before the login
 end
 
 function addon:OnEnable()

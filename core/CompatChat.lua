@@ -141,14 +141,14 @@ function Compat.NewestChatLine(frame)
     return text, event
 end
 
---- Call fn(text, r, g, b, event) for every line a window holds, oldest first. A secret line is skipped; `event` may be
---- secret.
+--- Call fn(text, r, g, b, event, accessID) for every line a window holds, oldest first. A secret line is skipped; `event`
+--- and the chat history id may be secret.
 --- @return boolean whether the window can be read
 function Compat.EachChatLine(frame, fn)
     if not canRead(frame) then return false end
     for i = 1, frame:GetNumMessages() do
-        local text, r, g, b, _, _, _, event = frame:GetMessageInfo(i)
-        if not isSecret(text) and type(text) == "string" then fn(text, r, g, b, event) end
+        local text, r, g, b, _, accessID, _, event = frame:GetMessageInfo(i)
+        if not isSecret(text) and type(text) == "string" then fn(text, r, g, b, event, accessID) end
     end
     return true
 end
@@ -257,6 +257,49 @@ function Compat.StackOwner(stack)
         end
     end
     return addon or relay, handler, addon == nil and relay ~= nil
+end
+
+local LETTER = "%w\128-\255"
+local CODES = { "|c%x%x%x%x%x%x%x%x", "|cn[^:|]*:", "|r", "|T.-|t", "|A.-|a" }
+
+local function plain(text)
+    for _, code in ipairs(CODES) do text = text:gsub(code, "") end
+    return text
+end
+
+-- The start of a line that says this name: its words with anything but letters between them, and no letter after it, so
+-- "Mock: Talker" is found in "[Mock Talker] ready" and not in "Mock Talkers". Nil for a name too short to tell.
+local function nameAtStart(name)
+    local words = {}
+    for word in plain(name):lower():gmatch("[" .. LETTER .. "]+") do words[#words + 1] = word end
+    if #table.concat(words) < 3 then return nil end
+    return "^[^" .. LETTER .. "]*" .. table.concat(words, "[^" .. LETTER .. "]*") .. "%f[^" .. LETTER .. "]"
+end
+
+--- Who wrote lines that were in chat before this addon could hear them, so with no call stack: a function that answers
+--- the addon a line begins with the name of, its folder's or its title, the longest where several fit, and nil for any
+--- other line. Only the addons loaded by now are known to it.
+--- @return function
+function Compat.NamedOwner()
+    local known, api = {}, C_AddOns
+    for _, one in ipairs(Compat.LoadedAddOns()) do
+        local folder = one.name
+        local title = api.GetAddOnMetadata and api.GetAddOnMetadata(folder, "Title")
+        for _, name in ipairs({ folder, not isSecret(title) and type(title) == "string" and title or nil }) do
+            local start = nameAtStart(name)
+            if start then known[#known + 1] = { start = start, folder = folder } end
+        end
+    end
+    return function(text)
+        -- without the time another addon may have put in front of it
+        local line = plain(text):lower():gsub("^[%[(]?%d%d?:%d%d[%d:]*", ""):gsub("^%s*[ap]m%f[^%w]", "")
+        local owner, longest = nil, 0
+        for _, one in ipairs(known) do
+            local _, to = line:find(one.start)
+            if to and to > longest then owner, longest = one.folder, to end
+        end
+        return owner
+    end
 end
 
 --- Whether a call stack goes through the game's chat edit box, which runs every slash command, a macro's too.

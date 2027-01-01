@@ -26,7 +26,7 @@ record each on its own `Result:` line.
 | TAGS-1..9 | [Tags and Muted tabs](#tags-and-muted-tabs) | What chat does with each tag and each other addon, changing and removing tags, a name that is not saved yet, the languages, muted players |
 | MENU-1..6 | [Chat menu](#chat-menu) | Filter and Mute on a right-click on a name in chat, and the game's own entries beside them |
 | LISTEN-1..7 | [Listening](#listening) | Ads out of chat, several windows, off and on, whispers, instances, messages in another script |
-| ADDON-1..8 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window but for errors, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
+| ADDON-1..9 | [Addon lines](#addon-lines) | What other addons print: on the board and out of every chat window but for errors, never a player's line, whispers, guild chat, a dungeon, `/cs` beside CombatStatus |
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
@@ -630,6 +630,12 @@ error is 0.
 too, and is not on the board.
 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
+
+**ADDON-9. Before the login.** Client: both. Have addons that say they are loaded, one whose folder name comes before ChatSorter in the alphabet and one after, and `/reload` → neither line
+stays in chat, both are on the board under Addon startup, or under Addons where the line says nothing of the kind, and the game's own lines at the login are all there.
+
+- Result (Retail):
+- Result (WoW Forever):
 
 ## Learning
 

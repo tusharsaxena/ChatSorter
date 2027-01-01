@@ -5,6 +5,7 @@ local addonName, NS = ...
 --
 -- NEVER A PLAYER'S LINE OR THE GAME'S. Whatever carries a chat event or went through the game's chat handler is left
 -- alone before its text is looked at; so is a line nobody clearly owns, and one that names a player as chat does.
+-- BEFORE THE LOGIN other addons say that they are loaded: HearEarly listens from this addon's load on.
 -- EVERY CHAT WINDOW the player has open is hooked, once, also one opened after login. A popped-out whisper's and the combat
 -- log are not (NS.Compat.OpenChatFrames). NS.Constants.HIDE_ADDON_LINES switches the hiding.
 --
@@ -53,6 +54,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local on = false
+local ready = false              -- whether lines are filed yet: not before the login
 local waiting = {}               -- { frame, addon, text, stored, at }, in the order they came
 local commandAt = -math.huge     -- when the player last typed a command
 local counts = { filed = 0, taken = 0, dropped = 0, errors = 0 }
@@ -71,15 +73,19 @@ local function storedAs(frame, text)
     return stored:find(text, 1, true) and stored or nil
 end
 
+local function wait(frame, addon, text, stored)
+    if #waiting >= AddonLines.MAX_WAITING then counts.dropped = counts.dropped + 1 return end
+    waiting[#waiting + 1] = { frame = frame, addon = addon, text = text, stored = stored, at = GetTime() }
+    if ready then stepper:Start() end
+end
+
 local function note(frame, text, stack)
     if Compat.IsSecret(text) or type(text) ~= "string" then return end
     local addon, handler, relayed = Compat.StackOwner(stack)
     if handler or relayed or not addon or addon == addonName then return end
     if Compat.IsCommandStack(stack) then commandAt = GetTime() return end
     if isChat(text) or not text:find("%S") or not Compat.IsOpenChatFrame(frame) then return end
-    if #waiting >= AddonLines.MAX_WAITING then counts.dropped = counts.dropped + 1 return end
-    waiting[#waiting + 1] = { frame = frame, addon = addon, text = text, stored = storedAs(frame, text), at = GetTime() }
-    stepper:Start()
+    wait(frame, addon, text, storedAs(frame, text))
 end
 
 -- After an error the line stays in chat, and the client's error display is told once a session.
@@ -96,6 +102,16 @@ local function armed(event, accessID)
     if not on then return false end
     local isSecret = Compat.IsSecret
     return not (isSecret(event) or isSecret(accessID) or event ~= nil or accessID ~= nil)
+end
+
+-- What an open window holds from before it was hooked. There is no stack to go by, so a line is taken only when it begins
+-- with the name of an addon.
+local function noteEarlier(frame, ownerOf)
+    Compat.EachChatLine(frame, function(text, _, _, _, event, accessID)
+        if not armed(event, accessID) or isChat(text) then return end
+        local addon = ownerOf(text)
+        if addon and addon ~= addonName then wait(frame, addon, text, text) end
+    end)
 end
 
 local function onLine(frame, text, _, stack)
@@ -279,16 +295,28 @@ for _, event in ipairs({ "UPDATE_CHAT_WINDOWS", "UPDATE_FLOATING_CHAT_WINDOWS" }
     NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { event, "OnChatWindows" }
 end
 
+--- Hear chat from the moment this addon is loaded (its ADDON_LOADED): many addons say that they are loaded before the
+--- login. Those the client loaded earlier still have said it before, so what the windows hold by now is gone over, this
+--- once. All of it is filed when the addon stands up at the login.
+function AddonLines.HearEarly()
+    if on or NS.GetSetting("enabled") == false then return end
+    on = true
+    local ownerOf = Compat.NamedOwner()
+    for _, frame in ipairs(Compat.OpenChatFrames()) do guarded(noteEarlier, frame, ownerOf) end
+    hookWindows()
+end
+
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     hookWindows()
     following = following or Compat.OnChatWindowOpened(onWindowOpened)
     commands = Compat.OnTypedCommand(owner, function() commandAt = GetTime() end)
-    on = true
+    on, ready = true, true
+    if #waiting > 0 then stepper:Start() end
 end
 
 -- What still waits stays in chat.
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     stepper:Cancel()
-    on, waiting, batch, commandAt = false, {}, nil, -math.huge
+    on, ready, waiting, batch, commandAt = false, false, {}, nil, -math.huge
     Compat.OnTypedCommand(owner, nil)
 end
