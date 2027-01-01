@@ -369,6 +369,12 @@ filter for each window that would show a line ([Listening](#listening)).
 ([common-tasks.md](common-tasks.md)). It went on after the `/cs probe` records of 2026-12-30. They did not cover whispers, guild chat or an instance;
 ADDON-5 to ADDON-7 in [smoke-tests.md](smoke-tests.md) do.
 
+**Before the login.** Many addons say that they are loaded while the client still loads addons, so the windows are hooked as soon as this addon is
+loaded (`NS.AddonLines.HearEarly`, from `OnInitialize`), and what comes until the login waits and is filed then. The client loads addons by
+name, so some have spoken before that; only its own addons may ask to be loaded first. What the windows hold by then is gone over once. Those
+lines have no call stack any more, so one is taken only when it has no chat event and no history id, links no player or channel, and begins
+with the folder name or the title of an addon that is loaded by now (`NS.Compat.NamedOwner`). Any other stays in chat.
+
 **Whose line it is.** Asked in this order, and the first yes leaves the line alone, unfiled:
 
 1. It carries a chat event or a chat history id. The game puts them on what players say, whispers among it. The line is passed over

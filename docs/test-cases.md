@@ -470,7 +470,7 @@ Total.
 - learn: after a login a suggestion the filter covers goes by its examples
 - learn: an addon rule covers no player's message
 
-### test_addon_lines.lua (37)
+### test_addon_lines.lua (41)
 
 - addons_hidden_as_shipped
 - addons: with hiding switched off a line is traced and filed, and stays in chat
@@ -509,6 +509,10 @@ Total.
 - addons: an error stays in chat, is filed and still warns
 - addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing
 - addons: a thousand lines at once stay within a step's time a frame
+- addons: a line between this addon's load and the login is filed at the login, and goes
+- addons: what chat held before this addon loaded goes when it begins with a loaded addon's name
+- addons: what chat held before stays when it is chat, the game's, or nobody's by name
+- addons: nothing is heard early while the addon is disabled
 
 ### test_board.lua (24)
 
@@ -1089,7 +1093,7 @@ Total.
 | test_judge.lua | 24 |
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
-| test_addon_lines.lua | 37 |
+| test_addon_lines.lua | 41 |
 | test_board.lua | 24 |
 | test_rules_tab.lua | 44 |
 | test_tester.lua | 8 |
@@ -1119,4 +1123,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **877** |
+| **Total** | **881** |
