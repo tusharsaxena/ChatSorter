@@ -18,7 +18,7 @@ record each on its own `Result:` line.
 | PANEL-1..10 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..5 | [Window](#window) | Opening, moving, folding, the lock, Escape, the smallest size in several skins. WIN-4 is retired |
 | BOARD-1..13 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
-| RULES-1..13 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export, rules for other addons, a price in a rule |
+| RULES-1..14 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export, rules for other addons, a price in a rule |
 | SHARE-1..2 | [Import](#import) | Unsaved changes to a rule that an import changes, and a long string |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
 | DEF-1..2 | [Offer or wanted](#offer-or-wanted) | The shipped rules in a busy channel on WoW Forever |
@@ -370,6 +370,14 @@ More, Word lists, + New list, and call it `Price` → a sentence says that a lis
 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
+
+**RULES-14. A new tag from the menu, and the suggestions' line.** Client: both. Open a rule, press Change beside its tags, then + New tag → the game asks for a name, with the keys already in the box. Accept it empty → it
+stays open. Type one and press Enter → the tag is ticked for the rule, and is on the Tags tab and the board. On the board do the same under Change tags, from the button and from the right-click menu → the ad
+has the tag. Escape → nothing is made. With a suggestion waiting → its line on the Rules tab is green with dark words, readable in every skin, brighter under the mouse, and outlined
+like any picked button while its page is open.
+
+- Result (Retail):
+- Result (WoW Forever):
 
 ## Import
 
@@ -937,6 +945,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-None. On 2027-01-01 the owner signed off ADDON-9, BOARD-13, BROKER-4, BROKER-5 and FLOAT-16, for `master` at 158eafa, and BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+RULES-14, which is new. On 2027-01-01 the owner signed off ADDON-9, BOARD-13, BROKER-4, BROKER-5 and FLOAT-16, for `master` at 158eafa, and BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.

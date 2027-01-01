@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-885%2F885_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-888%2F888_passing-green)](docs/automated-tests/RESULTS.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
 moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -61,7 +61,7 @@ The **Tags** tab lists every tag. Pick what your chat does with its ads:
 - **Block** hides them whatever their other tags say, and the board only shows them when you click that tag.
 
 When an ad has several tags, the one that shows the most wins, unless one of them blocks.
-Click a tag to change its name, color or place, or to remove it. **+ New tag** makes one of your own.
+Click a tag to change its name, color or place, or to remove it. **+ New tag** makes one of your own. It is also at the bottom of the menus that pick tags, for a rule and for an ad.
 
 **Other addons** lists the addons that have printed something. Most of what they print is on the board only, but
 errors stay in chat. Pick Show for an addon to keep the rest of its lines there too.

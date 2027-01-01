@@ -87,6 +87,37 @@ StaticPopupDialogs.CHATSORTER_ASK = {
 --- Ask yes or no, and call `fn` on yes.
 function UI.Ask(text, fn) StaticPopup_Show("CHATSORTER_ASK", text, nil, fn) end
 
+--- The most letters of a tag's name.
+UI.NAME_LETTERS = 30
+
+-- Hand over what was typed. True while there is nothing in it, which keeps the question open.
+local function takeName(dialog, fn)
+    local box = NS.Compat.PopupEditBox(dialog)
+    local name = (box and box:GetText() or ""):gsub("|", " "):match("^%s*(.-)%s*$")
+    if name == "" then return true end
+    fn(name)
+end
+
+StaticPopupDialogs.CHATSORTER_NAME = {
+    text = "%s", button1 = ACCEPT, button2 = CANCEL, hasEditBox = true, maxLetters = UI.NAME_LETTERS,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+    OnShow = function(self)
+        local box = NS.Compat.PopupEditBox(self)
+        if not box then return end
+        box:SetText("")
+        box:SetFocus()
+    end,
+    OnAccept = takeName,
+    EditBoxOnEnterPressed = function(box, fn)
+        local dialog = box:GetParent()
+        if not takeName(dialog, fn) then dialog:Hide() end
+    end,
+    EditBoxOnEscapePressed = function(box) box:GetParent():Hide() end,
+}
+
+--- Ask for a name, and call `fn(name)` with it.
+function UI.AskName(text, fn) StaticPopup_Show("CHATSORTER_NAME", text, nil, fn) end
+
 -- ── edges of one screen pixel ───────────────────────────────────────────────────────────────
 
 -- Four textures along the inside of `frame`: left, right, top, bottom.

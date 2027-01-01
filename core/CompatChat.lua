@@ -65,6 +65,12 @@ function Compat.JoinedChannels()
     return out
 end
 
+--- The line of text a question of the client's has: a method on today's clients, a field on older ones. Nil without one.
+function Compat.PopupEditBox(dialog)
+    if type(dialog.GetEditBox) == "function" then return dialog:GetEditBox() end
+    return dialog.editBox or dialog.EditBox
+end
+
 -- ── The chat windows ───────────────────────────────────────────────────────────────────────────
 
 --- The main chat window, where print and most addons write. Nil when there is none.

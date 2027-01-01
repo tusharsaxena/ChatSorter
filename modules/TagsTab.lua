@@ -264,12 +264,28 @@ function Tab.SetAddonChat(name, chat)
     Tab.Repaint()
 end
 
---- Whether another tag than `id` has this name.
-function Tab.IsTaken(name, id)
+-- The tag of this name, another one than `id`, or nil.
+local function named(name, id)
     for _, tag in ipairs(NS.Rules.All("tags")) do
-        if tag.id ~= id and tag.name:lower() == name:lower() then return true end
+        if tag.id ~= id and tag.name:lower() == name:lower() then return tag end
     end
-    return false
+end
+
+--- Whether another tag than `id` has this name.
+function Tab.IsTaken(name, id) return named(name, id) ~= nil end
+
+--- Put "+ New tag" under a menu's tags. It asks for a name, makes the tag at once and calls `fn(id)`; a name that is taken
+--- answers the tag that has it. Answers `rows`.
+function Tab.AddNewRow(rows, fn)
+    rows[#rows + 1] = { divider = true }
+    rows[#rows + 1] = { value = "newtag", label = L["+ New tag"], onClick = function()
+        UI.AskName(L["Name the new tag. Its color and what chat does with its ads are on the Tags tab."], function(name)
+            local tag = named(name)
+            local id = tag and tag.id or NS.Rules.Save("tags", { name = name })
+            if id then fn(id) end
+        end)
+    end }
+    return rows
 end
 
 --- Make a tag and open it, ready to be named.

@@ -22,7 +22,8 @@ local Draft = NS.Draft
 local LEFT_W, SPLIT, ROW_H, PAD = 230, 16, 26, 9
 local SQUARE_W = 2 * PAD + 9
 local DRAW_S = 0.5
-local WAITING = { tokens = { border = "sem.good" } }      -- the look of the line for the suggestions
+-- The look of the line while suggestions wait: filled, and in another color than the buttons that make and save.
+local WAITING = { primary = true, tokens = { bg = "sem.good", hoverBg = "sem.goodAlt", border = "sem.good", text = "cs.chipOn" } }
 
 --- The pages at the right, by name: "edit", "suggest", "export", "import". Each is { build = fn(pane) -> page,
 --- paint = fn(page), footer = fn() -> left, right (else the tab's), isHeld = fn(page) -> whether what comes in by

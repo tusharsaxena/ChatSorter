@@ -1338,3 +1338,49 @@ test("rules_tab_without_the_library", function()
     ns.RulesTab.SetKind("lists")
     assertTrue(ns.RulesTab.Page("edit") ~= nil, "it opens, without its list")
 end)
+
+-- ── a new tag from the menu ─────────────────────────────────────────────────────────────────
+
+-- What the client shows for a question with a line of text, `typed` in it.
+local function dialogWith(typed)
+    local dialog = { Hide = function(self) self.hidden = true end }
+    dialog.box = { GetText = function() return typed end, GetParent = function() return dialog end }
+    dialog.GetEditBox = function(self) return self.box end
+    return dialog
+end
+
+test("rules: a new tag from the rule's menu is made at once and ticked", function()
+    local iNS, m, asked = fresh()
+    local p, tab = editor(iNS), iNS.RulesTab
+    local n = #iNS.Rules.All("tags")
+    menuRow(iNS, p.tagButton, "newtag").onClick()
+    assertEqual(asked[#asked].which, "CHATSORTER_NAME")
+    local popup, fn = m.StaticPopupDialogs.CHATSORTER_NAME, asked[#asked].data
+    assertTrue(popup.OnAccept(dialogWith("  "), fn), "without a name the question stays open")
+    assertEqual(#iNS.Rules.All("tags"), n)
+    assertFalse(popup.OnAccept(dialogWith("  Mock|goods "), fn) == true)
+    local all = iNS.Rules.All("tags")
+    assertEqual(#all .. " " .. all[#all].name, n + 1 .. " Mock goods")
+    assertTrue(iNS.Draft.HasTag(tab.Current(), all[#all].id))
+    assertTrue(tab.Current().dirty, "the rule itself waits for Save")
+    -- a name there is already ticks that tag, and leaves one that is ticked
+    menuRow(iNS, p.tagButton, "newtag").onClick()
+    local dialog = dialogWith("gem")
+    popup.EditBoxOnEnterPressed(dialog.box, asked[#asked].data)
+    assertTrue(dialog.hidden, "Enter does the same and closes it")
+    menuRow(iNS, p.tagButton, "newtag").onClick()
+    popup.OnAccept(dialogWith("GEM"), asked[#asked].data)
+    assertEqual(#iNS.Rules.All("tags"), n + 1)
+    assertTrue(iNS.Draft.HasTag(tab.Current(), "gem"))
+end)
+
+test("rules: a tag named after another rule was opened is made and given to neither", function()
+    local iNS, _, asked = fresh()
+    local tab = iNS.RulesTab
+    menuRow(iNS, editor(iNS).tagButton, "newtag").onClick()
+    tab.New()
+    asked[#asked].data("Mock goods")
+    local all = iNS.Rules.All("tags")
+    assertEqual(all[#all].name, "Mock goods")
+    assertFalse(iNS.Draft.HasTag(tab.Current(), all[#all].id))
+end)

@@ -85,6 +85,8 @@ test("rules_suggestion_line_only_when_any", function()
     m.__fireTimers()
     assertTrue(line:IsShown(), "but shortly after")
     assertEqual(line.text:GetText(), "1 suggestion to look at")
+    assertTrue(line.look.primary, "a filled button, in a color of its own")
+    assertEqual(line.look.tokens.bg, "sem.good")
     -- it would push the list down under the mouse
     local host = iNS.Window.Frame().panes.rules.host
     iNS.Learn.Dismiss(iNS.Learn.Suggestions()[1].id, true)
