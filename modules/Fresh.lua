@@ -328,6 +328,7 @@ end
 
 --- The player has seen these rows of the board: what another pick on the open board lists (modules/Board.lua).
 function Fresh.SeenRows(rows)
+    NS.Notify.SeenOnBoard(rows)
     if current().count == 0 then return end
     local any = false
     for _, row in ipairs(rows) do
@@ -338,9 +339,12 @@ function Fresh.SeenRows(rows)
     Fresh.Draw()
 end
 
---- The board may have come on the screen (modules/Window.lua, modules/Tabs.lua): then everything new is seen.
+--- The board may have come on the screen (modules/Window.lua, modules/Tabs.lua): then everything new is seen, and what
+--- addons printed with it. Test mode's stays, as its ads do (Pretend).
 function Fresh.OnBoard()
-    if current().count > 0 and not seeing and NS.Board.OnScreen() then Fresh.Seen() end
+    if seeing or not NS.Board.OnScreen() then return end
+    if current().count > 0 then Fresh.Seen() end
+    if NS.World.Kind() ~= "test" then NS.Notify.SeenOnBoard() end
 end
 
 -- An ad may have come while a demo's board was on the screen, and now the player's own is there.
