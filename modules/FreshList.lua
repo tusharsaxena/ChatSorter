@@ -20,7 +20,7 @@ List.GRACE_S = 0.3
 List.WIDTH = 380
 
 local PAD, GAP, HINT_H = 10, 6, 14
-local HEAD_H = 26           -- the title's ground
+local HEAD_H = 28           -- the title's band
 local LINE_H, BAR = 36, 3   -- an ad, and the edge in its tag's color
 local AGE_W = 34
 
@@ -96,21 +96,37 @@ local function makeLine(i)
     return line
 end
 
--- The window's ground, and a little lighter under the title.
+-- The title, the tags and the hint stand on bands in the colors a window of the skin has for its title, a section's header and its foot.
+-- A skin may have none for one of them: then a line parts it from the ads.
+local function paintBand(band, line, token)
+    local r, g, b, a = NS.SkinColor(token)
+    band:SetAlpha(r and 1 or 0)
+    line:SetAlpha(r and 0 or 1)
+    if r then band:SetColorTexture(r, g, b, a or 1) end
+end
+
 local function paintGround(f)
     NS.Float.PaintPanel(f)
-    local r, g, b = NS.Float.Ground()
-    local function up(v) return v + (1 - v) * 0.05 end
-    f.head:SetColorTexture(up(r), up(g), up(b), 1)
+    paintBand(f.head, f.under, "title.bg")
+    paintBand(f.sub, f.rule, "list.header.bg")
+    paintBand(f.base, f.foot, "foot.bg")
+end
+
+local function makeBand(f, side, y)
+    local band = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    band:SetPoint(side .. "LEFT", f, side .. "LEFT", 1, y)
+    band:SetPoint(side .. "RIGHT", f, side .. "RIGHT", -1, y)
+    return band
 end
 
 local function buildHead(f)
-    f.head = f:CreateTexture(nil, "BACKGROUND", nil, 1)
-    f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    f.head:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    f.head = makeBand(f, "TOP", -1)
     f.head:SetHeight(HEAD_H - 1)
-    f.title = NS.UI.Label(f, "text.accent")
-    f.title:SetPoint("LEFT", f.head, "LEFT", PAD - 1, 0)
+    f.sub = makeBand(f, "TOP", -HEAD_H)
+    f.base = makeBand(f, "BOTTOM", 1)
+    f.base:SetHeight(HINT_H + 2 * GAP - 1)
+    f.title = NS.UI.Label(f, "title.text", { font = "GameFontHighlight", justify = "CENTER" })
+    f.title:SetPoint("CENTER", f.head, "CENTER", 0, 0)
     f.new = NS.UI.Label(f, "muted", { justify = "RIGHT" })
     f.new:SetPoint("RIGHT", f.head, "RIGHT", 1 - PAD, 0)
     f.under = f:CreateTexture(nil, "ARTWORK")
@@ -259,6 +275,8 @@ local function draw()
     local top = HEAD_H + GAP
     local y = paintChips(top)
     local tags = y > top
+    frame.sub:SetShown(tags)
+    frame.sub:SetHeight(math.max(1, y - HEAD_H))
     if not tags then y = HEAD_H + 1 end
     y = paintRule(frame.rule, y, tags and #rows > 0)
     for i, row in ipairs(rows) do y = paintAd(frame.lines[i] or makeLine(i), row, y) end

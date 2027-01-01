@@ -832,7 +832,7 @@ of the ticker to left → the bar's line comes out of the ring's left; with the 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
 
-**FLOAT-16. The list's look.** Client: both. Hold the mouse on the ring, and on the bar's entry → a title with how many ads are new, then two lines for each ad: the name in its class's color, the tag in its own and the time at the
+**FLOAT-16. The list's look.** Client: both. Hold the mouse on the ring, and on the bar's entry → a title in the middle of a dark band, as on Character Ledger's list, with how many ads are new at its right; the tags on a band a little lighter than that; then two lines for each ad: the name in its class's color, the tag in its own and the time at the
 right, and under them the message. An edge in the tag's color is at the left, every other ad is a little lighter, and the one under the mouse is lit. Nothing overlaps, also at the least and the greatest width, with 15 ads, and under another skin.
 
 - Result (Retail):
