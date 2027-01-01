@@ -138,7 +138,7 @@ test("tags_delete_cleans_up", function()
     -- and so do the ads, which stay on the board and take a rule's tags again
     assertEqual(table.concat(two.tags, " "), "ware")
     assertEqual(#one.tags, 0)
-    assertEqual(#S.Query(), 2)
+    assertEqual(#S.Query() .. " " .. #S.Query({ tag = S.UNFILTERED }), "1 1", "the one without a tag is under Unfiltered")
     assertEqual(S.TagCounts().gem, nil)
     file(iNS, "Mocka", "gem one", { "ware" })
     assertEqual(table.concat(one.tags, " "), "ware")

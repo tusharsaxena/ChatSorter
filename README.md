@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-866%2F866_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-876%2F876_passing-green)](docs/automated-tests/RESULTS.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
 moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -35,7 +35,7 @@ open the settings and close it.
 
 ### The board
 
-This is where the ads are. Click a tag at the left to see only its ads, and **All** for everything. **Offers** shows people who have
+This is where the ads are. Click a tag at the left to see only its ads, and **All** for all of them. **Unfiltered** has the messages no rule matched, which stay in chat too. **Offers** shows people who have
 something to give and **Wanted** those who are looking for it. Type part of a name or a message in the search box, or ask for ads of the last few
 minutes, or of one channel. **Clear** takes it all off.
 

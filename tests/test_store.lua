@@ -478,3 +478,81 @@ test("store: how many ads there are of each script", function()
     assertEqual(counts.cyrillic, 1)
     assertEqual(counts.korean, nil)
 end)
+
+test("store: a message without a tag is under Unfiltered alone, and takes no tag from an ad it is like", function()
+    local iNS, file = fresh()
+    local Store = iNS.Store
+    local function plain(raw, now) return file("Mocka", raw, now, { tags = {} }) end
+    local ad = file("Mocka", "wts fine sample sword today", NOW)
+    local talk = plain("wts fine sample sword today", NOW + 1)
+    assertTrue(talk ~= ad, "a row of its own")
+    assertEqual(table.concat(ad.tags, " "), "goods")
+    assertEqual(#Store.Query() .. " " .. #Store.Query({ tag = Store.UNFILTERED }), "1 1")
+    local _, counts, all = Store.Query()
+    assertEqual(counts[Store.UNFILTERED] .. " " .. all, "1 1")
+    assertTrue(plain("wts fine sample sword today", NOW + 2) == talk, "said again it is the same row")
+    -- a tag given by hand holds for what is said again, also where no rule takes it
+    Store.SetTags(talk.id, { "junk" })
+    assertEqual(#Store.Query({ tag = Store.UNFILTERED }), 0)
+    assertTrue(plain("wts fine sample sword today", NOW + 3) == talk)
+    assertEqual(table.concat(talk.tags, " "), "junk")
+end)
+
+test("store: a message that gets its tag when it is said again moves from Unfiltered to the tag", function()
+    local iNS, file = fresh()
+    local row = file("Mocka", "sample words here", NOW, { tags = {} })
+    assertTrue(file("Mocka", "sample words here", NOW + 5) == row)
+    assertEqual(#iNS.Store.Query({ tag = iNS.Store.UNFILTERED }) .. " " .. #iNS.Store.Query({ tag = "goods" }), "0 1")
+end)
+
+test("store: of the messages without a tag one that was said again is not the oldest any more", function()
+    local iNS, file = fresh()
+    local Store = iNS.Store
+    Store.MAX_LOOSE_ROWS = 3
+    local function talk(i, at) return file("Talker" .. ("z"):rep(i), "good morning", NOW + at, { tags = {} }).id end
+    local ids = {}
+    for i = 1, 4 do ids[i] = talk(i, i) end
+    assertEqual(Store.Get(ids[1]), nil)
+    talk(2, 10)
+    ids[5] = talk(5, 11)
+    assertTrue(Store.Get(ids[2]) ~= nil and Store.Get(ids[3]) == nil)
+    ids[6] = talk(6, 12)
+    ids[7] = talk(7, 13)
+    assertTrue(Store.Get(ids[4]) == nil and Store.Get(ids[2]) == nil and Store.Get(ids[5]) ~= nil and Store.Count() == 3)
+end)
+
+test("store: an ad that lost its tag takes its place by age among the messages without one", function()
+    local iNS, file = fresh()
+    local Store = iNS.Store
+    Store.MAX_LOOSE_ROWS = 2
+    local ad = file("Mocka", "wts sword", NOW)
+    local function talk(i) return file("Talker" .. ("z"):rep(i), "good morning", NOW + i, { tags = {} }).id end
+    local ids = {}
+    for i = 1, 3 do ids[i] = talk(i) end
+    Store.SetTags(ad.id, {})
+    talk(4)
+    assertTrue(Store.Get(ad.id) == nil and Store.Get(ids[2]) == nil and Store.Get(ids[3]) ~= nil, "the two oldest went")
+end)
+
+test("store: a player's talk does not come between an ad and its repeat", function()
+    local iNS, file = fresh()
+    local ad = file("Mocka", "wts fine sample sword today", NOW)
+    for i = 1, iNS.Store.LOOK_BACK + 5 do file("Mocka", ("x"):rep(i) .. " " .. ("y"):rep(i), NOW + i, { tags = {} }) end
+    assertTrue(file("Mocka", "wts fine sample sword today", NOW + 99) == ad)
+end)
+
+test("store: messages without a tag have room of their own, and the oldest of them goes", function()
+    local iNS, file = fresh()
+    local Store = iNS.Store
+    assertEqual(Store.MAX_LOOSE_ROWS, 1000)
+    Store.MAX_LOOSE_ROWS, Store.MAX_ROWS = 3, 2
+    local first = file("Mocka", "wts sword", NOW)
+    file("Mockb", "wts shield", NOW + 1)
+    local ids = {}
+    for i = 1, 5 do ids[i] = file("Talker" .. ("z"):rep(i), "good morning", NOW + 10 + i, { tags = {} }).id end
+    assertEqual(#Store.Query() .. " " .. #Store.Query({ tag = Store.UNFILTERED }), "2 3", "no ad goes for them")
+    assertTrue(Store.Get(first.id) ~= nil and Store.Get(ids[2]) == nil and Store.Get(ids[3]) ~= nil)
+    file("Mockc", "wts helmet", NOW + 20)
+    assertEqual(#Store.Query() .. " " .. #Store.Query({ tag = Store.UNFILTERED }), "2 3", "and none of them for an ad")
+    assertEqual(Store.Get(first.id), nil)
+end)

@@ -124,7 +124,7 @@ changed, so an update can improve the rest. `NS.Rules.Save`, `Remove`, `Reset` a
 | `raw`, `text`, `price` | the message as it came last, its clean text and its price |
 | `side` | `offer` or `want` as it was said last; nothing when its words show neither or both, on an addon's row, and on a row saved before there were sides |
 | `script` | the script the language filter found it in as it came last, a key of `NS.Script.KEYS`; nothing for any other message |
-| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty when the only one was removed |
+| `tags`, `tagged` | tag ids in the board's order; `tagged` when the player chose them. Empty for a message no rule took, and when the only one was removed |
 | `shown` | `true` when chat has shown it since it was last quiet for 30 minutes; for *show once* |
 | `count`, `channels`, `first`, `last` | how often, where (a set), and the first and last time in seconds |
 

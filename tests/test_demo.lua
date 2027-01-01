@@ -149,7 +149,7 @@ test("demo: real chat goes on during test mode: hidden, filed and learned from f
     assertFalse(has(lines(iNS), "sampleware"))
     local n = 0
     for _ in pairs(iNS.db.factionrealm.rows) do n = n + 1 end
-    assertEqual(n, 1, "the real one is saved")
+    assertEqual(n, 2, "the real ones are saved")
     iNS.ToggleTestMode()
     assertEqual(lines(iNS), "wts sampleware 5g")
     assertEqual(iNS.Learn.Status().held, 1)

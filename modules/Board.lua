@@ -178,9 +178,16 @@ local function order(list)
     for _, row in ipairs(list) do keyOf[row] = nil end
 end
 
+-- The line under All on the board, for what no rule took. No tag of the rules': it cannot be changed, and no rule gives it.
+Board.UNFILTERED = { id = Store.UNFILTERED, name = L["Unfiltered"], color = "8f969e" }
+local UNTAGGED = { Board.UNFILTERED }
+
+--- The tags to show on a row, as NS.UI.Chips takes them.
+function Board.ChipsOf(row) return Store.IsLoose(row) and UNTAGGED or row.tags end
+
 local function query()
     now = Compat.ServerTime()
-    if picked.tag and not NS.Rules.Get("tags", picked.tag) then picked.tag = nil end      -- it was removed
+    if picked.tag and picked.tag ~= Store.UNFILTERED and not NS.Rules.Get("tags", picked.tag) then picked.tag = nil end      -- it was removed
     local list
     list, counts.tags, counts.all = Store.Query({ tag = picked.tag, side = picked.side, search = picked.search,
         channel = picked.channel, since = picked.since and now - picked.since or nil })
@@ -219,6 +226,10 @@ local changed = false      -- something came in since the last draw
 
 local function pointed() return view.listHost:IsMouseOver() == true end
 
+local function nothingPickedButOrder()
+    return not (picked.tag or picked.side or picked.since or picked.channel) and picked.search == ""
+end
+
 local function paint()
     if view.list then
         view.newLine:SetShown(waiting > 0)
@@ -227,7 +238,7 @@ local function paint()
         local none = #items == 0
         view.empty:SetShown(none)
         if none then
-            view.empty:SetText(Store.Count() == 0 and L["No ads yet. They show up here as they come in."]
+            view.empty:SetText((Store.Count() == 0 or nothingPickedButOrder()) and L["No ads yet. They show up here as they come in."]
                 or L["No ad fits what you picked. Clear takes every filter off."])
         end
     end
@@ -308,7 +319,7 @@ function Board.SetSearch(text)
     redraw()
 end
 
---- Only rows with this tag; nil for All, which leaves the blocked ones out.
+--- Only rows with this tag, or with NS.Store.UNFILTERED those without one; nil for All, which leaves both these and the blocked ones out.
 function Board.SetTag(id)
     if id == picked.tag then return end
     picked.tag = id
@@ -381,8 +392,9 @@ local function open(tag, search, id)
     redraw()
 end
 
--- The tag that has to be picked for a row to be listed: one that blocks it, or nil.
-local function blocker(row)
+-- What has to be picked for a row to be listed: a tag that blocks it, Unfiltered for one without a tag, or nil.
+local function listedUnder(row)
+    if Store.IsLoose(row) then return Store.UNFILTERED end
     for _, id in ipairs(row.tags) do
         if NS.Judge.TagChat(id) == "block" then return id end
     end
@@ -392,7 +404,7 @@ end
 function Board.Reveal(id)
     local row = Store.Get(id)
     if not row then return false end
-    open(blocker(row), "", id)
+    open(listedUnder(row), "", id)
     for i, listed in ipairs(items) do
         if listed == row then
             if view and view.list then view.list:ScrollTo(i) end
@@ -489,13 +501,14 @@ local function hasTag(row, id)
     return false
 end
 
--- Put a tag on a row or take it off. An ad without a tag could not be found again, so the last one stays.
+-- Put a tag on a row or take it off. A player's message without one is under Unfiltered; an addon's line would be nowhere, so its last
+-- one stays.
 local function flipTag(row, id)
     local out = {}
     for _, tag in ipairs(NS.Rules.All("tags")) do
         if hasTag(row, tag.id) ~= (tag.id == id) then out[#out + 1] = tag.id end
     end
-    if #out == 0 then return NS.Print(L["An ad needs at least one tag."]) end
+    if #out == 0 and row.addon then return NS.Print(L["An ad needs at least one tag."]) end
     Store.SetTags(row.id, out)
     NS.Debug("UI", "board: row %d has %d tags now", row.id, #out)
     draw(true)

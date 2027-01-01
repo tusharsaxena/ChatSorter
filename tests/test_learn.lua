@@ -432,6 +432,9 @@ test("learn_accept_makes_player_rule", function()
     assertEqual(rows[1].tags[1], rule.tags[1])
     assertEqual(rows[1].shown, true)
     assertEqual(rows[1].last, START + 5, "at the time it was said")
+    -- red under: a message counted twice, or left under Unfiltered beside the ad
+    for _, row in ipairs(rows) do assertEqual(row.count, 1) end
+    assertEqual(#iNS.Store.Query({ tag = iNS.Store.UNFILTERED }), 1, "the one the rule does not match")
     assertEqual(iNS.Learn.Status().held, 1, "the rest is still held")
     assertEqual(iNS.Learn.Accept(s.id), nil)
     w.say("wts moongem again", "Mockq")

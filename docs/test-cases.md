@@ -330,7 +330,7 @@ Total.
 - chatlog: the leak check lets through what stands in the allow list, and no comment of it
 - chatlog: the leak check reads what is staged, and is never clean when it cannot look
 
-### test_store.lua (26)
+### test_store.lua (32)
 
 - store_merges_80_percent
 - store: a long ad worded anew is a repeat, a short one with another word is not
@@ -358,6 +358,12 @@ Total.
 - store: when more than one row goes for a new one, each is told of
 - store: a row that goes for one in another script is told of
 - store: how many ads there are of each script
+- store: a message without a tag is under Unfiltered alone, and takes no tag from an ad it is like
+- store: a message that gets its tag when it is said again moves from Unfiltered to the tag
+- store: of the messages without a tag one that was said again is not the oldest any more
+- store: an ad that lost its tag takes its place by age among the messages without one
+- store: a player's talk does not come between an ad and its repeat
+- store: messages without a tag have room of their own, and the oldest of them goes
 
 ### test_judge.lua (24)
 
@@ -411,7 +417,7 @@ Total.
 - listen: old rows go at a quiet moment after the login and on a slow timer, and never in combat
 - listen: what waits for a quiet moment is done though the addon was off when it came
 - listen: a client without chat filters is still read, and the report says nothing can be hidden
-- listen: a message no rule matches makes no garbage
+- listen: a message no rule matches makes little garbage
 
 ### test_learn.lua (48)
 
@@ -504,10 +510,12 @@ Total.
 - addons: a rule that blocks takes a line out although its addon is set to show, and one that finds nothing files nothing
 - addons: a thousand lines at once stay within a step's time a frame
 
-### test_board.lua (22)
+### test_board.lua (24)
 
 - board_all_first_and_default
 - board_one_tag_at_a_time
+- board: what no rule took is under Unfiltered, below All, and not in All
+- board: with only talk on it, All says that there are no ads yet
 - board_side_filter_and_counts
 - board: a tag's chip is never wider than its place
 - board_count_column_plain
@@ -753,9 +761,11 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_fresh_list.lua (18)
+### test_fresh_list.lua (20)
 
 - list: chips busiest first, then the latest ads with who and when
+- list: the name and the tag share the line, and only a name too long for it is cut
+- list: plain talk is not on it and does not count as new
 - list: a chip opens the board on its tag and clears that number only
 - list: an ad opens the board at that ad
 - list: it stays while the mouse crosses, and closes 0.3 s after
@@ -1074,12 +1084,12 @@ Total.
 | test_side.lua | 15 |
 | test_defaults.lua | 7 |
 | test_chatlog_tools.lua | 26 |
-| test_store.lua | 26 |
+| test_store.lua | 32 |
 | test_judge.lua | 24 |
 | test_listen.lua | 24 |
 | test_learn.lua | 48 |
 | test_addon_lines.lua | 37 |
-| test_board.lua | 22 |
+| test_board.lua | 24 |
 | test_rules_tab.lua | 44 |
 | test_tester.lua | 8 |
 | test_share.lua | 28 |
@@ -1087,7 +1097,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
 | test_float.lua | 59 |
-| test_fresh_list.lua | 18 |
+| test_fresh_list.lua | 20 |
 | test_broker.lua | 17 |
 | test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
@@ -1108,4 +1118,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **866** |
+| **Total** | **876** |

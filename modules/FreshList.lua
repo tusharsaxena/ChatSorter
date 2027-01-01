@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/FreshList.lua — NS.FreshList, the list that opens while the mouse is on the floating ring (modules/FloatRing.lua) or on
--- the broker (modules/Broker.lua): a chip
--- with its number for each tag with new ads, the busiest first, and under them the latest ads with who said them and how long ago.
+-- the broker (modules/Broker.lua): a title with how many ads are new, a chip with its number for each tag with new ads, the busiest
+-- first, and under them the latest ads, two lines each: who said it, its tag and how long ago, and the message under that.
 -- A click on a chip opens the board on that tag, one on an ad at that ad. There is one frame, for whatever it is opened on.
 -- docs/data-flow.md, "The floating buttons".
 --
@@ -19,8 +19,10 @@ local L, Compat = NS.L, NS.Compat
 List.GRACE_S = 0.3
 List.WIDTH = 380
 
-local PAD, GAP, LINE_H, SQUARE = 8, 6, 19, 8
-local NAME_W = 110          -- the most a player's name takes
+local PAD, GAP, HINT_H = 10, 6, 14
+local HEAD_H = 26           -- the title's ground
+local LINE_H, BAR = 36, 3   -- an ad, and the edge in its tag's color
+local AGE_W = 34
 
 local frame
 local anchor, opts          -- what it is open on, and how; nil while it is closed
@@ -67,26 +69,52 @@ local function onLine(line)
     if not NS.Board.Reveal(line.id) then NS.Tabs.Open("board") end
 end
 
-local function paintLine(line) NS.UI.ListRow(line, false, false) end
+local function paintLine(line) NS.UI.ListRow(line, line.odd, false) end
 
 local function makeLine(i)
     local line = CreateFrame("Button", nil, frame)
     line:SetHeight(LINE_H)
-    line.square = line:CreateTexture(nil, "ARTWORK")
-    line.square:SetSize(SQUARE, SQUARE)
-    line.square:SetPoint("LEFT", line, "LEFT", PAD, 0)
+    line.odd = i % 2 == 0
+    line.bar = line:CreateTexture(nil, "ARTWORK")
+    line.bar:SetPoint("TOPLEFT", line, "TOPLEFT", 0, 0)
+    line.bar:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", 0, 0)
+    line.bar:SetWidth(BAR)
     line.name = NS.UI.Label(line, "heading")
-    line.name:SetPoint("LEFT", line.square, "RIGHT", GAP, 0)
+    line.name:SetPoint("TOPLEFT", line, "TOPLEFT", PAD, -4)
     line.age = NS.UI.Label(line, "muted", { justify = "RIGHT" })
-    line.age:SetPoint("RIGHT", line, "RIGHT", -PAD, 0)
+    line.age:SetPoint("TOPRIGHT", line, "TOPRIGHT", -PAD, -4)
+    line.age:SetWidth(AGE_W)
+    line.tag = NS.UI.Label(line, "body")
+    line.tag:SetPoint("LEFT", line.name, "RIGHT", GAP, 0)
     line.text = NS.UI.Label(line, "body")
-    line.text:SetPoint("LEFT", line.name, "RIGHT", GAP, 0)
-    line.text:SetPoint("RIGHT", line.age, "LEFT", -GAP, 0)
+    line.text:SetPoint("BOTTOMLEFT", line, "BOTTOMLEFT", PAD, 5)
+    line.text:SetPoint("BOTTOMRIGHT", line, "BOTTOMRIGHT", -PAD, 5)
     line:SetScript("OnClick", onLine)
     NS.UI.HotRow(line, paintLine)
     holdOn(line)
     frame.lines[i] = line
     return line
+end
+
+-- The window's ground, and a little lighter under the title.
+local function paintGround(f)
+    NS.Float.PaintPanel(f)
+    local r, g, b = NS.Float.Ground()
+    local function up(v) return v + (1 - v) * 0.05 end
+    f.head:SetColorTexture(up(r), up(g), up(b), 1)
+end
+
+local function buildHead(f)
+    f.head = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+    f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    f.head:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    f.head:SetHeight(HEAD_H - 1)
+    f.title = NS.UI.Label(f, "text.accent")
+    f.title:SetPoint("LEFT", f.head, "LEFT", PAD - 1, 0)
+    f.new = NS.UI.Label(f, "muted", { justify = "RIGHT" })
+    f.new:SetPoint("RIGHT", f.head, "RIGHT", 1 - PAD, 0)
+    f.under = f:CreateTexture(nil, "ARTWORK")
+    NS.Skin.Divider(f.under)
 end
 
 local function build()
@@ -98,16 +126,17 @@ local function build()
     f.lines = {}
     NS.Float.MakePanel(f)
     f.chips = NS.UI.Chips(f, { wrap = true, onPick = onChip })
-    f.chips:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
-    f.chips:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -PAD)
+    f.chips:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -HEAD_H - GAP)
+    f.chips:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -HEAD_H - GAP)
+    buildHead(f)
     f.rule = f:CreateTexture(nil, "ARTWORK")
     NS.Skin.Divider(f.rule)
     f.foot = f:CreateTexture(nil, "ARTWORK")      -- between what is listed and what a click does
     NS.Skin.Divider(f.foot)
     f.hint = NS.UI.Label(f, "muted")
-    f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, PAD)
+    f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, GAP)
     holdOn(f)
-    NS.SkinPaint(f, NS.Float.PaintPanel)
+    NS.SkinPaint(f, paintGround)
     return f
 end
 
@@ -130,6 +159,12 @@ end
 
 local function paintHint(tags, ads) frame.hint:SetText(hintOf(tags, ads)) end
 
+local function paintHead()
+    local n = NS.Fresh.Count()
+    frame.title:SetText(opts.ads > 0 and L["Latest ads"] or L["New ads"])
+    frame.new:SetText(n > 0 and L["%d new"]:format(n) or "")
+end
+
 -- Each of these puts its part `y` under the top and answers where the next one goes.
 
 local function paintChips(y)
@@ -149,15 +184,23 @@ end
 
 local function paintRule(rule, y, shown)
     rule:SetShown(shown)
-    return shown and NS.UI.RuleUnder(frame, rule, PAD, y) + GAP or y
+    return shown and NS.UI.RuleUnder(frame, rule, 1, y) + 1 or y
 end
 
 local function sayAd(line, row)
     local name, text = NS.Fresh.Words(row)
     line.id = row.id
-    line.square:SetColorTexture(NS.UI.TagColor(NS.Fresh.TagOf(row) or row))
-    NS.UI.SetName(line.name, name .. ":", NS.UI.ClassOf(row))
-    line.name:SetWidth(math.min(NAME_W, math.ceil(line.name:GetUnboundedStringWidth()) + 1))
+    local tag = NS.Fresh.TagOf(row) or row
+    local r, g, b = NS.UI.TagColor(tag)
+    line.bar:SetColorTexture(r, g, b)
+    line.tag:SetText(tag.name or "")
+    line.tag:SetTextColor(r, g, b)
+    NS.UI.SetName(line.name, name, NS.UI.ClassOf(row))
+    -- the two share what the age leaves, and a long name gives way only when both do not fit
+    local room = listWidth() - 2 - 2 * PAD - AGE_W - 2 * GAP
+    local tagW = math.min(math.ceil(line.tag:GetUnboundedStringWidth()) + 1, math.floor(room / 2))
+    line.tag:SetWidth(tagW)
+    line.name:SetWidth(math.min(room - tagW, math.ceil(line.name:GetUnboundedStringWidth()) + 1))
     line.text:SetText(text)
     line.age:SetText(NS.Board.Age(Compat.ServerTime() - row.last))
 end
@@ -211,14 +254,18 @@ end
 local function draw()
     local rows = NS.Fresh.Latest(opts.ads)
     frame:SetWidth(listWidth())
-    local y = paintChips(PAD)
-    local tags = y > PAD
+    paintHead()
+    NS.UI.RuleUnder(frame, frame.under, 1, HEAD_H)
+    local top = HEAD_H + GAP
+    local y = paintChips(top)
+    local tags = y > top
+    if not tags then y = HEAD_H + 1 end
     y = paintRule(frame.rule, y, tags and #rows > 0)
     for i, row in ipairs(rows) do y = paintAd(frame.lines[i] or makeLine(i), row, y) end
     for i = #rows + 1, #frame.lines do frame.lines[i]:Hide() end
     paintHint(tags, #rows > 0)
-    y = paintRule(frame.foot, #rows > 0 and y + GAP or y, tags or #rows > 0)
-    frame:SetHeight(y + LINE_H + PAD)
+    y = paintRule(frame.foot, y, tags or #rows > 0)
+    frame:SetHeight(y + HINT_H + 2 * GAP)
     NS.UI.SizeEdges(frame.edges, frame)
     place()
 end
@@ -246,6 +293,7 @@ local function hold()
         end
     end
     paintHint(tags, ads)
+    paintHead()
 end
 
 --- Bring it up to date, if it is open. Fresh.Draw calls it with every draw.

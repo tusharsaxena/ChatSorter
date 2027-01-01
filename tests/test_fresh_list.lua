@@ -84,16 +84,50 @@ test("list: chips busiest first, then the latest ads with who and when", functio
     assertEqual(chips(iNS), "Gem 2, Ware 1")
     local out = {}
     for i, line in ipairs(lines(iNS)) do
-        out[i] = line.name:GetText() .. " " .. line.text:GetText() .. " / " .. line.age:GetText()
+        out[i] = line.name:GetText() .. " (" .. line.tag:GetText() .. "): " .. line.text:GetText() .. " / " .. line.age:GetText()
     end
-    assertEqual(table.concat(out, "; "), "Mockc: another moongem here / now; Mockb: [Moongem] for sale / 4m; Mocka: sampleware 2g / 6m",
+    assertEqual(table.concat(out, "; "), "Mockc (Gem): another moongem here / now; Mockb (Gem): [Moongem] for sale / 4m; Mocka (Ware): sampleware 2g / 6m",
         "the newest first, no color, link, picture or sign")
+    local list = iNS.FreshList.Frame()
+    assertEqual(list.title:GetText() .. ", " .. list.new:GetText(), "Latest ads, 3 new")
     assertTrue(iNS.FreshList.WIDTH <= 380)
     -- one that comes while it is open
     w.say("third moongem of the day", "Mockd")
     w.tick()
     assertEqual(chips(iNS), "Gem 3, Ware 1")
     assertEqual(#lines(iNS), 4)
+end)
+
+test("list: the name and the tag share the line, and only a name too long for it is cut", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.tick()
+    enter(w.ring)
+    local line, wide = lines(iNS)[1], {}
+    local function measure(name, tag)
+        rawset(line.name, "GetUnboundedStringWidth", function() return name end)
+        rawset(line.tag, "GetUnboundedStringWidth", function() return tag end)
+        rawset(line.name, "SetWidth", function(_, width) wide.name = width end)
+        rawset(line.tag, "SetWidth", function(_, width) wide.tag = width end)
+        iNS.FreshList.Repaint()
+        return wide.name .. " " .. wide.tag
+    end
+    assertEqual(measure(80, 50), "81 51")
+    -- red under: a tag or an age that a long name runs into
+    measure(900, 50)
+    assertTrue(wide.tag == 51 and wide.name < 380 - 51 - 34, wide.name)
+    measure(900, 900)
+    assertTrue(wide.name > 100 and wide.name + wide.tag < 380 - 34, wide.name .. " " .. wide.tag)
+end)
+
+test("list: plain talk is not on it and does not count as new", function()
+    local iNS, w = fresh()
+    w.say("good morning everyone")
+    w.say("sampleware 2g", "Mockb")
+    w.tick()
+    enter(w.ring)
+    assertEqual(#lines(iNS) .. " " .. iNS.Fresh.Count(), "1 1")
+    assertEqual(iNS.Store.Count(), 2, "though it is on the board")
 end)
 
 test("list: a chip opens the board on its tag and clears that number only", function()
@@ -413,7 +447,7 @@ test("list: it opens where there is room, toward the middle for a bar", function
     assertEqual(opens("under", 400, 600), "TOP BOTTOM")
     assertEqual(opens("under", 400, 60), "BOTTOM TOP")
     -- red under: the anchor's own units taken for the screen's
-    assertEqual(opens("under", 400, 200, 2), "TOP BOTTOM")
+    assertEqual(opens("under", 400, 250, 2), "TOP BOTTOM")
     assertEqual(opens("center", 10, 940), "TOPLEFT BOTTOMLEFT")
     assertEqual(opens("center", 1500, 4), "BOTTOMRIGHT TOPRIGHT")
     -- a place the client hides, or none
@@ -437,7 +471,7 @@ test("list: who said it is in the color of their class, on the list, the ticker,
     w.tick()
     local ticker = Float.Frame("ticker")
     enter(w.ring)
-    assertEqual(at[lines(iNS)[1].name], "Mocka: MAGE")
+    assertEqual(at[lines(iNS)[1].name], "Mocka MAGE")
     assertEqual(at[ticker.name], "Mocka MAGE")
     iNS.AdCard.Enter(ticker)
     assertEqual(at[iNS.AdCard.Frame().name], "Mocka MAGE")

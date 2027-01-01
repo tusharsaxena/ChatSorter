@@ -263,10 +263,10 @@ test("judge: a message in another script gets the tag and is blocked", function(
     assertTrue(cleaned ~= nil)
     assertEqual(iNS.Store.Get(v.row).script, "cyrillic")
     assertEqual(iNS.Store.Get(say(CHINESE, "Mockb").row).script, "chinese")
-    -- English stays in chat and off the board, with a link of a Chinese client in it too
+    -- English stays in chat and has no tag, with a link of a Chinese client in it too
     assertEqual(say("good morning all").filed, false)
     assertEqual(say("WTS |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r cheap, whisper me").filed, false)
-    assertEqual(iNS.Store.Count(), 2)
+    assertEqual(#iNS.Store.Query({ tag = "languages" }) .. " " .. #iNS.Store.Query({ tag = iNS.Store.UNFILTERED }), "2 2")
     -- red under: an ad in English that its link takes out of chat
     local v2 = say("shown |cffa335ee|Hitem:2589::::::::::::|h[亚麻布卷]|h|r pst", "Mockd")
     assertEqual(table.concat(v2.tags, ","), "shown")

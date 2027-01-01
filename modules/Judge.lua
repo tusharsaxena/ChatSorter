@@ -192,6 +192,9 @@ local function hasSecret(msg)
     return false
 end
 
+-- The tags of a message that got none.
+local NONE = {}
+
 -- The tags of every rule that matched, and the filter's for a message in a `script` of its, in the board's order.
 local found = {}
 local function tagsOf(hits, script)
@@ -254,11 +257,13 @@ local function judge(msg)
     cleaned = NS.Clean.Text(msg.raw, cleaned)
     local hits = NS.Rules.Match(cleaned, msg.channel)
     local script = Judge.ScriptOf(msg.raw)
-    if #hits == 0 and not script then return PASS, cleaned end
+    local untagged = #hits == 0 and not script
     -- asked before anything is filed: should it raise, nothing was counted
     local known, now = seam.known(msg), seam.now()
     msg.class = NS.Compat.ClassOf(msg.guid)
-    local row, _, quiet = NS.Store.File(msg, cleaned, tagsOf(hits, script), now, script)
+    local row, _, quiet = NS.Store.File(msg, cleaned, untagged and NONE or tagsOf(hits, script), now, script)
+    -- on the board under Unfiltered, and for chat and for learning a message like any other; a repeat of one the player tagged goes by that
+    if untagged and row.tags[1] == nil then return PASS, cleaned end
     local verdict = verdictOf(row, known, quiet)
     if known ~= "self" then verdict.alert, verdict.alertRule = alertOf(row, hits, verdict.show == "block") end
     return verdict, cleaned

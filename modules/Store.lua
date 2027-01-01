@@ -6,7 +6,7 @@ local _, NS = ...
 local Store = {}
 NS.Store = Store
 
---- The most rows, those of MAX_LANGUAGE_ROWS aside.
+--- The most rows, those of MAX_LANGUAGE_ROWS and MAX_LOOSE_ROWS aside.
 Store.MAX_ROWS = 2000
 --- The share of its words an ad must have in common with an earlier one to be a repeat of it (spec §4).
 Store.SAME = 0.8
@@ -20,6 +20,10 @@ Store.MAX_ADDON_ROWS = 500
 --- The most rows that only the language filter took, which are plain talk too. They have room of their own, so no ad goes
 --- for them.
 Store.MAX_LANGUAGE_ROWS = 500
+--- The most rows of messages without a tag, for the same reason.
+Store.MAX_LOOSE_ROWS = 1000
+--- What a filter takes as its `tag` for the messages without one, and the counts as their key. No tag has such an id.
+Store.UNFILTERED = "@unfiltered"
 
 -- ---------------------------------------------------------------------------------------------
 -- WHO: a sender in one form, "name-realm", lower case, so that "Mocka" and "Mocka-Samplerealm" are one player.
@@ -56,22 +60,37 @@ local rows                         -- one of the two, once opened
 local bySender, count = {}, 0      -- a sender's key -> its rows, the last seen at the end; how many rows
 local wordsOf = setmetatable({}, { __mode = "k" })      -- row -> { set, n }: its different words
 
--- The rows that only the language filter took, which have room of their own: a set, and how many.
-local alone, aloneCount = {}, 0
+-- The rows that have room of their own, so that no ad goes for them: `script`, those only the language filter took, and `loose`, those
+-- without a tag. Each is a set and how many are in it.
+local function newRooms() return { script = { rows = {}, n = 0 }, loose = { rows = {}, n = 0 } } end
+local rooms = newRooms()
+local roomOf = setmetatable({}, { __mode = "k" })      -- row -> the one of the two it is in
 
--- With the filter's tag and no other. One that lost it when the tag was removed is known by its script and stays among them,
--- or as many ads would go for it.
-local function isAlone(tags, script)
-    if tags[1] == nil then return script ~= nil end
-    return tags[1] == NS.Judge.LANGUAGE_TAG and tags[2] == nil
+-- With the filter's tag and no other, or with no tag. One that lost the filter's when that was removed is known by its script and stays
+-- among them. An addon's line without a tag is an ad like the rest.
+local function roomFor(tags, script, addon)
+    if tags[1] == nil then return script and rooms.script or not addon and rooms.loose or nil end
+    return tags[1] == NS.Judge.LANGUAGE_TAG and tags[2] == nil and rooms.script or nil
+end
+
+local function leaveRoom(row)
+    local room = roomOf[row]
+    if room then room.rows[row], room.n, roomOf[row] = nil, room.n - 1, nil end
 end
 
 -- Called when a row came or got other tags.
-local function noteAlone(row)
-    local is = isAlone(row.tags, row.script) or nil
-    if alone[row] == is then return end
-    alone[row], aloneCount = is, aloneCount + (is and 1 or -1)
+local function noteRoom(row)
+    local room = roomFor(row.tags, row.script, row.addon)
+    if roomOf[row] == room then return end
+    leaveRoom(row)
+    if room then room.rows[row], room.n, roomOf[row] = true, room.n + 1, room end
 end
+
+-- Rows came into a room that are older than others in it, so which is the oldest is looked up again.
+local function forgetOrder() rooms.script.line, rooms.loose.line = nil, nil end
+
+--- Whether a row is a player's message without a tag, which the board lists under Unfiltered.
+function Store.IsLoose(row) return row.tags[1] == nil and not row.addon end
 
 local function link(row)
     local list = bySender[row.key]
@@ -81,7 +100,7 @@ local function link(row)
     end
     list[#list + 1] = row
     count = count + 1
-    noteAlone(row)
+    noteRoom(row)
 end
 
 local function drop(row)
@@ -92,7 +111,7 @@ local function drop(row)
     if #list == 0 then bySender[row.key] = nil end
     rows[row.id] = nil
     count = count - 1
-    if alone[row] then alone[row], aloneCount = nil, aloneCount - 1 end
+    leaveRoom(row)
 end
 
 -- Asked before every use, because the setting, a new session or a wiped store can change which table it is.
@@ -101,7 +120,7 @@ local function open()
     local home, other = brief and session or saved, brief and saved or session
     if rows == home then return end
     for id, row in pairs(other) do home[id], other[id] = row, nil end
-    rows, bySender, count, alone, aloneCount = home, {}, 0, {}, 0
+    rows, bySender, count, rooms, roomOf = home, {}, 0, newRooms(), setmetatable({}, { __mode = "k" })
     local byTime = {}
     for _, row in pairs(rows) do byTime[#byTime + 1] = row end
     table.sort(byTime, function(a, b)
@@ -173,15 +192,25 @@ local function likeness(row, raw, c, n, akin)
     return like
 end
 
--- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close.
+-- Where in a player's rows the one is that is most like this message, if one is alike enough: the latest of two as close. A message no
+-- rule took is no repeat of an ad, or it would take the ad's tags away; only tags the player gave by hand hold for it too. The rows
+-- without a tag are looked back at apart from the ads, so that a player's talk does not come between an ad and its repeat.
 local function closest(list, raw, c, tags, since)
     local n, best, most = 0, nil, 0
     local side, wanted = NS.Side.Of(c), table.concat(tags, " ")
     local function akin(row) return row.side == side and (row.tagged or table.concat(row.tags, " ") == wanted) end
     for _ in pairs(c.set) do n = n + 1 end
-    for i = #list, math.max(1, #list - Store.LOOK_BACK + 1), -1 do
-        local like = list[i].last >= since and likeness(list[i], raw, c, n, akin)
+    local talk, ads, untagged = Store.LOOK_BACK, Store.LOOK_BACK, tags[1] == nil
+    for i = #list, 1, -1 do
+        local row, look = list[i], false
+        if Store.IsLoose(row) then
+            look, talk = talk > 0, talk - 1
+        elseif not untagged or row.tagged then
+            look, ads = ads > 0, ads - 1
+        end
+        local like = look and row.last >= since and likeness(row, raw, c, n, akin)
         if like and like > most then best, most = i, like end
+        if talk <= 0 and ads <= 0 then break end
     end
     return best
 end
@@ -210,23 +239,41 @@ local function changed(id, isNew) NS.bus:SendMessage(NS.MSG.ROWS_CHANGED, id, is
 
 local function isOlder(a, b) return not b or a.last < b.last or (a.last == b.last and a.id < b.id) end
 
--- The oldest ad goes; a row that only the filter took is not looked at.
+-- The oldest ad goes; a row with room of its own is not looked at.
 local function dropOldest()
     local oldest
     for _, row in pairs(rows) do
-        if (not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id)) and not alone[row] then oldest = row end
+        if (not oldest or row.last < oldest.last or (row.last == oldest.last and row.id < oldest.id)) and not roomOf[row] then oldest = row end
     end
     drop(oldest)
     changed(oldest.id)
 end
 
--- The same for the rows that only the filter took, when there are more than there may be. `but`, the one just filed, stays.
-local function trimAlone(but)
-    while aloneCount > Store.MAX_LANGUAGE_ROWS do
-        local oldest
-        for row in pairs(alone) do
-            if row ~= but and isOlder(row, oldest) then oldest = row end
+-- A room's rows with the time each was last said, the oldest at the end. It serves until it is used up: what came later is newer than
+-- all of it, and a row that was said again since is passed over. So a busy channel does not look at every row for every line.
+local function lineUp(room)
+    local line = {}
+    for row in pairs(room.rows) do line[#line + 1] = { row = row, last = row.last } end
+    table.sort(line, function(a, b) return isOlder(b.row, a.row) end)
+    room.line = line
+    return line
+end
+
+local function oldestOf(room, but)
+    for _ = 1, 2 do
+        local line = room.line or lineUp(room)
+        while #line > 0 do
+            local entry = table.remove(line)
+            if entry.row ~= but and room.rows[entry.row] and entry.row.last == entry.last then return entry.row end
         end
+        room.line = nil
+    end
+end
+
+-- The same for one of the rooms, when there are more rows than there may be. `but`, the one just filed, stays.
+local function trimRoom(room, most, but)
+    while room.n > most do
+        local oldest = oldestOf(room, but)
         if not oldest then return end
         drop(oldest)
         changed(oldest.id)
@@ -241,7 +288,7 @@ local function newRow(key, msg, now, tags, script)
         drop(oldest)
         changed(oldest.id)
     end
-    while not isAlone(tags, script) and count - aloneCount >= Store.MAX_ROWS do dropOldest() end
+    while not roomFor(tags, script, msg.addon) and count - rooms.script.n - rooms.loose.n >= Store.MAX_ROWS do dropOldest() end
     local home = NS.World.Db().factionrealm
     home.lastRow = home.lastRow + 1
     local row = {
@@ -271,19 +318,37 @@ function Store.File(msg, cleaned, tags, now, script)
     if not row.tagged then row.tags = tags end
     row.count, row.last = row.count + 1, math.max(row.last, now)
     if msg.channel ~= nil then row.channels[msg.channel] = true end
-    if isNew then link(row) else noteAlone(row) end
-    trimAlone(row)
+    if isNew then link(row) else noteRoom(row) end
+    trimRoom(rooms.script, Store.MAX_LANGUAGE_ROWS, row)
+    trimRoom(rooms.loose, Store.MAX_LOOSE_ROWS, row)
     changed(row.id, isNew)
     return row, isNew, quiet
 end
 
---- Give a row other tags, which later repeats of it keep. Whether there is such a row.
+--- Take out a sender's rows without a tag that say the same as this message, which is about to be filed with one and for every time it
+--- was said (modules/Learn.lua).
+function Store.DropLoose(sender, raw, cleaned)
+    open()
+    local list, n = bySender[personKey(sender)] or {}, 0
+    for _ in pairs(cleaned.set) do n = n + 1 end
+    for i = #list, 1, -1 do
+        local row = list[i]
+        if Store.IsLoose(row) and not row.tagged and likeness(row, raw, cleaned, n, function() return false end) then
+            drop(row)
+            changed(row.id)
+        end
+    end
+end
+
+--- Give a row other tags, which later repeats of it keep; with none a player's message is listed under Unfiltered. Whether there is such
+--- a row.
 function Store.SetTags(id, tags)
     local row = Store.Get(id)
     if not row then return false end
     row.tags, row.tagged = {}, true
     for i, tag in ipairs(tags) do row.tags[i] = tag end
-    noteAlone(row)
+    noteRoom(row)
+    forgetOrder()
     changed(id)
     return true
 end
@@ -311,7 +376,8 @@ function Store.DropTag(id)
         if home.rows and home.rows ~= rows then dropTagFrom(home.rows, id) end
     end
     if dropTagFrom(rows, id) then
-        for _, row in pairs(rows) do noteAlone(row) end
+        for _, row in pairs(rows) do noteRoom(row) end
+        forgetOrder()
         changed()
     end
 end
@@ -375,10 +441,10 @@ local muted = {}        -- this session's mutes, below
 
 -- What belongs to the player's own board or to a demo's (core/World.lua).
 NS.World.Hold(function(to)
-    local was = { session = session, rows = rows, bySender = bySender, count = count, alone = alone, aloneCount = aloneCount, muted = muted }
-    to = to or { session = {}, bySender = {}, count = 0, alone = {}, aloneCount = 0, muted = {} }
+    local was = { session = session, rows = rows, bySender = bySender, count = count, rooms = rooms, roomOf = roomOf, muted = muted }
+    to = to or { session = {}, bySender = {}, count = 0, rooms = newRooms(), roomOf = setmetatable({}, { __mode = "k" }), muted = {} }
     session, rows, bySender, count, muted = to.session, to.rows, to.bySender, to.count, to.muted
-    alone, aloneCount = to.alone, to.aloneCount
+    rooms, roomOf = to.rooms, to.roomOf
     return was
 end)
 
@@ -414,14 +480,16 @@ local function blockedTags()
     return out
 end
 
--- Whether All lists a row: no tag of it blocks.
+-- Whether All lists a row: it is an ad, and no tag of it blocks.
 local function isFree(row, blocked)
+    if Store.IsLoose(row) then return false end
     for _, id in ipairs(row.tags) do if blocked[id] then return false end end
     return true
 end
 
 -- Whether a tag lists a row. A blocked one shows only under a tag that blocks it.
 local function tagLists(row, tag, free, blocked)
+    if tag == Store.UNFILTERED then return Store.IsLoose(row) end
     for _, id in ipairs(row.tags) do
         if id == tag then return free or blocked[id] end
     end
@@ -430,6 +498,7 @@ end
 
 -- Count a row under each tag that lists it.
 local function countTags(row, free, blocked, counts)
+    if Store.IsLoose(row) then counts[Store.UNFILTERED] = (counts[Store.UNFILTERED] or 0) + 1 end
     for _, id in ipairs(row.tags) do
         if free or blocked[id] then counts[id] = (counts[id] or 0) + 1 end
     end
@@ -515,7 +584,7 @@ function Store.ScriptCounts()
 end
 
 --- The rows a filter lets through, newest first, in a table of the caller's own. Every part of `filter` may be left
---- out: `tag` (an id; without one every row that is not blocked), `side`, `search` (in the player's name and the words),
+--- out: `tag` (an id, or UNFILTERED; without one every ad that is not blocked), `side`, `search` (in the player's name and the words),
 --- `since` (a time) and `channel`. Then, as TagCounts, how many each tag would list with the rest of the filter, and how
 --- many there would be without a tag.
 --- @return table rows, table counts, number all
