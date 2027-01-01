@@ -761,10 +761,11 @@ Total.
 - float: /cs float turns one on or off, and says how they are
 - float: a real ad that is blocked now, said during test mode, is gone from the player's own count after it
 
-### test_fresh_list.lua (20)
+### test_fresh_list.lua (21)
 
 - list: chips busiest first, then the latest ads with who and when
 - list: the name and the tag share the line, and only a name too long for it is cut
+- list: the title, the tags and the hint stand on the skin's own bands, and on a line where it has none
 - list: plain talk is not on it and does not count as new
 - list: a chip opens the board on its tag and clears that number only
 - list: an ad opens the board at that ad
@@ -1097,7 +1098,7 @@ Total.
 | test_suggest.lua | 13 |
 | test_notify.lua | 26 |
 | test_float.lua | 59 |
-| test_fresh_list.lua | 20 |
+| test_fresh_list.lua | 21 |
 | test_broker.lua | 17 |
 | test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
@@ -1118,4 +1119,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **876** |
+| **Total** | **877** |

@@ -120,6 +120,35 @@ test("list: the name and the tag share the line, and only a name too long for it
     assertTrue(wide.name > 100 and wide.name + wide.tag < 380 - 34, wide.name .. " " .. wide.tag)
 end)
 
+test("list: the title, the tags and the hint stand on the skin's own bands, and on a line where it has none", function()
+    local iNS, w = fresh()
+    w.say("sampleware 2g")
+    w.tick()
+    local skinColor, without = iNS.SkinColor, nil
+    iNS.SkinColor = function(name) if name ~= without then return skinColor(name) end end
+    enter(w.ring)
+    local list = iNS.FreshList.Frame()
+    local colors, alpha = {}, {}
+    for _, key in ipairs({ "head", "sub", "base", "under", "rule", "foot" }) do
+        rawset(list[key], "SetColorTexture", function(_, ...) colors[key] = table.concat({ ... }, " ", 1, 3) end)
+        rawset(list[key], "SetAlpha", function(_, a) alpha[key] = a end)
+    end
+    local function look()
+        iNS.SkinRepaint()
+        return ("%d%d%d %d%d%d"):format(alpha.head, alpha.sub, alpha.base, alpha.under, alpha.rule, alpha.foot)
+    end
+    assertEqual(look(), "111 000")
+    for key, token in pairs({ head = "title.bg", sub = "list.header.bg", base = "foot.bg" }) do
+        assertEqual(colors[key], table.concat({ skinColor(token) }, " ", 1, 3), token)
+    end
+    assertTrue(list.sub:IsShown())
+    without = "list.header.bg"
+    assertEqual(look(), "101 010")
+    -- no tags, no band for them
+    iNS.FreshList.Enter(w.ring, { ads = 5 })
+    assertFalse(list.sub:IsShown())
+end)
+
 test("list: plain talk is not on it and does not count as new", function()
     local iNS, w = fresh()
     w.say("good morning everyone")
