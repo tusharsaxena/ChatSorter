@@ -275,8 +275,8 @@ bar and at a button → every tooltip is beside or above what you point at, whol
 → each is in the color of its class, the same as in chat. Log out and in → the ads that are left keep their colors. Mute one → the name on the Muted tab has the color too. Switch the skin → the
 colors stay. Test mode → the made-up players have class colors.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 ## Rules tab
 
@@ -906,6 +906,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-BOARD-12, which is new. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+None. On 2027-01-01 the owner signed off BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.
