@@ -282,8 +282,8 @@ colors stay. Test mode → the made-up players have class colors.
 and yell stays in chat and its number goes up, and All's does not. Click Unfiltered → the talk is listed, with an Unfiltered chip. Right-click one and give it a tag → it goes to that tag; take the tag off again → it is back. Whisper
 somebody → the whisper is nowhere on the board. The ring, the ticker and the bar entry do not count the talk.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 ## Rules tab
 
@@ -634,8 +634,8 @@ too, and is not on the board.
 **ADDON-9. Before the login.** Client: both. Have addons that say they are loaded, one whose folder name comes before ChatSorter in the alphabet and one after, and `/reload` → neither line
 stays in chat, both are on the board under Addon startup, or under Addons where the line says nothing of the kind, and the game's own lines at the login are all there.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 ## Learning
 
@@ -841,8 +841,8 @@ of the ticker to left → the bar's line comes out of the ring's left; with the 
 **FLOAT-16. The list's look.** Client: both. Hold the mouse on the ring, and on the bar's entry → a title in the middle of a dark band, as on Character Ledger's list, with how many ads are new at its right; the tags on a band a little lighter than that; then two lines for each ad: the name in its class's color, the tag in its own and the time at the
 right, and under them the message. An edge in the tag's color is at the left, every other ad is a little lighter, and the one under the mouse is lit. Nothing overlaps, also at the least and the greatest width, with 15 ads, and under another skin.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 ## Broker
 
@@ -872,8 +872,8 @@ it → the number is back.
 **BROKER-4. Closing a menu.** Client: both. Right-click the bar's entry → the menu. Click the game world → it closes. Open it again and click the bar, then a window → it closes each time. Open it, open one of
 its submenus and pick an entry → both stay open; click outside → both close. Do the same with *Floating buttons* in the minimap button's menu, and with the menu of an ad on the board.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 **FLOAT-14. After a login, a loading screen and a fight.** Client: both. With all three on, log in, then take a portal or a boat, then fight something → each time they are there as soon as you can
 see the world or the fight ends, in their places, and none is seen for a moment in an instance it hides in.
@@ -884,8 +884,8 @@ see the world or the fight ends, in their places, and none is seen for a moment 
 **BROKER-5. Addon messages are seen.** Client: both. With the title on tags and the board closed, `/reload` with addons that print at the login → the title counts the addon messages, without
 `no new tags` beside them, and so does the blue dot. Open the board → both counts go. Leave it open while an addon prints → no count. Close it and let one print → it counts again.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-01, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
 
 ## Launcher
 
@@ -937,6 +937,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-BROKER-4, BOARD-13 and FLOAT-16, which are new. On 2027-01-01 the owner signed off BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+None. On 2027-01-01 the owner signed off ADDON-9, BOARD-13, BROKER-4, BROKER-5 and FLOAT-16, for `master` at 158eafa, and BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.
