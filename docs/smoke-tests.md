@@ -376,8 +376,8 @@ stays open. Type one and press Enter → the tag is ticked for the rule, and is 
 has the tag. Escape → nothing is made. With a suggestion waiting → its line on the Rules tab is green with dark words, readable in every skin, brighter under the mouse, and outlined
 like any picked button while its page is open.
 
-- Result (Retail):
-- Result (WoW Forever):
+- Result (Retail): Pass, 2027-01-02, the owner's sign-off
+- Result (WoW Forever): Pass, 2027-01-02, the owner's sign-off
 
 ## Import
 
@@ -945,6 +945,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-RULES-14, which is new. On 2027-01-01 the owner signed off ADDON-9, BOARD-13, BROKER-4, BROKER-5 and FLOAT-16, for `master` at 158eafa, and BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+None. On 2027-01-02 the owner signed off RULES-14, for `master` at 8c394e7. On 2027-01-01 the owner signed off ADDON-9, BOARD-13, BROKER-4, BROKER-5 and FLOAT-16, for `master` at 158eafa, and BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.
