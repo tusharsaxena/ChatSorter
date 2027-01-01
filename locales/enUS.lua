@@ -192,6 +192,7 @@ L["Any words"] = true
 L["Any"] = true
 L["Back to how it was last saved."] = true
 L["Back to the rules"] = true
+L["Battleground and arena groups"] = true
 L["Before the tag above it."] = true
 L["Begin a new one. It does nothing until you save it."] = true
 L["Better Who could not show %s. It may be turned off."] = true
@@ -355,6 +356,9 @@ L["Its lines go by their tags, so most are on the board only. Answers to a comma
 L["Its name, color and place as they came with the addon."] = true
 L["Its pattern took too long on this message, so it counts as no match."] = true
 L["Japanese"] = true
+L["Jewelcrafting and inscription"] = true
+L["Jewelcrafting and inscription, in plain words with a price"] = true
+L["Jewelcrafting and inscription, with WTS or WTB"] = true
 L["Join the ring and the ticker"] = true
 L["Joined to the ring, the ticker goes by the ring's setting."] = true
 L["Junk"] = true
