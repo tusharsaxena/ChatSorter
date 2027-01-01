@@ -33,6 +33,9 @@ local SHARED = {
     { "Buying old books, any amount", { "goods" }, 26 * HOUR, "trade" },
     -- "Selling cloth, cheap": the language filter gives the tag
     { "Продам ткань, дешево", { "languages" }, 15 * MINUTE, "general", 3 },
+    -- plain talk, which no rule takes
+    { "has the fountain always been this loud", {}, 2 * MINUTE, "general" },
+    { "good evening everyone, how was your day", {}, 8 * MINUTE, "say" },
 }
 local OWN = {
     forever = {
@@ -136,7 +139,7 @@ function Demo.Fill(db)
     local people = Demo.People(#ads + 2)
     for i, ad in ipairs(ads) do
         local msg = { kind = "chat", channel = ad[4], sender = people[i] and people[i].fullName, class = people[i] and people[i].classFile, raw = ad[1] }
-        rows[ad[2][1]] = file(msg, ad[2], ad[3], ad[5] or 1, now)
+        rows[ad[2][1] or "none"] = file(msg, ad[2], ad[3], ad[5] or 1, now)
     end
     muteTwo(people, now)
     local line

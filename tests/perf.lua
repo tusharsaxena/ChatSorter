@@ -80,8 +80,8 @@ B:frame("windowRender", function() NS.Window.Render() end, { iters = 200, ceilin
 B:frame("windowApplySettings", function() NS.Window.ApplySettings() end, { iters = 100, ceilings = { bytes = 4000, api = 2 } })
 NS.Window.Hide()
 -- Turning it on fills a board of its own with made-up ads (modules/Demo.lua), on a copy of the player's rules.
-B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 949500, api = 140 } })
-B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 87900, api = 6 } })
+B:transition("testModeToggle", function() NS.ToggleTestMode() end, { iters = 50, ceilings = { bytes = 982300, api = 140 } })
+B:frame("reportDiagnostics", function() NS.DebugLog:BuildDiagnostics() end, { iters = 20, ceilings = { bytes = 89900, api = 6 } })
 if NS.IsTestMode() then NS.ToggleTestMode() end
 -- The simulator's panel opened and closed, and the settings pages with rows of their own: Chat with its channels by name, and
 -- Floating buttons with a box for each tag. Each page's first opening, then a click on each of its tabs.
@@ -488,13 +488,14 @@ assert(caught >= 6, "busy_channel has too few ads the shipped rules catch")
 assert(#aNS.Rules.Match(aNS.Clean.Text(TALK .. " 1")) == 0, "no_match_message is matched by a shipped rule")
 for _ = 1, 12000 do traffic() end
 assert(#aNS.Store.Query({}) == aNS.Store.MAX_ROWS, "busy_channel does not fill the board")
+assert(#aNS.Store.Query({ tag = aNS.Store.UNFILTERED }) == aNS.Store.MAX_LOOSE_ROWS, "busy_channel does not fill Unfiltered")
 rows[#rows + 1] = judged("busy_channel", 5000, 0.3, traffic)
 rows[#rows + 1] = judged("no_match_message", 2000, 0.3, function() heardInThree(TALK .. shippedLine, shippedLine % 2500) end)
 -- Lines the language filter takes, each a new one of plain talk, with the full board of ads and all the rows of its own there may be.
 local RUSSIAN = "кто идет сегодня в подземелье, нужен лекарь и еще два бойца, выход через %d минут от ворот города"
 local function foreignTalk() heardInThree(RUSSIAN:format(shippedLine) .. " " .. ("ы"):rep(shippedLine % 40 + 1), "Foreign" .. shippedLine) end
 for _ = 1, aNS.Store.MAX_LANGUAGE_ROWS + 1 do foreignTalk() end
-assert(aNS.Store.Count() == aNS.Store.MAX_ROWS + aNS.Store.MAX_LANGUAGE_ROWS, "foreign_talk does not fill its rows")
+assert(aNS.Store.Count() == aNS.Store.MAX_ROWS + aNS.Store.MAX_LANGUAGE_ROWS + aNS.Store.MAX_LOOSE_ROWS, "foreign_talk does not fill its rows")
 rows[#rows + 1] = judged("foreign_talk", 2000, 0.3, foreignTalk)
 assert(aNS.Listen.Status().errors == 0, "a line of busy_channel raised")
 

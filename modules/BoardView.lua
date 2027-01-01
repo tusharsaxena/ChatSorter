@@ -88,7 +88,7 @@ local function bindRow(view, row, index)
     row.price:SetText(ad.price or "")
     row.count:SetText(look.count)
     row.age:SetText(age)
-    if view.room == WITH_ALL then row.tags:SetTags(ad.tags, RIGHT[4][2]) end
+    if view.room == WITH_ALL then row.tags:SetTags(Board.ChipsOf(ad), RIGHT[4][2]) end
     row:SetAlpha(old and Board.OLD_ALPHA or 1)
     paintRow(row)
 end
@@ -159,6 +159,7 @@ end
 
 -- The first of them, for every ad that is not blocked. It has no id, and no color of its own.
 local ALL = { name = L["All"] }
+local ABOVE = { ALL, Board.UNFILTERED }      -- the lines over the tags
 
 local function paintTag(row)
     NS.UI.RailRow(row, row.tag ~= nil and Board.Picked().tag == row.tag.id)
@@ -173,13 +174,19 @@ local function createTag(row)
     row.name = NS.UI.Label(row, "body")
     row.name:SetPoint("LEFT", row.square, "RIGHT", 8, 0)
     row.name:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.line = row:CreateTexture(nil, "ARTWORK")      -- between those over the tags and the tags
+    row.line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", PAD, 0)
+    row.line:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -PAD, 0)
+    row.line:SetHeight(NS.PixelSize(row, 1))
+    NS.Skin.Divider(row.line)
     row:SetScript("OnClick", function(self) if self.tag then Board.SetTag(self.tag.id) end end)
     NS.UI.HotRow(row, paintTag)
 end
 
 local function bindTag(row, index)
-    local tag = index == 1 and ALL or NS.Rules.All("tags")[index - 1]
+    local tag = ABOVE[index] or NS.Rules.All("tags")[index - #ABOVE]
     row.tag = tag
+    row.line:SetShown(index == #ABOVE)
     if not tag then return end
     local r, g, b = NS.UI.TagColor(tag)
     row.square:SetColorTexture(r, g, b, 1)
@@ -325,7 +332,7 @@ local function paintDetail(view)
         d.fitted = row.raw
         fitAgain(d)
     end
-    d.chips:SetTags(row.tags, DETAIL_W - 2 * PAD)
+    d.chips:SetTags(Board.ChipsOf(row), DETAIL_W - 2 * PAD)
     d.side:SetSide(row.side)
     d.facts.side:SetText(row.side and "" or L["not clear"])
     d.facts.price:SetText(row.price or L["not given"])
@@ -400,7 +407,7 @@ local function paint(view)
         b.arrow:SetShown(key == picked.sort)
         if key == picked.sort then b.arrow:SetTexture(NS.Icon(picked.desc and "chevron-down" or "chevron-up")) end
     end
-    if view.rail then view.rail:SetCount(#NS.Rules.All("tags") + 1) end
+    if view.rail then view.rail:SetCount(#NS.Rules.All("tags") + #ABOVE) end
     paintDetail(view)
 end
 

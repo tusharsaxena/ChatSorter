@@ -1089,6 +1089,7 @@ local function fileHeld(id)
             drop(entry)
             local muted = NS.Store.IsMuted(entry.sender)
             local msg = { kind = "chat", channel = entry.channel, sender = entry.sender, guid = entry.guid, raw = entry.raw }
+            NS.Store.DropLoose(entry.sender, entry.raw, entry)      -- it is on the board without a tag
             for _, at in ipairs(entry.times) do
                 if not muted and (keep == 0 or now - at <= keep) then
                     local row = NS.Store.File(msg, entry, snapshot(rule.tags), at)

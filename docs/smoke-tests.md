@@ -17,7 +17,7 @@ record each on its own `Result:` line.
 | SLASH-1..5 | [Slash](#slash) | `/cs` and `/chatsorter`, the claim on `/cs`, the game's own commands, `/cs probe`, the commands for ads |
 | PANEL-1..10 | [Settings panel](#settings-panel) | The pages, Master controls, Reset all settings, the key binding, and what each new setting does |
 | WIN-1..5 | [Window](#window) | Opening, moving, folding, the lock, Escape, the smallest size in several skins. WIN-4 is retired |
-| BOARD-1..12 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
+| BOARD-1..13 | [Board](#board) | The ads: finding, sorting, reading them, and what can be done with one |
 | RULES-1..13 | [Rules tab](#rules-tab) | Changing, switching, testing and removing rules, the More menu, word lists, import and export, rules for other addons, a price in a rule |
 | SHARE-1..2 | [Import](#import) | Unsaved changes to a rule that an import changes, and a long string |
 | SIDE-1..3 | [Offer or wanted](#offer-or-wanted) | The side of an ad, a rule that asks for one, the lists of opening words |
@@ -30,7 +30,7 @@ record each on its own `Result:` line.
 | LEARN-1 | [Learning](#learning) | It counts and stays quiet |
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
-| FLOAT-1..15 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
+| FLOAT-1..16 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
 | BROKER-1..4 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
@@ -277,6 +277,13 @@ colors stay. Test mode → the made-up players have class colors.
 
 - Result (Retail): Pass, 2027-01-01, the owner's sign-off
 - Result (WoW Forever): Pass, 2027-01-01, the owner's sign-off
+
+**BOARD-13. Unfiltered.** Client: both. Stand in a city with the board open → Unfiltered is below All with a gray square and its number, and a line under it parts the two from the tags. Plain talk from Trade, General, say
+and yell stays in chat and its number goes up, and All's does not. Click Unfiltered → the talk is listed, with an Unfiltered chip. Right-click one and give it a tag → it goes to that tag; take the tag off again → it is back. Whisper
+somebody → the whisper is nowhere on the board. The ring, the ticker and the bar entry do not count the talk.
+
+- Result (Retail):
+- Result (WoW Forever):
 
 ## Rules tab
 
@@ -730,7 +737,7 @@ to the number.
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
 
-**FLOAT-2. The ring's list.** Client: both. Hold the mouse on the ring → a list opens beside it: a chip with a number for each tag with new ads,
+**FLOAT-2. The ring's list.** Client: both. Hold the mouse on the ring → a list opens beside it: a title, a chip with a number for each tag with new ads,
 busiest first, and under them up to ten of the latest ads, newest first, each with its tag's color, the player and how long ago, in plain words with no
 codes and no cut-off frame. Move slowly from the ring onto the list → it stays, and the line under the mouse lights up. Move away → it goes a moment later.
 Click a chip → the board opens on that tag, and only that tag's number goes. Click an ad → the board opens at that ad. Near the bottom edge of the
@@ -825,6 +832,12 @@ of the ticker to left → the bar's line comes out of the ring's left; with the 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
 
+**FLOAT-16. The list's look.** Client: both. Hold the mouse on the ring, and on the bar's entry → a title with how many ads are new, then two lines for each ad: the name in its class's color, the tag in its own and the time at the
+right, and under them the message. An edge in the tag's color is at the left, every other ad is a little lighter, and the one under the mouse is lit. Nothing overlaps, also at the least and the greatest width, with 15 ads, and under another skin.
+
+- Result (Retail):
+- Result (WoW Forever):
+
 ## Broker
 
 These need a bar addon that shows LibDataBroker objects, such as Titan Panel or ElvUI, with **Ka0s Chat Sorter: Ads** turned on in it.
@@ -912,6 +925,6 @@ and no stray `%s` or `%d`.
 
 ## Pending sign-off
 
-BROKER-4, which is new. On 2027-01-01 the owner signed off BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
+BROKER-4, BOARD-13 and FLOAT-16, which are new. On 2027-01-01 the owner signed off BOARD-12 (class colors), for `master` at 794d345. On 2026-12-31 the owner signed off the 87 checks that were blank, for `master` at b492050, which has the fixes of the second review and audit, the
 broker's menu and the animations of the floating buttons. The other 37 keep the sign-off of the same day for 07fbc3c. The client builds and what was
 seen in each check were not noted.

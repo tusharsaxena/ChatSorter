@@ -56,7 +56,7 @@ local function board(out)
     for _, mute in ipairs(NS.Store.Mutes()) do
         if mute.session then brief = brief + 1 else always = always + 1 end
     end
-    out:add(TAG, "board: rows=%s kept for=%ss", NS.Store.Count(), NS.db.global.keep)
+    out:add(TAG, "board: rows=%s unfiltered=%s kept for=%ss", NS.Store.Count(), NS.Store.TagCounts()[NS.Store.UNFILTERED] or 0, NS.db.global.keep)
     out:add(TAG, "muted: always=%s this session=%s", always, brief)
 end
 

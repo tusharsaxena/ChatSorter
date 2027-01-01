@@ -93,6 +93,9 @@ how many are waiting. They come in when the mouse leaves the list, or at a click
 **One tag at a time.** *All* stands over the tags and is what the board opens on. A click on another line moves the choice, and one on the line that is picked
 changes nothing. When the tag that is picked is removed, the choice goes back to All.
 
+**Unfiltered** stands below All and lists what no rule took (`Board.UNFILTERED`, `NS.Store.UNFILTERED`). It is no tag of the rules': the Tags tab has no line for it, and no rule can give it. All leaves it out, so All stays a list of ads.
+*Change tags* gives such a message a tag, and an ad whose last tag is taken off goes there.
+
 **One side.** *Both*, *Offers* and *Wanted* beside the search ask for the row's side ([Offer or wanted](#offer-or-wanted)). An ad with no side is listed under *Both* alone.
 
 **The numbers at the left** say how many ads a click on that line would list with the search, the side and the other filters as they are. `NS.Store.Query`
@@ -235,7 +238,7 @@ update ships. When there is no number between the two, all tags are numbered ane
 - Every rule loses the tag. One that is left without any is off (`enabled` is false and `held` true) and stays in the list. That is worked out
   and not saved: put the tag back, or give the rule another, and it is on again. One the player had switched off stays off.
   Its square on the Rules tab cannot switch it on before that: a press opens the rule, which says why.
-- Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag stays, and gets the rules' tags when it is said again.
+- Every ad on the board loses it (`NS.Store.DropTag`). One left without a tag goes under Unfiltered, and gets the rules' tags when it is said again.
   What only the language filter took keeps to the room it had ([Filing a row](#filing-a-row)), so the players' ads lose no place to it.
 - A shipped tag stands at the list's end and can be put back. One of the player's own is gone, with its settings on every profile.
 
@@ -519,8 +522,8 @@ takes what it needs from the settings at the start of a play. A new ad starts it
 the board on that tag and takes off that tag's number only. A right click opens the minimap button's menu. The alert dots are the notifications' own
 (`NS.Notify`'s kinds, colors and switches, `NS.NotifyDots.Make`), and a click on one closes the ring's own list and opens the notification list beside it. While that is open the ring's does not open, since the mouse may cross the ring on its way there.
 
-**The list on the ring** (`NS.FreshList`), which the broker opens too, comes while the mouse is on it: a chip with its number for each tag with new ads, the busiest first, in as many lines as they
-need, then the latest ads, new or not, each with its tag's color, who said it and how long ago. `float.ring.peek` says how many, 10 to start; with none no list opens. A click on a chip
+**The list on the ring** (`NS.FreshList`), which the broker opens too, comes while the mouse is on it: a title with how many ads are new, a chip with its number for each tag with new ads, the busiest first, in as many lines as they
+need, then the latest ads, new or not, two lines each: who said it, its tag and how long ago, and the message under that, with an edge in the tag's color. `float.ring.peek` says how many, 10 to start; with none no list opens. A click on a chip
 opens the board on that tag and takes off that tag's number only. A click on an ad opens the board at it, or the board as it is when the ad is gone. The list stays while the mouse
 crosses the gap to it and closes 0.3 seconds after the mouse left both; an alert dot is part of the ring. A click on it or on the ring, a drag, the ring going away, test mode or a simulation
 that comes or goes and the stand-down close it at once. The ring does not fade while it is open. It is drawn with every draw, so an ad that goes leaves it and one that comes
@@ -847,7 +850,8 @@ won, and `hidden` says whether chat hides the message this time. `modules/Listen
 4. A muted sender's message is hidden, counted on the mute and not filed.
 5. The text is cleaned and matched against the rules, and the language filter looks at the raw text (`NS.Judge.ScriptOf`,
    [The script of a message](#the-script-of-a-message)). It gives the tag Other languages, `NS.Judge.LANGUAGE_TAG`, beside those of the rules. With
-   neither a rule nor the filter the message passes and is not filed.
+   neither a rule nor the filter the message is filed without a tag and passes: chat shows it, and learning reads it. A repeat of a row the player tagged by hand goes by that
+   row's tags instead.
 6. It is filed (*Filing a row* below).
 7. The row's tags decide: any *block* hides, else *show*, *show once*, *hide*, in that order. *Show once* shows a row that
    chat has not shown yet, and again after 30 minutes without it (`NS.Judge.QUIET`), counted from the last time it was said. A
@@ -856,8 +860,8 @@ won, and `hidden` says whether chat hides the message this time. `modules/Listen
 
 **The seam.** The judge asks the client nothing. `NS.Judge.SetSeam{ watched, known, now }` hands it three functions: whether a
 message's chat is watched, whether its sender is `"self"`, `"friend"`, `"guild"`, `"group"` or `"unsure"`, and the time. `now` has to go on
-counting between sessions, because rows are saved with it. Without a seam every message passes. `known` is asked only for a
-message that matched a rule, that the filter took, or that came from a muted player.
+counting between sessions, because rows are saved with it. Without a seam every message passes. `known` is asked for every
+message that is read, before it is filed.
 
 **The clean text** is a second answer, there only when the message was read now and good until the next one. A message that got no
 tag comes with it, which is what learning reads.
@@ -891,10 +895,15 @@ second does not push the players' ads off the board.
 going first. A row with a script and no tag at all, as removing the tag leaves it, is one of them. They have that room beside the 2,000 of the rest, so neither takes a place from the other. A row keeps the script it was found in as `script`,
 and `NS.Store.ScriptCounts()` counts the board's rows by it.
 
+**What no rule took** has no tag (`NS.Store.IsLoose`) and is listed under Unfiltered alone. It is never a repeat of an ad, whose tags it would take away, but for one the player tagged by hand;
+an ad may be a repeat of it, and then it has the ad's tags. It is looked back at apart from the ads, 50 rows each, so a player's talk does not come between an ad and its repeat. At most 1,000 such rows are
+held (`MAX_LOOSE_ROWS`), beside the rest, so no ad goes for them. When a suggestion is accepted, the held messages take the place of their rows here (`NS.Store.DropLoose`). Nothing of them counts as new and none raises
+an alert. An addon's line that no rule matches is not filed.
+
 A repeat raises the count, adds the channel and moves the time. The row then holds the newer text and price, and the tags the rules
 give now, unless the player changed them (`NS.Store.SetTags`). Its side is the newest message's, also when that has none.
 
-At most 2,000 rows are held, those 500 aside; the one not seen for longest makes room. Each row that does is announced. `NS.Store.Prune(now)` takes out what is older than
+At most 2,000 rows are held, those 500 and those 1,000 aside; the one not seen for longest makes room. Each row that does is announced. `NS.Store.Prune(now)` takes out what is older than
 `global.keep`; the listener calls it some seconds after the login and every five minutes out of combat, and `NS.Store.ApplyKeep` when the setting changes. `NS.Store.PruneOthers(now)` does the same for
 the saved boards of other realms and factions, after the login and when the setting changes. `NS.Store.Query` answers the rows for the board, newest first. It leaves out muted players'
 rows, which return when the mute is lifted, and blocked rows unless a tag that blocks them is asked for. Beside the rows it answers how many each tag would list, and how many there would be without one.

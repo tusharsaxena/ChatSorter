@@ -14,6 +14,7 @@ This version reads the public channels, say and yell, hides what its rules match
 tag, side, channel and time, and sorted. It does the same with what other addons print, in every chat window, by rules of their own: errors stay in chat, and the rest leaves it. Answers to a typed command stay too. It also looks for messages that keep coming and that no rule matches, and suggests a rule for them on the Rules tab. It never makes one by itself.
 A message that is mostly in Cyrillic, Chinese, Korean or Japanese letters gets the tag Other languages without a rule, and starts out of chat. It is told by its
 letters, not its language, so Ukrainian counts with Russian and Spanish is never tagged. The script of the client's own language starts off.
+What no rule matches stays in chat and is on the board too, under Unfiltered: the latest 1,000 messages of the chat that is read, kept as long as the ads.
 The first login shows one message: where the ads went, and a button to keep them in chat.
 
 Up to four dots on the minimap button count warnings, ads you asked to be told about, addon messages and new suggestions. An ad you asked for also shows a message on the screen.
