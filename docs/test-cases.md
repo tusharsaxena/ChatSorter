@@ -674,7 +674,7 @@ Total.
 - suggest_draws_nothing_while_closed
 - suggest_without_the_library
 
-### test_notify.lua (26)
+### test_notify.lua (29)
 
 - notify_counts_by_kind
 - notify: while hiding is off, an addon's error is a warning and its other lines are nothing
@@ -702,6 +702,9 @@ Total.
 - notify: off, nothing is raised or shown, and on again what there was is back
 - notify: another profile has its own switches
 - notify: without the library nothing shows and nothing raises
+- notify: addon messages are seen on the board, as new ads are
+- notify: a board opened on one tag leaves the addon messages new, and listing them is seeing them
+- notify: test mode's addon messages stay new with its board open
 
 ### test_float.lua (59)
 
@@ -789,11 +792,12 @@ Total.
 - list: it opens where there is room, toward the middle for a bar
 - list: who said it is in the color of their class, on the list, the ticker, its card and in the broker's title
 
-### test_broker.lua (17)
+### test_broker.lua (18)
 
 - broker: one data source beside the launcher, not given to LibDBIcon
 - broker: the count is what is new, with every floating button off
 - broker: the latest ad, with who said it and how many are new
+- broker: addon messages stand for a tag, and go once the board was open
 - broker: the tags, busiest first, as many as are set
 - broker: letters are cut whole, Cyrillic too, and codes do not leak
 - broker: alerts in their colors, only those with something new
@@ -1100,10 +1104,10 @@ Total.
 | test_share.lua | 28 |
 | test_tags_tab.lua | 25 |
 | test_suggest.lua | 13 |
-| test_notify.lua | 26 |
+| test_notify.lua | 29 |
 | test_float.lua | 59 |
 | test_fresh_list.lua | 21 |
-| test_broker.lua | 17 |
+| test_broker.lua | 18 |
 | test_settings.lua | 31 |
 | test_chat_menu.lua | 22 |
 | test_first_run.lua | 9 |
@@ -1123,4 +1127,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **881** |
+| **Total** | **885** |

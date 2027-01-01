@@ -467,6 +467,10 @@ kind, so the dots go, and the numbers stay in the list until it closes. A click 
 filters taken off; an addon to its lines there; a rule to the Rules tab; a suggestion to the Suggestions page (`NS.RulesTab.OpenPage`). Opening that page
 clears the green dot too.
 
+**Addon messages are seen on the board too**, as new ads are: when it opens, by any way but a click on one tag, all of them are, and on the open board those
+of each addon that is listed (`NS.Notify.SeenOnBoard`, asked by `modules/Fresh.lua`). One that comes while the board is on the screen is in the list and not
+counted. The other kinds wait for the list. In test mode the made-up ones stay new, as its ads do.
+
 **The toast** (`modules/NotifyToast.lua`) shows for an ad the player asked for, and never for the other kinds. In combat and in an instance it waits, the latest
 five at most, and one whose ad is gone by then is passed over.
 The one on the screen goes at once when its player is muted or its ad is taken out. The dot does not wait.
@@ -578,7 +582,7 @@ LibDBIcon, and it has no switch, since the bar has one ([the deviation](ARCHITEC
 floating buttons.
 
 **The title** has three views: the *number of new ads* (`14 new`), the *latest ad* (`14 Sampleton: WTS summon...`, the name if the player wants it) and the *new ads by tag* (`Summons 9  Portals 3`, the
-busiest first unless `broker.order` says otherwise). After any of them come the alerts that have something new, of the kinds in `broker.alerts`, each in its color. With nothing new it says `0 new`, and by tag `no new tags`. The latest ad
+busiest first unless `broker.order` says otherwise). After any of them come the alerts that have something new, of the kinds in `broker.alerts`, each in its color. With nothing new it says `0 new`, and by tag `no new tags`, unless addon messages are there, which stand for a tag. The latest ad
 stays, without a number, once it was seen. With the addon off it says `off`. A space comes before all of it, since a bar puts the title right against the picture.
 
 - **When it is written.** Only when it changes, and no sooner than a fifth of a second after the last time (`Broker.EVERY_S`), whoever asks: an ad, an alert, a setting or a skin. Every write

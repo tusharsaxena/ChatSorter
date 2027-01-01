@@ -157,6 +157,19 @@ function Notify.Seen(kind)
     paintCounts()
 end
 
+--- The player has the board before them: what addons print counts as seen there, as the ads do (modules/Fresh.lua). With
+--- `rows`, only the addons among them, which is what another pick on the open board lists.
+function Notify.SeenOnBoard(rows)
+    if Notify.Count("addon") == 0 then return end
+    if not rows then return Notify.Seen("addon") end
+    local any = false
+    for _, row in ipairs(rows) do
+        local entry = row.addon and held.addon[row.addon]
+        if entry and entry.new > 0 then entry.new, any = 0, true end
+    end
+    if any then paintCounts() end
+end
+
 --- Take everything out.
 function Notify.Clear()
     for _, kind in ipairs(Notify.KINDS) do held[kind] = {} end
@@ -206,12 +219,13 @@ local FIELDS = { "row", "rule", "suggestion", "addon", "tag", "text", "color" }
 -- Enter it as a new line, or as more of one there is, on top of the others.
 local function note(kind, key, what)
     local n = what.n or 1
+    local new = what.seen and 0 or n
     local entry = held[kind][key]
     if entry then
-        entry.new = what.n and entry.new + n or 1
+        entry.new = what.n and entry.new + new or new
         entry.n = entry.n + n
     else
-        entry = { kind = kind, key = key, new = n, n = n, mark = NS.World.Mark() }
+        entry = { kind = kind, key = key, new = new, n = n, mark = NS.World.Mark() }
         held[kind][key] = entry
     end
     for _, field in ipairs(FIELDS) do entry[field] = what[field] end
@@ -222,6 +236,7 @@ end
 
 --- Tell the player about something. `what` is { key, n } and what it is about: { row } an ad's id, { rule }, { suggestion }
 --- or { addon }, with { tag } or { color = { r, g, b } } for a color of its own and { text } where the rest says nothing.
+--- With { seen = true } it goes into the list and is not counted as new.
 --- The same `key` is the same line. False while the kind or the addon is off, or for an ad that alerted a short while ago.
 function Notify.Raise(kind, what)
     if NS.IsStoodDown() or not Notify.IsOn(kind) then return false end
@@ -257,13 +272,16 @@ function Notify.LooksLikeError(raw)
 end
 
 -- A line that looks like an error is a warning and nothing else, whether it went out of chat or not.
+-- With the board on the screen it is seen as it comes, but for one that shows a demo's rows and not these.
 local function onAddonLines(_, batch)
+    local behind = NS.World.Demo() and not NS.World.Kind()
+    local seen = not behind and NS.Board.OnScreen()
     for _, id in ipairs(batch.rows) do
         local row, taken = NS.Store.Get(id), batch.lines[id]
         if row and batch.errors[id] then
             Notify.Raise("warning", { row = id })
         elseif row and taken then
-            Notify.Raise("addon", { key = row.addon, addon = row.addon, n = taken })
+            Notify.Raise("addon", { key = row.addon, addon = row.addon, n = taken, seen = seen })
         end
     end
 end

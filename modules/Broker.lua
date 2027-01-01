@@ -93,10 +93,12 @@ local ALERTS = {
     suggestion = { L["%d suggestion"], L["%d suggestions"] },
 }
 
+local function alertCount(c, kind) return c.alerts[kind] and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0 end
+
 local function alerts(c)
     local out = ""
     for _, kind in ipairs(NS.Notify.KINDS) do
-        local n = c.alerts[kind] and NS.Notify.IsOn(kind) and NS.Notify.Count(kind) or 0
+        local n = alertCount(c, kind)
         if n > 0 then out = out .. GAP .. colored(ALERTS[kind][n == 1 and 1 or 2]:format(n), NS.Notify.Color(kind)) end
     end
     return out
@@ -109,6 +111,8 @@ local function title()
     if NS.IsStoodDown() then return FRONT .. L["off"] end
     local c, demo = config(), NS.World.Demo()
     local text = (SAYS[c.view] or SAYS.count)(c) .. alerts(c)
+    -- what addons printed stands for a tag of its own
+    if c.view == "tags" and alertCount(c, "addon") > 0 and NS.Fresh.Tags()[1] == nil then text = alerts(c):sub(#GAP + 1) end
     return FRONT .. (demo and MADE_UP[demo] .. GAP .. text or text)
 end
 

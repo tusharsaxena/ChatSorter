@@ -31,7 +31,7 @@ record each on its own `Result:` line.
 | STATE-1..6 | [State](#state) | Off and on again, test mode and its ads, sim mode and combat |
 | NOTIFY-1..7 | [Notifications](#notifications) | The dots, the list, the toast and its wait, the broker |
 | FLOAT-1..16 | [Floating buttons](#floating-buttons) | The ring, the ticker, the bar they make, the list and the tag stack: clicks, colors and sizes, dragging, combat and instances, the settings, the login |
-| BROKER-1..4 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
+| BROKER-1..5 | [Broker](#broker) | What is new on a bar such as Titan Panel: the title, the clicks and the list, off and combat |
 | LAUNCH-1 | [Launcher](#launcher) | The minimap button and its menu |
 | SKIN-1 | [Skin](#skin) | The skin on the window, the settings and the debug console |
 | DIAG-1..2 | [Diagnostics](#diagnostics) | The report, how long the window takes |
@@ -880,6 +880,12 @@ see the world or the fight ends, in their places, and none is seen for a moment 
 
 - Result (Retail): Pass, 2026-12-31, the owner's sign-off
 - Result (WoW Forever): Pass, 2026-12-31, the owner's sign-off
+
+**BROKER-5. Addon messages are seen.** Client: both. With the title on tags and the board closed, `/reload` with addons that print at the login → the title counts the addon messages, without
+`no new tags` beside them, and so does the blue dot. Open the board → both counts go. Leave it open while an addon prints → no count. Close it and let one print → it counts again.
+
+- Result (Retail):
+- Result (WoW Forever):
 
 ## Launcher
 

@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-881%2F881_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-885%2F885_passing-green)](docs/automated-tests/RESULTS.md)
 
 Trade chat in a busy city is mostly the same twenty people selling the same summons. Chat Sorter
 moves all that out of your chat and into a window of its own, sorted by what it is, so you can look
@@ -99,7 +99,7 @@ Turn on **Alert** for a tag, or **Alert me** under **More** for a rule, and a me
 buttons to whisper the player or open the board. In combat or an instance it waits until you're out.
 
 Colored dots on the minimap button count what's new: gold for ads you asked for, red for warnings, green for suggested rules, and blue for
-addon messages. Click a dot, or type `/cs alerts`, for the list.
+addon messages. Click a dot, or type `/cs alerts`, for the list. Opening the board clears the blue one too.
 
 The floating buttons show what comes in while the window is closed. Click one for the board, right-click for the menu, and drag it where you want it.
 Each has its own size, lock and rules for when it hides. While the ring and the ticker are joined, the ring's hold for both.
